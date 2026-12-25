@@ -9,9 +9,12 @@ signal changed
 var sensitivity: float = 1.0
 var volume: float = 0.7
 var quality: int = 2
+var blood: bool = true
+var full_screen: bool = true
+var controls: ControlsPanel
 var play_button: Button
 var _heading: Label
-const QUALITY: Array[String] = ["Low", "Medium", "High"]
+const QUALITY: Array[String] = ["Low", "Medium", "High", "Ultra"]
 const FILE: String = "user://settings.cfg"
 
 func _ready() -> void:
@@ -27,9 +30,9 @@ func _ready() -> void:
 	column.anchor_top = 0.5
 	column.anchor_bottom = 0.5
 	column.offset_left = 72
-	column.offset_top = -262
+	column.offset_top = -286
 	column.custom_minimum_size = Vector2(380, 0)
-	column.add_theme_constant_override("separation", 12)
+	column.add_theme_constant_override("separation", 7)
 	add_child(column)
 	var logo: TextureRect = TextureRect.new()
 	logo.texture = load("res://ui/logo.svg")
@@ -68,6 +71,8 @@ func _ready() -> void:
 		quality = i
 		_store())
 	column.add_child(_row("Graphics", pick, text_font))
+	column.add_child(_tick("Full screen", full_screen, text_font, func(v: bool) -> void: full_screen = v))
+	column.add_child(_tick("Blood", blood, text_font, func(v: bool) -> void: blood = v))
 	var test: Button = Button.new()
 	test.text = "Performance test"
 	test.flat = true
@@ -75,14 +80,35 @@ func _ready() -> void:
 	test.size_flags_horizontal = SIZE_SHRINK_BEGIN
 	test.pressed.connect(func() -> void: performance_test.emit())
 	column.add_child(test)
-	var keys: Label = _label("WASD   move\nMouse   look and fire\nRight mouse   aim\nR   reload\n1 to 5, wheel   change weapon\nSpace   jump\nC   crouch\nShift   walk quietly\nEsc   pause", text_font, 16)
+	var keys: Button = Button.new()
+	keys.tooltip_text = "Controls"
+	keys.custom_minimum_size = Vector2(74, 52)
 	keys.anchor_left = 1.0
 	keys.anchor_right = 1.0
-	keys.anchor_top = 0.5
-	keys.anchor_bottom = 0.5
-	keys.offset_left = -330
-	keys.offset_top = -128
+	keys.offset_left = -102
+	keys.offset_right = -28
+	keys.offset_top = 26
+	keys.offset_bottom = 78
+	for state: Array in [["normal", Color(0.07, 0.13, 0.15, 0.85)], ["hover", Color("294650")], ["pressed", Color("14252b")], ["focus", Color("294650")]]:
+		var face: StyleBoxFlat = StyleBoxFlat.new()
+		face.bg_color = state[1]
+		keys.add_theme_stylebox_override(state[0], face)
 	add_child(keys)
+	var icon: KeyboardIcon = KeyboardIcon.new()
+	icon.position = Vector2(14, 11)
+	keys.add_child(icon)
+	controls = ControlsPanel.new()
+	controls.visible = false
+	add_child(controls)
+	keys.pressed.connect(func() -> void: controls.visible = true)
+
+func _tick(text: String, on: bool, font: Font, apply: Callable) -> HBoxContainer:
+	var box: CheckButton = CheckButton.new()
+	box.button_pressed = on
+	box.toggled.connect(func(v: bool) -> void:
+		apply.call(v)
+		_store())
+	return _row(text, box, font)
 
 func paused() -> void:
 	play_button.text = "RESUME"
@@ -110,6 +136,15 @@ func _slider(text: String, low: float, high: float, value: float, font: Font, ap
 	s.step = 0.05
 	s.value = value
 	s.custom_minimum_size = Vector2(200, 34)
+	var track: StyleBoxFlat = StyleBoxFlat.new()
+	track.bg_color = Color(0.93, 0.91, 0.85, 0.22)
+	track.content_margin_top = 3
+	track.content_margin_bottom = 3
+	s.add_theme_stylebox_override("slider", track)
+	var filled: StyleBoxFlat = track.duplicate()
+	filled.bg_color = Color("2fb5a8")
+	s.add_theme_stylebox_override("grabber_area", filled)
+	s.add_theme_stylebox_override("grabber_area_highlight", filled)
 	s.value_changed.connect(func(v: float) -> void:
 		apply.call(v)
 		_store())
@@ -120,12 +155,16 @@ func _load() -> void:
 	if file.load(FILE) == OK:
 		sensitivity = clampf(file.get_value("play", "sensitivity", 1.0), 0.2, 3.0)
 		volume = clampf(file.get_value("play", "volume", 0.7), 0.0, 1.0)
-		quality = clampi(file.get_value("play", "quality", 2), 0, 2)
+		blood = file.get_value("play", "blood", true)
+		full_screen = file.get_value("play", "full_screen", true)
+		quality = clampi(file.get_value("play", "quality", 2), 0, 3)
 
 func _store() -> void:
 	var file: ConfigFile = ConfigFile.new()
 	file.set_value("play", "sensitivity", sensitivity)
 	file.set_value("play", "volume", volume)
 	file.set_value("play", "quality", quality)
+	file.set_value("play", "blood", blood)
+	file.set_value("play", "full_screen", full_screen)
 	file.save(FILE)
 	changed.emit()

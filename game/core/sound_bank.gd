@@ -1,0 +1,75 @@
+class_name SoundBank
+extends Node3D
+## Plays recordings by name. "step_stone" picks one of step_stone_0, step_stone_1 and so on.
+
+var _streams: Dictionary = {}
+var _flat: Array[AudioStreamPlayer] = []
+var _placed: Array[AudioStreamPlayer3D] = []
+var _next_flat: int = 0
+var _next_placed: int = 0
+var _last: Dictionary = {}
+
+const FLAT: int = 14
+const PLACED: int = 26
+const NAMES: Array[String] = ["shot_ironhorn", "shot_swiftlet", "shot_bulkhead", "shot_heron", "shot_tern", "mag_out", "mag_in", "bolt", "smg_mag_out", "smg_mag_in", "smg_bolt", "sniper_mag_out", "sniper_mag_in", "sniper_bolt_open", "sniper_bolt_close", "shell:1:3", "pump", "pistol_mag_out", "pistol_mag_in", "pistol_slide", "draw_rifle", "draw_smg", "draw_shotgun", "draw_sniper", "draw_pistol", "aim", "dry", "step_stone:0:4", "step_wood:0:4", "land", "hit_stone:0:2", "hit_wood:0:2", "hit_metal:0:2", "hit_glass:0:2", "hit_soft:0:2", "hit_body:0:2", "fall:0:2", "casing:0:2", "gun_drop", "head", "confirm", "ui"]
+
+func _ready() -> void:
+	for entry: String in NAMES:
+		var p: PackedStringArray = entry.split(":")
+		var list: Array[AudioStream] = []
+		if p.size() == 1:
+			list.append(load("res://assets/sounds/%s.wav" % p[0]))
+		else:
+			for i: int in range(p[1].to_int(), p[2].to_int() + 1):
+				list.append(load("res://assets/sounds/%s_%d.wav" % [p[0], i]))
+		_streams[p[0]] = list
+	for i: int in FLAT:
+		var f: AudioStreamPlayer = AudioStreamPlayer.new()
+		add_child(f)
+		_flat.append(f)
+	for i: int in PLACED:
+		var s: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+		s.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+		s.panning_strength = 1.6
+		s.attenuation_filter_cutoff_hz = 20500
+		add_child(s)
+		_placed.append(s)
+	var sea: AudioStreamPlayer = AudioStreamPlayer.new()
+	var wave: AudioStreamWAV = load("res://assets/sounds/harbour.wav")
+	wave.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wave.loop_end = int(wave.get_length() * wave.mix_rate)
+	sea.stream = wave
+	sea.volume_db = -24.0
+	add_child(sea)
+	sea.play()
+
+func _pick(id: String) -> AudioStream:
+	var list: Array = _streams[id]
+	if list.size() == 1:
+		return list[0]
+	var i: int = randi() % list.size()
+	if i == _last.get(id, -1):
+		i = (i + 1) % list.size()
+	_last[id] = i
+	return list[i]
+
+## In the player's own ears: their weapon, their hands, their feet.
+func own(id: String, db: float = 0.0, wobble: float = 0.03) -> void:
+	var p: AudioStreamPlayer = _flat[_next_flat]
+	_next_flat = (_next_flat + 1) % FLAT
+	p.stream = _pick(id)
+	p.volume_db = db
+	p.pitch_scale = randf_range(1.0 - wobble, 1.0 + wobble)
+	p.play()
+
+## Somewhere in the world. Direction and distance can be heard.
+func at(id: String, where: Vector3, db: float = 0.0, size: float = 5.0, reach: float = 40.0) -> void:
+	var p: AudioStreamPlayer3D = _placed[_next_placed]
+	_next_placed = (_next_placed + 1) % PLACED
+	p.stream = _pick(id)
+	p.global_position = where
+	p.volume_db = db
+	p.unit_size = size
+	p.max_distance = reach
+	p.pitch_scale = randf_range(0.95, 1.05)
+	p.play()

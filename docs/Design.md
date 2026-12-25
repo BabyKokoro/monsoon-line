@@ -118,12 +118,12 @@ Pratinjau dibuat dengan Blender Cycles, bukan tangkapan layar game. Cycles mengh
 
 | Aset | Sasaran segitiga | Tekstur |
 |---|---|---|
-| Karakter | 8.000 sampai 12.000 | 1K, dua set |
-| Senjata orang pertama | 6.000 sampai 9.000 | 1K |
-| Senjata di map | 1.500 sampai 2.500 | 512 |
+| Karakter | 8.000 sampai 12.000 | Warna 2K, permukaan 1K |
+| Senjata orang pertama dan tangan | 15.000 sampai 21.000 | Warna 2K, permukaan 1K |
+| Senjata di map | 2.500 sampai 4.000 | 1K |
 | Properti map | 100 sampai 1.500 | Atlas bersama 1K |
 
-Keadaan sekarang: karakter 9.000 segitiga, map 35.454 segitiga, 13 tekstur 1K, satu lightmap 2K.
+Keadaan sekarang: karakter 11.000 segitiga ditambah senjata 3.500, map 36.662 segitiga, enam tekstur 2K dan tujuh tekstur 1K, satu lightmap 2K.
 
 Angka ini sasaran awal dan akan disesuaikan setelah uji performa.
 

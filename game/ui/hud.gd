@@ -67,16 +67,16 @@ func _ammo(u: float) -> void:
 	draw_rect(Rect2(size.x - 322 * u, size.y - 100 * u, 298 * u, 76 * u), Color(0.03, 0.06, 0.07, 0.72))
 	var left: int = weapons.ammo[id]
 	var full: int = int(weapons.data["magazine"])
-	var shown: String = "..." if weapons.reloading > 0.0 else str(left)
+	var shown: String = str(left)
 	draw_string(_title, Vector2(size.x - 306 * u, y - 6 * u), shown, HORIZONTAL_ALIGNMENT_LEFT, -1, int(62 * u), YELLOW if left <= full * 0.25 else INK)
 	_right(_title, Vector2(size.x - 40 * u, y - 24 * u), (weapons.data["name"] as String).to_upper(), int(32 * u), INK)
 	_right(_text, Vector2(size.x - 40 * u, y - 2 * u), "Reloading" if weapons.reloading > 0.0 else "%d per magazine" % full, int(14 * u), Color(INK, 0.7))
 	if weapons.reloading > 0.0:
-		var k: float = 1.0 - weapons.reloading / float(weapons.data["reload"])
+		var k: float = weapons.reload_progress()
 		draw_rect(Rect2(size.x - 322 * u, size.y - 28 * u, 298 * u * k, 4 * u), YELLOW)
 	for i: int in Weapons.SLOTS.size():
 		var on: bool = Weapons.SLOTS[i] == id
-		var label: String = "%d  %s" % [i + 1, Items.weapon(Weapons.SLOTS[i])["name"]]
+		var label: String = "%s  %s" % [Controls.label("slot%d" % (i + 1)), Items.weapon(Weapons.SLOTS[i])["name"]]
 		_right(_text, Vector2(size.x - 28 * u, size.y - (122 + (Weapons.SLOTS.size() - 1 - i) * 22) * u), label, int(14 * u), YELLOW if on else Color(INK, 0.6))
 
 func _numbers(u: float) -> void:

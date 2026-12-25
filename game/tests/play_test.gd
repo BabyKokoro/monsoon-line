@@ -27,6 +27,12 @@ func _run() -> void:
 		t.frozen = true
 	await frames(30)
 	check("player stands on the ground", scene.player.is_on_floor())
+	scene.player.want_crouch = true
+	await frames(30)
+	var low: float = scene.player.eye
+	scene.player.want_crouch = false
+	await frames(30)
+	check("crouching lowers the eyes, and the player stands up again", low < 1.3 and scene.player.eye > 1.6)
 	for lane: String in scene.map.paths:
 		var line: PackedVector3Array = scene.map.paths[lane]
 		check("player can run the whole %s lane" % lane, await _follow(line, 40.0))
@@ -88,6 +94,10 @@ func _shooting() -> void:
 	_open_line(t, 25.0)
 	await frames(60)
 	t.health = 100.0
+	# A full magazine and the crosshair on the chest: this checks a kill, not the end of the last test.
+	w.ammo["ironhorn"] = int(w.data["magazine"])
+	p.heading = rad_to_deg(atan2(t.position.x - p.global_position.x, -(t.position.z - p.global_position.z)))
+	p.elevation = rad_to_deg(atan2(1.15 - p.eye, 25.0))
 	w.trigger = true
 	var ticks: int = 0
 	while t.down < 0.0 and ticks < 120:
@@ -102,7 +112,11 @@ func _shooting() -> void:
 	w.reload()
 	await frames(int(float(w.data["reload"]) * 60.0) + 10)
 	check("reload fills the magazine", before < int(w.data["magazine"]) and w.ammo["ironhorn"] == int(w.data["magazine"]))
-	t.down = -1.0
+	await _bodies(t)
+	await _handling(w)
+	await _steps(p, t)
+	w.select("ironhorn")
+	await frames(40)
 	t.health = 100.0
 	t.position = Vector3(-3.0, 0, -9.6)
 	p.global_position = Vector3(-3.0, 0.05, -5.5)
@@ -114,6 +128,88 @@ func _shooting() -> void:
 	await frames(40)
 	w.trigger = false
 	check("walls stop bullets", w.hits == 0)
+
+## Someone who goes down must lie flat on the ground, let go of the gun, and get up again.
+func _bodies(t: PracticeTarget) -> void:
+	var worst: float = 0.0
+	var sunk: float = 9.0
+	var dropped: bool = true
+	for i: int in 8:
+		while t.down >= 0.0:
+			await physics_frame
+		_open_line(t, 25.0)
+		t.rotation.y = i * PI / 4.0
+		await frames(2)
+		t.hurt(500.0, false, Vector3(1, 0, 0.3).normalized())
+		await frames(130)
+		for bone: String in ["head", "spine_02", "thigh_l", "thigh_r", "hand_l", "hand_r", "calf_l", "calf_r"]:
+			var y: float = t.skeleton.to_global(t.skeleton.get_bone_global_pose(t.skeleton.find_bone(bone)).origin).y - t._ground
+			sunk = minf(sunk, y)
+			# A bent knee may stay up, nothing else.
+			if not bone.begins_with("calf"):
+				worst = maxf(worst, y)
+		dropped = dropped and t._gun.global_position.distance_to(t.global_position) < 4.0 and absf(t._gun.global_position.y - t._ground) < 0.5 and t._gun.get_parent() == t.get_parent()
+	check("fallen bodies lie flat (highest %.2f m, lowest %.2f m)" % [worst, sunk], worst < 0.42 and sunk > -0.06)
+	check("the gun leaves the hand and lands on the ground", dropped)
+	while t.down >= 0.0:
+		await physics_frame
+	check("the gun is back in the hand afterwards", t._gun.get_parent() == t._gun_home)
+
+func _handling(w: Weapons) -> void:
+	var heard: Array[String] = []
+	w.sound.connect(func(id: String, _db: float) -> void: heard.append(id))
+	for id: String in Weapons.SLOTS:
+		w.select(id)
+		await frames(40)
+		w.ammo[id] = 1
+		heard.clear()
+		w.reload()
+		var early: int = -1
+		var moved: float = 0.0
+		var full: float = w.reloading
+		for i: int in 900:
+			await physics_frame
+			moved = maxf(moved, (w._parts[id]["arm_l"] as Node3D).position.length())
+			if i == 6:
+				early = w.ammo[id]
+			if w.reloading <= 0.0:
+				break
+		var h: Dictionary = Weapons.HANDLING[id]
+		var wanted: Array = ["shell", "pump"] if h["kind"] == "shells" else [h["out"], h["in"]]
+		check("%s reload: the hand moves, the sounds follow, the magazine fills late (%.2f s)" % [id, full], moved > 0.05 and early == 1 and w.ammo[id] == int(w.data["magazine"]) and wanted.all(func(s: String) -> bool: return heard.has(s)))
+	w.select("bulkhead")
+	await frames(40)
+	w.ammo["bulkhead"] = 1
+	w.reload()
+	await frames(90)
+	var had: int = w.ammo["bulkhead"]
+	w.shots = 0
+	w.trigger = true
+	await frames(3)
+	w.trigger = false
+	check("the shotgun can fire before the tube is full", w.shots == 1 and had > 1)
+
+## Footsteps: the player's own, quiet ones, and those of others.
+func _steps(p: Player, t: PracticeTarget) -> void:
+	var loud: Array[float] = []
+	p.stepped.connect(func(l: float) -> void: loud.append(l))
+	var line: PackedVector3Array = scene.map.paths["pier"]
+	await _follow(line.slice(0, 14), 20.0)
+	var run_steps: int = loud.size()
+	check("running makes %d loud steps in 13 m" % run_steps, run_steps >= 5 and run_steps <= 8 and loud.min() == 1.0)
+	loud.clear()
+	p.want_walk = true
+	await _follow(line.slice(0, 8), 20.0)
+	p.want_walk = false
+	check("walking quietly is much softer", loud.size() >= 2 and loud.max() < 0.4)
+	var others: Array[Vector3] = []
+	t.footstep.connect(func(where: Vector3) -> void: others.append(where))
+	t.frozen = false
+	t.progress = 6.0
+	t.position = t.point_at(6.0)
+	await frames(180)
+	t.frozen = true
+	check("others make steps where they walk (%d in 3 s)" % others.size(), others.size() >= 4 and others.all(func(o: Vector3) -> bool: return o.distance_to(t.global_position) < 12.0))
 
 ## Puts the player and the target on the first open line of this length along the map.
 func _open_line(t: PracticeTarget, length: float) -> void:

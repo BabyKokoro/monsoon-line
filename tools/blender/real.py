@@ -223,6 +223,19 @@ def w_wet(kind='concrete'):
     else: col=n.mix(n.ramp(g,(.3,0.),(.72,1.)),'#4b4943','#2b2a27'); h=g; st=.35
     dry=n.bump(h,st,.02); col=n.mix(n.math('MULTIPLY',pud,.72),col,'#0a0b0b'); wetb=n.n('Mix',data_type='VECTOR'); n.l(pud,wetb.inputs[0]); n.l(dry,wetb.inputs[4]); geo=n.n('NewGeometry'); n.l(n.bump(n.noise(9,2,vec=P),.04,.01),wetb.inputs[5]); return n.out(col,n.ramp(pud,(0.,.46),(1.,.035)),0.,wetb.outputs[1])
 @cached
+def w_boards(c1='#5d432c',c2='#33241a'): # planked timber for crates and sheds
+    n=N('wboards'); uv,s,P=_uv(n,'XZ'); b=n.n('TexBrick'); n.l(uv,b.inputs['Vector']); b.inputs['Brick Width'].default_value=1.5; b.inputs['Row Height'].default_value=.15; b.inputs['Mortar Size'].default_value=.0045; b.inputs['Mortar Smooth'].default_value=.2; b.inputs['Scale'].default_value=1.
+    for i,c in(('Color1',c1),('Color2',c2),('Mortar','#070504')): b.inputs[i].default_value=rgb(c)
+    gr=n.noise(3.2,10,.72,vec=P,stretch=(.55,1,15),dist=.7); fine=n.noise(11,6,.7,vec=P,stretch=(.35,1,13)); col=n.mix(n.ramp(gr,(.30,0.),(.74,.85)),b.outputs[0],'#1d130c'); col=n.mix(n.ramp(fine,(.45,0.),(.75,.5)),col,'#8a6b49'); wet=n.ramp(n.noise(.9,6,.6,vec=P),(.45,0.),(.70,.6)); col=n.mix(wet,col,'#140e0a')
+    h=n.math('ADD',n.math('MULTIPLY',b.outputs[1],-1.3),n.math('MULTIPLY',gr,.6)); h=n.math('ADD',h,n.math('MULTIPLY',fine,.25)); return n.out(col,n.ramp(gr,(.3,.50),(.7,.78)),0.,n.bump(h,.8,.010))
+@cached
+def w_setts(): # rectangular harbour paving, worn round, water standing in the joints
+    n=N('wetcobble'); uv,s,P=_uv(n,'XY'); wob=n.n('VectorMath',operation='MULTIPLY_ADD'); q=n.n('TexNoise'); n.l(P,q.inputs['Vector']); q.inputs['Scale'].default_value=7.; n.l(q.outputs['Color'],wob.inputs[0]); wob.inputs[1].default_value=(.030,.030,0); n.l(uv,wob.inputs[2])
+    b=n.n('TexBrick'); n.l(wob.outputs[0],b.inputs['Vector']); b.inputs['Brick Width'].default_value=.20; b.inputs['Row Height'].default_value=.125; b.inputs['Mortar Size'].default_value=.013; b.inputs['Mortar Smooth'].default_value=1.; b.inputs['Scale'].default_value=1.; b.inputs['Bias'].default_value=-.15
+    for i,c in(('Color1','#6c665d'),('Color2','#3a3936'),('Mortar','#14120f')): b.inputs[i].default_value=rgb(c)
+    g=n.noise(9,9,.74,vec=P); big=n.noise(.55,5,.6,vec=P); col=n.mix(n.ramp(g,(.32,0.),(.72,.75)),b.outputs[0],'#2a2723'); col=n.mix(n.ramp(big,(.40,0.),(.68,.55)),col,'#1b1a19'); pud=n.ramp(n.noise(.34,4,.5,vec=P),(.55,0.),(.70,1.)); low=n.math('MULTIPLY',b.outputs[1],n.math('ADD',n.math('MULTIPLY',pud,.6),.45)); wet=n.math('MINIMUM',n.math('ADD',n.math('MULTIPLY',pud,.72),n.math('MULTIPLY',low,.55)),1.); col=n.mix(n.math('MULTIPLY',pud,.45),col,'#0d0d0d')
+    h=n.math('ADD',n.math('MULTIPLY',b.outputs[1],-1.5),n.math('MULTIPLY',g,.45)); return n.out(col,n.ramp(wet,(0.,.62),(1.,.07)),0.,n.bump(h,.85,.016))
+@cached
 def w_wood(c1='#2f2018',c2='#5a4030'):
     n=N('wwood'); g=n.noise(5,9,.7,stretch=(6,6,1),dist=.8); return n.out(n.mix(n.ramp(g,(.3,0.),(.72,1.)),c1,c2),n.ramp(g,(.3,.55),(.7,.8)),0.,n.bump(g,.6,.008))
 @cached

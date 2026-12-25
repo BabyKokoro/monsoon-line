@@ -1,8 +1,14 @@
 import sys,pathlib; sys.path.insert(0,str(pathlib.Path(__file__).parent)); from real import *
 s=rscene(); Q='-q' in sys.argv; A='/tmp/q_' if Q else ART
-P=dict(metal=w_rust('#3a4040',.50),dark=flat('#0b0b0b',.9),wood=w_wood(),teal=w_corr('#1f4a4c','X'),deep=w_wood('#1f1914','#3f3024'),yel=w_rust('#9a6a18',.50),rust=w_rust('#6b2f1a',.44))
-brick=w_brick('XZ'); brickY=w_brick('YZ'); wall=w_plaster('XZ'); wet=w_wet('concrete'); yard=w_wet('cobble'); plank=w_wet('planks'); sea=w_sea(); tarp=w_cloth('#a06c16','#5f4010'); sack=w_cloth('#8a7048','#5a4729',60.); shelf=w_wood('#2a1a12','#4d3222'); roof=w_corr('#4a4038','X'); lampm=flat('#ffb45a',.4,0.,26.)
+boards=w_boards(); P=dict(metal=w_rust('#3a4040',.50),dark=flat('#0b0b0b',.9),wood=w_wood(),teal=w_corr('#1f4a4c','X'),deep=w_wood('#1f1914','#3f3024'),yel=w_rust('#9a6a18',.50),rust=w_rust('#6b2f1a',.44))
+brick=w_brick('XZ'); brickY=w_brick('YZ'); wall=w_plaster('XZ'); wet=w_wet('concrete'); yard=w_setts(); plank=w_wet('planks'); sea=w_sea(); tarp=w_cloth('#a06c16','#5f4010'); sack=w_cloth('#8a7048','#5a4729',60.); shelf=w_wood('#2a1a12','#4d3222'); roof=w_corr('#4a4038','X'); lampm=flat('#ffb45a',.4,0.,26.)
 def b(n,x0,x1,y0,y1,z0,z1,m,bev=.03,**k): return box(n,(x1-x0,y1-y0,z1-z0),((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),m,bev=bev,seg=1,**k)
+def crate(n,x0,x1,y0,y1,h,z=0):
+    b(n,x0,x1,y0,y1,z,z+h,boards); e=.035; w=.13
+    for zz in(z,z+h-w)+((z+h/2-w/2,) if h>1.6 else ()): b(n+'_frame',x0-e,x1+e,y0-e,y1+e,zz,zz+w,P['deep'],bev=.012)
+    for x in(x0-e,x1+e-w):
+        for y in(y0-e,y1+e-w): b(n+'_post',x-.004,x+w+.004,y-.004,y+w+.004,z,z+h+.004,P['deep'],bev=.012)
+def crates(n,x0,x1,y0,y1,h): crate(n+'_W',x0,x1,y0,y1,h); crate(n+'_E',-x1,-x0,y0,y1,h)
 def both(n,x0,x1,y0,y1,z0,z1,m,**k): b(n+'_W',x0,x1,y0,y1,z0,z1,m,**k); b(n+'_E',-x1,-x0,y0,y1,z0,z1,m,**k)
 b('Floor_warehouse',-30,30,8,22,-.2,0,wet); b('Floor_yard',-30,30,-6.5,8,-.2,0,yard); b('Floor_pier',-30,30,-22,-6.5,-.2,0,plank)
 sea_o=b('Sea',-90,90,-120,-22,-1.6,-1.4,sea)
@@ -11,6 +17,10 @@ b('Wall_N',-30,30,22,22.5,0,6,brick); both('Wall_side',-30.5,-30,-8,22.5,0,5,bri
 # warehouse / yard divider with two connector doors and one central loft door
 for x0,x1 in((-22,-11),(-7.5,-1.6),(1.6,7.5),(11,22)): b('Wall_wh',x0,x1,7.7,8.3,0,5,brick)
 for x0,x1 in((-11,-7.5),(-1.6,1.6),(7.5,11)): b('Lintel',x0,x1,7.7,8.3,2.8,5,brick)
+for sx in(-1,1):
+    x0,x1=sorted((sx*22,sx*30.5)); b('Lintel_end',x0,x1,7.7,8.3,3.0,5,brick); b('Lintel_beam',x0,x1,7.62,8.38,2.86,3.0,P['deep']); b('Corner_column',*sorted((sx*21.98,sx*22.5)),7.55,8.45,0,5,brick)
+b('Cornice',-30.5,30.5,7.62,8.38,5.0,5.42,wall); b('Cornice_N',-30.5,30.5,21.95,22.6,5.4,6.0,brick)
+for sx in(-1,1): prof('Gable',[(7.7,4.9),(22.5,4.9),(22.5,5.5),(15.25,7.55),(7.7,5.42)],.5,brickY,M.Translation((sx*30.25,0,0)),.01)
 # yard / pier divider: two customs sheds with gaps
 for x0,x1 in((-20,-10),(-6,6),(10,20)): b('Shed',x0,x1,-8.6,-5.6,0,3.4,wall); b('Shed_roof',x0-.4,x1+.4,-9,-5.2,3.4,3.65,roof)
 # spawn screens (block sight lines from spawn)
@@ -31,11 +41,11 @@ b('Sorting_table',-2.4,2.4,10.6,11.8,0,1.1,P['wood'])
 def tarped(x,y,w,d,h): b('Tarp',x-w/2,x+w/2,y-d/2,y+d/2,0,h,tarp,bev=.22); 
 for sx in(-1,1):
     tarped(sx*15.5,-1.5*sx,4.2,2.6,1.9); tarped(sx*6.2,3.6*sx,3,2.2,1.5)
-    for k in range(4): b('Crate',sx*10.5+k%2*1.1-.6,sx*10.5+k%2*1.1+.4,-3.8*sx+(k//2)*1.1-.5,-3.8*sx+(k//2)*1.1+.5,0,1.0+.9*(k==0),P['wood'])
+    for k in range(4): crate('Crate',sx*10.5+k%2*1.1-.6,sx*10.5+k%2*1.1+.4,-3.8*sx+(k//2)*1.1-.5,-3.8*sx+(k//2)*1.1+.5,1.0+.9*(k==0))
 b('Scale_house',-2.2,2.2,-1.6,1.8,0,2.9,wall); b('Scale_roof',-2.7,2.7,-2.1,2.3,2.9,3.15,P['teal'])
 tube('Crane_mast',(0,-13,0),(0,-13,9),.35,P['yel']); limb('Crane_arm',(0,-13,8.6),(7.5,-19,10.5),.24,.14,P['yel']); tube('Crane_cable',(7.5,-19,10.4),(7.5,-19,4.4),.03,P['dark']); b('Crane_load',6.6,8.4,-19.8,-18.2,3.2,4.4,sack,bev=.25); b('Crane_base',-1.5,1.5,-14.5,-11.5,0,1.4,P['metal'])
-both('Cargo_stack',-15,-13,6.0,7.7,0,2.7,P['wood'])
-both('Aisle_stack',-20.2,-18.8,8.35,10.6,0,2.7,shelf); both('Shed_stack',-14,-12.4,-5.7,-3.7,0,2.7,P['wood']); both('Net_stack',-10.4,-8.6,-13.9,-10.9,0,2.7,P['deep']); b('Winch_house',-1.4,1.4,-21.9,-18.5,0,2.7,wall); b('Winch_roof',-1.7,1.7,-21.95,-18.2,2.7,2.85,roof)
+crates('Cargo_stack',-15,-13,6.0,7.7,2.7)
+crates('Aisle_stack',-20.2,-18.8,8.35,10.6,2.7); crates('Shed_stack',-14,-12.4,-5.7,-3.7,2.7); both('Net_stack',-10.4,-8.6,-13.9,-10.9,0,2.7,P['deep']); b('Winch_house',-1.4,1.4,-21.9,-18.5,0,2.7,wall); b('Winch_roof',-1.7,1.7,-21.95,-18.2,2.7,2.85,roof)
 b('Net_rack',-.4,.4,-11.5,-8.6,0,3.0,P['deep'])
 # pier cover
 for x,y in((-13,-18.5),(13,-14.5),(-6.5,-13.2),(6.5,-18.4)): b('Barrelstack',x-1.3,x+1.3,y-.8,y+.8,0,1.35,P['rust'],bev=.1)
@@ -92,8 +102,8 @@ def barrel(x,y,z=0,m=None):
     for h in(.03,.30,.58,.85): tube('Barrel_ring',(x,y,z+h-.012),(x,y,z+h+.012),.302,m)
 for x,y in((-13,-18.5),(13,-14.5),(-6.5,-13.2),(6.5,-18.4)):
     for i in range(4): barrel(x-.92+i*.61,y-1.12,0,P['teal'] if i%3==1 else None)
-for i in range(14): b('Pilaster',-27+i*4.1,-26.6+i*4.1,7.58,7.72,0,5.2,brick)
-for i in range(9): x=-26+i*6.2; b('Win_sill',x-.1,x+2.5,7.5,7.75,3.2,3.3,wall); [b('Win_bar',x+.55+k*.6,x+.60+k*.6,7.55,7.62,3.3,4.4,P['dark'],bev=0) for k in range(3)]; b('Win_barh',x,x+2.4,7.55,7.62,3.83,3.88,P['dark'],bev=0)
+for x in(-21.4,-16.6,-11.5,-7.5,-2.1,1.6,7.0,11.0,16.2,21.0): b('Pilaster',x,x+.45,7.55,7.72,0,5.0,brick)
+for x in(-20.2,-15.4,-10.45,-5.95,3.55,8.05,13.0,17.8): b('Win_sill',x-.1,x+2.5,7.5,7.75,3.2,3.3,wall); [b('Win_bar',x+.55+k*.6,x+.60+k*.6,7.55,7.62,3.3,4.4,P['dark'],bev=0) for k in range(3)]; b('Win_barh',x,x+2.4,7.55,7.62,3.83,3.88,P['dark'],bev=0)
 for x0,x1 in((-20,-10),(-6,6),(10,20)):
     for k in range(int((x1-x0)/3.3)):
         x=x0+.7+k*3.3; b('Shed_door',x,x+1.5,-8.68,-8.58,0,2.3,P['wood'],bev=.02); b('Shed_win',x+1.9,x+2.7,-8.66,-8.58,1.3,2.2,flat('#ff9c3e',.4,0.,2.2),bev=0); b('Shed_winb',x+2.27,x+2.33,-8.7,-8.6,1.3,2.2,P['dark'],bev=0); b('Shed_winh',x+1.9,x+2.7,-8.7,-8.6,1.72,1.78,P['dark'],bev=0)
@@ -116,7 +126,7 @@ for l in LAMPS:
     d=bpy.data.lights.new('pl','POINT'); d.energy=330; d.color=(1,.66,.28); d.shadow_soft_size=.25; o=bpy.data.objects.new('pl',d); s.collection.objects.link(o); o.location=V(l)-V((0,.35,.1))
 for y0,y1,r in((8,15.3,.30),(15.1,22.5,-.30)): box('Roof_wh',(61,7.9,.25),(0,(y0+y1)/2,6.4),roof,rot=(r,0,0),bev=.02)
 b('Clerestory',-28,28,14.9,15.4,6.2,7.6,lampm if False else brick)
-for i in range(9): b('Window%d'%i,-26+i*6.2,-23.6+i*6.2,7.6,7.72,3.3,4.4,flat('#ff9c3e',.4,0.,3.5),bev=0)
+for i,x in enumerate((-20.2,-15.4,-10.45,-5.95,3.55,8.05,13.0,17.8)): b('Window%d'%i,x,x+2.4,7.6,7.72,3.3,4.4,flat('#ff9c3e',.4,0.,3.5),bev=0)
 light((60,-46,16),(0,-5,1),30000,12,(1,.50,.22)); light((-40,-50,40),(0,-5,0),14000,24,(.45,.70,.85))
 w.node_tree.nodes['Background'].inputs[1].default_value=.75
 cam((-17.2,-20.3,1.85),(3,-10.6,2.5),24)

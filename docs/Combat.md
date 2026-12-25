@@ -32,6 +32,34 @@ Tembakan berikutnya tidak otomatis kena. Arah peluru ditentukan oleh dua hal ter
 - Crosshair melebar sesuai kerucut sebenarnya, jadi pemain dapat membaca ketepatannya.
 - Gerak visual senjata terpisah dari arah peluru. Efek boleh ramai, tetapi peluru selalu mengikuti model.
 
+- Bekas peluru mengikuti bahan: batu, bata, kayu, logam, kaca, kain. Tembakan ketiga yang berdekatan pada tembok membuka retakan besar.
+- Darah menyemprot searah peluru, memercik di dinding atau lantai di belakang target, dan menggenang di bawah tubuh. Dapat dimatikan di menu.
+- Yang tumbang menekuk lutut, jatuh searah peluru ke tempat kosong, dan senjatanya terlepas.
+
+### Isi ulang
+
+| Senjata | Urutan | Peluru bertambah saat |
+|---|---|---|
+| Ironhorn, Swiftlet, Tern | Lepas magazen, pasang yang baru, tarik kokang | Magazen baru terpasang, 60% dari waktu isi ulang |
+| Heron | Lepas magazen, pasang yang baru, gerakkan bolt | Sama. Bolt juga bergerak setelah setiap tembakan |
+| Bulkhead | Peluru dimasukkan satu per satu, lalu dipompa | Setiap peluru masuk. Boleh menembak sebelum penuh |
+
+Mengganti senjata membatalkan isi ulang.
+
+### Langkah kaki
+
+Mendengar langkah adalah cara utama menebak posisi lawan. Tidak ada penunjuk arah di layar.
+
+| Hal | Aturan |
+|---|---|
+| Berlari | Satu langkah tiap 2,05 m, terdengar sampai 36 m |
+| Berjalan pelan atau jongkok | Kerasnya 22% dari berlari |
+| Terhalang dinding | Lebih pelan 6 dB |
+| Lantai | Kayu dan batu berbeda bunyinya |
+| Arah | Terdengar di telinga kiri atau kanan. Sebaiknya memakai headset |
+
+Pada Tahap 4, bot memakai sinyal langkah yang sama, dengan lokasi perkiraan seperti di `docs/AI_Behavior.md`.
+
 ## 4. Hasil uji model
 
 | Situasi | Peluru kena |

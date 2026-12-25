@@ -4,12 +4,27 @@ extends Node3D
 
 signal fired(id: String)
 signal hit(part: String, down: bool)
-signal impact(point: Vector3, normal: Vector3)
-signal reload_started(id: String)
+signal impact(hit: Dictionary, dir: Vector3, loud: bool)
+signal wounded(point: Vector3, dir: Vector3, head: bool)
+signal sound(id: String, db: float)
 signal reload_ended
 signal dry
 
 const SLOTS: Array[String] = ["ironhorn", "swiftlet", "bulkhead", "heron", "tern"]
+## How each weapon is handled: sounds, and what the left hand has to do.
+const HANDLING: Dictionary = {
+	"ironhorn": {"kind": "mag", "draw": "draw_rifle", "out": "mag_out", "in": "mag_in", "bolt": "bolt", "bolt_travel": 0.055, "kick_travel": 0.03, "eject": 0.0},
+	"swiftlet": {"kind": "mag", "draw": "draw_smg", "out": "smg_mag_out", "in": "smg_mag_in", "bolt": "smg_bolt", "bolt_travel": 0.0, "kick_travel": 0.0, "eject": 0.0},
+	"bulkhead": {"kind": "shells", "draw": "draw_shotgun", "bolt": "pump", "bolt_travel": 0.085, "kick_travel": 0.0, "eject": 0.30},
+	"heron": {"kind": "bolt", "draw": "draw_sniper", "out": "sniper_mag_out", "in": "sniper_mag_in", "bolt_travel": 0.075, "kick_travel": 0.0, "eject": 0.52},
+	"tern": {"kind": "mag", "draw": "draw_pistol", "out": "pistol_mag_out", "in": "pistol_mag_in", "bolt": "pistol_slide", "bolt_travel": 0.032, "kick_travel": 0.032, "eject": 0.0},
+}
+const DRAW: float = 0.46
+const GRIP: Vector3 = Vector3(0.10, -0.19, -0.37)
+## How far the weapon turns while the magazine is changed: up, sideways, around its barrel.
+const RELOAD_TILT: Dictionary = {"ironhorn": Vector3(0.30, -0.38, 0.42), "swiftlet": Vector3(0.30, -0.38, 0.42), "heron": Vector3(0.28, -0.34, 0.45), "tern": Vector3(0.45, -0.30, 0.35)}
+const RELOAD_SHIFT: Dictionary = {"ironhorn": Vector3(-0.03, 0.09, -0.06), "swiftlet": Vector3(-0.03, 0.09, -0.06), "heron": Vector3(-0.03, 0.08, -0.06), "tern": Vector3(-0.02, 0.09, 0.0)}
+const GRAB: Dictionary = {"ironhorn": 0.085, "swiftlet": 0.10, "heron": 0.03, "tern": 0.03}
 const VIEW_SCALE: float = 0.4   # drawn small and close, so it does not poke through walls
 
 var player: Player
@@ -42,6 +57,18 @@ var _meta: Dictionary = {}
 var _flash_mesh: MeshInstance3D = MeshInstance3D.new()
 var _flash_material: StandardMaterial3D = StandardMaterial3D.new()
 var _clock: float = 0.0
+var effects: Effects
+var _parts: Dictionary = {}
+var _said: Dictionary = {}
+var _bolt_kick: float = 0.0
+var _shell_time: float = 0.0
+var _shell_left: int = 0
+var _finish: float = 0.0
+var _chambering: float = 9.0
+var _last_slot: String = "swiftlet"
+var _reload_time: float = 0.0
+var _first_shell: bool = true
+var _from_empty: bool = false
 
 func _ready() -> void:
 	rng.randomize()
@@ -51,7 +78,9 @@ func _ready() -> void:
 		var model: Node3D = (load("res://assets/view_%s.glb" % id) as PackedScene).instantiate()
 		model.rotation.y = PI
 		var mat: StandardMaterial3D = StandardMaterial3D.new()
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		mat.albedo_texture = load("res://assets/view_%s_colour.png" % id)
+		_parts[id] = {}
 		var surface: Texture2D = load("res://assets/view_%s_surface.png" % id)
 		mat.roughness_texture = surface
 		mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
@@ -59,8 +88,15 @@ func _ready() -> void:
 		mat.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
 		mat.metallic = 0.12
 		mat.metallic_specular = 0.45
+		mat.normal_enabled = true
+		mat.normal_texture = load("res://assets/view_%s_normal.png" % id)
+		mat.ao_enabled = true
+		mat.ao_texture = surface
+		mat.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+		mat.ao_light_affect = 0.7
 		for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 			m.material_override = mat
+			_parts[id][String(m.name)] = m
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		holder.add_child(model)
 		holder.visible = false
@@ -92,13 +128,20 @@ func select(id: String) -> void:
 	if id == current and not data.is_empty():
 		return
 	(_views[current] as Node3D).visible = false
+	if current != id:
+		_last_slot = current
 	current = id
+	_said.clear()
+	_shell_left = 0
+	_finish = 0.0
+	_chambering = 9.0
+	_bolt_kick = 0.0
 	data = Items.weapon(id)
 	(_views[id] as Node3D).visible = true
 	_flash_mesh.reparent(_views[id], false)
 	_flash_mesh.position = _vec(_meta[id]["muzzle"])
 	reloading = 0.0
-	_swap = 0.32
+	_swap = DRAW
 	recoil = Vector2.ZERO
 	heat = 0.0
 	burst = 0
@@ -106,11 +149,37 @@ func select(id: String) -> void:
 	if player:
 		player.speed_factor = data["move_speed"]
 
+func draw_sound() -> String:
+	return HANDLING[current]["draw"]
+
+func previous() -> void:
+	select(_last_slot)
+
 func reload() -> void:
-	if reloading > 0.0 or ammo[current] >= int(data["magazine"]) or _swap > 0.0:
+	if reloading > 0.0 or ammo[current] >= int(data["magazine"]) or _swap > 0.0 or _since_shot < 0.12:
 		return
+	_said.clear()
+	_reload_time = 0.0
+	_first_shell = true
+	_from_empty = ammo[current] <= 0
 	reloading = data["reload"]
-	reload_started.emit(current)
+	if HANDLING[current]["kind"] == "shells":
+		_shell_left = int(data["magazine"]) - int(ammo[current])
+		_finish = 0.0
+		_shell_time = 0.0
+		reloading = shell_step() * _shell_left + 0.95
+
+## Loading shells takes the time in the data for a full tube.
+func shell_step() -> float:
+	return (float(data["reload"]) + 0.6) / float(data["magazine"]) * 0.86
+
+## Progress from 0 to 1, for the bar on screen.
+func reload_progress() -> float:
+	if reloading <= 0.0:
+		return 0.0
+	if HANDLING[current]["kind"] == "shells":
+		return float(ammo[current]) / float(data["magazine"])
+	return 1.0 - reloading / float(data["reload"])
 
 func scoped() -> bool:
 	return data["class"] in ["Sniper", "Marksman rifle"] and aim > 0.92
@@ -125,15 +194,14 @@ func _process(delta: float) -> void:
 	_clock += delta
 	_since_shot += delta
 	_swap = maxf(0.0, _swap - delta)
+	_chambering += delta
 	if reloading > 0.0:
-		reloading -= delta
-		if reloading <= 0.0:
-			ammo[current] = int(data["magazine"])
-			reload_ended.emit()
+		_reload_step(delta)
+	_work_the_action()
 	aim = move_toward(aim, 1.0 if want_aim and reloading <= 0.0 and _swap <= 0.0 else 0.0, delta * (4.2 if data["class"] == "Sniper" else 6.5))
 	player.aiming = aim > 0.4
 	var gap: float = 60.0 / data["rpm"]
-	if trigger and _swap <= 0.0 and reloading <= 0.0 and _since_shot >= gap and (Items.is_automatic(data) or not _pulled):
+	if trigger and _swap <= 0.0 and _may_fire() and _since_shot >= gap and (Items.is_automatic(data) or not _pulled):
 		if ammo[current] > 0:
 			_shoot()
 		elif not _pulled:
@@ -171,6 +239,7 @@ func _shoot() -> void:
 	shots += 1
 	ammo[current] = int(ammo[current]) - 1
 	var landed: bool = false
+	var solid: int = 0
 	var best_part: String = ""
 	var downed: bool = false
 	for i: int in int(data["pellets"]):
@@ -194,10 +263,13 @@ func _shoot() -> void:
 			var head: bool = found["part"] == "head"
 			if best_part != "head":
 				best_part = found["part"]
-			who.hurt(Ballistics.damage(data, limit, head), head)
+			who.hurt(Ballistics.damage(data, limit, head), head, dir)
+			if solid < 3:
+				wounded.emit(found["point"], dir, head)
+			solid += 1
 			downed = downed or who.down >= 0.0
 		elif not wall.is_empty():
-			impact.emit(wall["position"], wall["normal"])
+			impact.emit(wall, dir, i < 2)
 	if landed:
 		hits += 1
 		if best_part == "head":
@@ -212,11 +284,109 @@ func _shoot() -> void:
 	_flash = 1.0
 	_roll = rng.randf_range(-1.0, 1.0)
 	_flash_mesh.rotation.z = rng.randf() * TAU
+	_bolt_kick = 1.0
+	_chambering = 0.0
+	_said.clear()
+	_after_shot()
 	fired.emit(current)
 
+func _may_fire() -> bool:
+	if reloading <= 0.0:
+		return true
+	# A tube can be fired before it is full.
+	if HANDLING[current]["kind"] == "shells" and int(ammo[current]) > 0 and not _pulled:
+		reloading = 0.0
+		_shell_left = 0
+		_finish = 0.0
+		return true
+	return false
+
+func _say(key: String, id: String, db: float = -6.0) -> void:
+	if not _said.has(key):
+		_said[key] = true
+		sound.emit(id, db)
+
+func _reload_step(delta: float) -> void:
+	var h: Dictionary = HANDLING[current]
+	_reload_time += delta
+	if h["kind"] == "shells":
+		if _shell_left > 0:
+			_shell_time += delta
+			var step: float = shell_step()
+			if _shell_time > step * 0.62 and not _said.has("in"):
+				_say("in", "shell", -7.0)
+				ammo[current] = int(ammo[current]) + 1
+			if _shell_time >= step:
+				_shell_time -= step
+				_shell_left -= 1
+				_first_shell = false
+				_said.erase("in")
+		else:
+			_finish += delta
+			if _finish > 0.30:
+				_say("pump", "pump", -5.0)
+		reloading = shell_step() * _shell_left - _shell_time + 0.95 - _finish
+		if _shell_left <= 0 and _finish >= 0.95:
+			reloading = 0.0
+			reload_ended.emit()
+		return
+	reloading -= delta
+	var t: float = 1.0 - reloading / float(data["reload"])
+	if t > 0.13:
+		_say("out", h["out"])
+	if t > 0.53:
+		_say("in", h["in"], -5.0)
+	if t > 0.60:
+		ammo[current] = int(data["magazine"])
+	if h["kind"] == "bolt":
+		if t > 0.74:
+			_say("open", "sniper_bolt_open")
+		if t > 0.86:
+			_say("close", "sniper_bolt_close")
+	elif t > 0.755:
+		_say("bolt", h["bolt"], -5.0)
+	if reloading <= 0.0:
+		reload_ended.emit()
+
+## Pump and bolt after a shot, with the casing leaving at the right moment.
+func _work_the_action() -> void:
+	if reloading > 0.0 or _chambering > 1.4 or ammo[current] <= 0:
+		return
+	if current == "bulkhead" and _chambering > 0.20:
+		_say("cycle", "pump", -6.0)
+	elif current == "heron":
+		if _chambering > 0.38:
+			_say("cycle_open", "sniper_bolt_open", -7.0)
+		if _chambering > 0.80:
+			_say("cycle_close", "sniper_bolt_close", -7.0)
+	var when: float = HANDLING[current]["eject"]
+	if when > 0.0 and _chambering > when and not _said.has("case"):
+		_said["case"] = true
+		_eject()
+
+func _after_shot() -> void:
+	if effects == null:
+		return
+	var at: Vector3 = _views[current].global_transform * _vec(_meta[current]["muzzle"]) if not scoped() else camera.global_position - camera.global_basis.z * 0.9 - camera.global_basis.y * 0.08
+	effects.smoke(at, -camera.global_basis.z, data["class"] in ["Sniper", "Shotgun"])
+	if HANDLING[current]["eject"] == 0.0:
+		_eject()
+
+func muzzle_place() -> Vector3:
+	return _views[current].global_transform * _vec(_meta[current]["muzzle"])
+
+func _eject() -> void:
+	if effects == null or scoped():
+		return
+	var b: Basis = camera.global_basis
+	var port: Vector3 = _views[current].global_transform * _vec(_meta[current]["port"])
+	effects.casing(port + b.x * 0.02, player.velocity + b.x * rng.randf_range(1.5, 2.4) + b.y * rng.randf_range(1.0, 1.9) + b.z * rng.randf_range(-0.1, 0.6), current == "bulkhead")
+
+# ---------- first-person movement ----------
 func _place_view(delta: float) -> void:
 	var heavy: bool = data["class"] in ["Sniper", "Shotgun"]
 	_kick *= exp(-delta * (6.5 if heavy else 14.0))
+	_bolt_kick = maxf(0.0, _bolt_kick - delta * 13.0)
 	_flash = maxf(0.0, _flash - delta * 20.0)
 	_flash_mesh.visible = _flash > 0.0
 	_flash_material.albedo_color = Color(1, 1, 1, _flash)
@@ -227,23 +397,126 @@ func _place_view(delta: float) -> void:
 	var k: float = smoothstep(0.0, 1.0, aim)
 	var hip: Transform3D = Transform3D(Basis.IDENTITY, Vector3(0.0, -0.012, 0.0))
 	var ads: Transform3D = Transform3D(Basis(turn), Vector3(-sight.x, -sight.y, 0.05))
-	var pose: Transform3D = hip.interpolate_with(ads, k)
+	var place: Transform3D = hip.interpolate_with(ads, k)
 	var flat: float = Vector2(player.velocity.x, player.velocity.z).length()
 	var bob: float = (0.0 if player.stance == "air" else flat / Player.RUN) * lerpf(1.0, 0.12, k)
-	var phase: float = _clock * 9.5
-	pose.origin += Vector3(cos(phase) * 0.006, -absf(sin(phase)) * 0.009, 0.0) * bob
-	pose.origin += Vector3(sin(_clock * 1.1) * 0.0012, sin(_clock * 1.7) * 0.0015, 0.0) * (1.0 - k)
-	var tilt: float = 0.0
-	if reloading > 0.0:
-		var t: float = 1.0 - reloading / data["reload"]
-		var down: float = smoothstep(0.0, 0.18, t) * (1.0 - smoothstep(0.80, 1.0, t))
-		pose.origin.y -= 0.11 * down + 0.012 * sin(t * 24.0) * down
-		tilt = -0.42 * down
-	pose.origin.y -= 0.34 * smoothstep(0.0, 0.32, _swap)
+	# The weapon dips once for each footstep that is heard.
+	var phase: float = player.stride_phase * PI
+	place.origin += Vector3(cos(phase) * 0.007, -absf(cos(phase)) * 0.010, 0.0) * bob
+	place.origin += Vector3(sin(_clock * 1.1) * 0.0012, sin(_clock * 1.7) * 0.0015, 0.0) * (1.0 - k)
+	_sway = _sway.lerp(Vector2(player.turn_rate.x, player.turn_rate.y).limit_length(1.0), 1.0 - exp(-delta * 9.0))
+	place.origin += Vector3(-_sway.x * 0.010, _sway.y * 0.008, 0.0) * (1.0 - k * 0.8)
+	var hand: Transform3D = Transform3D.IDENTITY
+	var right: Vector3 = Vector3.ZERO
+	var mag: Vector3 = Vector3.ZERO
+	var mag_seen: bool = current != "bulkhead"
+	var bolt: float = _bolt_kick * float(HANDLING[current]["kick_travel"])
+	var lift: float = 0.0
+	var tilt: Vector3 = Vector3.ZERO
+	var shift: Vector3 = Vector3.ZERO
+	var travel: float = HANDLING[current]["bolt_travel"]
+	var palm: Vector3 = _vec(_meta[current]["palm_l"])
+	if reloading > 0.0 and HANDLING[current]["kind"] == "shells":
+		# The gun turns its belly to the left; the hand brings shells from below, one by one.
+		var up: float = smoothstep(0.0, 0.30, _reload_time) if _finish <= 0.0 else 1.0 - smoothstep(0.55, 0.95, _finish)
+		tilt = Vector3(0.24, -0.30, 0.62) * up
+		shift = Vector3(-0.045, 0.075, -0.02) * up
+		var port: Vector3 = _vec(_meta[current]["mag"]) - palm + Vector3(-0.018, -0.065, -0.02)
+		hand.basis = Basis(Vector3.RIGHT, 0.55 * up) * Basis(Vector3.UP, 0.25 * up)
+		if _shell_left > 0:
+			var s: float = _shell_time / shell_step()
+			var away: Vector3 = port + Vector3(-0.10, -0.26, 0.10)
+			var from: Vector3 = Vector3.ZERO if _first_shell else port
+			hand.origin = _path(s, [[0.0, from], [0.30, away], [0.50, port + Vector3(-0.01, -0.03, 0.03)], [0.64, port + Vector3(0, 0.010, -0.025)], [1.0, port]])
+			mag = hand.origin
+			mag_seen = s > 0.28 and s < 0.62
+		else:
+			hand.origin = port.lerp(Vector3.ZERO, smoothstep(0.0, 0.24, _finish))
+			bolt = travel * _there_and_back(_finish, 0.30, 0.44, 0.50, 0.64)
+	elif reloading > 0.0:
+		var t: float = 1.0 - reloading / float(data["reload"])
+		var held: float = smoothstep(0.0, 0.10, t) * (1.0 - smoothstep(0.88, 1.0, t))
+		var well: float = held * (1.0 - smoothstep(0.62, 0.74, t))
+		var rest: float = held - well
+		tilt = RELOAD_TILT[current] * well + Vector3(0.10, -0.10, -0.22) * rest
+		shift = RELOAD_SHIFT[current] * well + Vector3(-0.03, 0.03, -0.02) * rest
+		var down: Vector3 = -_vec(_meta[current]["up"]).normalized()
+		var grab: Vector3 = _vec(_meta[current]["mag"]) - palm + down * float(GRAB[current]) + Vector3(-0.022, 0.0, 0.0)
+		var gone: Vector3 = grab + down * 0.30 + Vector3(-0.16, 0.0, 0.10)
+		var out: Vector3 = down * 0.12
+		var chamber: Vector3 = _vec(_meta[current]["bolt"]) - palm + Vector3(-0.030, 0.0, -0.010)
+		hand.basis = Basis(Vector3.RIGHT, 0.32 * well)
+		var rack: float = _there_and_back(t, 0.755, 0.815, 0.825, 0.865)
+		if HANDLING[current]["kind"] == "bolt":
+			hand.origin = _path(t, [[0.0, Vector3.ZERO], [0.11, grab], [0.15, grab], [0.21, grab + out], [0.30, gone], [0.38, gone], [0.48, grab + out], [0.565, grab], [0.62, grab], [0.74, Vector3.ZERO], [1.0, Vector3.ZERO]])
+			bolt = travel * _there_and_back(t, 0.76, 0.81, 0.87, 0.92)
+			lift = _there_and_back(t, 0.72, 0.76, 0.92, 0.96)
+			right = Vector3(0.018, 0.075, -0.018) * _there_and_back(t, 0.64, 0.72, 0.96, 1.0) + Vector3(0, 0, bolt)
+		else:
+			hand.origin = _path(t, [[0.0, Vector3.ZERO], [0.11, grab], [0.15, grab], [0.21, grab + out], [0.30, gone], [0.38, gone], [0.48, grab + out], [0.565, grab], [0.60, grab], [0.71, chamber], [0.755, chamber], [0.815, chamber + _back() * (travel + 0.010)], [0.84, chamber + _back() * (travel + 0.020) + Vector3(-0.03, 0.0, 0.0)], [0.96, Vector3.ZERO], [1.0, Vector3.ZERO]])
+			bolt = travel * rack
+			if current == "tern" and _from_empty and t < 0.80:
+				bolt = travel
+		mag = _path(t, [[0.0, Vector3.ZERO], [0.15, Vector3.ZERO], [0.21, out], [0.30, gone - grab], [0.38, gone - grab], [0.48, out], [0.565, Vector3.ZERO], [1.0, Vector3.ZERO]])
+		mag_seen = t < 0.31 or t > 0.37
+		if t > 0.545 and t < 0.62:
+			shift += Vector3(0, 0.010, 0) * sin((t - 0.545) / 0.075 * PI)
+	elif ammo[current] > 0 and _chambering < 1.4:
+		if current == "bulkhead":
+			bolt = travel * _there_and_back(_chambering, 0.20, 0.33, 0.38, 0.54)
+			tilt = Vector3(0.04, 0, 0.05) * _there_and_back(_chambering, 0.16, 0.30, 0.42, 0.62) * (1.0 - k * 0.6)
+		elif current == "heron":
+			lift = _there_and_back(_chambering, 0.34, 0.44, 0.98, 1.08)
+			bolt = travel * _there_and_back(_chambering, 0.46, 0.60, 0.76, 0.92)
+			right = Vector3(0.018, 0.075, -0.018) * _there_and_back(_chambering, 0.18, 0.34, 1.08, 1.26) + Vector3(0, 0, bolt)
+			tilt = Vector3(0.02, 0.0, -0.10) * _there_and_back(_chambering, 0.20, 0.42, 0.95, 1.20)
+	if current == "bulkhead" and not (reloading > 0.0 and _shell_left > 0):
+		hand.origin += _back() * bolt
+	if current == "tern" and ammo[current] <= 0 and reloading <= 0.0:
+		bolt = travel
+	_move("mag", mag)
+	(_parts[current]["mag"] as MeshInstance3D).visible = mag_seen
+	if _parts[current].has("bolt"):
+		_move("bolt", _back() * bolt + Vector3(0.012, 0.018, 0.0) * lift)
+	_move("arm_r", right)
+	_turn_hand(hand)
+	# Drawing: up from below, with a turn of the wrist.
+	var draw: float = smoothstep(0.0, DRAW, _swap)
+	place.origin += Vector3(0.05, -0.36, 0.06) * draw
+	tilt += Vector3(-0.55, 0.0, -0.45) * draw
 	var power: float = (2.1 if heavy else 1.0) * lerpf(1.0, 0.45, k)
-	pose.origin += Vector3(0.0, 0.004, 0.026) * _kick * power
-	pose.basis = pose.basis * Basis(Vector3.RIGHT, 0.030 * _kick * power + tilt * 0.6) * Basis(Vector3.BACK, 0.022 * _kick * _roll * power + tilt)
-	view.transform = pose
+	place.origin += Vector3(0.0, 0.004, 0.026) * _kick * power + shift
+	# Turns around the grip, so the right hand stays where it is.
+	var twist: Basis = Basis(Vector3.RIGHT, 0.030 * _kick * power + tilt.x) * Basis(Vector3.UP, tilt.y) * Basis(Vector3.BACK, 0.022 * _kick * _roll * power - tilt.z)
+	place.origin += place.basis * (GRIP - twist * GRIP)
+	place.basis = place.basis * twist
+	view.transform = place
+
+## Models face backwards in the file, so a camera-space offset is turned around first.
+func _move(part: String, offset: Vector3) -> void:
+	(_parts[current][part] as Node3D).position = Vector3(-offset.x, offset.y, -offset.z)
+
+func _turn_hand(pose: Transform3D) -> void:
+	var half: Basis = Basis(Vector3.UP, PI)
+	var wrist: Vector3 = half * _vec(_meta[current]["wrist_l"])
+	var b: Basis = half * pose.basis * half
+	(_parts[current]["arm_l"] as Node3D).transform = Transform3D(b, half * pose.origin + wrist - b * wrist)
+
+func _back() -> Vector3:
+	return -_vec(_meta[current]["forward"]).normalized()
+
+func _there_and_back(t: float, a: float, b: float, c: float, d: float) -> float:
+	return smoothstep(a, b, t) * (1.0 - smoothstep(c, d, t))
+
+func _path(t: float, keys: Array) -> Vector3:
+	for i: int in keys.size() - 1:
+		if t <= keys[i + 1][0]:
+			return (keys[i][1] as Vector3).lerp(keys[i + 1][1], smoothstep(keys[i][0], keys[i + 1][0], t))
+	return keys[-1][1]
 
 func _vec(a: Array) -> Vector3:
 	return Vector3(a[0], a[1], a[2])
+
+func show_all(on: bool) -> void:
+	for id: String in _views:
+		(_views[id] as Node3D).visible = on or id == current

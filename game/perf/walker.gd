@@ -8,23 +8,27 @@ var speed: float = 3.2
 var going: float = 1.0
 var skeleton: Skeleton3D
 var sees: int = 0
+var body: Node3D
+var shadow: MeshInstance3D
 var _bones: Dictionary = {}
 
 func setup(model: PackedScene, path: PackedVector3Array, start: float, direction: float) -> void:
 	route = path
 	progress = start
 	going = direction
-	var body: Node3D = model.instantiate()
+	body = Node3D.new()
 	add_child(body)
+	body.add_child(model.instantiate())
+	_dress()
 	skeleton = body.find_children("*", "Skeleton3D", true, false)[0]
-	for bone_name: String in ["thigh_l", "thigh_r", "calf_l", "calf_r", "spine_02"]:
+	for bone_name: String in ["thigh_l", "thigh_r", "calf_l", "calf_r", "spine_02", "head", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "hand_l", "hand_r"]:
 		var index: int = skeleton.find_bone(bone_name)
 		if index < 0:
 			push_error("Missing bone " + bone_name)
 			continue
 		var axis: Vector3 = skeleton.get_bone_global_rest(index).basis.orthonormalized().inverse() * Vector3.RIGHT
 		_bones[bone_name] = [index, axis.normalized(), skeleton.get_bone_rest(index).basis.get_rotation_quaternion()]
-	var shadow: MeshInstance3D = MeshInstance3D.new()
+	shadow = MeshInstance3D.new()
 	var quad: PlaneMesh = PlaneMesh.new()
 	quad.size = Vector2(1.1, 1.1)
 	shadow.mesh = quad
@@ -84,3 +88,45 @@ func look(space: PhysicsDirectSpaceState3D, others: Array[PerfWalker]) -> void:
 		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.65, other.global_position + Vector3.UP * 1.3)
 		if space.intersect_ray(q).is_empty():
 			sees += 1
+
+## Textures baked in Blender, named after the mesh.
+static var _cloth: Dictionary = {}
+func _dress() -> void:
+	for m: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		var key: String = String(m.name)
+		if not _cloth.has(key):
+			var mat: StandardMaterial3D = StandardMaterial3D.new()
+			mat.albedo_texture = load("res://assets/%s_colour.png" % key)
+			var surface: Texture2D = load("res://assets/%s_surface.png" % key)
+			mat.roughness_texture = surface
+			mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+			mat.metallic_specular = 0.4
+			mat.normal_enabled = true
+			mat.normal_texture = load("res://assets/%s_normal.png" % key)
+			mat.ao_enabled = true
+			mat.ao_texture = surface
+			mat.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+			mat.ao_light_affect = 0.7
+			mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			_cloth[key] = mat
+		m.material_override = _cloth[key]
+
+## Turns a bone around an axis of the whole body.
+func pose(bone_name: String, around: Vector3, angle: float) -> void:
+	var b: Array = _bones.get(bone_name, [])
+	if b.size() == 3:
+		var axis: Vector3 = (skeleton.get_bone_global_rest(b[0]).basis.orthonormalized().inverse() * around).normalized()
+		skeleton.set_bone_pose_rotation(b[0], (b[2] as Quaternion) * Quaternion(axis, angle))
+
+## Swings a bone until it points along a direction of the body: x left, y up, z forward.
+func aim_bone(bone_name: String, child: String, along: Vector3, amount: float) -> void:
+	var b: Array = _bones[bone_name]
+	var parent: Basis = skeleton.get_bone_global_pose(skeleton.get_bone_parent(b[0])).basis.orthonormalized()
+	var rest: Basis = parent * Basis(b[2] as Quaternion)
+	var now: Vector3 = (rest * skeleton.get_bone_rest(_bones[child][0]).origin).normalized()
+	var swing: Quaternion = Quaternion.IDENTITY.slerp(Quaternion(now, along.normalized()), amount)
+	skeleton.set_bone_pose_rotation(b[0], (parent.inverse() * Basis(swing) * rest).orthonormalized().get_rotation_quaternion())
+
+func relax() -> void:
+	for n: String in _bones:
+		skeleton.set_bone_pose_rotation(_bones[n][0], _bones[n][2])

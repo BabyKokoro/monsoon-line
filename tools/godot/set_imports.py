@@ -1,0 +1,20 @@
+"""Sets how Godot stores each picture. Run after adding or replacing files in game/assets, then import again."""
+import glob, pathlib, re
+ROOT = pathlib.Path(__file__).resolve().parents[2] / 'game/assets'
+EXACT = {'map_light': 'false'}                      # read back by the game, so it stays lossless
+SMOOTH = {'marks', 'puff', 'sky'}                   # soft gradients, which block compression would break up
+for f in sorted(glob.glob(str(ROOT / '*.import'))):
+    name = pathlib.Path(f).name
+    if not re.search(r'\.(png|jpg)\.import$', name):
+        continue
+    key = name.split('.')[0]
+    mode, mips = (0, 'false') if key in EXACT else (0, 'true') if key in SMOOTH else (2, 'true')
+    t = open(f).read()
+    if key.endswith('_normal'):
+        t = re.sub(r'compress/normal_map=\d', 'compress/normal_map=1', t)
+        t = re.sub(r'process/size_limit=\d+', 'process/size_limit=1024', t)   # keeps the download small
+    t = re.sub(r'compress/mode=\d', f'compress/mode={mode}', t)
+    t = re.sub(r'mipmaps/generate=\w+', f'mipmaps/generate={mips}', t)
+    t = re.sub(r'detect_3d/compress_to=\d', 'detect_3d/compress_to=0', t)
+    open(f, 'w').write(t)
+print('IMPORT SETTINGS OK')
