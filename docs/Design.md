@@ -1,0 +1,134 @@
+# Design: Monsoon Line
+
+Status: 0.3, mengikuti PRD.md 0.5. Gaya umum disetujui 25 Desember 2026
+Tanggal: 25 Desember 2026
+
+## 1. Prinsip
+
+- Orisinal: nama, map, karakter, senjata, ikon, dan tata letak dirancang sendiri. Tangkapan layar game lain hanya menjadi daftar fungsi.
+- Realistis dan tajam: proporsi manusia nyata, material aus, permukaan basah, cahaya senja.
+- Terbaca lebih dulu: siluet tim dan senjata harus dikenali dalam sekejap pada 720p.
+- Teks dalam game berbahasa Inggris, singkat, dan memakai kalimat biasa.
+
+## 2. Warna dan huruf
+
+| Peran | Warna |
+|---|---|
+| Latar | #0B1518 |
+| Teks | #ECE7DA |
+| Aksi utama dan pilihan aktif | #F2A81D |
+| Counter-Terrorist, status positif | #2FB5A8 |
+| Terrorist | #C3532C |
+
+- Judul: Saira Extra Condensed 800. Isi: Saira 400 dan 600. Keduanya berlisensi OFL.
+- Kemiringan 12 derajat dari logo dipakai pada tombol utama saja.
+- Warna tim selalu disertai nama atau posisi, agar tidak bergantung pada warna.
+
+## 3. Fungsi yang diambil dari contoh
+
+| Contoh | Fungsi yang dipakai | Bentuk di Monsoon Line |
+|---|---|---|
+| Daftar room | Room, map, jumlah pemain, status, chat, Quick match | Navigasi atas, daftar di kiri, karakter di kanan |
+| Shop | Kategori, harga, statistik, kepemilikan | Satu item besar di tengah, pilihan di baris bawah |
+| Ruang tunggu | Dua tim, status siap, pengaturan pertandingan | Tim saling berhadapan, map dan aturan di tengah |
+| Pilih channel | Pembagian tingkat kemampuan | Empat panel cuaca: Drizzle, Downpour, Thunderhead, Clan Harbor |
+
+Tidak dipakai: mata uang Cash, item sewaan, hadiah acak, dan password room, karena game ini offline dan item bersifat permanen.
+
+## 4. Karakter
+
+Pada versi awal semua pemain satu tim memakai karakter yang sama. Pembeda antarpemain adalah nickname dan senjata.
+
+| Bagian | Terrorist (Ember) | Counter-Terrorist (Reef) |
+|---|---|---|
+| Head | Tudung, balaclava, syal | Helm, visor, alat komunikasi |
+| Torso | Jaket karat | Seragam hijau laut |
+| Arms | Lengan jaket, ban lengan | Lengan seragam, pelindung siku |
+| Hands | Sarung tangan kulit | Sarung tangan taktis |
+| Vest | Chest rig dan kantong | Plate carrier dan kantong |
+| Belt | Granat dan kantong utilitas | Granat dan kantong utilitas |
+| Holster | Pistol Tern | Pistol Tern |
+| Legs | Celana arang, pelindung lutut | Celana biru tua, pelindung lutut |
+| Boots | Sepatu bot kulit | Sepatu bot taktis |
+
+Aturan penambahan karakter:
+
+1. Semua karakter memakai rangka tulang yang sama, sehingga animasi cukup dibuat sekali.
+2. Setiap bagian adalah objek terpisah dengan nama `Bagian_detail`, misalnya `Head_helmet`.
+3. Karakter baru adalah kombinasi bagian baru, dicatat sebagai data, bukan kode baru.
+4. Siluet tim tidak boleh tertukar: Ember bertudung dan bersyal, Reef berhelm dan berompi pelat. Baret hanya mengganti penutup kepala.
+
+## 5. Pose tangan
+
+| Item | Pose |
+|---|---|
+| Senjata utama | Telunjuk terpisah di pelatuk, tangan kiri menopang dari bawah |
+| Pistol | Tangan kanan menggenggam, tangan kiri membungkus dari depan |
+| Kelp knife | Kepalan tertutup, bilah ke atas |
+| Squall (granat) | Jari melingkari badan granat, tuas bebas |
+| C4 | Dua tangan di sisi, layar menghadap ke atas |
+
+Pose pistol belum dirender.
+
+## 6. Senjata dan perlengkapan
+
+| Nama | Jenis | Peran |
+|---|---|---|
+| Ironhorn | Senapan serbu | Jarak menengah, serbaguna |
+| Swiftlet | SMG | Jarak dekat, bergerak cepat |
+| Heron | Senapan runduk bolt-action | Jarak jauh |
+| Tern | Pistol | Cadangan |
+| Kelp knife | Pisau | Jarak sangat dekat |
+| Squall | Granat | Membuka posisi |
+| C4 | Peledak misi | Disiapkan untuk mode Bomb |
+
+Harga dan statistik Shop diambil dari `data/items.json`.
+
+Tambahan: Bulkhead (shotgun) dan Fogbank (smoke). Daftar lengkap ada di Economy.md.
+
+### Lambang pangkat dan title
+
+- Pangkat berbentuk panji pelaut. Gambar menunjukkan tingkat, garis hujan menunjukkan langkah I sampai V.
+- Title digambar sebagai mawar angin dengan enam arah. Lingkaran berarti efek, belah ketupat berarti senjata, dan baret berarti akhir jalur.
+
+## 7. Map: Spice Depot
+
+Ukuran 60 x 44 meter, senja setelah hujan.
+
+| Jalur | Jarak T ke tengah | Jarak CT ke tengah | Karakter |
+|---|---|---|---|
+| Warehouse | 35,3 m | 35,3 m | Dekat, rak dan loteng dengan dua tangga |
+| Loading yard | 30,4 m | 30,9 m | Menengah, tercepat, paling terbuka |
+| Pier | 36,1 m | 36,1 m | Jauh, dipecah derek dan muatan |
+
+Hasil tes tata letak:
+
+- 33.282 garis pandang antar-spawn diuji pada tinggi mata 1,6 m dan 2,3 m. Tidak ada yang terbuka.
+- 8.111 dari 8.119 titik jalan saling terhubung. Delapan sisanya berada di dalam bangunan padat.
+- Belum diuji: keseimbangan dengan bot, waktu tempuh saat berlari, dan performa di Godot.
+
+## 8. Dari render ke game
+
+Pratinjau dibuat dengan Blender Cycles, bukan tangkapan layar game. Cycles menghitung cahaya jauh lebih berat daripada game. Agar tampilannya mendekati pratinjau di Radeon Vega 3:
+
+- Material Blender dipanggang menjadi tekstur warna, normal, dan kekasaran.
+- Cahaya map dipanggang menjadi lightmap.
+- Pantulan genangan memakai reflection probe, bukan pantulan waktu nyata.
+- Model detail diturunkan menjadi model ringan dengan normal map.
+
+| Aset | Sasaran segitiga | Tekstur |
+|---|---|---|
+| Karakter | 8.000 sampai 12.000 | 1K, dua set |
+| Senjata orang pertama | 6.000 sampai 9.000 | 1K |
+| Senjata di map | 1.500 sampai 2.500 | 512 |
+| Properti map | 100 sampai 1.500 | Atlas bersama 1K |
+
+Angka ini sasaran awal dan akan disesuaikan setelah uji performa.
+
+## 9. Asal aset
+
+| Aset | Asal | Lisensi |
+|---|---|---|
+| Tubuh dasar dan rangka tulang | MakeHuman, lewat MPFB2 | CC0 |
+| Pakaian, senjata, map, logo, UI | Dibuat untuk proyek ini | Milik proyek |
+| Saira, Saira Extra Condensed | Fontsource | OFL 1.1 |

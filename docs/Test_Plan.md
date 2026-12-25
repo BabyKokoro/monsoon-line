@@ -1,0 +1,14 @@
+# Test Plan: Monsoon Line
+
+| Lapis | Yang diuji | Kapan |
+|---|---|---|
+| Data | Pangkat, title, harga, id | Setiap pull request |
+| Tembakan | Peluang kena, jalur recoil, jarak | Setiap pull request |
+| Kesamaan | Model browser dan nanti Godot sama dengan acuan | Setiap pull request |
+| Tata letak map | Spawn tidak saling terlihat, semua area terhubung | Saat map berubah |
+| Inti Godot | Aturan permainan tanpa layar | Setiap pull request, mulai Tahap 2 |
+| Pertandingan bot | 10 pertandingan otomatis tanpa crash atau bot tersangkut | Sebelum setiap rilis |
+| Performa | fps, memori, waktu muat di laptop acuan | Tahap 1, lalu setiap rilis |
+| Rasa main | Pemilik proyek bermain 3 pertandingan | Setiap rilis |
+
+Perintah: `sh data/run_tests.sh`. Tes map: `python3 tools/blender/rmap.py -t`, perlu modul Python `bpy`.
