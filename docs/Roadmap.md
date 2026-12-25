@@ -2,8 +2,8 @@
 
 | Tahap | Isi | Status |
 |---|---|---|
-| 0 | Dokumen, data, desain awal | Menunggu persetujuan |
-| 1 | Uji performa: 10 karakter dan map sederhana di laptop acuan | Berikutnya |
+| 0 | Dokumen, data, desain awal | Selesai |
+| 1 | Uji performa: 10 karakter dan map sederhana di laptop acuan | Menunggu hasil dari laptop |
 | 2 | Gerak, senjata, recoil di Godot | |
 | 3 | Map abu-abu dan Team Deathmatch | |
 | 4 | Bot | |

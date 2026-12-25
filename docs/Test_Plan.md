@@ -12,3 +12,5 @@
 | Rasa main | Pemilik proyek bermain 3 pertandingan | Setiap rilis |
 
 Perintah: `sh data/run_tests.sh`. Tes map: `python3 tools/blender/rmap.py -t`, perlu modul Python `bpy`.
+
+Tes Godot: `godot --headless --path game --import`, lalu `godot --headless --path game -s res://tests/run_tests.gd`.

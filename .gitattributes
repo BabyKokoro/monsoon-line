@@ -4,7 +4,8 @@
 *.woff2 binary
 *.blend binary
 # Large game files go through Git LFS
-game/assets/**/*.glb filter=lfs diff=lfs merge=lfs -text
 game/assets/**/*.wav filter=lfs diff=lfs merge=lfs -text
 game/assets/**/*.ogg filter=lfs diff=lfs merge=lfs -text
 game/assets/**/*.exr filter=lfs diff=lfs merge=lfs -text
+*.glb binary
+*.jpg binary
