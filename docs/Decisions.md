@@ -18,3 +18,5 @@
 | 14 | Game berbentuk PWA | Permintaan pemilik proyek. Dibuka lewat browser, dapat dipasang, tetap offline |
 | 15 | Ekspor web tanpa thread | Tidak memerlukan pengaturan khusus di hosting. Konsekuensinya, game memakai satu inti CPU |
 | 16 | Skrip penyimpanan offline dibuat sendiri | Skrip bawaan Godot gagal membuka alamat utama saat offline |
+| 17 | Repositori dan versi web bersifat publik, tidak diperjualbelikan | Keputusan pemilik proyek |
+| 18 | Hosting di GitHub Pages, branch `gh-pages` | Gratis untuk repositori publik dan memakai HTTPS |
