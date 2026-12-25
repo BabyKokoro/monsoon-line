@@ -44,14 +44,18 @@ if __name__=='__main__':
     p=lambda v:f'{100*v:.0f}%'
     R=lambda n,d,**k:rate('ironhorn',n,d,**k)
     hip=R(1,25,ads=False); hip5=R(5,25,ads=False); a=R(1,25); far=R(1,45); b=R(5,25); s0=R(20,25); s5=R(20,25,control=.5); s8=R(20,25,control=.85); walk=R(5,25,stance='walk',ads=False); run=R(5,25,stance='run',ads=False); air=R(5,25,stance='air',ads=False); tap=R(10,45,every=.32); sp45=R(20,45)
-    print(f'IRONHORN 25 m, standing, not aiming: first shot {p(hip)}, 5 shots {p(hip5)}, walking {p(walk)}, running {p(run)}, jumping {p(air)}'); print(f'IRONHORN 25 m, aiming: first shot {p(a)}, 5 shots {p(b)}, 20 shots without control {p(s0)}, average control {p(s5)}, skilled {p(s8)}'); print(f'IRONHORN 45 m, aiming: first shot {p(far)}, tapping {p(tap)}, 20-shot spray without control {p(sp45)}')
+    print(f'AKM 25 m, standing, not aiming: first shot {p(hip)}, 5 shots {p(hip5)}, walking {p(walk)}, running {p(run)}, jumping {p(air)}'); print(f'AKM 25 m, aiming: first shot {p(a)}, 5 shots {p(b)}, 20 shots without control {p(s0)}, average control {p(s5)}, skilled {p(s8)}'); print(f'AKM 45 m, aiming: first shot {p(far)}, tapping {p(tap)}, 20-shot spray without control {p(sp45)}')
     ok('OWNER RULE standing still with the crosshair on the target hits at 25 m without aiming',hip>=.99); ok('OWNER RULE a five-shot burst from standing mostly hits at 25 m',hip5>=.80 and b>=.85); ok('aimed first shots hit out to 45 m',a>=.99 and far>=.99)
     for i in('swiftlet','tern','barnacle','thresher','petrel'): ok(f'{i}: first standing shot hits at 15 m without aiming',rate(i,1,15,ads=False)>=.98)
     ok('a long spray without control still loses the target',s0<.65 and sp45<.45); ok('pulling against recoil helps',s0+.12<s5<=s8+.02)
     ok('running and jumping cost accuracy',hip5>walk>run>air and run<.6 and air<.25); ok('tapping beats spraying at 45 m',tap>sp45+.3)
-    sn,sh=rate('heron',1,45),rate('heron',1,25,ads=False); print(f'HERON: scoped at 45 m {p(sn)}, unscoped at 25 m {p(sh)}'); ok('sniper is precise scoped and poor unscoped',sn>.97 and sh<.2); ok('each sniper shot is true again once the bolt is closed',rate('heron',5,38)>=.95)
-    m1,m2=[rate(i,6,15,stance='run',ads=False,control=.5) for i in('swiftlet','ironhorn')]; print(f'RUNNING at 15 m, not aiming: Swiftlet {p(m1)}, Ironhorn {p(m2)}'); ok('SMG is the better weapon on the move',m1>m2+.1)
-    c,f=[sum(damage(G['bulkhead'],d) for x,y,_ in burst(G['bulkhead'],1,rng=random.Random(k),) if on_target(x,y,d)) for k in range(400) for d in(5,)],[sum(damage(G['bulkhead'],d) for x,y,_ in burst(G['bulkhead'],1,rng=random.Random(k)) if on_target(x,y,d)) for k in range(400) for d in(25,)]; print(f'BULKHEAD mean damage: 5 m {sum(c)/400:.0f}, 25 m {sum(f)/400:.0f}'); ok('shotgun ends a fight up close and fades at range',sum(c)/400>=95 and sum(f)/400<30)
+    sn,sh=rate('heron',1,45),rate('heron',1,25,ads=False); print(f'REMINGTON 700: scoped at 45 m {p(sn)}, unscoped at 25 m {p(sh)}'); ok('sniper is precise scoped and poor unscoped',sn>.97 and sh<.2); ok('each sniper shot is true again once the bolt is closed',rate('heron',5,38)>=.95)
+    m1,m2=[rate(i,6,15,stance='run',ads=False,control=.5) for i in('swiftlet','ironhorn')]; print(f'RUNNING at 15 m, not aiming: MP5 {p(m1)}, AKM {p(m2)}'); ok('SMG is the better weapon on the move',m1>m2+.1)
+    def shell(d,n=1500):
+        """mean damage of one shell to the chest, and how often it takes someone down"""
+        q=[sum(damage(G['bulkhead'],d) for x,y,_ in burst(G['bulkhead'],1,rng=random.Random(k)) if on_target(x,y,d)) for k in range(n)]; return sum(q)/n,sum(v>=100 for v in q)/n
+    S_={d:shell(d) for d in(2,3,5,8,12,18,25)}; print('SHOTGUN one shell to the chest:',', '.join(f'{d} m {m:.0f} damage, down {p(k)}' for d,(m,k) in S_.items()))
+    ok('OWNER RULE one shell can take someone down up close',S_[2][1]>=.95 and S_[3][1]>=.60); ok('OWNER RULE the pattern opens up, so a shotgun hardly hurts from afar',S_[12][0]<30 and S_[18][0]<10 and S_[25][0]<6)
     ok('damage falls with distance and never rises',all(damage(w,d+1)<=damage(w,d)+1e-9 for w in G.values() for d in range(0,100)))
     ok('recoil path is the same every time, so it can be learned',[path(G['ironhorn'],i) for i in range(25)]==[path(G['ironhorn'],i) for i in range(25)])
     ok('every weapon climbs',all(sum(path(w,i)[1] for i in range(w['magazine']))>1.2 for w in G.values()))

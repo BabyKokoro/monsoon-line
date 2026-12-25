@@ -7,14 +7,25 @@ def bulkhead_r(X=None):
     tube(t+'barrel',(0,-.14,.066),(0,-.560,.066),.0118,g,X=X); tube(t+'bore',(0,-.5595,.066),(0,-.5615,.066),.0092,flat('#020202',1.),X=X); tube(t+'tube',(0,-.14,.034),(0,-.500,.034),.0128,g,X=X); tube(t+'cap',(0,-.495,.034),(0,-.520,.034),.0145,g,X=X); bx(t+'clamp',(.016,.016,.052),(0,-.470,.050),g,X,.003)
     prof(t+'pump',[(-.205,.012),(-.205,.050),(-.375,.050),(-.385,.042),(-.385,.018),(-.372,.010)],.042,w,X,.008,seg=3)
     for i in range(9): bx(t+'rib%d'%i,(.0436,.006,.026),(0,-.226-.017*i,.030),w,X,.002)
-    prof(t+'stock',[(.066,.012),(.070,.058),(.115,.044),(.320,.040),(.330,-.080),(.235,-.056),(.150,-.030),(.100,-.044),(.070,-.052),(.048,-.040),(.040,.008)],.038,w,X,.010,seg=4); bx(t+'pad',(.035,.014,.122),(0,.333,-.020),flat('#131313',.95),X,.005); guard(t+'guard',X,g,-.060,.026,.004); tube(t+'bead',(0,-.550,.078),(0,-.550,.084),.0025,flat('#c88a1c',.4,.6),X=X); screws(t+'pin',[(.0185,.045,.026),(.0185,-.110,.026)],X,s)
+    prof(t+'stock',[(.066,.012),(.070,.058),(.115,.044),(.320,.040),(.330,-.080),(.235,-.056),(.150,-.030),(.100,-.044),(.070,-.052),(.048,-.040),(.040,.008)],.038,w,X,.010,seg=4); bx(t+'pad',(.035,.014,.122),(0,.333,-.020),flat('#131313',.95),X,.005); guard(t+'guard',X,g,-.064,.004,.010); tube(t+'bead',(0,-.550,.078),(0,-.550,.084),.0025,flat('#c88a1c',.4,.6),X=X); screws(t+'pin',[(.0185,.045,.026),(.0185,-.110,.026)],X,s)
     for i in range(4): tube(t+'shell',(.024,.052-i*.024,.020),(.024,.052-i*.024,.066),.0085,flat('#8c2f1c',.5),X=X); tube(t+'brass',(.024,.052-i*.024,.012),(.024,.052-i*.024,.022),.0088,flat('#b08a3c',.3,.9),X=X)
     bx(t+'carrier',(.010,.100,.022),(.0225,.016,.042),polymer('#1b1d1e'),X,.002)
-def fogbank_r(X=None):
-    X=X or M(); t='Fogbank_'; b=paint('#8b918c','#5f6660'); g=gunmetal('#3b3f40'); tube(t+'body',(0,0,-.060),(0,0,.050),.0290,b,X=X); tube(t+'band',(0,0,.012),(0,0,.026),.0294,flat('#2fb5a8',.6),X=X); tube(t+'rimA',(0,0,-.064),(0,0,-.058),.0304,g,X=X); tube(t+'rimB',(0,0,.047),(0,0,.053),.0304,g,X=X); tube(t+'neck',(0,0,.052),(0,0,.074),.0125,g,X=X); tube(t+'cap',(0,0,.072),(0,0,.082),.0150,g,X=X); prof(t+'lever',[(.0,.080),(-.024,.080),(-.037,.052),(-.040,-.020),(-.037,-.020),(-.034,.050),(-.022,.076),(.0,.076)],.012,g,X,.0008)
-    for i in range(8): a=i*math.pi/4+.2; tube(t+'hole',(.0285*math.cos(a),.0285*math.sin(a),-.040),(.0296*math.cos(a),.0296*math.sin(a),-.040),.0046,flat('#060606',.9),X=X)
-    q=[V((.018+.013*math.cos(a),0,.077+.013*math.sin(a))) for a in [2*math.pi*i/16 for i in range(17)]]
-    for i in range(16): limb(t+'ring%d'%i,q[i]+V((.012,0,0)),q[i+1]+V((.012,0,0)),.0013,.0013,flat('#8a8c8c',.3,.95),X=X,seg=8)
+def can(t,X,body,band,h0=-.060,h1=.050,r=.0290,holes=8):
+    """shared shape of the cylindrical grenades: body, rims, fuze, lever, ring"""
+    g=gunmetal('#5a5d5e'); tube(t+'body',(0,0,h0),(0,0,h1),r,body,X=X); tube(t+'rimA',(0,0,h0-.004),(0,0,h0+.003),r+.0014,g,X=X); tube(t+'rimB',(0,0,h1-.003),(0,0,h1+.003),r+.0014,g,X=X)
+    if band: tube(t+'band',(0,0,h1-.030),(0,0,h1-.018),r+.0005,flat(band,.6),X=X)
+    tube(t+'neck',(0,0,h1),(0,0,h1+.022),.0118,g,X=X); tube(t+'cap',(0,0,h1+.020),(0,0,h1+.032),.0100,g,X=X); z=h1+.032; prof(t+'lever',[(.008,z+.002),(-.018,z+.002),(-r-.005,z-.022),(-r-.007,z-.095),(-r-.0045,z-.095),(-r-.0025,z-.023),(-.0165,z-.0015),(.008,z-.0015)],.0125,g,X,.0008); ring_pin(t,X,h1+.026)
+    for i in range(holes): a=i*2*math.pi/holes+.2; tube(t+'hole%d'%i,((r-.001)*math.cos(a),(r-.001)*math.sin(a),h0+.016),((r+.0006)*math.cos(a),(r+.0006)*math.sin(a),h0+.016),.0045,flat('#060606',.9),X=X)
+def smoke_r(X=None): can('Fogbank_',X or M(),paint('#7d857f','#565d57'),'#2fb5a8')
+def flash_r(X=None):
+    """M84 layout: open steel cage around a thin charge"""
+    X=X or M(); t='Whiteout_'; g=gunmetal('#4a4f52'); can(t,X,flat('#c9ccc8',.45,.2),None,-.055,.042,.0165,0)
+    for z in(-.057,-.002,.044): tube(t+'cage%d'%int(z*1000),(0,0,z-.005),(0,0,z+.005),.0245,g,X=X)
+    for i in range(6): a=i*math.pi/3; c=(.0215*math.cos(a),.0215*math.sin(a)); tube(t+'bar%d'%i,(*c,-.056),(*c,.044),.0038,g,X=X)
+def decoy_r(X=None):
+    X=X or M(); t='Parrot_'; can(t,X,paint('#3b3f42','#24282a'),'#c88a1c',-.050,.044,.0275,0)
+    for i in range(6): a=i*math.pi/3+.3; bx(t+'slot%d'%i,(.003,.012,.034),(.0268*math.cos(a),.0268*math.sin(a),-.022),flat('#060606',.9),X@M.Rotation(0,4,'Z'),.001,rot=(0,0,a))
+RITEMS.update(bulkhead=bulkhead_r,smoke=smoke_r,flash=flash_r,decoy=decoy_r)
 def beret(m,col,col2):
     """soft felt cap: leather band, crown falling to the character's right, spiral storm badge over the left eye"""
     e=m.eye['l']; cy=e[1]+.088; z0=e[2]+.052; felt=fabric(col,col2,fold=.55); n=56; vs=[];fs=[]

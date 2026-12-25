@@ -71,9 +71,9 @@ Misi tambahan: Rifle headshots.
 | Title | Efek | Hadiah |
 |---|---|---|
 | Deck Guard | kontrol recoil +1%, gerak -1% | Efek saja |
-| Steady Swell | kontrol recoil +2%, isi ulang +1%, gerak -1% | Gannet (Rifle) |
+| Steady Swell | kontrol recoil +2%, isi ulang +1%, gerak -1% | SG 550 (Rifle) |
 | Line Holder | kontrol recoil +3%, isi ulang +2%, gerak -1% | Efek saja |
-| Gale Front | kontrol recoil +4%, isi ulang +3%, gerak -1% | Albacore (Rifle) |
+| Gale Front | kontrol recoil +4%, isi ulang +3%, gerak -1% | AK-103 (Rifle) |
 | Vanguard | kontrol recoil +5%, isi ulang +4%, gerak -1% | Baret Vanguard |
 
 ### Riptide (SMG)
@@ -83,9 +83,9 @@ Misi tambahan: SMG eliminations while moving.
 | Title | Efek | Hadiah |
 |---|---|---|
 | Quick Current | akurasi bergerak +1%, kontrol recoil -1% | Efek saja |
-| Side Door | akurasi bergerak +2%, gerak +1%, kontrol recoil -1% | Sandpiper (SMG) |
+| Side Door | akurasi bergerak +2%, gerak +1%, kontrol recoil -1% | MPX (SMG) |
 | Rip Runner | akurasi bergerak +3%, gerak +2%, kontrol recoil -1% | Efek saja |
-| Whirlpool | akurasi bergerak +4%, gerak +3%, kontrol recoil -1% | Needlefish (SMG) |
+| Whirlpool | akurasi bergerak +4%, gerak +3%, kontrol recoil -1% | Scorpion EVO (SMG) |
 | Riptide | akurasi bergerak +5%, gerak +4%, kontrol recoil -1% | Baret Riptide |
 
 ### Breakwater (Shotgun)
@@ -95,9 +95,9 @@ Misi tambahan: Two shotgun eliminations within 6 seconds.
 | Title | Efek | Hadiah |
 |---|---|---|
 | Door Knock | isi ulang +1%, akurasi bergerak -1% | Efek saja |
-| Low Ceiling | isi ulang +2%, ganti senjata +1%, akurasi bergerak -1% | Capstan (Shotgun) |
+| Low Ceiling | isi ulang +2%, ganti senjata +1%, akurasi bergerak -1% | Ithaca 37 (Shotgun) |
 | Hull Breaker | isi ulang +3%, ganti senjata +2%, akurasi bergerak -1% | Efek saja |
-| Shock Front | isi ulang +4%, ganti senjata +3%, akurasi bergerak -1% | Groundswell (Shotgun) |
+| Shock Front | isi ulang +4%, ganti senjata +3%, akurasi bergerak -1% | SPAS-12 (Shotgun) |
 | Breakwater | isi ulang +5%, ganti senjata +4%, akurasi bergerak -1% | Baret Breakwater |
 
 ### Farsight (Sniper)
@@ -107,9 +107,9 @@ Misi tambahan: Sniper eliminations beyond 25 m.
 | Title | Efek | Hadiah |
 |---|---|---|
 | Clear Morning | membidik +1%, gerak -1% | Efek saja |
-| Long Glass | membidik +2%, kontrol recoil +1%, gerak -1% | Kittiwake (Marksman rifle) |
+| Long Glass | membidik +2%, kontrol recoil +1%, gerak -1% | M14 EBR (Marksman rifle) |
 | Still Water | membidik +3%, kontrol recoil +2%, gerak -1% | Efek saja |
-| High Perch | membidik +4%, kontrol recoil +3%, gerak -1% | Leviathan (Sniper) |
+| High Perch | membidik +4%, kontrol recoil +3%, gerak -1% | CheyTac M200 (Sniper) |
 | Farsight | membidik +5%, kontrol recoil +4%, gerak -1% | Baret Farsight |
 
 ### Undertow (Pistol and melee)
@@ -119,9 +119,9 @@ Misi tambahan: Eliminations from behind.
 | Title | Efek | Hadiah |
 |---|---|---|
 | Quiet Step | ganti senjata +1%, isi ulang -1% | Efek saja |
-| Short Reach | ganti senjata +2%, langkah senyap +1%, isi ulang -1% | Barb (Knife) |
+| Short Reach | ganti senjata +2%, langkah senyap +1%, isi ulang -1% | M9 bayonet (Knife) |
 | Cold Water | ganti senjata +3%, langkah senyap +2%, isi ulang -1% | Efek saja |
-| Last Breath | ganti senjata +4%, langkah senyap +3%, isi ulang -1% | Pelican (Revolver) |
+| Last Breath | ganti senjata +4%, langkah senyap +3%, isi ulang -1% | Colt Python (Revolver) |
 | Undertow | ganti senjata +5%, langkah senyap +4%, isi ulang -1% | Baret Undertow |
 
 ### Stormcaller (Utility)
@@ -131,11 +131,11 @@ Misi tambahan: Assists through smoke, flash or fire.
 | Title | Efek | Hadiah |
 |---|---|---|
 | Kindling | melempar +1%, ganti senjata -1% | Efek saja |
-| Thick Air | melempar +2%, durasi utilitas +1%, ganti senjata -1% | Whiteout (Flashbang) |
+| Thick Air | melempar +2%, durasi utilitas +1%, ganti senjata -1% | M84 flash (Flashbang) |
 | Bad Weather | melempar +3%, durasi utilitas +2%, ganti senjata -1% | Efek saja |
-| Pressure Drop | melempar +4%, durasi utilitas +3%, ganti senjata -1% | Cinder (Incendiary) |
+| Pressure Drop | melempar +4%, durasi utilitas +3%, ganti senjata -1% | AN-M14 incendiary (Incendiary) |
 | Stormcaller | melempar +5%, durasi utilitas +4%, ganti senjata -1% | Baret Stormcaller |
 
 ## 6. Baret
 
-Enam baret, satu untuk setiap jalur. Hanya tampilan, dan menggantikan tudung Ember atau helm Reef.
+Enam baret, satu untuk setiap jalur. Hanya tampilan, dan menggantikan helm.

@@ -13,6 +13,8 @@ for f in sorted(glob.glob(str(ROOT / '*.import'))):
     if key.endswith('_normal'):
         t = re.sub(r'compress/normal_map=\d', 'compress/normal_map=1', t)
         t = re.sub(r'process/size_limit=\d+', 'process/size_limit=1024', t)   # keeps the download small
+    if re.match(r'view_(knife|grenade|smoke|flash|decoy)_', key):   # small things in the hand
+        t = re.sub(r'process/size_limit=\d+', 'process/size_limit=%d' % (1024 if key.endswith('_colour') else 512), t)
     t = re.sub(r'compress/mode=\d', f'compress/mode={mode}', t)
     t = re.sub(r'mipmaps/generate=\w+', f'mipmaps/generate={mips}', t)
     t = re.sub(r'detect_3d/compress_to=\d', 'detect_3d/compress_to=0', t)

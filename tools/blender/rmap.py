@@ -2,7 +2,9 @@ import sys,pathlib; sys.path.insert(0,str(pathlib.Path(__file__).parent)); from 
 s=rscene(); Q='-q' in sys.argv; A='/tmp/q_' if Q else ART
 boards=w_boards(); P=dict(metal=w_rust('#3a4040',.50),dark=flat('#0b0b0b',.9),wood=w_wood(),teal=w_corr('#1f4a4c','X'),deep=w_wood('#1f1914','#3f3024'),yel=w_rust('#9a6a18',.50),rust=w_rust('#6b2f1a',.44))
 brick=w_brick('XZ'); brickY=w_brick('YZ'); wall=w_plaster('XZ'); wet=w_wet('concrete'); yard=w_setts(); plank=w_wet('planks'); sea=w_sea(); tarp=w_cloth('#a06c16','#5f4010'); sack=w_cloth('#8a7048','#5a4729',60.); shelf=w_wood('#2a1a12','#4d3222'); roof=w_corr('#4a4038','X'); lampm=flat('#ffb45a',.4,0.,26.)
-def b(n,x0,x1,y0,y1,z0,z1,m,bev=.03,**k): return box(n,(x1-x0,y1-y0,z1-z0),((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),m,bev=bev,seg=1,**k)
+def b(n,x0,x1,y0,y1,z0,z1,m,bev=.03,**k):
+    if z0==0: z0=-.045   # the rounded lower edge sits inside the floor, so nothing shows through underneath
+    return box(n,(x1-x0,y1-y0,z1-z0),((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),m,bev=bev,seg=1,**k)
 def crate(n,x0,x1,y0,y1,h,z=0):
     b(n,x0,x1,y0,y1,z,z+h,boards); e=.035; w=.13
     for zz in(z,z+h-w)+((z+h/2-w/2,) if h>1.6 else ()): b(n+'_frame',x0-e,x1+e,y0-e,y1+e,zz,zz+w,P['deep'],bev=.012)
@@ -10,7 +12,8 @@ def crate(n,x0,x1,y0,y1,h,z=0):
         for y in(y0-e,y1+e-w): b(n+'_post',x-.004,x+w+.004,y-.004,y+w+.004,z,z+h+.004,P['deep'],bev=.012)
 def crates(n,x0,x1,y0,y1,h): crate(n+'_W',x0,x1,y0,y1,h); crate(n+'_E',-x1,-x0,y0,y1,h)
 def both(n,x0,x1,y0,y1,z0,z1,m,**k): b(n+'_W',x0,x1,y0,y1,z0,z1,m,**k); b(n+'_E',-x1,-x0,y0,y1,z0,z1,m,**k)
-b('Floor_warehouse',-30,30,8,22,-.2,0,wet); b('Floor_yard',-30,30,-6.5,8,-.2,0,yard); b('Floor_pier',-30,30,-22,-6.5,-.2,0,plank)
+# the floor runs on under every outer wall, with square edges
+b('Floor_warehouse',-30.55,30.55,8,22.55,-.2,0,wet,bev=0); b('Floor_yard',-30.55,30.55,-6.5,8,-.2,0,yard,bev=0); b('Floor_pier',-30.55,30.55,-22.15,-6.5,-.2,0,plank,bev=0)
 sea_o=b('Sea',-90,90,-120,-22,-1.6,-1.4,sea)
 # outer walls
 b('Wall_N',-30,30,22,22.5,0,6,brick); both('Wall_side',-30.5,-30,-8,22.5,0,5,brickY); both('Wall_side_low',-30.5,-30,-22,-8,0,1.1,wall); b('Rail_S',-30,30,-22.1,-21.9,0,.9,P['metal'])
@@ -64,6 +67,17 @@ for a in W:
             if not r[0]: bad.append((a,c,z))
 print('SPAWN_LOS pairs',tot,'visible',len(bad),bad[:6])
 # ---- TEST 2: walkable connectivity at 0.5 m grid (agent radius .4) and lane travel distance
+# ---- TEST 3: no gap at the foot of a wall, and none between walls, through which the sea can be seen from inside
+gaps=[]
+for ex in range(-29,30,2):
+    for ey in range(-21,22,2):
+        for ang in range(0,360,3):
+            for ez in(1.14,1.69):
+                for dip in(-4,-9,-16,-28,-45):
+                    d=V((math.cos(math.radians(ang)),math.sin(math.radians(ang)),math.tan(math.radians(dip)))).normalized(); q=V((ex,ey,ez))
+                    r=s.ray_cast(dg,q,d,distance=80); t=ez/-d.z; x,y=ex+d.x*t,ey+d.y*t
+                    if abs(x)<30.3 and -21.95<y<22.3 and (not r[0] or r[1].z<-.03): gaps.append((ex,ey,ang,dip,round(x,2),round(y,2)))
+print('FLOOR gaps',len(gaps),gaps[:6])
 import heapq
 def free(x,y):
     for dx,dy in((0,0),(.4,0),(-.4,0),(0,.4),(0,-.4)):

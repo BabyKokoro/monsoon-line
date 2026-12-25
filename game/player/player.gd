@@ -32,6 +32,8 @@ var _shape: CollisionShape3D = CollisionShape3D.new()
 var _was_on_floor: bool = true
 
 func _ready() -> void:
+	collision_layer = 4
+	collision_mask = 3   # the map and other people
 	_capsule.radius = 0.32
 	_capsule.height = 1.8
 	_shape.shape = _capsule

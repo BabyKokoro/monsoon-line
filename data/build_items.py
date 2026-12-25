@@ -1,12 +1,12 @@
 """Weapons, gear and prices for Monsoon Line. Writes items.json and tests the economy. Run: python3 build_items.py"""
-import json,pathlib,random
+import json,math,pathlib,random
 H=pathlib.Path(__file__).parent
 # Shared base per weapon type. Angles are degrees. Recoil and hip spread were lowered on 25 Dec 2026 after the owner's range test:
 # standing still with the crosshair on the target must hit, with or without aiming.
 B={
-'Rifle':dict(damage=27,head=2.4,rpm=600,magazine=25,reload=2.6,recoil_up=.24,recoil_side=.09,settle_shots=9,spread_ads=.08,spread_hip=.24,spread_move=1.25,bloom=.022,recovery=7.5,range_near=18,range_far=50,damage_far=.72,pellets=1,move_speed=.92),
+'Rifle':dict(damage=27,head=2.4,rpm=600,magazine=30,reload=2.6,recoil_up=.24,recoil_side=.09,settle_shots=9,spread_ads=.08,spread_hip=.24,spread_move=1.25,bloom=.022,recovery=7.5,range_near=18,range_far=50,damage_far=.72,pellets=1,move_speed=.92),
 'SMG':dict(damage=21,head=2.0,rpm=780,magazine=30,reload=2.2,recoil_up=.19,recoil_side=.10,settle_shots=8,spread_ads=.18,spread_hip=.36,spread_move=.55,bloom=.024,recovery=8.5,range_near=9,range_far=30,damage_far=.52,pellets=1,move_speed=1.0),
-'Shotgun':dict(damage=12,head=1.4,rpm=68,magazine=6,reload=3.4,recoil_up=2.2,recoil_side=.45,settle_shots=3,spread_ads=1.9,spread_hip=2.1,spread_move=.5,bloom=.18,recovery=4.0,range_near=6,range_far=20,damage_far=.25,pellets=9,move_speed=.95),
+'Shotgun':dict(damage=12,head=1.4,rpm=68,magazine=6,reload=3.4,recoil_up=2.2,recoil_side=.45,settle_shots=3,spread_ads=3.3,spread_hip=3.8,spread_move=.5,bloom=.18,recovery=4.0,range_near=5,range_far=17,damage_far=.18,pellets=9,move_speed=.95),
 'Sniper':dict(damage=88,head=2.5,rpm=42,magazine=5,reload=3.6,recoil_up=2.2,recoil_side=.25,settle_shots=2,spread_ads=.02,spread_hip=3.4,spread_move=3.2,bloom=.25,recovery=3.2,range_near=60,range_far=90,damage_far=.95,pellets=1,move_speed=.85),
 'Marksman rifle':dict(damage=50,head=2.4,rpm=190,magazine=12,reload=2.9,recoil_up=.95,recoil_side=.22,settle_shots=5,spread_ads=.03,spread_hip=1.1,spread_move=2.2,bloom=.10,recovery=5.0,range_near=45,range_far=80,damage_far=.90,pellets=1,move_speed=.88),
 'LMG':dict(damage=28,head=2.2,rpm=640,magazine=75,reload=5.2,recoil_up=.27,recoil_side=.12,settle_shots=12,spread_ads=.12,spread_hip=.55,spread_move=2.0,bloom=.016,recovery=5.5,range_near=20,range_far=52,damage_far=.74,pellets=1,move_speed=.80),
@@ -15,50 +15,67 @@ B={
 'Revolver':dict(damage=54,head=2.2,rpm=120,magazine=6,reload=2.8,recoil_up=1.6,recoil_side=.25,settle_shots=4,spread_ads=.10,spread_hip=.38,spread_move=1.2,bloom=.14,recovery=4.8,range_near=16,range_far=40,damage_far=.70,pellets=1,move_speed=.99)}
 # id, name, type, tier, source, price, note, what differs from the base (x_ = multiplied)
 S=[
-('ironhorn','Ironhorn','Rifle',1,'start',0,'Balanced starter',{}),
-('barnacle','Barnacle','Rifle',2,'shop',2800,'Large magazine, slow reload',dict(magazine=40,reload=3.3,move_speed=.90)),
-('cormorant','Cormorant','Rifle',2,'shop',4200,'Slow and hard-hitting',dict(damage=34,rpm=480,magazine=20,x_recoil_up=1.3)),
-('razorbill','Razorbill','Rifle',2,'shop',5200,'Improved all-rounder',dict(damage=29,rpm=620,magazine=30,reload=2.5)),
-('gannet','Gannet','Rifle',2,'title',0,'Steady at range',dict(damage=31,rpm=560,magazine=30,x_recoil_up=.9,range_near=22,range_far=55)),
-('tradewind','Tradewind','Rifle',3,'shop',14000,'Very low recoil',dict(damage=29,rpm=640,magazine=30,x_recoil_up=.68,x_recoil_side=.6)),
-('fathom','Fathom','Rifle',3,'shop',16500,'Longest reach',dict(damage=33,rpm=540,magazine=25,spread_ads=.05,range_near=28,range_far=62,damage_far=.84)),
-('skua','Skua','Rifle',3,'shop',18000,'Fast and strong',dict(damage=31,rpm=660,magazine=30,reload=2.4,x_recoil_up=1.05)),
-('albacore','Albacore','Rifle',4,'title',0,'Three shots to the body',dict(damage=36,rpm=560,magazine=25,reload=2.8,x_recoil_up=1.3,x_recoil_side=1.15,range_near=25,range_far=58,damage_far=.80,move_speed=.89)),
-('typhoon','Typhoon','Rifle',4,'shop',40000,'Highest fire rate',dict(damage=29,rpm=780,magazine=35,x_recoil_up=1.12,x_recoil_side=1.2)),
-('thresher','Thresher','Rifle',4,'shop',45000,'Best all-rounder',dict(damage=33,rpm=680,magazine=35,reload=2.4,range_near=23,range_far=56)),
-('swiftlet','Swiftlet','SMG',1,'start',0,'Accurate on the move',{}),
-('minnow','Minnow','SMG',2,'shop',2600,'Lightest, fastest feet',dict(rpm=840,magazine=25,reload=1.8,move_speed=1.05)),
-('cuttle','Cuttle','SMG',2,'shop',3900,'Fifty rounds',dict(magazine=50,reload=2.9,move_speed=.97)),
-('plover','Plover','SMG',2,'shop',4800,'Improved all-rounder',dict(damage=22,rpm=820,magazine=32,reload=2.1)),
-('sandpiper','Sandpiper','SMG',2,'title',0,'Calm and precise',dict(damage=24,rpm=740,x_recoil_up=.9,x_recoil_side=.8,spread_ads=.15)),
-('wahoo','Wahoo','SMG',3,'shop',13500,'Heavy rounds',dict(damage=28,rpm=640,magazine=28,x_recoil_up=1.25,range_near=13)),
-('moray','Moray','SMG',3,'shop',16000,'Fast and strong',dict(damage=24,rpm=860,magazine=36,reload=2.1)),
-('lantern','Lantern','SMG',4,'shop',38000,'Quiet shots',dict(damage=26,rpm=840,magazine=36,reload=2.0,x_recoil_up=.85)),
-('needlefish','Needlefish','SMG',4,'title',0,'Highest fire rate',dict(damage=25,rpm=920,magazine=40,reload=2.0,move_speed=1.01)),
-('bulkhead','Bulkhead','Shotgun',1,'start',0,'Pump action',{}),
-('keel','Keel','Shotgun',2,'shop',3200,'Two barrels, long reload',dict(damage=14,rpm=170,magazine=2,reload=2.6,x_recoil_up=1.2)),
-('bollard','Bollard','Shotgun',2,'shop',4600,'Tighter pattern',dict(damage=12,rpm=74,spread_ads=1.45,spread_hip=1.6,range_near=8,range_far=24)),
-('capstan','Capstan','Shotgun',2,'title',0,'Stronger pump action',dict(damage=13,rpm=74,reload=3.2,range_near=7)),
-('gangway','Gangway','Shotgun',3,'shop',17000,'Semi-automatic',dict(rpm=130,magazine=7,reload=3.1)),
-('landfall','Landfall','Shotgun',4,'shop',37000,'Ten-shell magazine',dict(rpm=145,magazine=10,reload=3.4,range_near=7)),
-('groundswell','Groundswell','Shotgun',4,'title',0,'Best semi-automatic',dict(damage=13,rpm=150,magazine=8,reload=3.0,range_near=8,range_far=22)),
-('heron','Heron','Sniper',1,'start',0,'Bolt action',{}),
-('lighthouse','Lighthouse','Sniper',2,'shop',5600,'Quicker bolt',dict(damage=90,rpm=50,reload=3.3)),
-('frigatebird','Frigatebird','Sniper',3,'shop',19000,'Light and quick',dict(damage=94,rpm=52,magazine=6,reload=3.2,move_speed=.90)),
-('albatross','Albatross','Sniper',4,'shop',44000,'Ten rounds, least recoil',dict(damage=98,rpm=56,magazine=10,x_recoil_up=.8)),
-('leviathan','Leviathan','Sniper',4,'title',0,'One shot to the body',dict(damage=115,rpm=46,x_recoil_up=1.25,move_speed=.82)),
-('sextant','Sextant','Marksman rifle',2,'shop',5400,'Semi-automatic',{}),
-('kittiwake','Kittiwake','Marksman rifle',2,'title',0,'Two shots to the body',dict(damage=52,rpm=200)),
-('plumbline','Plumbline','Marksman rifle',3,'shop',17500,'Low recoil, bigger magazine',dict(damage=52,rpm=220,magazine=18,x_recoil_up=.8)),
-('ballast','Ballast','LMG',2,'shop',6000,'Seventy-five rounds',{}),
-('capsize','Capsize','LMG',3,'shop',20000,'Hundred rounds, heavy',dict(damage=31,rpm=680,magazine=100,reload=5.8,move_speed=.78)),
-('tern','Tern','Pistol',1,'start',0,'Reliable sidearm',{}),
-('knot','Knot','Pistol',2,'shop',2500,'Quick trigger',dict(damage=22,rpm=380,magazine=16)),
-('petrel','Petrel','Pistol',2,'shop',3000,'Improved sidearm',dict(damage=28,rpm=310,magazine=15,reload=1.7)),
-('curlew','Curlew','Pistol',3,'shop',8500,'Heavy pistol',dict(damage=38,rpm=240,magazine=9,x_recoil_up=1.4)),
-('dunlin','Dunlin','Machine pistol',3,'shop',9000,'Automatic sidearm',{}),
-('turnstone','Turnstone','Machine pistol',4,'shop',22000,'Automatic, bigger magazine',dict(damage=21,rpm=900,magazine=28)),
-('pelican','Pelican','Revolver',3,'title',0,'Two shots to the body',{})]
+('ironhorn','AKM','Rifle',1,'start',0,'Balanced starter',{}),
+('barnacle','Galil','Rifle',2,'shop',2800,'Large magazine, slow reload',dict(magazine=40,reload=3.3,move_speed=.90)),
+('cormorant','FN FAL','Rifle',2,'shop',4200,'Slow and hard-hitting',dict(damage=34,rpm=480,magazine=20,x_recoil_up=1.3)),
+('razorbill','M4A1','Rifle',2,'shop',5200,'Improved all-rounder',dict(damage=29,rpm=620,magazine=30,reload=2.5)),
+('gannet','SG 550','Rifle',2,'title',0,'Steady at range',dict(damage=31,rpm=560,magazine=30,x_recoil_up=.9,range_near=22,range_far=55)),
+('tradewind','AUG A3','Rifle',3,'shop',14000,'Very low recoil',dict(damage=29,rpm=640,magazine=30,x_recoil_up=.68,x_recoil_side=.6)),
+('fathom','SCAR-H','Rifle',3,'shop',16500,'Longest reach',dict(damage=33,rpm=540,magazine=25,spread_ads=.05,range_near=28,range_far=62,damage_far=.84)),
+('skua','HK416','Rifle',3,'shop',18000,'Fast and strong',dict(damage=31,rpm=660,magazine=30,reload=2.4,x_recoil_up=1.05)),
+('albacore','AK-103','Rifle',4,'title',0,'Three shots to the body',dict(damage=36,rpm=560,magazine=25,reload=2.8,x_recoil_up=1.3,x_recoil_side=1.15,range_near=25,range_far=58,damage_far=.80,move_speed=.89)),
+('typhoon','FAMAS','Rifle',4,'shop',40000,'Highest fire rate',dict(damage=29,rpm=780,magazine=35,x_recoil_up=1.12,x_recoil_side=1.2)),
+('thresher','ACR','Rifle',4,'shop',45000,'Best all-rounder',dict(damage=33,rpm=680,magazine=35,reload=2.4,range_near=23,range_far=56)),
+('swiftlet','MP5','SMG',1,'start',0,'Accurate on the move',{}),
+('minnow','MP9','SMG',2,'shop',2600,'Lightest, fastest feet',dict(rpm=840,magazine=25,reload=1.8,move_speed=1.05)),
+('cuttle','P90','SMG',2,'shop',3900,'Fifty rounds',dict(magazine=50,reload=2.9,move_speed=.97)),
+('plover','MP7','SMG',2,'shop',4800,'Improved all-rounder',dict(damage=22,rpm=820,magazine=32,reload=2.1)),
+('sandpiper','MPX','SMG',2,'title',0,'Calm and precise',dict(damage=24,rpm=740,x_recoil_up=.9,x_recoil_side=.8,spread_ads=.15)),
+('wahoo','UMP45','SMG',3,'shop',13500,'Heavy rounds',dict(damage=28,rpm=640,magazine=28,x_recoil_up=1.25,range_near=13)),
+('moray','Vector','SMG',3,'shop',16000,'Fast and strong',dict(damage=24,rpm=860,magazine=36,reload=2.1)),
+('lantern','MP5SD','SMG',4,'shop',38000,'Quiet shots',dict(damage=26,rpm=840,magazine=36,reload=2.0,x_recoil_up=.85)),
+('needlefish','Scorpion EVO','SMG',4,'title',0,'Highest fire rate',dict(damage=25,rpm=920,magazine=40,reload=2.0,move_speed=1.01)),
+('bulkhead','Remington 870','Shotgun',1,'start',0,'Pump action',{}),
+('keel','Coach Gun','Shotgun',2,'shop',3200,'Two barrels, long reload',dict(damage=14,rpm=170,magazine=2,reload=2.6,x_recoil_up=1.2)),
+('bollard','Mossberg 590','Shotgun',2,'shop',4600,'Tighter pattern',dict(damage=12,rpm=74,spread_ads=2.6,spread_hip=3.0,range_near=6,range_far=20)),
+('capstan','Ithaca 37','Shotgun',2,'title',0,'Stronger pump action',dict(damage=13,rpm=74,reload=3.2,range_near=6)),
+('gangway','Benelli M4','Shotgun',3,'shop',17000,'Semi-automatic',dict(rpm=130,magazine=7,reload=3.1)),
+('landfall','Saiga-12','Shotgun',4,'shop',37000,'Ten-shell magazine',dict(rpm=145,magazine=10,reload=3.4,range_near=6)),
+('groundswell','SPAS-12','Shotgun',4,'title',0,'Best semi-automatic',dict(damage=13,rpm=150,magazine=8,reload=3.0,range_near=6,range_far=19)),
+('heron','Remington 700','Sniper',1,'start',0,'Bolt action',{}),
+('lighthouse','SV-98','Sniper',2,'shop',5600,'Quicker bolt',dict(damage=90,rpm=50,reload=3.3)),
+('frigatebird','SSG 3000','Sniper',3,'shop',19000,'Light and quick',dict(damage=94,rpm=52,magazine=6,reload=3.2,move_speed=.90)),
+('albatross','AX308','Sniper',4,'shop',44000,'Ten rounds, least recoil',dict(damage=98,rpm=56,magazine=10,x_recoil_up=.8)),
+('leviathan','CheyTac M200','Sniper',4,'title',0,'One shot to the body',dict(damage=115,rpm=46,x_recoil_up=1.25,move_speed=.82)),
+('sextant','SVD','Marksman rifle',2,'shop',5400,'Semi-automatic',{}),
+('kittiwake','M14 EBR','Marksman rifle',2,'title',0,'Two shots to the body',dict(damage=52,rpm=200)),
+('plumbline','SR-25','Marksman rifle',3,'shop',17500,'Low recoil, bigger magazine',dict(damage=52,rpm=220,magazine=18,x_recoil_up=.8)),
+('ballast','RPK','LMG',2,'shop',6000,'Seventy-five rounds',{}),
+('capsize','M249','LMG',3,'shop',20000,'Hundred rounds, heavy',dict(damage=31,rpm=680,magazine=100,reload=5.8,move_speed=.78)),
+('tern','Glock 17','Pistol',1,'start',0,'Reliable sidearm',{}),
+('knot','Five-seveN','Pistol',2,'shop',2500,'Quick trigger',dict(damage=22,rpm=380,magazine=16)),
+('petrel','P226','Pistol',2,'shop',3000,'Improved sidearm',dict(damage=28,rpm=310,magazine=15,reload=1.7)),
+('curlew','Desert Eagle','Pistol',3,'shop',8500,'Heavy pistol',dict(damage=38,rpm=240,magazine=9,x_recoil_up=1.4)),
+('dunlin','Micro Uzi','Machine pistol',3,'shop',9000,'Automatic sidearm',{}),
+('turnstone','vz. 61 Skorpion','Machine pistol',4,'shop',22000,'Automatic, bigger magazine',dict(damage=21,rpm=900,magazine=28)),
+('pelican','Colt Python','Revolver',3,'title',0,'Two shots to the body',{})]
+# Spare rounds carried besides the full magazine, counted in magazines. The knocked-off helmet: chance that it stops one hit to the head.
+SPARE={'Rifle':3,'SMG':3,'Shotgun':4,'Sniper':5,'Marksman rifle':4,'LMG':2,'Pistol':2,'Machine pistol':3,'Revolver':4}
+HELMET={'Rifle':.35,'SMG':.50,'Shotgun':.60,'Sniper':0.,'Marksman rifle':.10,'LMG':.35,'Pistol':.50,'Machine pistol':.60,'Revolver':.20}
+def rating(w):
+    """What the player sees, 0 to 100. Worked out from the real numbers, so the card can never disagree with the weapon."""
+    sc=lambda v,a,b:int(round(max(1,min(100,1+99*(v-a)/(b-a)))))
+    shot=w['damage']*w['pellets']; steady=w['spread_ads'] if w['class'] in('Sniper','Marksman rifle') else (w['spread_ads']+w['spread_hip'])/2
+    return dict(damage=sc(shot**.5,1.5,10.8),accuracy=sc(-math.log(steady+.03),-1.45,3.1),fire_rate=sc(w['rpm']**.5,5.5,30.5),range=sc(math.log(w['range_near']+w['range_far']*w['damage_far']),1.9,5.05),control=sc(-math.log(w['recoil_up']+w['recoil_side']),-1.15,1.75),mobility=sc(w['move_speed'],.74,1.06))
+def rating_other(w):
+    sc=lambda v,b:int(round(max(1,min(100,100*v/b)))); c=w['class']
+    if c in('Knife','Hatchet'): return dict(damage=sc(w['damage'],100),from_behind=sc(w['from_behind'],150),reach=sc(w['reach'],2.0))
+    r={}
+    if 'damage' in w: r['damage']=sc(w['damage'],165)
+    if 'damage_per_second' in w: r['damage']=sc(w['damage_per_second'],40)
+    if 'radius' in w: r['area']=sc(w['radius'],12)
+    if 'seconds' in w: r['duration']=sc(w['seconds'],16)
+    return r
 SECOND={'Pistol','Machine pistol','Revolver'}; REL={1:'R1',2:'R2',3:'R3',4:'R3'}
 weapons=[]
 for i,n,c,t,src,pr,note,ch in S:
@@ -66,25 +83,25 @@ for i,n,c,t,src,pr,note,ch in S:
     for k,x in ch.items(): 
         if k.startswith('x_'): v[k[2:]]=round(v[k[2:]]*x,4)
         else: v[k]=x
-    weapons.append(dict(id=i,name=n,**{'class':c},slot='Second' if c in SECOND else 'Main',tier=t,source=src,release=REL[t],price=pr,note=note,**v))
+    weapons.append(dict(id=i,name=n,**{'class':c},slot='Second' if c in SECOND else 'Main',tier=t,source=src,release=REL[t],price=pr,note=note,**v)); w=weapons[-1]; w['reserve']=w['magazine']*SPARE[c]; w['helmet_stops']=HELMET[c]; w['rating']=rating(w)
 O=[
-('kelp_knife','Kelp knife','Knife','Melee',1,'start',0,'Standard blade',dict(damage=50,from_behind=130,reach=1.6)),
-('oyster','Oyster','Knife','Melee',2,'shop',2500,'Short and quick',dict(damage=42,from_behind=130,reach=1.4)),
-('gaff','Gaff','Knife','Melee',2,'shop',3600,'Hooked, longer reach',dict(damage=50,from_behind=130,reach=1.9)),
-('barb','Barb','Knife','Melee',2,'title',0,'Sharper blade',dict(damage=55,from_behind=140,reach=1.7)),
-('fluke','Fluke','Knife','Melee',3,'shop',8000,'Heavy blade',dict(damage=65,from_behind=150,reach=1.7)),
-('cleat','Cleat','Hatchet','Melee',3,'shop',9500,'Slow, one strong hit',dict(damage=85,from_behind=150,reach=1.7)),
-('squall','Squall','Grenade','Utility',1,'start',0,'Standard grenade',dict(damage=95,radius=5.0,fuse=2.8)),
-('fogbank','Fogbank','Smoke','Utility',1,'start',0,'Standard smoke',dict(radius=5.0,seconds=14)),
-('skipper','Skipper','Grenade','Utility',2,'shop',2600,'Small, bounces far',dict(damage=70,radius=4.0,fuse=2.2)),
-('sea_fret','Sea Fret','Smoke','Utility',2,'shop',3400,'Wide smoke, fades sooner',dict(radius=7.0,seconds=10)),
-('parrot','Parrot','Decoy','Utility',2,'shop',3000,'Imitates gunfire and footsteps',dict(seconds=12)),
-('whiteout','Whiteout','Flashbang','Utility',2,'title',0,'Blinds for a moment',dict(radius=9.0,seconds=2.4)),
-('daybreak','Daybreak','Flashbang','Utility',3,'shop',7500,'Shorter blind, wide burst',dict(radius=12.0,seconds=1.8)),
-('deluge','Deluge','Grenade','Utility',3,'shop',8000,'Larger blast',dict(damage=110,radius=5.8,fuse=2.6)),
-('cinder','Cinder','Incendiary','Utility',3,'title',0,'Burns an area',dict(damage_per_second=22,radius=3.2,seconds=7)),
+('kelp_knife','KA-BAR','Knife','Melee',1,'start',0,'Standard blade',dict(damage=50,from_behind=130,reach=1.6)),
+('oyster','Karambit','Knife','Melee',2,'shop',2500,'Short and quick',dict(damage=42,from_behind=130,reach=1.4)),
+('gaff','Kukri','Knife','Melee',2,'shop',3600,'Hooked, longer reach',dict(damage=50,from_behind=130,reach=1.9)),
+('barb','M9 bayonet','Knife','Melee',2,'title',0,'Sharper blade',dict(damage=55,from_behind=140,reach=1.7)),
+('fluke','Bowie knife','Knife','Melee',3,'shop',8000,'Heavy blade',dict(damage=65,from_behind=150,reach=1.7)),
+('cleat','Tomahawk','Hatchet','Melee',3,'shop',9500,'Slow, one strong hit',dict(damage=85,from_behind=150,reach=1.7)),
+('squall','M67','Grenade','Utility',1,'start',0,'Standard grenade',dict(damage=140,radius=5.0,fuse=2.8)),
+('fogbank','M18 smoke','Smoke','Utility',1,'start',0,'Standard smoke',dict(radius=5.0,seconds=14)),
+('skipper','V40 Mini','Grenade','Utility',2,'shop',2600,'Small, bounces far',dict(damage=105,radius=4.0,fuse=2.2)),
+('sea_fret','AN-M8 smoke','Smoke','Utility',2,'shop',3400,'Wide smoke, fades sooner',dict(radius=7.0,seconds=10)),
+('parrot','Decoy grenade','Decoy','Utility',2,'shop',3000,'Imitates gunfire and footsteps',dict(seconds=12)),
+('whiteout','M84 flash','Flashbang','Utility',2,'title',0,'Blinds for a moment',dict(radius=9.0,seconds=2.4)),
+('daybreak','Zarya-2 flash','Flashbang','Utility',3,'shop',7500,'Shorter blind, wide burst',dict(radius=12.0,seconds=1.8)),
+('deluge','F-1','Grenade','Utility',3,'shop',8000,'Larger blast',dict(damage=165,radius=5.8,fuse=2.6)),
+('cinder','AN-M14 incendiary','Incendiary','Utility',3,'title',0,'Burns an area',dict(damage_per_second=22,radius=3.2,seconds=7)),
 ('c4','C4','Mission charge','Mission',1,'mode',0,'Bomb mode only',dict(fuse=45))]
-for i,n,c,s,t,src,pr,note,x in O: weapons.append(dict(id=i,name=n,**{'class':c},slot=s,tier=t,source=src,release='Bomb' if i=='c4' else REL[t],price=pr,note=note,**x))
+for i,n,c,s,t,src,pr,note,x in O: weapons.append(dict(id=i,name=n,**{'class':c},slot=s,tier=t,source=src,release='Bomb' if i=='c4' else REL[t],price=pr,note=note,**x)); weapons[-1].update({} if i=='c4' else dict(rating=rating_other(weapons[-1])))
 gear=[dict(zip(('id','name','slot','rank','price','effect','release'),g)) for g in[
 ('dock_vest','Dock vest','Body',6,3500,'Body damage -4%','R2'),('harbor_plate','Harbor plate','Body',16,12000,'Body damage -8%, movement -1%','R3'),('storm_plate','Storm plate','Body',28,30000,'Body damage -12%, movement -3%','R3'),
 ('brim_liner','Brim liner','Head',10,5000,'Headshot damage -6%','R3'),('gale_liner','Gale liner','Head',24,20000,'Headshot damage -12%','R3'),
@@ -93,7 +110,7 @@ gear=[dict(zip(('id','name','slot','rank','price','effect','release'),g)) for g 
 ('paint','Weapon paint','Look',1,900,'Appearance only','R2'),('outfit','Character outfit','Look',11,10000,'Appearance only','R3')]]
 RANK={1:1,2:6,3:16,4:28}
 POINTS=dict(finish=60,elimination=3,assist=1,win=40,rank_up_per_tier=200,skill_multiplier=dict(easy=.8,normal=1.0,hard=1.25),clan_war_multiplier=1.5)
-data=dict(version='0.1',currency='Points',health=100,points=POINTS,shop_rank_by_tier=RANK,weapons=weapons,gear=gear)
+data=dict(version='0.2',currency='Points',health=100,helmet=dict(damage_share=.5),points=POINTS,shop_rank_by_tier=RANK,weapons=weapons,gear=gear)
 (H/'items.json').write_text(json.dumps(data,indent=1))
 if __name__=='__main__':
     def ok(n,c): print(('PASS ' if c else 'FAIL ')+n); assert c,n
@@ -106,7 +123,12 @@ if __name__=='__main__':
     for c in('Rifle','SMG','Shotgun','Sniper'):
         x=sorted([w for w in weapons if w['class']==c],key=lambda w:w['tier']); ok(f'{c}: top tier has 10 to 145% more damage per second than basic',1.10*dps(x[0])<=dps(x[-1])<=2.45*dps(x[0]))
     r=[w for w in weapons if w['class']=='Rifle']; ok('basic rifle needs 4 body shots, best rifles 3 or 4',ttk(r[0])==.3 and min(map(ttk,r))>=.2)
-    ok('within a type, higher tiers cost more',all(a['price']<b['price'] for a in shop for b in shop if a['class']==b['class'] and a['tier']<b['tier'])); ok('no two weapons of a type have the same numbers',len({tuple(v for k,v in w.items() if k not in('id','name','note','price','source')) for w in weapons})==len(weapons))
+    ok('within a type, higher tiers cost more',all(a['price']<b['price'] for a in shop for b in shop if a['class']==b['class'] and a['tier']<b['tier'])); ok('no two weapons of a type have the same numbers',len({tuple(v for k,v in w.items() if k not in('id','name','note','price','source','rating')) for w in weapons})==len(weapons))
+    start={w['id']:(w['magazine'],w['reserve']) for w in weapons if w['source']=='start' and 'magazine' in w}; ok(f'OWNER RULE starting ammunition {start}',start==dict(ironhorn=(30,90),swiftlet=(30,90),bulkhead=(6,24),heron=(5,25),tern=(12,24)))
+    guns=[w for w in weapons if 'rpm' in w]; ok('every rating is between 1 and 100',all(1<=v<=100 for w in weapons for v in w.get('rating',{}).values()))
+    best=lambda k:max(guns,key=lambda w:w['rating'][k])['class']; ok('ratings match what each type is for',best('accuracy')=='Sniper' and best('range')=='Sniper' and best('fire_rate') in('SMG','Machine pistol') and min(guns,key=lambda w:w['rating']['range'])['class']=='Shotgun')
+    for w in guns:
+        if w['source']=='start': print('INFO',w['name'],w['rating'])
     prog=json.loads((H/'progression.json').read_text())['ranks'] if (H/'progression.json').exists() else None
     random.seed(2); print('INFO shop total',sum(allp),'Points')
     if prog:

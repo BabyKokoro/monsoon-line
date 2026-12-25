@@ -23,7 +23,7 @@ Tembakan berikutnya tidak otomatis kena. Arah peluru ditentukan oleh dua hal ter
 4. Kurangi kerusakan berdasarkan jarak. Kepala mendapat pengali.
 5. Kamera naik mengikuti jalur recoil, dengan variasi 18% agar tidak terasa seperti mesin.
 6. Panas bertambah, sehingga peluru berikutnya lebih menyebar.
-7. Bidikan dan kerucut mulai kembali 0,2 detik setelah tembakan terakhir. Senjata lambat seperti Heron sudah stabil saat peluru berikutnya siap.
+7. Bidikan dan kerucut mulai kembali 0,2 detik setelah tembakan terakhir. Senjata lambat seperti Remington 700 sudah stabil saat peluru berikutnya siap.
 
 ## 3. Yang terlihat dan terdengar
 
@@ -40,11 +40,50 @@ Tembakan berikutnya tidak otomatis kena. Arah peluru ditentukan oleh dua hal ter
 
 | Senjata | Urutan | Peluru bertambah saat |
 |---|---|---|
-| Ironhorn, Swiftlet, Tern | Lepas magazen, pasang yang baru, tarik kokang | Magazen baru terpasang, 60% dari waktu isi ulang |
-| Heron | Lepas magazen, pasang yang baru, gerakkan bolt | Sama. Bolt juga bergerak setelah setiap tembakan |
-| Bulkhead | Peluru dimasukkan satu per satu, lalu dipompa | Setiap peluru masuk. Boleh menembak sebelum penuh |
+| AKM, MP5, Glock 17 | Lepas magazen, pasang yang baru, tarik kokang | Magazen baru terpasang, 60% dari waktu isi ulang |
+| Remington 700 | Lepas magazen, pasang yang baru, gerakkan bolt | Sama. Bolt juga bergerak setelah setiap tembakan |
+| Remington 870 | Peluru dimasukkan satu per satu, lalu dipompa | Setiap peluru masuk. Boleh menembak sebelum penuh |
 
-Mengganti senjata membatalkan isi ulang.
+Mengganti senjata membatalkan isi ulang. Magazen yang kosong diisi ulang sendiri setelah 0,3 detik, selama masih ada cadangan.
+
+### Peluru dan slot
+
+| Tombol | Slot | Isi |
+|---|---|---|
+| 1 | Senjata utama | AKM 30/90, MP5 30/90, Remington 870 6/24, Remington 700 5/25 |
+| 2 | Senjata kedua | Glock 17 12/24 |
+| 3 | Pisau | KA-BAR. Dari depan 50, dari belakang 130 |
+| 4 | Granat | M67, satu tiap hidup |
+| 5 | Utility | M18 smoke, M84 flash, atau decoy, satu tiap hidup |
+| 6 | C4 | Hanya mode Bomb |
+
+T membuka inventory. Pilihan baru dipakai pada hidup berikutnya.
+
+### Kepala dan helm
+
+- Peluru yang mengenai kepala tanpa helm langsung menumbangkan, dari jarak berapa pun.
+- Helm punya peluang menahan peluru pertama: rifle 35%, SMG 50%, pistol 50%, shotgun 60%, sniper 0%.
+- Saat helm menahan, terdengar denting logam dan target hanya menerima separuh kerusakan badan.
+- Helm selalu copot setelah terkena, jadi peluru kedua ke kepala pasti menumbangkan.
+- Butir shotgun ke kepala memakai pengali biasa, bukan langsung menumbangkan.
+
+### Shotgun
+
+| Jarak | Rata-rata kerusakan satu tembakan ke dada | Langsung tumbang |
+|---|---|---|
+| 3 m | 108 | 100% |
+| 5 m | 94 | 28% |
+| 8 m | 44 | 0% |
+| 12 m | 16 | 0% |
+| 18 m | 3 | 0% |
+
+### Granat
+
+- Tahan tombol tembak untuk bersiap, lepas untuk melempar jauh. Tombol bidik melempar pelan dari bawah.
+- M67: 140 di pusat, turun sampai nol di 5 m. Dinding melindungi. Pelempar ikut terluka, teman tidak.
+- M18: asap 14 detik dengan radius 5 m, menutup pandangan pemain dan nanti bot.
+- M84: layar putih sesuai jarak dan arah pandang. Lawan yang terkena berhenti dan menunduk.
+- Decoy: meniru suara senjata utama selama 12 detik.
 
 ### Langkah kaki
 
@@ -64,19 +103,19 @@ Pada Tahap 4, bot memakai sinyal langkah yang sama, dengan lokasi perkiraan sepe
 
 | Situasi | Peluru kena |
 |---|---|
-| Ironhorn 25 m, diam, tanpa membidik, tembakan pertama | 100% |
-| Ironhorn 25 m, diam, tanpa membidik, 5 peluru | 81% |
-| Ironhorn 25 m, diam, membidik, 5 peluru | 89% |
-| Ironhorn 25 m, 20 peluru tanpa menahan recoil | 25% |
-| Ironhorn 25 m, 20 peluru dengan recoil ditahan | 100% |
-| Ironhorn 25 m sambil berjalan | 59% |
-| Ironhorn 25 m sambil berlari | 32% |
-| Ironhorn 25 m sambil melompat | 12% |
-| Ironhorn 45 m, ditembak satu per satu | 100% |
-| Ironhorn 45 m, 20 peluru tanpa menahan recoil | 15% |
-| Swiftlet 15 m sambil berlari | 97% |
-| Heron 45 m memakai teropong | 100% |
-| Heron 25 m tanpa teropong | 10% |
+| AKM 25 m, diam, tanpa membidik, tembakan pertama | 100% |
+| AKM 25 m, diam, tanpa membidik, 5 peluru | 81% |
+| AKM 25 m, diam, membidik, 5 peluru | 89% |
+| AKM 25 m, 20 peluru tanpa menahan recoil | 25% |
+| AKM 25 m, 20 peluru dengan recoil ditahan | 100% |
+| AKM 25 m sambil berjalan | 59% |
+| AKM 25 m sambil berlari | 32% |
+| AKM 25 m sambil melompat | 12% |
+| AKM 45 m, ditembak satu per satu | 100% |
+| AKM 45 m, 20 peluru tanpa menahan recoil | 15% |
+| MP5 15 m sambil berlari | 97% |
+| Remington 700 45 m memakai teropong | 100% |
+| Remington 700 25 m tanpa teropong | 10% |
 
 Target uji setinggi 1,8 meter dan tidak bergerak. Bidikan awal selalu tepat di dada, jadi hasil pemain sungguhan akan lebih rendah.
 
