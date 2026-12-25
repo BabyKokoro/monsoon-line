@@ -1,0 +1,170 @@
+class_name Menu
+extends Control
+## Start and pause screen.
+
+signal play
+signal performance_test
+signal changed
+
+var sensitivity: float = 1.0
+var volume: float = 0.7
+var quality: int = 2
+var blood: bool = true
+var full_screen: bool = true
+var controls: ControlsPanel
+var play_button: Button
+var _heading: Label
+const QUALITY: Array[String] = ["Low", "Medium", "High", "Ultra"]
+const FILE: String = "user://settings.cfg"
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_load()
+	var shade: ColorRect = ColorRect.new()
+	shade.color = Color(0.03, 0.06, 0.07, 0.72)
+	add_child(shade)
+	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var title_font: Font = load("res://ui/fonts/saira-extra-condensed-latin-800-normal.woff2")
+	var text_font: Font = load("res://ui/fonts/saira-latin-600-normal.woff2")
+	var column: VBoxContainer = VBoxContainer.new()
+	column.anchor_top = 0.5
+	column.anchor_bottom = 0.5
+	column.offset_left = 72
+	column.offset_top = -286
+	column.custom_minimum_size = Vector2(380, 0)
+	column.add_theme_constant_override("separation", 7)
+	add_child(column)
+	var logo: TextureRect = TextureRect.new()
+	logo.texture = load("res://ui/logo.svg")
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+	logo.custom_minimum_size = Vector2(380, 118)
+	column.add_child(logo)
+	_heading = _label("Practice on Spice Depot. The other fighters walk around, but do not shoot back yet.", text_font, 16)
+	_heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_heading.custom_minimum_size = Vector2(380, 0)
+	column.add_child(_heading)
+	play_button = Button.new()
+	play_button.text = "START PRACTICE"
+	play_button.custom_minimum_size = Vector2(300, 64)
+	play_button.size_flags_horizontal = SIZE_SHRINK_BEGIN
+	play_button.add_theme_font_override("font", title_font)
+	play_button.add_theme_font_size_override("font_size", 36)
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		play_button.add_theme_color_override(state, Color("14100a"))
+	for state: Array in [["normal", "f2a81d"], ["hover", "ffc14a"], ["pressed", "d9921a"], ["focus", "ffc14a"]]:
+		var box: StyleBoxFlat = StyleBoxFlat.new()
+		box.bg_color = Color(state[1])
+		box.skew = Vector2(0.2, 0)
+		play_button.add_theme_stylebox_override(state[0], box)
+	play_button.pressed.connect(func() -> void: play.emit())
+	column.add_child(play_button)
+	column.add_child(_slider("Mouse sensitivity", 0.2, 3.0, sensitivity, text_font, func(v: float) -> void: sensitivity = v))
+	column.add_child(_slider("Volume", 0.0, 1.0, volume, text_font, func(v: float) -> void: volume = v))
+	var pick: OptionButton = OptionButton.new()
+	pick.add_theme_font_override("font", text_font)
+	pick.custom_minimum_size = Vector2(170, 40)
+	for q: String in QUALITY:
+		pick.add_item(q)
+	pick.selected = quality
+	pick.item_selected.connect(func(i: int) -> void:
+		quality = i
+		_store())
+	column.add_child(_row("Graphics", pick, text_font))
+	column.add_child(_tick("Full screen", full_screen, text_font, func(v: bool) -> void: full_screen = v))
+	column.add_child(_tick("Blood", blood, text_font, func(v: bool) -> void: blood = v))
+	var test: Button = Button.new()
+	test.text = "Performance test"
+	test.flat = true
+	test.add_theme_font_override("font", text_font)
+	test.size_flags_horizontal = SIZE_SHRINK_BEGIN
+	test.pressed.connect(func() -> void: performance_test.emit())
+	column.add_child(test)
+	var keys: Button = Button.new()
+	keys.tooltip_text = "Controls"
+	keys.custom_minimum_size = Vector2(74, 52)
+	keys.anchor_left = 1.0
+	keys.anchor_right = 1.0
+	keys.offset_left = -102
+	keys.offset_right = -28
+	keys.offset_top = 26
+	keys.offset_bottom = 78
+	for state: Array in [["normal", Color(0.07, 0.13, 0.15, 0.85)], ["hover", Color("294650")], ["pressed", Color("14252b")], ["focus", Color("294650")]]:
+		var face: StyleBoxFlat = StyleBoxFlat.new()
+		face.bg_color = state[1]
+		keys.add_theme_stylebox_override(state[0], face)
+	add_child(keys)
+	var icon: KeyboardIcon = KeyboardIcon.new()
+	icon.position = Vector2(14, 11)
+	keys.add_child(icon)
+	controls = ControlsPanel.new()
+	controls.visible = false
+	add_child(controls)
+	keys.pressed.connect(func() -> void: controls.visible = true)
+
+func _tick(text: String, on: bool, font: Font, apply: Callable) -> HBoxContainer:
+	var box: CheckButton = CheckButton.new()
+	box.button_pressed = on
+	box.toggled.connect(func(v: bool) -> void:
+		apply.call(v)
+		_store())
+	return _row(text, box, font)
+
+func paused() -> void:
+	play_button.text = "RESUME"
+
+func _label(text: String, font: Font, font_size: int) -> Label:
+	var l: Label = Label.new()
+	l.text = text
+	l.add_theme_font_override("font", font)
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", Color("ece7da"))
+	return l
+
+func _row(text: String, control: Control, font: Font) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	var l: Label = _label(text, font, 16)
+	l.custom_minimum_size = Vector2(170, 0)
+	row.add_child(l)
+	row.add_child(control)
+	return row
+
+func _slider(text: String, low: float, high: float, value: float, font: Font, apply: Callable) -> HBoxContainer:
+	var s: HSlider = HSlider.new()
+	s.min_value = low
+	s.max_value = high
+	s.step = 0.05
+	s.value = value
+	s.custom_minimum_size = Vector2(200, 34)
+	var track: StyleBoxFlat = StyleBoxFlat.new()
+	track.bg_color = Color(0.93, 0.91, 0.85, 0.22)
+	track.content_margin_top = 3
+	track.content_margin_bottom = 3
+	s.add_theme_stylebox_override("slider", track)
+	var filled: StyleBoxFlat = track.duplicate()
+	filled.bg_color = Color("2fb5a8")
+	s.add_theme_stylebox_override("grabber_area", filled)
+	s.add_theme_stylebox_override("grabber_area_highlight", filled)
+	s.value_changed.connect(func(v: float) -> void:
+		apply.call(v)
+		_store())
+	return _row(text, s, font)
+
+func _load() -> void:
+	var file: ConfigFile = ConfigFile.new()
+	if file.load(FILE) == OK:
+		sensitivity = clampf(file.get_value("play", "sensitivity", 1.0), 0.2, 3.0)
+		volume = clampf(file.get_value("play", "volume", 0.7), 0.0, 1.0)
+		blood = file.get_value("play", "blood", true)
+		full_screen = file.get_value("play", "full_screen", true)
+		quality = clampi(file.get_value("play", "quality", 2), 0, 3)
+
+func _store() -> void:
+	var file: ConfigFile = ConfigFile.new()
+	file.set_value("play", "sensitivity", sensitivity)
+	file.set_value("play", "volume", volume)
+	file.set_value("play", "quality", quality)
+	file.set_value("play", "blood", blood)
+	file.set_value("play", "full_screen", full_screen)
+	file.save(FILE)
+	changed.emit()

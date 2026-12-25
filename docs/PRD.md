@@ -13,7 +13,7 @@ Semua teks di dalam game memakai bahasa Inggris. Dokumen proyek memakai bahasa I
 
 ## 2. Pengguna dan tujuan
 
-- Pengguna: pemilik proyek, penggunaan pribadi, tidak dipublikasikan.
+- Pengguna: pemilik proyek, dapat dibuka publik lewat alamat web, tidak diperjualbelikan.
 - Tujuan pengalaman: pertandingan cepat, tembakan responsif, dan lawan yang tidak terasa seperti sasaran diam.
 - Tujuan proyek: satu irisan kecil yang selesai dan layak dimainkan sebelum menambah konten.
 

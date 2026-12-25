@@ -1,8 +1,6 @@
 extends Node3D
 ## Stage 1: measures Monsoon Line's map and ten characters on the target laptop.
 
-const SURFACES: Array[String] = ["concrete", "cobble", "planks", "brick", "plaster", "metal", "roof", "rust_teal", "wood", "sack", "tarp", "rust_yellow", "rust_red"]
-const FLOORS: Array[String] = ["concrete", "cobble", "planks"]
 const PASSES: Array[Dictionary] = [
 	{"name": "Low, 720p at 75%", "scale": 0.75, "shine": 0.0, "msaa": 0, "seconds": 14.0},
 	{"name": "Medium, 720p", "scale": 1.0, "shine": 1.0, "msaa": 0, "seconds": 14.0},
@@ -12,7 +10,7 @@ const PASSES: Array[Dictionary] = [
 const WARM_UP: float = 2.0
 
 var walkers: Array[PerfWalker] = []
-var world_materials: Array[ShaderMaterial] = []
+var map: SpiceDepot
 var paths: Dictionary = {}
 var camera: Camera3D
 var label: Label
@@ -35,7 +33,9 @@ var shots: bool = false
 func _ready() -> void:
 	shots = OS.get_cmdline_user_args().has("--shots")
 	time_scale = 0.12 if OS.get_cmdline_user_args().has("--quick") else 1.0
-	_build_world()
+	map = SpiceDepot.new()
+	add_child(map)
+	paths = map.paths
 	_build_characters()
 	_build_ui()
 	camera = Camera3D.new()
@@ -45,74 +45,6 @@ func _ready() -> void:
 	add_child(camera)
 	camera.make_current()
 	_next_pass()
-
-func _build_world() -> void:
-	var map: Node3D = (load("res://assets/map_spice_depot.glb") as PackedScene).instantiate()
-	add_child(map)
-	var lamps: Array = JSON.parse_string(FileAccess.get_file_as_string("res://assets/lamps.json"))
-	var lamp_points: PackedVector3Array = []
-	for l: Array in lamps:
-		lamp_points.append(Vector3(l[0], l[1], l[2]))
-	var light_map: Texture2D = load("res://assets/map_light.png")
-	var world_shader: Shader = load("res://shaders/world.gdshader")
-	for mesh_node: MeshInstance3D in map.find_children("*", "MeshInstance3D", true, false):
-		for i: int in mesh_node.mesh.get_surface_count():
-			var key: String = mesh_node.mesh.surface_get_material(i).resource_name
-			if SURFACES.has(key):
-				var m: ShaderMaterial = ShaderMaterial.new()
-				m.shader = world_shader
-				m.set_shader_parameter("colour_map", load("res://assets/tex_%s_colour.png" % key))
-				m.set_shader_parameter("detail_map", load("res://assets/tex_%s_detail.png" % key))
-				m.set_shader_parameter("light_map", light_map)
-				m.set_shader_parameter("floor_surface", FLOORS.has(key))
-				m.set_shader_parameter("lamps", lamp_points)
-				world_materials.append(m)
-				mesh_node.set_surface_override_material(i, m)
-			else:
-				var plain: StandardMaterial3D = StandardMaterial3D.new()
-				plain.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-				plain.albedo_color = {"lamp": Color(1.0, 0.86, 0.6), "window": Color(1.0, 0.68, 0.36)}.get(key, Color(0.02, 0.02, 0.02))
-				mesh_node.set_surface_override_material(i, plain)
-		mesh_node.create_trimesh_collision()
-	var sea: MeshInstance3D = MeshInstance3D.new()
-	var plane: PlaneMesh = PlaneMesh.new()
-	plane.size = Vector2(500, 500)
-	sea.mesh = plane
-	sea.position.y = -1.45
-	var water: StandardMaterial3D = StandardMaterial3D.new()
-	water.albedo_color = Color(0.02, 0.07, 0.07)
-	water.roughness = 0.12
-	water.metallic = 0.6
-	sea.material_override = water
-	add_child(sea)
-	var env: Environment = Environment.new()
-	var sky: Sky = Sky.new()
-	var sky_material: ShaderMaterial = ShaderMaterial.new()
-	sky_material.shader = load("res://shaders/dusk_sky.gdshader")
-	sky.sky_material = sky_material
-	sky.radiance_size = Sky.RADIANCE_SIZE_64
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.55, 0.50, 0.50)
-	env.ambient_light_energy = 0.9
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.25
-	env.tonemap_white = 1.6
-	var we: WorldEnvironment = WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-	var sun: DirectionalLight3D = DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-24, 52, 0)
-	sun.light_color = Color(1.0, 0.66, 0.40)
-	sun.light_energy = 1.25
-	add_child(sun)
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/paths.json"))
-	for key: String in data:
-		var line: PackedVector3Array = []
-		for p: Array in data[key]:
-			line.append(Vector3(p[0], p[1], p[2]))
-		paths[key] = line
 
 func _build_characters() -> void:
 	var ember: PackedScene = load("res://assets/char_ember.glb")
@@ -130,7 +62,7 @@ func _build_characters() -> void:
 func _build_ui() -> void:
 	var layer: CanvasLayer = CanvasLayer.new()
 	add_child(layer)
-	var font: Font = load("res://perf/saira-latin-600-normal.woff2")
+	var font: Font = load("res://ui/fonts/saira-latin-600-normal.woff2")
 	panel = PanelContainer.new()
 	var box: StyleBoxFlat = StyleBoxFlat.new()
 	box.bg_color = Color(0.03, 0.06, 0.07, 0.86)
@@ -157,8 +89,7 @@ func _next_pass() -> void:
 	var p: Dictionary = PASSES[pass_index]
 	get_viewport().scaling_3d_scale = p["scale"]
 	get_viewport().msaa_3d = Viewport.MSAA_2X if p["msaa"] == 1 else Viewport.MSAA_DISABLED
-	for m: ShaderMaterial in world_materials:
-		m.set_shader_parameter("shine", p["shine"])
+	map.set_shine(p["shine"])
 
 func _process(delta: float) -> void:
 	var started: int = Time.get_ticks_usec()

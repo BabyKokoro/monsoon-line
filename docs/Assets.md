@@ -4,6 +4,14 @@
 |---|---|---|
 | Tubuh dasar, rangka tulang, bobot | MakeHuman, lewat repositori MPFB2 | CC0 |
 | Pakaian, senjata, map, logo, lambang, UI | Dibuat untuk proyek ini | Milik proyek |
+| Suara benturan, langkah, kain, logam | Kenney: Impact Sounds dan RPG Audio, lewat repositori Boyquotes | CC0 |
+| Rekaman tembakan dan isi ulang | Kumpulan Freesound di repositori Deases/GunLib, hanya yang tercatat CC0 | CC0 |
+| Langit, laut, bekas peluru, darah, terpal, suara akhir | Dibuat untuk proyek ini di `tools/textures` dan `tools/audio` | Milik proyek |
+| Engine Godot 4.8 | godotengine.org | MIT |
 | Saira, Saira Extra Condensed | Fontsource dan Google Fonts | OFL 1.1 |
 
+Rekaman `remington_shot` di GunLib berlisensi nonkomersial, jadi tidak dipakai. `awp_reload` juga tidak dipakai karena asal rekamannya meragukan.
+
 Setiap aset baru ditambahkan ke tabel ini pada pull request yang sama. Gambar dari Google Flow dicatat bersama prompt dan tanggalnya.
+
+Teks lisensi lengkap ada di folder `licenses/`, dan ikut disertakan pada versi web.

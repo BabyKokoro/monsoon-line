@@ -1,0 +1,71 @@
+"""Builds every sound in game/assets/sounds. Sources are CC0 recordings (see docs/Assets.md), layered with synthesis.
+Usage: SOUNDS=/folder/with/the/three/repositories python3 tools/audio/build_sounds.py"""
+import os,subprocess,wave,pathlib,numpy as np
+from scipy.signal import butter,sosfilt,fftconvolve,resample
+SR=44100; S=pathlib.Path(os.environ.get('SOUNDS','/tmp/snd')); OUT=pathlib.Path(__file__).parents[2]/'game/assets/sounds'; OUT.mkdir(parents=True,exist_ok=True); R=np.random.default_rng(7)
+def find(n):
+    for d in('GunLib','kenney-impact-sounds-for-godot','kenney-rpg-audio-for-godot'):
+        for p in (S/d).rglob(n+'.ogg'): return p
+    raise SystemExit('missing '+n)
+def load(n): 
+    a=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',str(find(n)),'-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True).stdout,np.float32).astype(float).copy(); return a/(np.abs(a).max()+1e-9)
+def filt(a,k,f,o=2): return sosfilt(butter(o,np.array(f)/(SR/2),k,output='sos'),a)
+def cut(a,t0,t1,fi=.003,fo=.04):
+    a=a[int(t0*SR):int(t1*SR)].copy(); n,m=int(fi*SR),min(int(fo*SR),len(a)//2); a[:n]*=np.linspace(0,1,n); a[-m:]*=np.linspace(1,0,m); return a
+def pitch(a,f): return resample(a,max(8,int(len(a)/f)))
+def mix(*parts,length=None):
+    n=int((length or max(t+len(a)/SR for a,g,t in parts))*SR)+1; o=np.zeros(n)
+    for a,g,t in parts: i=int(t*SR); k=min(len(a),n-i); o[i:i+k]+=a[:k]*g
+    return o
+def onset(a,th=.18): i=np.argmax(np.abs(a)>th); return a[max(0,i-int(.002*SR)):]
+def noise(t): return R.standard_normal(int(t*SR))
+def env(t,d,a=.001): x=np.arange(int(t*SR))/SR; return np.minimum(1,x/a)*np.exp(-x*d)
+def thump(f0,f1,t,d): x=np.arange(int(t*SR))/SR; f=f1+(f0-f1)*np.exp(-x*28); return np.sin(2*np.pi*np.cumsum(f)/SR)*np.exp(-x*d)
+def yard_echo(seed,t=1.5):
+    """slap-backs from the brick wall and sheds, then an open-air tail"""
+    r=np.random.default_rng(seed); n=int(t*SR); h=r.standard_normal(n)*np.exp(-np.arange(n)/SR*4.6)*.030; h=filt(h,'lowpass',2600)
+    for d,g in((.047,.30),(.083,.22),(.139,.17),(.21,.11),(.33,.07)): i=int(d*SR); k=int(.012*SR); h[i:i+k]+=filt(r.standard_normal(k),'lowpass',3400)*np.exp(-np.arange(k)/SR*300)*g*.30
+    return h
+def finish(a,peak=.95,drive=1.):
+    a=filt(a,'highpass',32); a=np.tanh(a/np.abs(a).max()*drive)/np.tanh(drive); return a/np.abs(a).max()*peak
+def save(n,a,peak=.95,drive=1.,sr=SR):
+    a=finish(a,peak,drive); k=int(.012*SR); a[-k:]*=np.linspace(1,0,k)
+    with wave.open(str(OUT/(n+'.wav')),'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes((a*32000).astype('<i2').tobytes())
+    print(f'{n}: {len(a)/SR:.2f} s')
+# ---- shots: a real recording for the crack, a low thump for weight, the yard for the tail
+def shot(n,src,f=1.,crack=1.,low=(120,48,.30,17),lowg=.9,air=.5,tail=.9,length=1.1,drive=2.2,seed=1,t1=.5):
+    a=cut(onset(pitch(load(src),f)),0,t1,.0005,.12); snap=filt(noise(.09),'highpass',2200)*env(.09,75); body=filt(noise(.35),'bandpass',(180,1500))*env(.35,20)
+    dry=mix((a,crack,0),(thump(*low),lowg,0),(snap,.16*air,0),(body,.22*air,0),length=length); wet=fftconvolve(dry,yard_echo(seed))[:len(dry)]; save(n,dry/np.abs(dry).max()+wet/np.abs(wet).max()*.42*tail,.95,drive)
+shot('shot_ironhorn','ak47_shot',.94,1.,(135,46,.34,15),1.0,.8,1.,1.15,2.6,1); shot('shot_swiftlet','mp5_shot',1.06,1.,(175,70,.16,28),.6,.7,.7,.75,2.0,2,.24); shot('shot_bulkhead','explosion',1.55,.75,(105,38,.5,10),1.2,1.3,1.1,1.5,3.0,3,.7); shot('shot_heron','awp_shot',.86,1.,(100,34,.55,9),1.1,1.,1.35,1.9,2.8,4,.95); shot('shot_tern','deagle_shot',1.22,1.,(180,72,.18,26),.6,.6,.7,.8,2.0,5,.4)
+# ---- handling
+ak=load('ak47_reload'); sg=load('remington_reload'); de=load('deagle_reload'); cl=[load(f'cloth_{i}') for i in(1,2,3,4)]; click=load('metal_click'); latch=load('metal_latch'); lea=load('handle_small_leather')
+def handle(n,a,c=0,g=.25,peak=.8): save(n,mix((a,1,0),(cut(cl[c],0,min(.5,len(cl[c])/SR)),g,0)),peak,1.5)
+handle('mag_out',cut(ak,.08,.56),0); handle('mag_in',cut(ak,.70,1.36),1); handle('bolt',cut(ak,1.62,2.28),2,.18)
+handle('smg_mag_out',pitch(cut(ak,.08,.56),1.18),0); handle('smg_mag_in',pitch(cut(ak,.70,1.36),1.18),1); handle('smg_bolt',pitch(cut(ak,1.62,2.28),1.22),2,.15)
+handle('sniper_mag_out',pitch(cut(ak,.08,.56),.84),0); handle('sniper_mag_in',pitch(cut(ak,.70,1.36),.84),1); handle('sniper_bolt_open',mix((pitch(cut(latch,0,.25),.9),.45,0),(pitch(cut(sg,3.36,3.70),1.16),1,.05)),2,.12); handle('sniper_bolt_close',mix((pitch(cut(sg,3.66,4.02),1.10),1,0),(pitch(cut(latch,0,.25),.8),.5,.20)),3,.12)
+handle('shell_1',cut(sg,.03,.46),0,.12,.7); handle('shell_2',cut(sg,.46,.85),1,.12,.7); handle('shell_3',cut(sg,.86,1.27),2,.12,.7); handle('pump',cut(sg,3.36,4.02),3,.12,.9)
+handle('pistol_mag_out',pitch(cut(ak,.08,.50),1.35),0,.2,.7); handle('pistol_mag_in',cut(de,2.20,2.72),1); handle('pistol_slide',cut(de,3.10,3.78),2,.12)
+# taking a weapon in hand: sling and cloth, a small rattle, then the grip settling. No tones.
+def draw(n,p,g,c): save(n,mix((pitch(cut(cl[c],0,.5),.95),.9,0),(cut(lea,0,.35),.55,.05),(pitch(cut(latch,0,.25),p),.35*g,.13),(pitch(cut(ak,.86,1.08),p),.42*g,.24)),.62,1.3)
+draw('draw_rifle',.95,1.,0); draw('draw_smg',1.15,.9,1); draw('draw_shotgun',.86,1.1,2); draw('draw_sniper',.82,1.,3); draw('draw_pistol',1.45,.6,1)
+save('aim',mix((pitch(cut(cl[3],0,.22),1.2),.8,0),(pitch(cut(click,0,.08),.8),.15,.05)),.30); save('dry',pitch(cut(onset(load('ak47_click')),0,.14),1.05),.55)
+# ---- feet: Kenney steps with a boot heel under them, and water for the wet yard
+for i in range(5):
+    st=onset(load(f'footstep_concrete_00{i}') if (S/'kenney-impact-sounds-for-godot').rglob(f'footstep_concrete_00{i}.ogg') and list((S/'kenney-impact-sounds-for-godot').rglob(f'footstep_concrete_00{i}.ogg')) else load(f'footstep_concrete_{i}'),.08); wd=onset(load(f'footstep_wood_00{i}') if list((S/'kenney-impact-sounds-for-godot').rglob(f'footstep_wood_00{i}.ogg')) else load(f'footstep_wood_{i}'),.08)
+    p=R.uniform(.88,1.02); heel=thump(150,62,.09,48); scuff=filt(noise(.12),'bandpass',(1500,6500))*env(.12,34,.012); drip=filt(noise(.16),'bandpass',(2600,9000))*env(.16,26,.02)*(1+.8*np.sin(np.arange(int(.16*SR))/SR*2*np.pi*R.uniform(38,60)))
+    save(f'step_stone_{i}',mix((cut(pitch(st,p),0,.24),1,0),(heel,.75,0),(scuff,.10,.015),(drip,.045,.02)),.85,1.6); save(f'step_wood_{i}',mix((cut(pitch(wd,p*.94),0,.26),1,0),(thump(120,70,.14,26),.95,0),(scuff,.05,.02)),.85,1.6)
+save('land',mix((cut(pitch(load('impact_soft_heavy_000') if list(S.rglob('impact_soft_heavy_000.ogg')) else load('impact_soft_heavy_0'),.85),0,.4),1,0),(thump(110,45,.18,22),.8,0),(cut(cl[2],0,.3),.35,.03)),.85,1.5)
+def k(n,i): 
+    for q in(f'{n}_00{i}',f'{n}_{i}'):
+        if list(S.rglob(q+'.ogg')): return onset(load(q),.08)
+    raise SystemExit(n)
+for i in range(3):
+    dust=filt(noise(.35),'bandpass',(900,5200))*env(.35,13,.006)
+    save(f'hit_stone_{i}',mix((cut(pitch(k('impact_mining',i),1.15),0,.3),1,0),(dust,.22,.01)),.8,1.6); save(f'hit_wood_{i}',mix((cut(pitch(k('impact_wood_medium',i),1.05),0,.3),1,0),(cut(pitch(k('impact_plank_medium',i),1.3),0,.22),.6,0),(dust,.08,.01)),.8,1.6); save(f'hit_metal_{i}',mix((cut(pitch(k('impact_metal_medium',i),1.25),0,.6),1,0),(filt(noise(.05),'highpass',4000)*env(.05,90),.4,0)),.75,1.4); save(f'hit_glass_{i}',cut(k('impact_glass_medium',i),0,.6),.7); save(f'hit_soft_{i}',mix((cut(k('impact_soft_medium',i),0,.25),1,0),(cut(cl[i],0,.2),.4,0)),.6,1.4)
+    save(f'hit_body_{i}',mix((cut(pitch(k('impact_punch_medium',i),.92),0,.25),1,0),(cut(k('impact_soft_heavy',i),0,.25),.6,0),(filt(noise(.10),'bandpass',(700,3200))*env(.10,40),.16,.004)),.85,1.8); save(f'fall_{i}',mix((cut(cl[i],0,.5),.7,0),(cut(pitch(k('impact_soft_heavy',i),.72),0,.45),1,.30),(cut(lea,0,.3),.5,.38),(cut(pitch(k('impact_soft_medium',i),.8),0,.3),.45,.52)),.85,1.5); save(f'casing_{i}',mix((cut(pitch(k('impact_metal_light',i),2.1+.2*i),0,.18),1,0),(cut(pitch(k('impact_metal_light',(i+1)%5),2.5),0,.14),.5,.09),(cut(pitch(k('impact_metal_light',(i+2)%5),2.8),0,.12),.25,.16)),.45)
+save('gun_drop',mix((cut(k('impact_metal_heavy',1),0,.5),.8,0),(cut(k('impact_plate_light',2),0,.4),.6,.11)),.7,1.4); save('head',mix((cut(pitch(k('impact_punch_heavy',1),1.1),0,.25),1,0),(cut(pitch(k('impact_plate_light',0),1.5),0,.2),.35,0)),.85,1.8); save('confirm',mix((pitch(cut(latch,0,.2),1.3),.8,0),(thump(95,60,.14,24),.7,.0)),.5); save('ui',pitch(cut(click,0,.1),1.1),.35)
+# ---- harbour: 16 s that loops without a seam
+n=16*SR; m=n+2*SR; t=np.arange(m)/SR; sea=sum(filt(R.standard_normal(m),'bandpass',b)*(.35+.65*(.5+.5*np.sin(2*np.pi*t/p+q))**2)*g for b,p,q,g in(((120,700),8.,0,1.),((400,2200),5.33,1.7,.45),((60,220),16.,.6,.9))); wind=filt(R.standard_normal(m),'bandpass',(180,520))*(.4+.6*(.5+.5*np.sin(2*np.pi*t/16+2)))*.55; a=sea+wind
+for q in range(7): i=int(R.uniform(.5,15)*SR); d=pitch(cut(load(f'creak_{q%3+1}'),0,.7),R.uniform(.45,.6)); a[i:i+len(d)]+=d[:m-i]*.35*np.abs(a).std()*3
+f=np.linspace(0,1,2*SR); a[:2*SR]=a[:2*SR]*f+a[n:]*(1-f); a=a[:n]; a=filt(a,'lowpass',5000); a/=np.abs(a).max()
+with wave.open(str(OUT/'harbour.wav'),'wb') as w: b=resample(a,16*22050); w.setnchannels(1); w.setsampwidth(2); w.setframerate(22050); w.writeframes((b/np.abs(b).max()*22000).astype('<i2').tobytes())

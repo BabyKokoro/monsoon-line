@@ -36,13 +36,14 @@ def beret(m,col,col2):
 def drop(names):
     for o in list(bpy.data.objects):
         if any(o.name.startswith(k) for k in names): bpy.data.objects.remove(o)
-for team,col,col2,w in(('ember','#33486b','#1f2d47','ironhorn'),('reef','#1c5f5a','#123c3a','swiftlet')):
-    rscene(); m=Man(); dress(m,team); kill=['Head_hood'] if team=='ember' else ['Head_helmet','Helmet_','Comms_','Head_visor','Visor_']
-    m.gear=[(o,b) for o,b in m.gear if not any(o.name.startswith(k) for k in kill)]; drop(kill); m.rigid('head',lambda:beret(m,col,col2))
-    hold(m,w,(-.075,-.315,1.235),(.74,-.58,-.30),fore=.27 if team=='ember' else .165,hd=(2,0,-14)); studio(); cam((-.30,-1.9,1.60),(.02,-.10,1.50),82); render(A+f'r_beret_{team}.png',*((600,600) if Q else (1400,1400)),True,18 if Q else 48); print('OK beret',team,flush=True)
-for n,f in(('bulkhead',bulkhead_r),('fogbank',fogbank_r)):
-    rscene(); world((.30,.34,.36),.5); f(); bpy.context.view_layer.update(); pts=[o.matrix_world@V(c) for o in bpy.data.objects if o.type=='MESH' for c in o.bound_box]; lo=V([min(p[i] for p in pts) for i in range(3)]); hi=V([max(p[i] for p in pts) for i in range(3)]); c=(lo+hi)/2; k=.4 if n=='fogbank' else (hi.y-lo.y)/.7
-    if n=='fogbank': cam(c+V((1,-.7,.3)),c,60,.33)
-    else: cam(c+V((1.2,-.30,.20)),c,60,(hi.y-lo.y)*1.08)
-    light(c+V((.9,-.5,1.2))*k,c,26*k*k,.5*k,(1,.94,.86)); light(c+V((-.7,.3,1.0))*k,c,26*k*k,.35*k,(.75,.92,1)); light(c+V((1.1,.9,.05))*k,c,9*k*k,.3*k,(1,.75,.45)); light(c+V((.8,-1.0,-.3))*k,c,5*k*k,1.*k)
-    render(A+f'r_{n}.png',*((800,400) if Q else (1600,800)),True,18 if Q else 48); print('OK',n,flush=True)
+if __name__=='__main__':
+  for team,col,col2,w in(('ember','#33486b','#1f2d47','ironhorn'),('reef','#1c5f5a','#123c3a','swiftlet')):
+      rscene(); m=Man(); dress(m,team); kill=['Head_hood'] if team=='ember' else ['Head_helmet','Helmet_','Comms_','Head_visor','Visor_']
+      m.gear=[(o,b) for o,b in m.gear if not any(o.name.startswith(k) for k in kill)]; drop(kill); m.rigid('head',lambda:beret(m,col,col2))
+      hold(m,w,(-.075,-.315,1.235),(.74,-.58,-.30),fore=.27 if team=='ember' else .165,hd=(2,0,-14)); studio(); cam((-.30,-1.9,1.60),(.02,-.10,1.50),82); render(A+f'r_beret_{team}.png',*((600,600) if Q else (1400,1400)),True,18 if Q else 48); print('OK beret',team,flush=True)
+  for n,f in(('bulkhead',bulkhead_r),('fogbank',fogbank_r)):
+      rscene(); world((.30,.34,.36),.5); f(); bpy.context.view_layer.update(); pts=[o.matrix_world@V(c) for o in bpy.data.objects if o.type=='MESH' for c in o.bound_box]; lo=V([min(p[i] for p in pts) for i in range(3)]); hi=V([max(p[i] for p in pts) for i in range(3)]); c=(lo+hi)/2; k=.4 if n=='fogbank' else (hi.y-lo.y)/.7
+      if n=='fogbank': cam(c+V((1,-.7,.3)),c,60,.33)
+      else: cam(c+V((1.2,-.30,.20)),c,60,(hi.y-lo.y)*1.08)
+      light(c+V((.9,-.5,1.2))*k,c,26*k*k,.5*k,(1,.94,.86)); light(c+V((-.7,.3,1.0))*k,c,26*k*k,.35*k,(.75,.92,1)); light(c+V((1.1,.9,.05))*k,c,9*k*k,.3*k,(1,.75,.45)); light(c+V((.8,-1.0,-.3))*k,c,5*k*k,1.*k)
+      render(A+f'r_{n}.png',*((800,400) if Q else (1600,800)),True,18 if Q else 48); print('OK',n,flush=True)

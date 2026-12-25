@@ -4,6 +4,7 @@ Two separate things decide where a bullet goes:
   spread: a random cone that grows with movement, jumping, hip fire and long bursts (the player can only avoid it)"""
 import json,math,random,pathlib
 H=pathlib.Path(__file__).parent; D=json.loads((H/'items.json').read_text()); G={w['id']:w for w in D['weapons'] if 'recoil_up' in w}
+SETTLE_DELAY=.2  # seconds after a shot before the aim starts to come back; automatic fire is faster than this
 STANCE=dict(crouch=.75,stand=1.0,walk=1.0,run=1.0,air=1.0); MOVE=dict(crouch=0.,stand=0.,walk=.45,run=1.0,air=2.6)
 def seed_of(i): return sum((k+1)*ord(c) for k,c in enumerate(i))
 def path(w,n):
@@ -23,7 +24,7 @@ def burst(w,n,stance='stand',ads=True,control=0.,rng=random,every=None):
         for _ in range(w['pellets']):
             a=rng.random()*2*math.pi; q=r*math.sqrt(rng.random()); out.append((ax-cx+q*math.cos(a),ay-cy+q*math.sin(a),i))
         sx,sy=path(w,i); j=lambda:1+rng.uniform(-.18,.18); ax+=sx*j(); ay+=sy*j(); heat=min(heat+w['bloom'],w['bloom']*12)
-        idle=max(0.,dt-60/w['rpm']); ax*=math.exp(-w['recovery']*idle); ay*=math.exp(-w['recovery']*idle); heat*=math.exp(-w['recovery']*idle*1.4)
+        idle=max(0.,dt-min(60/w['rpm'],SETTLE_DELAY)); ax*=math.exp(-w['recovery']*idle); ay*=math.exp(-w['recovery']*idle); heat*=math.exp(-w['recovery']*idle*1.4)
         if i>=1: cx+=(ax-cx)*control; cy+=(ay-cy)*control   # a hand reacts one shot late
         if idle: cx*=math.exp(-w['recovery']*idle); cy*=math.exp(-w['recovery']*idle)
     return out
@@ -48,7 +49,7 @@ if __name__=='__main__':
     for i in('swiftlet','tern','barnacle','thresher','petrel'): ok(f'{i}: first standing shot hits at 15 m without aiming',rate(i,1,15,ads=False)>=.98)
     ok('a long spray without control still loses the target',s0<.65 and sp45<.45); ok('pulling against recoil helps',s0+.12<s5<=s8+.02)
     ok('running and jumping cost accuracy',hip5>walk>run>air and run<.6 and air<.25); ok('tapping beats spraying at 45 m',tap>sp45+.3)
-    sn,sh=rate('heron',1,45),rate('heron',1,25,ads=False); print(f'HERON: scoped at 45 m {p(sn)}, unscoped at 25 m {p(sh)}'); ok('sniper is precise scoped and poor unscoped',sn>.97 and sh<.2)
+    sn,sh=rate('heron',1,45),rate('heron',1,25,ads=False); print(f'HERON: scoped at 45 m {p(sn)}, unscoped at 25 m {p(sh)}'); ok('sniper is precise scoped and poor unscoped',sn>.97 and sh<.2); ok('each sniper shot is true again once the bolt is closed',rate('heron',5,38)>=.95)
     m1,m2=[rate(i,6,15,stance='run',ads=False,control=.5) for i in('swiftlet','ironhorn')]; print(f'RUNNING at 15 m, not aiming: Swiftlet {p(m1)}, Ironhorn {p(m2)}'); ok('SMG is the better weapon on the move',m1>m2+.1)
     c,f=[sum(damage(G['bulkhead'],d) for x,y,_ in burst(G['bulkhead'],1,rng=random.Random(k),) if on_target(x,y,d)) for k in range(400) for d in(5,)],[sum(damage(G['bulkhead'],d) for x,y,_ in burst(G['bulkhead'],1,rng=random.Random(k)) if on_target(x,y,d)) for k in range(400) for d in(25,)]; print(f'BULKHEAD mean damage: 5 m {sum(c)/400:.0f}, 25 m {sum(f)/400:.0f}'); ok('shotgun ends a fight up close and fades at range',sum(c)/400>=95 and sum(f)/400<30)
     ok('damage falls with distance and never rises',all(damage(w,d+1)<=damage(w,d)+1e-9 for w in G.values() for d in range(0,100)))

@@ -3,8 +3,9 @@
 *.png binary
 *.woff2 binary
 *.blend binary
-# Large game files go through Git LFS
-game/assets/**/*.wav filter=lfs diff=lfs merge=lfs -text
+# Sound effects are small, so they are stored directly
+*.wav binary
+# Larger recordings and light maps go through Git LFS
 game/assets/**/*.ogg filter=lfs diff=lfs merge=lfs -text
 game/assets/**/*.exr filter=lfs diff=lfs merge=lfs -text
 *.glb binary

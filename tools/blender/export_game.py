@@ -45,36 +45,44 @@ def palette_join(objs,name,target):
         bpy.ops.object.modifier_apply(modifier='d')
     print(name,'triangles',tri,'->',sum(len(p.vertices)-2 for p in o.data.polygons),'materials',len(mats)); return o
 def chars():
+    from export_viewmodels_bake import bake,bake_shape
     for team,w in(('ember','ironhorn'),('reef','swiftlet')):
         s=rscene(); m=Man(); dress(m,team); bone={o:b for o,b in m.gear}
-        # weapon as part of the body, held by the right hand
-        pre=set(bpy.data.objects); hold(m,w,(-.075,-.315,1.235),(.30,-.93,-.16),fore=.27 if team=='ember' else .165,hd=(3,0,-4)); gun=[o for o in set(bpy.data.objects)-pre if not o.hide_render]
+        pre=set(bpy.data.objects); hold(m,w,(-.075,-.315,1.235),(.30,-.93,-.16),fore=.27 if team=='ember' else .165,hd=(3,0,-4)); gun=[o for o in set(bpy.data.objects)-pre if o.type=='MESH' and not o.hide_render]
         arm=m.arm; meshes=[o for o in bpy.data.objects if o.type=='MESH' and not o.hide_render]
         for o in meshes:
             for q in list(o.modifiers):
-                if q.type in('SUBSURF',): q.levels=q.render_levels=0 if not o.name.startswith('Head_') else 0
+                if q.type=='SUBSURF': q.levels=q.render_levels=0
                 elif q.type in('SOLIDIFY','DISPLACE'): o.modifiers.remove(q)
-                elif q.type=='BEVEL': q.segments=1; 
-        bpy.context.view_layer.update(); keep=[]
+                elif q.type=='BEVEL': q.segments=1
+        bpy.context.view_layer.update(); keep=[]; guns=[]
         for o in meshes:
-            if o.name.startswith(('Pupil',)): bpy.data.objects.remove(o); continue
-            skinned=any(q.type=='ARMATURE' for q in o.modifiers)
-            vg={g.index:g.name for g in o.vertex_groups}
-            bake_modifiers(o)   # posed shape becomes the bind shape
-            if not skinned:
-                o.data.transform(o.matrix_world); o.matrix_world=M(); o.vertex_groups.clear(); g=o.vertex_groups.new(name=bone.get(o,'hand_r')); g.add(range(len(o.data.vertices)),1.,'REPLACE')
-            else: o.data.transform(o.matrix_world); o.matrix_world=M()
+            if o.name.startswith('Pupil'): bpy.data.objects.remove(o); continue
+            skinned=any(q.type=='ARMATURE' for q in o.modifiers); bake_modifiers(o); o.data.transform(o.matrix_world); o.matrix_world=M()
+            if o in gun: o.vertex_groups.clear(); guns.append(o); continue
+            if not skinned: o.vertex_groups.clear(); g=o.vertex_groups.new(name=bone[o]); g.add(range(len(o.data.vertices)),1.,'REPLACE')
             keep.append(o)
-        # apply the pose as rest pose
         bpy.context.view_layer.objects.active=arm; arm.hide_set(False); bpy.ops.object.select_all(action='DESELECT'); arm.select_set(True); bpy.ops.object.mode_set(mode='POSE'); bpy.ops.pose.armature_apply(); bpy.ops.object.mode_set(mode='OBJECT')
-        o=palette_join(keep,'char_'+team,9000); q=o.modifiers.new('arm','ARMATURE'); q.object=arm; o.parent=arm; arm.hide_render=False
+        done=[]
+        for objs,name,target,size in((keep,'char_'+team,11000,2048),(guns,'gun_'+w,3500,1024)):
+            bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in objs]; bpy.context.view_layer.objects.active=objs[0]; bpy.ops.object.join(); o=objs[0]; o.name=name; me=o.data; me.name=name
+            while me.uv_layers: me.uv_layers.remove(me.uv_layers[0])
+            tri=sum(len(p.vertices)-2 for p in me.polygons)
+            if tri>target:
+                d=o.modifiers.new('d','DECIMATE'); d.ratio=target/tri; d.use_collapse_triangulate=True
+                while o.modifiers[0]!=d: bpy.ops.object.modifier_move_up(modifier='d')
+                bpy.ops.object.modifier_apply(modifier='d')
+            me.uv_layers.new(name='UVMap'); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(62),island_margin=.0012); bpy.ops.object.mode_set(mode='OBJECT')
+            arm.hide_render=True; save_img(name+'_colour.png',bake(o,'Base Color','',size,True)); ro=bake(o,'Roughness','',size//2,False)[...,0]; mt=bake(o,'Metallic','',size//2,False)[...,0]; nm,ao=bake_shape(o,size); save_img(name+'_normal.png',nm); save_img(name+'_surface.png',np.stack([ao,ro,mt],-1))
+            me.materials.clear(); me.materials.append(bpy.data.materials.new(name)); [setattr(p,'material_index',0) for p in me.polygons]; done.append(o); print(name,'triangles',tri,'->',sum(len(p.vertices)-2 for p in me.polygons),flush=True)
+        o,gn=done; q=o.modifiers.new('arm','ARMATURE'); q.object=arm; o.parent=arm; arm.hide_render=False
         for x in list(bpy.data.objects):
-            if x not in(o,arm): bpy.data.objects.remove(x)
+            if x not in(o,arm,gn): bpy.data.objects.remove(x)
         bpy.ops.object.select_all(action='SELECT'); bpy.ops.export_scene.gltf(filepath=GAME+f'char_{team}.glb',use_selection=True,export_format='GLB',export_yup=True,export_animations=False); print('OK',team,flush=True)
 if 'chars' in sys.argv: chars()
 
 # ---------- tiling textures from the look-dev materials ----------
-def TEX(): return dict(brick=(w_brick('XZ'),3.84,'XZ'),plaster=(w_plaster('XZ'),4.,'XZ'),concrete=(w_wet('concrete'),8.,'XY'),cobble=(w_wet('cobble'),6.,'XY'),planks=(w_wet('planks'),6.4,'XY'),wood=(w_wood(),3.,'XZ'),rust_teal=(w_rust('#23484a',.5),4.,'XZ'),rust_red=(w_rust('#6b2f1a',.44),4.,'XZ'),rust_yellow=(w_rust('#9a6a18',.50),4.,'XZ'),metal=(w_rust('#3a4040',.50),4.,'XZ'),roof=(w_corr('#4a4038','X'),4.,'XY'),tarp=(w_cloth('#a06c16','#5f4010'),4.,'XY'),sack=(w_cloth('#8a7048','#5a4729',60.),3.,'XZ'))
+def TEX(): return dict(brick=(w_brick('XZ'),3.84,'XZ'),plaster=(w_plaster('XZ'),4.,'XZ'),concrete=(w_wet('concrete'),8.,'XY'),cobble=(w_setts(),6.,'XY'),planks=(w_wet('planks'),6.4,'XY'),wood=(w_boards(),3.,'XZ'),rust_teal=(w_rust('#23484a',.5),4.,'XZ'),rust_red=(w_rust('#6b2f1a',.44),4.,'XZ'),rust_yellow=(w_rust('#9a6a18',.50),4.,'XZ'),metal=(w_rust('#3a4040',.50),4.,'XZ'),roof=(w_corr('#4a4038','X'),4.,'XY'),tarp=(w_cloth('#a06c16','#5f4010'),4.,'XY'),sack=(w_cloth('#8a7048','#5a4729',60.),3.,'XZ'))
 def emit_shot(m,what,path,size):
     t=m.node_tree; b=t.nodes['Principled BSDF']; out=next(n for n in t.nodes if n.type=='OUTPUT_MATERIAL'); e=t.nodes.new('ShaderNodeEmission'); s=b.inputs[what]
     if what=='Normal':
@@ -87,19 +95,20 @@ def seamless(a,n):
     k=a.shape[0]-n; f=np.linspace(0,1,k)[None,:,None]; a=np.concatenate([a[:,n:n+k]*(1-f)+a[:,:k]*f,a[:,k:n]],1); f=np.linspace(0,1,k)[:,None,None]; b=a[::-1]; b=np.concatenate([b[n:n+k]*(1-f)+b[:k]*f,b[k:n]],0); return b[::-1]
 def textures():
     for name in list(TEX_NAMES):
-        s=rscene(); m,L,ax=TEX()[name]; z0=9.6 if ax=='XZ' else 0.; W=L*1.25; n=1024; big=1280
+        s=rscene(); m,L,ax=TEX()[name]; z0=9.6 if ax=='XZ' else 0.; W=L*1.25; n=2048 if name in FINE else 1024; big=n*5//4
         me=bpy.data.meshes.new('p'); me.from_pydata([(0,0,z0),(W,0,z0),(W,0,z0+W),(0,0,z0+W)] if ax=='XZ' else [(0,0,0),(W,0,0),(W,W,0),(0,W,0)],[],[(0,1,2,3)]); o=bpy.data.objects.new('p',me); s.collection.objects.link(o); me.materials.append(m)
         c=cam((W/2,-5,z0+W/2),(W/2,0,z0+W/2),50,W) if ax=='XZ' else cam((W/2,W/2,5),(W/2,W/2,0),50,W)
         if ax=='XY': c.rotation_euler=(0,0,0)
         col=seamless(emit_shot(m,'Base Color','/tmp/_t.png',big),n); nr=seamless(emit_shot(m,'Normal','/tmp/_t.png',big),n); ro=seamless(emit_shot(m,'Roughness','/tmp/_t.png',big),n)
         v=nr*2-1; tn=np.stack([v[...,0],v[...,2],-v[...,1]],-1) if ax=='XZ' else v; tn/=np.linalg.norm(tn,axis=-1,keepdims=True)+1e-6
         out=np.stack([tn[...,0]*.5+.5,tn[...,1]*.5+.5,ro[...,0]],-1); save_img(f'tex_{name}_colour.png',srgb(col)); save_img(f'tex_{name}_detail.png',out); print('OK tex',name,'mean',np.round(srgb(col).mean((0,1)),2),'rough',round(float(ro.mean()),2),flush=True)
-TEX_NAMES='brick plaster concrete cobble planks wood rust_teal rust_red rust_yellow metal roof tarp sack'.split()
+FINE={'brick','plaster','concrete','cobble','planks','wood'}
+TEX_NAMES='brick plaster concrete cobble planks wood rust_teal rust_red rust_yellow metal roof sack'.split()
 if 'textures' in sys.argv: textures()
 # ---------- the map: joined, two UV sets, baked light ----------
 def classify(m):
     n=m.name.split('.')[0]
-    for k,v in(('brick','brick'),('plaster','plaster'),('wetconcrete','concrete'),('wetcobble','cobble'),('wetplanks','planks'),('wwood','wood'),('wrust#23484a','rust_teal'),('wrust#6b2f1a','rust_red'),('wrust#9a6a18','rust_yellow'),('wrust','metal'),('corr#1f4a4c','rust_teal'),('corr','roof'),('wcloth#a0','tarp'),('wcloth','sack'),('sea','sea')):
+    for k,v in(('brick','brick'),('plaster','plaster'),('wetconcrete','concrete'),('wetcobble','cobble'),('wetplanks','planks'),('wwood','wood'),('wboards','wood'),('wrust#23484a','rust_teal'),('wrust#6b2f1a','rust_red'),('wrust#9a6a18','rust_yellow'),('wrust','metal'),('corr#1f4a4c','rust_teal'),('corr','roof'),('wcloth#a0','tarp'),('wcloth','sack'),('sea','sea')):
         if n.startswith(k): return v
     b=m.node_tree.nodes['Principled BSDF']; e=b.inputs['Emission Strength'].default_value; return 'lamp' if e>10 else 'window' if e>0 else 'dark'
 SIZE=dict(brick=3.84,plaster=4.,concrete=8.,cobble=6.,planks=6.4,wood=3.,rust_teal=4.,rust_red=4.,rust_yellow=4.,metal=4.,roof=4.,tarp=4.,sack=3.)
@@ -131,7 +140,7 @@ def map_():
     print('MAP triangles',sum(len(p.vertices)-2 for p in me.polygons),'materials',list(names.values()),flush=True)
     N_=2048; im=bpy.data.images.new('light',N_,N_,alpha=False,float_buffer=True)
     for m in me.materials: t=m.node_tree; q=t.nodes.new('ShaderNodeTexImage'); q.image=im; uvn=t.nodes.new('ShaderNodeUVMap'); uvn.uv_map='Light'; t.links.new(uvn.outputs[0],q.inputs[0]); t.nodes.active=q
-    s.render.bake.use_pass_direct=True; s.render.bake.use_pass_indirect=True; s.render.bake.use_pass_color=False; s.render.bake.margin=6; s.cycles.samples=20 if '-q' in sys.argv else 48; s.cycles.max_bounces=3; s.cycles.use_denoising=False
+    s.render.bake.use_pass_direct=True; s.render.bake.use_pass_indirect=True; s.render.bake.use_pass_color=False; s.render.bake.margin=6; s.cycles.samples=20 if '-q' in sys.argv else 40; s.cycles.max_bounces=3; s.cycles.use_denoising=False
     for x in s.objects: x.select_set(x is o)
     bpy.context.view_layer.objects.active=o; bpy.ops.object.bake(type='DIFFUSE'); px=np.empty(N_*N_*4,np.float32); im.pixels.foreach_get(px); a=px.reshape(N_,N_,4)[::-1,:,:3].copy(); np.save('/tmp/light.npy',a); print('LIGHT mean',a.mean(),'p99',np.percentile(a,99),flush=True)
     import cv2

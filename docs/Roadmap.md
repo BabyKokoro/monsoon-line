@@ -3,9 +3,9 @@
 | Tahap | Isi | Status |
 |---|---|---|
 | 0 | Dokumen, data, desain awal | Selesai |
-| 1 | Uji performa: 10 karakter dan map sederhana di laptop acuan | Menunggu hasil dari laptop |
-| 2 | Gerak, senjata, recoil di Godot | |
-| 3 | Map abu-abu dan Team Deathmatch | |
+| 1 | Uji performa: 10 karakter dan map di laptop acuan | Selesai, 60 fps di semua pengaturan |
+| 2 | Gerak, senjata, recoil di Godot | Menunggu uji main pemilik proyek |
+| 3 | Aturan Team Deathmatch: skor, waktu, respawn, hasil | Berikutnya |
 | 4 | Bot | |
 | R1 | **Rilis Match** | |
 | 5 | Nickname, lobby, Points, Shop, pangkat, title 1 sampai 3 | |

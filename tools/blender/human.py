@@ -62,6 +62,11 @@ def pose(arm,R,L,fingers,lean=0,hd=(0,0,0)):
         up(); m=pb[b].matrix.to_3x3(); y=m.col[1].normalized(); q=y.rotation_difference(V(d).normalized()).to_matrix(); orient(b,q@m)
     for s,(w,fd,pn,pole) in(('r',R),('l',L)):
         up(); S=pb['upperarm_'+s].head.copy(); w=V(w); l1=pb['upperarm_'+s].length; l2=(pb['hand_'+s].head-pb['lowerarm_'+s].head).length; e=elbow(S,w,l1,l2,pole); point('upperarm_'+s,e-S); up(); point('lowerarm_'+s,w-pb['lowerarm_'+s].head)
+        # roll the forearm (and half of it on the upper arm) towards the hand, so the wrist does not twist
+        up(); fy0=V(fd).normalized(); fn0=V(pn); fn0=(fn0-fy0*fn0.dot(fy0)).normalized()
+        y0=(pb['middle_01_'+s].head-pb['hand_'+s].head).normalized(); a0=(pb['index_01_'+s].head-pb['pinky_01_'+s].head).normalized(); n0=a0.cross(y0) if s=='r' else y0.cross(a0)
+        axis=(pb['hand_'+s].head-pb['lowerarm_'+s].head).normalized(); pj=lambda q:(q-axis*q.dot(axis)).normalized(); u,w_=pj(n0),pj(fn0); tw=math.atan2(axis.dot(u.cross(w_)),u.dot(w_))
+        for bone_,share in(('lowerarm_'+s,.85),): up(); m=pb[bone_].matrix.to_3x3(); orient(bone_,M.Rotation(tw*share,3,axis)@m)
         # hand: align Y with fingers, and the palm normal measured from rest pose
         up(); m=pb['hand_'+s].matrix.to_3x3(); y=(pb['middle_01_'+s].head-pb['hand_'+s].head).normalized(); ac=(pb['index_01_'+s].head-pb['pinky_01_'+s].head).normalized(); n=ac.cross(y) if s=='r' else y.cross(ac); n.normalize(); A=M((ac:=n.cross(y),y,n)).transposed(); fy=V(fd).normalized(); fn=V(pn); fn=(fn-fy*fn.dot(fy)).normalized(); B=M((fn.cross(fy),fy,fn)).transposed(); q=B@A.inverted(); orient('hand_'+s,q@m)
         ax=fn.cross(fy)*-1; c=fingers[s]
@@ -111,7 +116,15 @@ def dress(m,team,split=False):
     part('Legs_trousers',v,m.sel(m.t,lambda x,y,z:.15<z<waist+.012 and abs(x)<.36 and not ax(x,y,z)),W,arm,sub,off=lambda c:.012+.020*max(0,1-abs(c[2]-.33)/.30)+.004*(c[2]>.6)*(c[2]<.93)-.010*(c[2]>.94),smooth=3,thick=.003,sub=2,disp=.013,dsc=.11)
     for nm,KK in ((('Torso_jacket',lambda x:abs(x)<.215),('Arms_sleeve',lambda x:abs(x)>=.200)) if split else (('Torso_jacket',lambda x:True),)):
         part(nm,v,m.sel(m.t,lambda x,y,z:KK(x) and (z>waist-.030 or ax(x,y,z)) and not(abs(x)>.17 and z<.9)),W,arm,main,off=lambda c:.011+.012*(abs(c[0])>.21)+.014*max(0,1-abs(c[2]-waist)/.10),smooth=3,thick=.003,sub=2,disp=.012,dsc=.10)
-    part('Hands_glove',v,m.sel(m.body,lambda x,y,z:abs(x)>.485 and z>.8),W,arm,leather('#24211d') if E else leather('#20262a'),off=.0028,sub=2,thick=.001)
+    # the glove is every face that moves with the hand or a finger, plus a short piece of the wrist
+    hv={}
+    for bn,l in W.items():
+        fingerlike=bn.startswith(('hand_','thumb_','index_','middle_','ring_','pinky_'))
+        for i,w in l:
+            if fingerlike: hv[i]=hv.get(i,0)+w
+    wrist={k:V(arm.data.bones['hand_'+k].head_local) for k in 'rl'}
+    def gloved(q): c=m.cen(q); near=min((V(c)-wrist[k]).length for k in 'rl'); return min(hv.get(i,0) for i in q)>.35 or (near<.055 and max(hv.get(i,0) for i in q)>.02)
+    part('Hands_glove',v,[q for q in m.body if gloved(q)],W,arm,leather('#24211d') if E else leather('#20262a'),off=.0028,sub=2,thick=.001)
     for s in(-1,1):
         k='r' if s<0 else 'l'; wr=V(arm.data.bones['hand_'+k].head_local); el=V(arm.data.bones['lowerarm_'+k].head_local); d=(wr-el).normalized()
         m.rigid('lowerarm_'+k,lambda:(tube('Cuff',wr-d*.050,wr-d*.012,.041,wm,r2=.037),tube('CuffStrap',wr-d*.036,wr-d*.022,.0415,pm,r2=.0405)))

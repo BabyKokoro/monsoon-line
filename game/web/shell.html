@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+<title>$GODOT_PROJECT_NAME</title>
+<style>
+@font-face { font-family: Saira; font-weight: 400; src: url(load_text.woff2); }
+@font-face { font-family: Saira; font-weight: 600; src: url(load_strong.woff2); }
+@font-face { font-family: SairaTall; src: url(load_title.woff2); }
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body { background: #0b1518; color: #ece7da; overflow: hidden; touch-action: none; font: 400 16px/1.4 Saira, sans-serif; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+#load { position: fixed; inset: 0; overflow: hidden; transition: opacity .35s; --u: min(1vw, 1.78vh); }
+#load.gone { opacity: 0; pointer-events: none; }
+#picture { position: absolute; inset: -2%; background: #14252b url(load_picture.jpg) center/cover; animation: drift 40s ease-in-out infinite alternate; }
+@keyframes drift { to { transform: scale(1.07) translateX(-1.2%); } }
+@media (prefers-reduced-motion: reduce) { #picture { animation: none; } }
+#shade { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(6,12,14,.95) 0, rgba(6,12,14,.30) 48%, rgba(6,12,14,.42) 100%); }
+#logo { position: absolute; left: 4vw; top: 4.5vh; height: calc(var(--u) * 7.4); min-height: 48px; }
+#full { position: absolute; right: 4vw; top: 5.5vh; display: flex; align-items: center; gap: 10px; padding: 11px 18px; border: 0; background: rgba(9,18,21,.78); color: #ece7da; font: 600 15px Saira, sans-serif; cursor: pointer; }
+#full:hover { background: #294650; }
+#full svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; }
+#place { position: absolute; left: 4.4vw; bottom: 15.5vh; }
+#place h1 { margin: 0; font: 400 calc(var(--u) * 9.4)/.92 SairaTall, sans-serif; text-transform: uppercase; }
+#place p { margin: 10px 0 0; font-size: 18px; }
+#tip { position: absolute; right: 4.4vw; bottom: 15.5vh; width: min(360px, 34vw); text-align: right; transition: opacity .4s; }
+#track { position: absolute; left: 4.4vw; right: 4.4vw; bottom: 8.6vh; height: 8px; background: rgba(236,231,218,.18); transform: skewX(-12deg); }
+#bar { height: 8px; width: 0; background: #2fb5a8; transition: width .25s; }
+#note { position: absolute; left: 4.4vw; right: 4.4vw; bottom: 3.6vh; display: flex; justify-content: space-between; font-size: 14px; }
+#enter { position: absolute; left: 4.4vw; right: 4.4vw; bottom: 5.4vh; display: none; justify-content: flex-end; }
+#enter button { border: 0; padding: 12px 44px; background: #f2a81d; color: #14100a; font: 400 34px/1 SairaTall, sans-serif; text-transform: uppercase; transform: skewX(-12deg); cursor: pointer; }
+#enter button:hover, #enter button:focus-visible { background: #ffc14a; outline: none; }
+#enter span { display: inline-block; transform: skewX(12deg); }
+#load.ready #track, #load.ready #note { display: none; }
+#load.ready #enter { display: flex; }
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas">Your browser cannot show this game.</canvas>
+<div id="load">
+	<div id="picture"></div><div id="shade"></div>
+	<img id="logo" src="load_logo.svg" alt="Monsoon Line">
+	<button id="full" type="button"><svg viewBox="0 0 18 18"><path d="M1 6V1h5M12 1h5v5M17 12v5h-5M6 17H1v-5"/></svg><span>Full screen</span></button>
+	<div id="place"><h1>Spice Depot</h1><p>Practice</p></div>
+	<div id="tip"></div>
+	<div id="track"><div id="bar"></div></div>
+	<div id="note"><span id="what">Loading game files</span><span id="percent">0%</span></div>
+	<div id="enter"><button type="button"><span>Enter game</span></button></div>
+	<noscript>This game needs JavaScript.</noscript>
+</div>
+<script src="$GODOT_URL"></script>
+<script>
+const CONFIG = $GODOT_CONFIG;
+const $ = (id) => document.getElementById(id);
+const TIPS = [
+	'Footsteps carry. Listen before you turn a corner.',
+	'Crouch or walk to keep your steps quiet.',
+	'Wood sounds different from stone. The floor tells you where someone is.',
+	'Reload behind cover. The magazine is only full once the new one is in.',
+	'Let the sight settle for a moment between shots at long range.',
+	'The keyboard button in the menu lets you change every key.',
+];
+// The two big files are stored compressed and unpacked while they arrive.
+const fetchPlain = window.fetch.bind(window);
+window.fetch = async (what, options) => {
+	const name = String(what && what.url || what).split('?')[0].split('/').pop();
+	const kind = { 'index.pck': 'application/octet-stream', 'index.wasm': 'application/wasm' }[name];
+	if (!kind) return fetchPlain(what, options);
+	const got = await fetchPlain(name + '.gz', options);
+	if (!got.ok) return got;
+	// Some hosts unpack .gz files on the way, so look at the first two bytes.
+	const [body, copy] = got.body.tee();
+	const peek = copy.getReader();
+	const first = (await peek.read()).value || new Uint8Array();
+	peek.cancel();
+	const packed = first[0] === 0x1f && first[1] === 0x8b;
+	return new Response(packed ? body.pipeThrough(new DecompressionStream('gzip')) : body, { headers: { 'Content-Type': kind } });
+};
+let playing = false;
+let entered = false;
+
+// While full screen, the browser lets the game use keys such as Ctrl+W.
+const KEYS = ['ControlLeft', 'ControlRight', 'AltLeft', 'Tab', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyT', 'KeyF', 'KeyG', 'KeyC', 'KeyN', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Space'];
+async function fullScreen() {
+	try {
+		if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+		if (navigator.keyboard && navigator.keyboard.lock) await navigator.keyboard.lock(KEYS);
+	} catch (e) { /* The player can go on in a window. */ }
+}
+window.monsoon = {
+	play(full) { playing = true; if (full) fullScreen(); },
+	pause() { playing = false; },
+	ready() {
+		if (entered) return;
+		$('load').classList.add('ready');
+		if (location.search === '?test') enter(false);
+	},
+};
+// Outside full screen Ctrl+W still belongs to the browser, so at least ask first.
+addEventListener('beforeunload', (e) => { if (playing) { e.preventDefault(); e.returnValue = ''; } });
+
+function enter(full) {
+	if (entered) return;
+	entered = true;
+	if (full) fullScreen();
+	$('load').classList.add('gone');
+	setTimeout(() => $('load').remove(), 400);
+	$('canvas').focus();
+}
+$('enter').addEventListener('click', () => enter(true));
+$('full').addEventListener('click', () => document.fullscreenElement ? document.exitFullscreen() : fullScreen());
+
+let tip = Math.floor(Math.random() * TIPS.length);
+const show = () => { $('tip').textContent = TIPS[tip++ % TIPS.length]; };
+show();
+setInterval(() => { if (!entered) { $('tip').style.opacity = 0; setTimeout(() => { show(); $('tip').style.opacity = 1; }, 400); } }, 6000);
+
+function progress(part, text) {
+	const p = Math.round(part * 100) + '%';
+	$('bar').style.width = p; $('percent').textContent = p;
+	if (text) $('what').textContent = text;
+}
+function failed(err) { console.error(err); $('what').textContent = 'The game could not start: ' + (err && err.message || err); $('percent').textContent = ''; }
+
+// A newer version replaces the saved one before the game starts.
+async function freshen() {
+	if (!('serviceWorker' in navigator)) return false;
+	const had = navigator.serviceWorker.controller;
+	const reg = await navigator.serviceWorker.register(CONFIG.serviceWorker);
+	if (!had) return false;
+	const swap = (worker) => new Promise((done) => {
+		navigator.serviceWorker.addEventListener('controllerchange', () => { location.reload(); done(true); }, { once: true });
+		worker.postMessage('update');
+	});
+	if (reg.waiting) return swap(reg.waiting);
+	await reg.update().catch(() => {});
+	const coming = reg.installing;
+	if (!coming) return reg.waiting ? swap(reg.waiting) : false;
+	$('what').textContent = 'Downloading the new version';
+	$('percent').textContent = '';
+	return new Promise((done) => coming.addEventListener('statechange', () => {
+		if (coming.state === 'installed') swap(coming).then(done);
+		if (coming.state === 'redundant') done(false);
+	}));
+}
+
+(async () => {
+	const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
+	if (!('DecompressionStream' in window)) missing.push('DecompressionStream');
+	if (missing.length) return failed('this browser is missing ' + missing.join(', '));
+	const patience = new Promise((go) => setTimeout(() => go('late'), 4000));
+	const check = freshen().catch(() => false);
+	let first = await Promise.race([check, patience]);
+	if (first === 'late' && $('what').textContent.startsWith('Downloading')) first = await check;
+	if (first === true) return;
+	new Engine(CONFIG).startGame({
+		onProgress(now, total) { if (total > 0) progress(now / total * 0.9, now < total ? 'Loading game files' : 'Preparing the map'); },
+	}).then(() => progress(0.95, 'Preparing the map'), failed);
+})();
+</script>
+</body>
+</html>

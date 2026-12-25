@@ -18,7 +18,9 @@ func _init() -> void:
 			if (skeletons[0] as Skeleton3D).find_bone(b) < 0:
 				missing.append(b)
 		check("%s has the bones the game needs" % team, missing.is_empty())
-		check("%s stays under 12,000 triangles" % team, _triangles(body) <= 12000)
+		var gun: MeshInstance3D = body.find_children("gun_*", "MeshInstance3D", true, false)[0]
+		var gun_size: int = _triangles_of(gun)
+		check("%s body stays under 12,000 triangles, its gun under 4,000" % team, _triangles(body) - gun_size <= 12000 and gun_size <= 4000)
 		body.free()
 	var map: Node = (load("res://assets/map_spice_depot.glb") as PackedScene).instantiate()
 	check("map stays under 60,000 triangles", _triangles(map) <= 60000)
@@ -32,11 +34,73 @@ func _init() -> void:
 			if Vector3(line[i][0], 0, line[i][2]).distance_to(Vector3(line[i + 1][0], 0, line[i + 1][2])) > 1.6:
 				gaps += 1
 	check("routes have no gaps", gaps == 0)
+	var wrong: int = 0
+	var cases: Array = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ballistics_cases.json"))
+	for c: Dictionary in cases:
+		var w: Dictionary = Items.weapon(c["w"])
+		var r: Vector2 = Ballistics.recoil_step(w, int(c["n"]))
+		var same: bool = absf(r.x - c["path"][0]) < 0.0001 and absf(r.y - c["path"][1]) < 0.0001
+		same = same and absf(Ballistics.spread(w, c["st"], c["ads"], c["heat"]) - c["spread"]) < 0.0001
+		same = same and absf(Ballistics.damage(w, c["d"], c["head"]) - c["damage"]) < 0.001
+		wrong += 0 if same else 1
+	check("shooting model matches the reference in %d of %d cases" % [cases.size() - wrong, cases.size()], wrong == 0 and cases.size() > 100)
+	for id: String in Weapons.SLOTS:
+		var view: Node = (load("res://assets/view_%s.glb" % id) as PackedScene).instantiate()
+		check("%s view stays under 21,000 triangles" % id, _triangles(view) <= 21000)
+		var parts: Array[String] = ["body", "mag", "arm_l", "arm_r"]
+		if id != "swiftlet":
+			parts.append("bolt")
+		var found: Array = view.find_children("*", "MeshInstance3D", true, false).map(func(n: Node) -> String: return String(n.name))
+		check("%s has every part that moves in a reload" % id, parts.all(func(q: String) -> bool: return found.has(q)))
+		view.free()
+	_sounds()
+	_controls()
 	quit(1 if failed > 0 else 0)
 
 func _triangles(root: Node) -> int:
 	var total: int = 0
 	for m: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
-		for i: int in m.mesh.get_surface_count():
-			total += (m.mesh.surface_get_arrays(i)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+		total += _triangles_of(m)
 	return total
+
+func _triangles_of(m: MeshInstance3D) -> int:
+	var total: int = 0
+	for i: int in m.mesh.get_surface_count():
+		total += (m.mesh.surface_get_arrays(i)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+	return total
+
+## Every sound the game asks for by name must exist.
+func _sounds() -> void:
+	var missing: Array[String] = []
+	var known: Array[String] = []
+	for entry: String in SoundBank.NAMES:
+		var p: PackedStringArray = entry.split(":")
+		known.append(p[0])
+		var files: Array = [p[0]] if p.size() == 1 else range(p[1].to_int(), p[2].to_int() + 1).map(func(i: int) -> String: return "%s_%d" % [p[0], i])
+		for f: String in files:
+			if not ResourceLoader.exists("res://assets/sounds/%s.wav" % f):
+				missing.append(f)
+	for id: String in Weapons.SLOTS:
+		for key: String in ["draw", "out", "in", "bolt"]:
+			if Weapons.HANDLING[id].has(key) and not known.has(Weapons.HANDLING[id][key]):
+				missing.append(Weapons.HANDLING[id][key])
+		if not known.has("shot_" + id):
+			missing.append("shot_" + id)
+	check("every sound the game uses exists", missing.is_empty())
+
+func _controls() -> void:
+	var kept: bool = FileAccess.file_exists(Controls.FILE)
+	var before: PackedByteArray = FileAccess.get_file_as_bytes(Controls.FILE) if kept else PackedByteArray()
+	Controls.reset()
+	check("crouch is on Ctrl at first", Controls.label("crouch") == "Ctrl")
+	Controls.bind("crouch", "K%d" % KEY_C)
+	Controls.ready()
+	check("a changed key is remembered", Controls.label("crouch") == "C")
+	Controls.bind("reload", "K%d" % KEY_C)
+	check("two actions never share a key", Controls.label("reload") == "C" and Controls.label("crouch") == "R")
+	Controls.reset()
+	if kept:
+		var file: FileAccess = FileAccess.open(Controls.FILE, FileAccess.WRITE)
+		file.store_buffer(before)
+	else:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(Controls.FILE))

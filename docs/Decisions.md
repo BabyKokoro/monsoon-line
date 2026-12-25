@@ -18,3 +18,15 @@
 | 14 | Game berbentuk PWA | Permintaan pemilik proyek. Dibuka lewat browser, dapat dipasang, tetap offline |
 | 15 | Ekspor web tanpa thread | Tidak memerlukan pengaturan khusus di hosting. Konsekuensinya, game memakai satu inti CPU |
 | 16 | Skrip penyimpanan offline dibuat sendiri | Skrip bawaan Godot gagal membuka alamat utama saat offline |
+| 17 | Repositori dan versi web bersifat publik, tidak diperjualbelikan | Keputusan pemilik proyek |
+| 18 | Hosting di GitHub Pages, branch `gh-pages` | Gratis untuk repositori publik dan memakai HTTPS |
+| 19 | Pengaturan grafik bawaan: High | Laptop acuan mencapai 60 fps di semua pengaturan, batas dari layar |
+| 20 | Bidikan kembali 0,2 detik setelah tembakan, bukan setelah jeda senjata | Tes pemain menemukan tembakan kedua Heron meleset walau crosshair tepat |
+| 21 | Jongkok memakai tombol C | Ctrl+W menutup tab browser. Diganti oleh keputusan 22 |
+| 22 | Jongkok memakai Ctrl | Permintaan pemilik proyek. Saat layar penuh, game mengunci Ctrl+W dan tombol sejenis. Di luar layar penuh, browser bertanya dahulu sebelum menutup |
+| 23 | Semua tombol dapat diganti pemain | Permintaan pemilik proyek. Daftar tombol di menu diganti dengan ikon keyboard |
+| 24 | Langkah kaki menjadi informasi utama, tanpa penunjuk di layar | Permintaan pemilik proyek. Arah, jarak, dinding, dan jenis lantai terdengar berbeda |
+| 25 | Batas segitiga senjata orang pertama menjadi 21.000, badan karakter 12.000, senjata karakter 4.000 | Tangan dan bagian senjata yang bergerak perlu lebih rinci. Laptop acuan masih mencapai batas 60 fps pada uji pertama, dan perlu diuji ulang |
+| 26 | Resolusi gambar 3D turun sendiri bila fps di bawah 50 | Tekstur 2K dan layar penuh menambah beban GPU |
+| 27 | Rekaman suara hanya yang berlisensi CC0 | Repositori bersifat publik |
+| 28 | File WAV disimpan langsung di Git, bukan Git LFS | Seluruh suara hanya 3,4 MB, dan CI tidak perlu mengunduh LFS |

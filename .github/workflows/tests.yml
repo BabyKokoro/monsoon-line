@@ -27,3 +27,5 @@ jobs:
           unzip -q godot.zip -d /tmp && mv /tmp/Godot_v4.8-stable_linux.x86_64 /tmp/godot
       - run: /tmp/godot --headless --path game --import
       - run: /tmp/godot --headless --path game -s res://tests/run_tests.gd
+      - run: /tmp/godot --headless --fixed-fps 60 --path game -s res://tests/play_test.gd
+      - run: /tmp/godot --headless --path game -s res://tests/sound_test.gd

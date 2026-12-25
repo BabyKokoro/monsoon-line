@@ -1,0 +1,70 @@
+class_name Controls
+extends RefCounted
+## Key and mouse bindings the player can change. Stored in user://controls.cfg.
+
+const FILE: String = "user://controls.cfg"
+const ACTIONS: Array[Array] = [
+	["forward", "Move forward", "K87"], ["back", "Move back", "K83"], ["left", "Move left", "K65"], ["right", "Move right", "K68"],
+	["jump", "Jump", "K32"], ["crouch", "Crouch", "K4194326"], ["walk", "Walk quietly", "K4194325"],
+	["fire", "Fire", "M1"], ["aim", "Aim", "M2"], ["reload", "Reload", "K82"], ["last", "Previous weapon", "K81"],
+	["slot1", "Ironhorn", "K49"], ["slot2", "Swiftlet", "K50"], ["slot3", "Bulkhead", "K51"], ["slot4", "Heron", "K52"], ["slot5", "Tern", "K53"],
+]
+
+static var _bound: Dictionary = {}
+
+static func ready() -> void:
+	reset(false)
+	var file: ConfigFile = ConfigFile.new()
+	if file.load(FILE) == OK:
+		for a: Array in ACTIONS:
+			var code: String = str(file.get_value("keys", a[0], a[2]))
+			if code.length() > 1 and code[0] in ["K", "M"] and code.substr(1).is_valid_int():
+				_bound[a[0]] = code
+
+static func reset(store: bool = true) -> void:
+	for a: Array in ACTIONS:
+		_bound[a[0]] = a[2]
+	if store:
+		_store()
+
+static func code_of(event: InputEvent) -> String:
+	if event is InputEventKey:
+		var key: InputEventKey = event
+		return "K%d" % (key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode)
+	if event is InputEventMouseButton:
+		return "M%d" % (event as InputEventMouseButton).button_index
+	return ""
+
+static func matches(event: InputEvent, action: String) -> bool:
+	return code_of(event) == _bound.get(action, "")
+
+static func held(action: String) -> bool:
+	var code: String = _bound.get(action, "")
+	if code.is_empty():
+		return false
+	var number: int = code.substr(1).to_int()
+	return Input.is_physical_key_pressed(number as Key) if code[0] == "K" else Input.is_mouse_button_pressed(number as MouseButton)
+
+## Gives the key to this action. If another action had it, the two swap.
+static func bind(action: String, code: String) -> void:
+	var before: String = _bound.get(action, "")
+	for other: String in _bound:
+		if other != action and _bound[other] == code:
+			_bound[other] = before
+	_bound[action] = code
+	_store()
+
+static func label(action: String) -> String:
+	var code: String = _bound.get(action, "")
+	if code.is_empty():
+		return "Not set"
+	var number: int = code.substr(1).to_int()
+	if code[0] == "M":
+		return {1: "Left mouse", 2: "Right mouse", 3: "Middle mouse", 8: "Mouse 4", 9: "Mouse 5"}.get(number, "Mouse %d" % number)
+	return OS.get_keycode_string(number as Key)
+
+static func _store() -> void:
+	var file: ConfigFile = ConfigFile.new()
+	for a: String in _bound:
+		file.set_value("keys", a, _bound[a])
+	file.save(FILE)

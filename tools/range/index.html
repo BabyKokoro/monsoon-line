@@ -68,7 +68,7 @@ function frame(now){
  const dt=Math.min(.05,(now-prev)/1000),gap=60000/w.rpm;prev=now;
  if(rel&&now>=rel){rel=0;ammo=w.magazine;n=0;ui()}
  if(firing&&!rel&&ammo>0&&now-last>=gap){shoot(now);if(w.id==='heron')firing=false}
- if(now-last>gap){const e=Math.exp(-w.recovery*dt);rx*=e;ry*=e;heat*=Math.exp(-w.recovery*dt*1.4)}
+ if(now-last>Math.min(gap,200)){const e=Math.exp(-w.recovery*dt);rx*=e;ry*=e;heat*=Math.exp(-w.recovery*dt*1.4)}
  kick*=Math.exp(-dt*(w.id==='heron'?6:15));flash=Math.max(0,flash-dt*22);T.forEach(t=>{if(t.down&&now-t.down>1300){t.down=0;t.hp=100;t.holes=[]}});puffs=puffs.filter(p=>now-p[2]<900);
  const scope=ads&&w.id==='heron',want=scope?11:ads?38:56;fov+=(want-fov)*(calm?1:1-Math.exp(-dt*16));const ref=Math.max(W,H*1.1);F=ref/2/Math.tan(rad(fov/2));vx=ax+rx;vy=ay+ry;
  g.fillStyle='#24505f';g.fillRect(0,0,W,H);if(BG.complete&&BG.naturalWidth){const s=F/BF*2560/BG.naturalWidth,o=proj(0,0),iw=BG.naturalWidth*s,ih=BG.naturalHeight*s;let y=o[1]-ih/2;g.drawImage(BG,o[0]-iw/2,y,iw,ih)}
