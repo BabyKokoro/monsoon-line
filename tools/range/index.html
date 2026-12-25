@@ -45,7 +45,7 @@ function shoot(now){
  let hit=null;for(const t of[...T].reverse()){if(t.down)continue;const X=Math.tan(rad(bx))*t.d-t.x,Y=EYE+Math.tan(rad(by))*t.d,p=partAt(X,Y);if(p){hit=t;S.h++;if(p==='head')S.he++;const dm=damageAt(w,t.d,p);S.d+=dm;t.hp-=dm;t.holes.push([X,Y,now]);if(t.hp<=0){t.down=now;$('ver').textContent=`${t.d} m target down in ${((now-t0)/1000).toFixed(2)} s`}break}}
  if(!hit)puffs.push([bx,by,now]);
  const[sx,sy]=recoilStep(w,n),j=()=>.82+Math.random()*.36;rx+=sx*j();ry+=sy*j();heat=Math.min(heat+w.bloom,w.bloom*12);n++;ui();
- if(!ammo){const p=S.h/S.s;if(!T.some(t=>t.down&&now-t.down<900))$('ver').textContent=p>.6?'Good control':p>.3?'Try shorter bursts':'Pull down as you fire, or tap';reload();fresh=true}
+ if(!ammo){const p=S.h/S.s;if(!T.some(t=>t.down&&now-t.down<900))$('ver').textContent=p>.6?'Good control':p>.3?'Try shorter bursts':'Short bursts, or pull down as you fire';reload();fresh=true}
 }
 const look=(dx,dy)=>{const k=fov/W*(ads?.75:.9);ax=Math.max(-13,Math.min(13,ax+dx*k));ay=Math.max(-16,Math.min(10,ay-dy*k))};
 const start=()=>{if(fresh){clear();fresh=false}if(!rel){firing=true}},stop=()=>{firing=false};
@@ -77,7 +77,7 @@ function frame(now){
  if(showPath&&!scope){let x=vx,y=vy;const N=Math.min(ammo,w.magazine);g.strokeStyle='rgba(67,201,187,.75)';g.lineWidth=2;g.beginPath();for(let i=0;i<Math.min(N,14);i++){const p=proj(x,y);i?g.lineTo(...p):g.moveTo(...p);const s=recoilStep(w,n+i);x+=s[0];y+=s[1]}g.stroke()}
  const im=FP[w.id];if(im.complete&&im.naturalWidth&&!scope){const iw=Math.max(W,H*1.35)*1.06,ih=iw*im.naturalHeight/im.naturalWidth,run=st==='run'?1:st==='walk'?.5:0,b=calm?0:Math.sin(now/110)*9*run,dn=(ads?ih*.27:0)+(rel?ih*.13:0)+(st==='air'?-14:0);
   g.save();g.translate(W/2+b+(ads?-iw*.028:0),H+dn+kick*10+Math.abs(b)*.6);g.rotate(rad(roll*kick+(rel?-5:0)));const z=1+kick*(calm?.01:.045);g.scale(z,z);
-  if(flash>0){const x=(TIP[w.id][0]-.5)*iw,y=(TIP[w.id][1]-1)*ih,R=iw*.055*(.7+flash*.6),q=g.createRadialGradient(x,y,1,x,y,R);q.addColorStop(0,'rgba(255,244,205,.98)');q.addColorStop(.3,'rgba(255,178,70,.8)');q.addColorStop(1,'rgba(255,120,30,0)');g.fillStyle=q;g.beginPath();g.arc(x,y,R,0,7);g.fill()}
+  if(flash>0){const x=(TIP[w.id][0]-.5)*iw,y=(TIP[w.id][1]-1)*ih,R=iw*.03*(.7+flash*.6),q=g.createRadialGradient(x,y,1,x,y,R);q.addColorStop(0,'rgba(255,244,205,.98)');q.addColorStop(.3,'rgba(255,178,70,.55)');q.addColorStop(1,'rgba(255,120,30,0)');g.fillStyle=q;g.beginPath();g.arc(x,y,R,0,7);g.fill()}
   g.drawImage(im,-iw/2,-ih,iw,ih);g.restore()}
  const r=Math.max(3,F*Math.tan(rad(spreadOf(w,st,ads,heat))));
  if(scope){const R=Math.min(W,H)*.43;g.fillStyle='#050607';g.beginPath();g.rect(0,0,W,H);g.moveTo(W/2+R,H/2);g.arc(W/2,H/2,R,0,2*Math.PI,true);g.fill();g.strokeStyle='#0a0a0a';g.lineWidth=2;g.beginPath();g.moveTo(W/2-R,H/2);g.lineTo(W/2+R,H/2);g.moveTo(W/2,H/2-R);g.lineTo(W/2,H/2+R);g.stroke()}

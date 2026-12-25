@@ -36,8 +36,8 @@ Semua teks di dalam game memakai bahasa Inggris. Dokumen proyek memakai bahasa I
 - Mode: Team Deathmatch 5 lawan 5 (1 pemain dan 9 bot).
 - Akhir pertandingan: 60 eliminasi tim atau 8 menit, mana yang lebih dahulu.
 - Map: Spice Depot (bagian 5).
-- Senjata utama: Swiftlet (SMG), Ironhorn (senapan serbu), Heron (senapan runduk).
-- Perlengkapan: satu pistol, satu pisau, satu granat.
+- Senjata utama: Ironhorn (rifle), Swiftlet (SMG), Bulkhead (shotgun), Heron (sniper).
+- Perlengkapan: pistol Tern, Kelp knife, granat Squall, smoke Fogbank.
 - Tim: Terrorist (kelompok Ember) dan Counter-Terrorist (satuan Reef).
 - Tiga tingkat kesulitan bot.
 - Layar muat, pengisian nickname, lobby, HUD, papan skor, dan layar hasil.
@@ -100,7 +100,7 @@ Setiap bot adalah penghuni tetap dunia game, bukan lawan acak yang hilang setela
 
 - Points diperoleh dari pertandingan, bonus kemenangan, dan clan war.
 - Item dibeli sekali dan menjadi milik permanen. Tidak ada sewa atau masa berlaku.
-- Pemain baru langsung mendapat satu senjata utama, pistol, pisau, dan granat.
+- Semua senjata basic (tingkat 1) dimiliki sejak awal. Shop menjual senjata tingkat 2 sampai 4 yang beragam.
 - Bot membeli dari Shop yang sama dengan aturan harga yang sama.
 - Senjata awal paling lemah. Tingkat 2 sampai 4 lebih kuat dan memerlukan pangkat. Harga dan item ada di Economy.md.
 
