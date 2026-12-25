@@ -1,0 +1,28 @@
+# Monsoon Line
+
+FPS taktis offline untuk PC, dengan bot yang hidup seperti pemain. Game orisinal, dibuat dengan Godot 4.8 dan Blender.
+
+![Lobby](design/preview/04_lobby.webp)
+
+Status: pra-produksi. Belum ada game yang dapat dimainkan. Lihat [Progress](docs/Progress.md).
+
+## Isi
+
+| Folder | Isi |
+|---|---|
+| `docs/` | Semua dokumen proyek |
+| `data/` | Pangkat, title, senjata, harga, model recoil, dan tesnya |
+| `design/` | Logo, layar UI, render |
+| `tools/blender/` | Skrip dan file model 3D |
+| `tools/range/` | Lapangan tembak untuk mencoba recoil. Buka `index.html` |
+| `game/` | Proyek Godot, mulai Tahap 1 |
+
+## Menjalankan tes
+
+Perlu Python 3.10 atau lebih baru dan Node 20 atau lebih baru.
+
+    sh data/run_tests.sh
+
+## Dokumen
+
+[PRD](docs/PRD.md), [Flow](docs/Flow.md), [Design](docs/Design.md), [Progression](docs/Progression.md), [Economy](docs/Economy.md), [Combat](docs/Combat.md), [AI Behavior](docs/AI_Behavior.md), [Architecture](docs/Architecture.md), [Schema](docs/Schema.md), [Rules](docs/Rules.md), [Test Plan](docs/Test_Plan.md), [Roadmap](docs/Roadmap.md), [Assets](docs/Assets.md), [Decisions](docs/Decisions.md), [Progress](docs/Progress.md)
