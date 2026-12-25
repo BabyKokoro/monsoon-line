@@ -123,6 +123,8 @@ Pratinjau dibuat dengan Blender Cycles, bukan tangkapan layar game. Cycles mengh
 | Senjata di map | 1.500 sampai 2.500 | 512 |
 | Properti map | 100 sampai 1.500 | Atlas bersama 1K |
 
+Keadaan sekarang: karakter 9.000 segitiga, map 35.454 segitiga, 13 tekstur 1K, satu lightmap 2K.
+
 Angka ini sasaran awal dan akan disesuaikan setelah uji performa.
 
 ## 9. Asal aset

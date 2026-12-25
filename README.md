@@ -15,7 +15,7 @@ Status: pra-produksi. Belum ada game yang dapat dimainkan. Lihat [Progress](docs
 | `design/` | Logo, layar UI, render |
 | `tools/blender/` | Skrip dan file model 3D |
 | `tools/range/` | Lapangan tembak untuk mencoba recoil. Buka `index.html` |
-| `game/` | Proyek Godot, mulai Tahap 1 |
+| `game/` | Proyek Godot. Saat ini berisi uji performa |
 
 ## Menjalankan tes
 

@@ -8,14 +8,18 @@ Terakhir diperbarui: 25 Desember 2026
 - Logo, 12 layar, dua karakter dasar, sembilan model senjata dan perlengkapan, map Spice Depot.
 - Model recoil dan spread beserta lapangan tembak interaktif.
 - Recoil diringankan dan Shop diisi 39 senjata.
+- Proyek Godot untuk uji performa: map Spice Depot, 10 karakter, empat pengaturan grafik.
 - Tes otomatis untuk data dan model tembakan.
 
 ## Belum ada
 
-- Proyek Godot dan game yang dapat dimainkan.
+- Game yang dapat dimainkan.
+- Hasil fps dari laptop acuan.
 - Model untuk senjata tingkat 2 sampai 4.
 - Suara dan animasi.
 
 ## Berikutnya
 
-Tahap 1: uji performa di laptop acuan. Bersihkan kipas terlebih dahulu, karena suhu GPU terbaca 86 °C saat hampir tanpa beban.
+1. Pemilik proyek menjalankan uji performa di laptop dan mengirim hasilnya.
+2. Pilih renderer dan pengaturan grafik berdasarkan hasil itu.
+3. Tahap 2: gerak, senjata, dan recoil di Godot.
