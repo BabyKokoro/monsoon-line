@@ -71,7 +71,13 @@ window.fetch = async (what, options) => {
 	if (!kind) return fetchPlain(what, options);
 	const got = await fetchPlain(name + '.gz', options);
 	if (!got.ok) return got;
-	return new Response(got.body.pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': kind } });
+	// Some hosts unpack .gz files on the way, so look at the first two bytes.
+	const [body, copy] = got.body.tee();
+	const peek = copy.getReader();
+	const first = (await peek.read()).value || new Uint8Array();
+	peek.cancel();
+	const packed = first[0] === 0x1f && first[1] === 0x8b;
+	return new Response(packed ? body.pipeThrough(new DecompressionStream('gzip')) : body, { headers: { 'Content-Type': kind } });
 };
 let playing = false;
 let entered = false;
