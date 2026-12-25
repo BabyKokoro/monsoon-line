@@ -7,6 +7,7 @@ Terakhir diperbarui: 25 Desember 2026
 - Dokumen proyek dan data awal.
 - Logo, 12 layar, dua karakter dasar, sembilan model senjata dan perlengkapan, map Spice Depot.
 - Model recoil dan spread beserta lapangan tembak interaktif.
+- Recoil diringankan dan Shop diisi 39 senjata.
 - Tes otomatis untuk data dan model tembakan.
 
 ## Belum ada

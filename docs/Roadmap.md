@@ -16,4 +16,4 @@
 
 ## Setelah versi pertama
 
-Mode Bomb dengan C4, map kedua, LMG, melee berat, decoy, versi Android.
+Mode Bomb dengan C4, map kedua, medkit, versi Android.

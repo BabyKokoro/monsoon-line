@@ -5,9 +5,11 @@ cd "$(dirname "$0")"
 python3 build_items.py
 python3 build_progression.py
 python3 build_items.py > /dev/null
+python3 build_range.py
+python3 build_docs.py
 python3 ballistics.py
 python3 parity_cases.py > cases.tmp.json
 node test_range_parity.js < cases.tmp.json
 rm -f cases.tmp.json
-cd .. && git diff --exit-code -- data/items.json data/progression.json || { echo "FAIL generated data is not committed"; exit 1; }
+cd .. && git diff --exit-code -- data/items.json data/progression.json tools/range/weapons.js docs/Economy.md || { echo "FAIL generated data is not committed"; exit 1; }
 echo "ALL CHECKS PASSED"

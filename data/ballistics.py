@@ -8,7 +8,7 @@ STANCE=dict(crouch=.75,stand=1.0,walk=1.0,run=1.0,air=1.0); MOVE=dict(crouch=0.,
 def seed_of(i): return sum((k+1)*ord(c) for k,c in enumerate(i))
 def path(w,n):
     """fixed recoil step in degrees for shot n (0 = first): climbs first, then sways left and right"""
-    s=w['settle_shots']; k=min(n/s,1.); up=w['recoil_up']*((1.15-.25*k) if n<s else .34); ph=seed_of(w['id'])%7*.9
+    s=w['settle_shots']; k=min(n/s,1.); up=w['recoil_up']*((1.0-.2*k) if n<s else .24); ph=seed_of(w['id'])%7*.9
     side=w['recoil_side']*(.25+.95*k)*math.sin(ph+n*2*math.pi/(s*1.55)); return side,up
 def spread(w,stance,ads,heat):
     """cone radius in degrees"""
@@ -41,13 +41,16 @@ def rate(i,n,d,N=1500,seed=3,**k):
 if __name__=='__main__':
     def ok(n,c): print(('PASS ' if c else 'FAIL ')+n); assert c,n
     p=lambda v:f'{100*v:.0f}%'
-    a=rate('ironhorn',1,25); b=rate('ironhorn',3,25,control=.0); s0=rate('ironhorn',20,25); s5=rate('ironhorn',20,25,control=.55); s8=rate('ironhorn',20,25,control=.85); run=rate('ironhorn',5,25,stance='run'); air=rate('ironhorn',5,25,stance='air'); hip=rate('ironhorn',5,25,ads=False); tap=rate('ironhorn',10,45,every=.38); sp45=rate('ironhorn',10,45,control=.55)
-    print(f'IRONHORN at 25 m: first shot {p(a)}, 3 shots {p(b)}, 20 shots no control {p(s0)}, average control {p(s5)}, skilled {p(s8)}, running {p(run)}, jumping {p(air)}, hip {p(hip)}'); print(f'IRONHORN at 45 m: tapping {p(tap)}, spraying with average control {p(sp45)}')
-    ok('a still, aimed first shot hits at 25 m',a>=.97); ok('short bursts beat long uncontrolled sprays',b>s0+.25); ok('holding the trigger without control mostly misses at 25 m',s0<.35); ok('pulling against recoil helps',s0+.15<s5<s8); ok('even skilled spraying is not certain',s8<.97)
-    ok('running and jumping cost accuracy',a>run>air and run<.6 and air<.25); ok('tapping beats spraying at 45 m',tap>sp45+.1)
+    R=lambda n,d,**k:rate('ironhorn',n,d,**k)
+    hip=R(1,25,ads=False); hip5=R(5,25,ads=False); a=R(1,25); far=R(1,45); b=R(5,25); s0=R(20,25); s5=R(20,25,control=.5); s8=R(20,25,control=.85); walk=R(5,25,stance='walk',ads=False); run=R(5,25,stance='run',ads=False); air=R(5,25,stance='air',ads=False); tap=R(10,45,every=.32); sp45=R(20,45)
+    print(f'IRONHORN 25 m, standing, not aiming: first shot {p(hip)}, 5 shots {p(hip5)}, walking {p(walk)}, running {p(run)}, jumping {p(air)}'); print(f'IRONHORN 25 m, aiming: first shot {p(a)}, 5 shots {p(b)}, 20 shots without control {p(s0)}, average control {p(s5)}, skilled {p(s8)}'); print(f'IRONHORN 45 m, aiming: first shot {p(far)}, tapping {p(tap)}, 20-shot spray without control {p(sp45)}')
+    ok('OWNER RULE standing still with the crosshair on the target hits at 25 m without aiming',hip>=.99); ok('OWNER RULE a five-shot burst from standing mostly hits at 25 m',hip5>=.80 and b>=.85); ok('aimed first shots hit out to 45 m',a>=.99 and far>=.99)
+    for i in('swiftlet','tern','barnacle','thresher','petrel'): ok(f'{i}: first standing shot hits at 15 m without aiming',rate(i,1,15,ads=False)>=.98)
+    ok('a long spray without control still loses the target',s0<.65 and sp45<.45); ok('pulling against recoil helps',s0+.12<s5<=s8+.02)
+    ok('running and jumping cost accuracy',hip5>walk>run>air and run<.6 and air<.25); ok('tapping beats spraying at 45 m',tap>sp45+.3)
     sn,sh=rate('heron',1,45),rate('heron',1,25,ads=False); print(f'HERON: scoped at 45 m {p(sn)}, unscoped at 25 m {p(sh)}'); ok('sniper is precise scoped and poor unscoped',sn>.97 and sh<.2)
-    m1,m2=rate('swiftlet',8,8,stance='run',control=.55),rate('ironhorn',8,8,stance='run',control=.55); print(f'RUNNING at 8 m: Swiftlet {p(m1)}, Ironhorn {p(m2)}'); ok('SMG is the better weapon on the move',m1>m2+.1)
+    m1,m2=[rate(i,6,15,stance='run',ads=False,control=.5) for i in('swiftlet','ironhorn')]; print(f'RUNNING at 15 m, not aiming: Swiftlet {p(m1)}, Ironhorn {p(m2)}'); ok('SMG is the better weapon on the move',m1>m2+.1)
     c,f=[sum(damage(G['bulkhead'],d) for x,y,_ in burst(G['bulkhead'],1,rng=random.Random(k),) if on_target(x,y,d)) for k in range(400) for d in(5,)],[sum(damage(G['bulkhead'],d) for x,y,_ in burst(G['bulkhead'],1,rng=random.Random(k)) if on_target(x,y,d)) for k in range(400) for d in(25,)]; print(f'BULKHEAD mean damage: 5 m {sum(c)/400:.0f}, 25 m {sum(f)/400:.0f}'); ok('shotgun ends a fight up close and fades at range',sum(c)/400>=95 and sum(f)/400<30)
     ok('damage falls with distance and never rises',all(damage(w,d+1)<=damage(w,d)+1e-9 for w in G.values() for d in range(0,100)))
     ok('recoil path is the same every time, so it can be learned',[path(G['ironhorn'],i) for i in range(25)]==[path(G['ironhorn'],i) for i in range(25)])
-    ok('every weapon climbs',all(sum(path(w,i)[1] for i in range(w['magazine']))>1.5 for w in G.values()))
+    ok('every weapon climbs',all(sum(path(w,i)[1] for i in range(w['magazine']))>1.2 for w in G.values()))

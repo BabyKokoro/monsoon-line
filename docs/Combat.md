@@ -1,10 +1,12 @@
 # Combat: Monsoon Line
 
-Status: draf 0.1. Data: `data/items.json`. Model acuan: `data/ballistics.py`.
+Status: draf 0.2, recoil diringankan setelah uji pemilik proyek. Data: `data/items.json`. Model acuan: `data/ballistics.py`.
 
 ## 1. Prinsip
 
-Menembak tidak otomatis kena. Arah peluru ditentukan oleh dua hal terpisah:
+**Aturan utama:** saat pemain diam dan crosshair tepat di target, tembakan pertama harus kena, dengan atau tanpa membidik. Pengecualiannya sniper dan marksman rifle, yang perlu membidik.
+
+Tembakan berikutnya tidak otomatis kena. Arah peluru ditentukan oleh dua hal terpisah:
 
 | | Recoil | Spread |
 |---|---|---|
@@ -34,17 +36,19 @@ Menembak tidak otomatis kena. Arah peluru ditentukan oleh dua hal terpisah:
 
 | Situasi | Peluru kena |
 |---|---|
-| Ironhorn 25 m, diam, membidik, tembakan pertama | 100% |
-| Ironhorn 25 m, tiga peluru tanpa kontrol | 62% |
-| Ironhorn 25 m, 20 peluru tanpa kontrol | 9% |
-| Ironhorn 25 m, 20 peluru dengan kontrol sedang | 62% |
-| Ironhorn 25 m, 20 peluru dengan kontrol mahir | 73% |
-| Ironhorn 25 m sambil berlari | 11% |
-| Ironhorn 25 m sambil melompat | 4% |
+| Ironhorn 25 m, diam, tanpa membidik, tembakan pertama | 100% |
+| Ironhorn 25 m, diam, tanpa membidik, 5 peluru | 81% |
+| Ironhorn 25 m, diam, membidik, 5 peluru | 89% |
+| Ironhorn 25 m, 20 peluru tanpa menahan recoil | 25% |
+| Ironhorn 25 m, 20 peluru dengan recoil ditahan | 100% |
+| Ironhorn 25 m sambil berjalan | 59% |
+| Ironhorn 25 m sambil berlari | 32% |
+| Ironhorn 25 m sambil melompat | 12% |
 | Ironhorn 45 m, ditembak satu per satu | 100% |
+| Ironhorn 45 m, 20 peluru tanpa menahan recoil | 15% |
+| Swiftlet 15 m sambil berlari | 97% |
 | Heron 45 m memakai teropong | 100% |
-| Heron 25 m tanpa teropong | 3% |
-| Swiftlet 8 m sambil berlari | 98% |
+| Heron 25 m tanpa teropong | 10% |
 
 Target uji setinggi 1,8 meter dan tidak bergerak. Bidikan awal selalu tepat di dada, jadi hasil pemain sungguhan akan lebih rendah.
 
@@ -53,6 +57,7 @@ Target uji setinggi 1,8 meter dan tidak bergerak. Bidikan awal selalu tepat di d
 | Jenis | Kuat | Lemah |
 |---|---|---|
 | Rifle | Serbaguna sampai 45 m | Buruk sambil berlari |
+| LMG | Magazen sangat besar | Berat, isi ulang lama |
 | SMG | Akurat sambil bergerak | Kerusakan turun setelah 10 m |
 | Shotgun | Satu tembakan di bawah 6 m | Hampir tidak berguna di 25 m |
 | Marksman rifle | Tembakan berulang jarak jauh | Lambat dari dekat |
