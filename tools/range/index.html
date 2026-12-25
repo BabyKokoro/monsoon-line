@@ -1,0 +1,88 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Monsoon Line recoil range</title>
+<meta name="claude:search" content="A first-person shooting range for the original game Monsoon Line, set on a wet pier at dusk. Pick a rifle, SMG or sniper rifle, choose how you move, then fire at steel targets at 8, 25 and 45 metres to feel recoil and spread. Shows hits, accuracy and the recoil path. An FPS recoil and aim trainer.">
+<style>
+@font-face{font-family:Saira;src:url(fonts/saira-latin-400-normal.woff2)}@font-face{font-family:Saira;font-weight:600;src:url(fonts/saira-latin-600-normal.woff2)}@font-face{font-family:"Saira Extra Condensed";font-weight:800;src:url(fonts/saira-extra-condensed-latin-800-normal.woff2)}
+:root{color-scheme:dark;--ink:#ece7da;--mut:#b9c2bd;--y:#f2a81d;--t:#43c9bb;--p:rgba(8,16,18,.84)}
+*{box-sizing:border-box;min-width:0}html,body{margin:0;height:100%;overflow:hidden;background:#0b1518;color:var(--ink);font:400 16px/1.4 Saira,system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+h1,.x{font:800 26px/1 "Saira Extra Condensed",Impact,sans-serif;text-transform:uppercase;margin:0}
+button{font:inherit;color:inherit;background:none;border:0;min-height:44px;padding:0 14px;cursor:pointer}button:focus-visible{outline:3px solid var(--t);outline-offset:-3px}
+[aria-pressed=true]{background:var(--y);color:#14100a;font-weight:600}
+.g{position:fixed;background:var(--p);display:flex;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="c" aria-label="Shooting range. Drag or move the mouse to aim."></canvas>
+<style>#top{top:0;left:0;right:0;align-items:center;gap:4px 18px;padding:6px 16px}#guns{display:flex;flex-wrap:wrap}#guns button{padding:0 12px;font:800 23px/1 "Saira Extra Condensed",Impact,sans-serif;text-transform:uppercase}#top p{margin:0 0 0 auto;color:var(--mut);font-size:14px}@media(max-width:900px){#top p{display:none}}</style>
+<header class="g" id="top"><h1>Recoil range</h1><div id="guns" role="group" aria-label="Weapon"></div><p id="help">Hold left mouse to fire, right mouse to aim, R to reload, Esc to free the mouse</p></header>
+<style>#move{left:16px;bottom:16px}#opt{left:16px;bottom:72px}@media(max-width:760px){#move{bottom:104px;left:8px}#opt{bottom:156px;left:8px}#move button,#opt button{padding:0 10px;font-size:14px}}</style>
+<div class="g" id="opt"><button id="path" aria-pressed="true">Recoil path</button><button id="snd" aria-pressed="false">Sound</button></div>
+<div class="g" id="move" role="group" aria-label="Movement"></div>
+<style>#res{right:16px;top:74px;width:226px;padding:14px 18px;display:block}#res div{display:flex;justify-content:space-between;padding:3px 0}#res b{font-weight:600;font-variant-numeric:tabular-nums}#res .x{font-size:54px;padding:2px 0 6px}#ver{color:var(--y);border-top:1px solid rgba(236,231,218,.2);margin-top:8px;padding-top:9px;font-size:15px}@media(max-width:760px){#res{top:118px;right:8px;width:158px;padding:8px 12px;font-size:14px}#res .x{font-size:38px}#ver{font-size:13px}}</style>
+<section class="g" id="res" aria-live="off"><span>This magazine</span><div class="x" id="acc">0%</div><div>Shots<b id="sh">0</b></div><div>Hits<b id="hi">0</b></div><div>Headshots<b id="he">0</b></div><div>Damage<b id="da">0</b></div><div id="ver">Fire at a target</div></section>
+<style>#act{right:16px;bottom:16px;align-items:stretch}#am{padding:6px 18px;font-size:42px;display:flex;align-items:center;font-variant-numeric:tabular-nums}#fire{background:var(--y);color:#14100a;font:800 28px/1 "Saira Extra Condensed",Impact,sans-serif;text-transform:uppercase;padding:0 26px;touch-action:none;user-select:none;-webkit-user-select:none}#act button{min-height:64px}@media(max-width:760px){#act{left:8px;right:8px;bottom:8px;justify-content:space-between}#am{font-size:32px;padding:6px 12px}}</style>
+<div class="g" id="act"><span class="x" id="am">25</span><button id="rl">Reload</button><button id="ads" aria-pressed="false">Aim</button><button id="fire">Fire</button></div>
+<script src="weapons.js"></script><script src="model.js"></script>
+<script>{
+const $=i=>document.getElementById(i),c=$('c'),g=c.getContext('2d'),img=s=>{const i=new Image();i.src=s;return i};
+const BG=img('range.jpg'),FP={ironhorn:img('fp_ironhorn.webp'),swiftlet:img('fp_swiftlet.webp'),heron:img('fp_heron.webp')},TIP={ironhorn:[.545,.605],swiftlet:[.572,.66],heron:[.535,.567]},BF=1280/Math.tan(rad(42));
+const EYE=1.69,T=[{d:45,x:-1.5},{d:25,x:1.3},{d:8,x:-1.55}].map(t=>({...t,holes:[],hp:100,down:0}));
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let w=WEAPONS[0],st='stand',ads=false,firing=false,showPath=true,sound=false,ax=2.9,ay=-1,rx=0,ry=0,heat=0,n=0,last=-9,ammo=w.magazine,rel=0,kick=0,roll=0,flash=0,fov=56,puffs=[],S={s:0,h:0,he:0,d:0},downT=0,t0=0,W=1,H=1,ac,prev=performance.now(),fresh=false;
+const size=()=>{const r=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;c.width=W*r;c.height=H*r;g.setTransform(r,0,0,r,0,0)};addEventListener('resize',size);size();
+$('guns').innerHTML=WEAPONS.map(v=>`<button data-g="${v.id}" aria-pressed="false">${v.name}</button>`).join('');
+const MV=[['stand','Still'],['crouch','Crouch'],['walk','Walk'],['run','Run'],['air','Jump']];$('move').innerHTML=MV.map(m=>`<button data-m="${m[0]}" aria-pressed="false">${m[1]}</button>`).join('');
+const ui=()=>{document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===w.id));document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===st));$('ads').setAttribute('aria-pressed',ads);$('path').setAttribute('aria-pressed',showPath);$('snd').setAttribute('aria-pressed',sound);$('am').textContent=rel?'...':ammo;$('acc').textContent=S.s?Math.round(100*S.h/S.s)+'%':'0%';$('sh').textContent=S.s;$('hi').textContent=S.h;$('he').textContent=S.he;$('da').textContent=Math.round(S.d)};
+const clear=()=>{S={s:0,h:0,he:0,d:0};T.forEach(t=>{t.holes=[];t.hp=100;t.down=0})};
+const reload=()=>{if(rel||ammo===w.magazine)return;rel=performance.now()+w.reload*1000;firing=false;ui()};
+const pick=id=>{w=WEAPONS.find(v=>v.id===id);ammo=w.magazine;rel=0;rx=ry=heat=n=0;ads=false;clear();$('ver').textContent='Fire at a target';ui()};
+$('guns').onclick=e=>{const b=e.target.closest('[data-g]');b&&pick(b.dataset.g)};$('move').onclick=e=>{const b=e.target.closest('[data-m]');if(b){st=b.dataset.m;ui()}};
+$('ads').onclick=()=>{ads=!ads;ui()};$('path').onclick=()=>{showPath=!showPath;ui()};$('snd').onclick=()=>{sound=!sound;if(sound&&!ac)try{ac=new AudioContext()}catch{}ui()};$('rl').onclick=reload;
+const bang=()=>{if(!sound||!ac)return;const t=ac.currentTime,L=.32,b=ac.createBuffer(1,ac.sampleRate*L,ac.sampleRate),d=b.getChannelData(0),h=w.id==='heron'?5:w.id==='swiftlet'?13:9;for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/ac.sampleRate*h*3);const s=ac.createBufferSource(),f=ac.createBiquadFilter(),q=ac.createGain();s.buffer=b;f.type='lowpass';f.frequency.setValueAtTime(w.id==='swiftlet'?5200:3600,t);f.frequency.exponentialRampToValueAtTime(300,t+L);q.gain.value=.32;s.connect(f).connect(q).connect(ac.destination);s.start()};
+function shoot(now){
+ if(now-last>.24*1000+60000/w.rpm)n=0;if(!S.s)t0=now;
+ const r=spreadOf(w,st,ads,heat),a=Math.random()*2*Math.PI,q=r*Math.sqrt(Math.random()),bx=ax+rx+q*Math.cos(a),by=ay+ry+q*Math.sin(a);
+ S.s++;ammo--;last=now;kick=1;flash=1;roll=(Math.random()-.5)*(w.id==='heron'?2.4:1.3);bang();
+ let hit=null;for(const t of[...T].reverse()){if(t.down)continue;const X=Math.tan(rad(bx))*t.d-t.x,Y=EYE+Math.tan(rad(by))*t.d,p=partAt(X,Y);if(p){hit=t;S.h++;if(p==='head')S.he++;const dm=damageAt(w,t.d,p);S.d+=dm;t.hp-=dm;t.holes.push([X,Y,now]);if(t.hp<=0){t.down=now;$('ver').textContent=`${t.d} m target down in ${((now-t0)/1000).toFixed(2)} s`}break}}
+ if(!hit)puffs.push([bx,by,now]);
+ const[sx,sy]=recoilStep(w,n),j=()=>.82+Math.random()*.36;rx+=sx*j();ry+=sy*j();heat=Math.min(heat+w.bloom,w.bloom*12);n++;ui();
+ if(!ammo){const p=S.h/S.s;if(!T.some(t=>t.down&&now-t.down<900))$('ver').textContent=p>.6?'Good control':p>.3?'Try shorter bursts':'Pull down as you fire, or tap';reload();fresh=true}
+}
+const look=(dx,dy)=>{const k=fov/W*(ads?.75:.9);ax=Math.max(-13,Math.min(13,ax+dx*k));ay=Math.max(-16,Math.min(10,ay-dy*k))};
+const start=()=>{if(fresh){clear();fresh=false}if(!rel){firing=true}},stop=()=>{firing=false};
+let drag=null;const lock=()=>{try{const p=c.requestPointerLock?.();p?.catch?.(()=>{})}catch{}};
+c.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){if(!document.pointerLockElement)lock();if(e.button===2){ads=true;ui()}else if(e.button===0)start()}else{drag=[e.clientX,e.clientY];try{c.setPointerCapture(e.pointerId)}catch{}}});
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){if(document.pointerLockElement===c||e.target===c)look(e.movementX||0,e.movementY||0)}else if(drag){look((e.clientX-drag[0])*-1.4,(e.clientY-drag[1])*-1.4);drag=[e.clientX,e.clientY]}});
+addEventListener('pointerup',e=>{if(e.button===2){ads=false;ui()}else stop();drag=null});addEventListener('blur',stop);c.addEventListener('contextmenu',e=>e.preventDefault());
+$('fire').addEventListener('pointerdown',e=>{e.preventDefault();start()});$('fire').addEventListener('pointercancel',stop);$('fire').addEventListener('contextmenu',e=>e.preventDefault());
+$('fire').addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();start()}});$('fire').addEventListener('keyup',stop);
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='r')reload();else if(k==='c'){st=st==='crouch'?'stand':'crouch';ui()}else if('123'.includes(k)&&k)pick(WEAPONS[k-1].id)});
+function board(t,px,now){const s=px/t.d,h=t.down?Math.max(.06,1-(now-t.down)/140):1;g.save();const p=proj(Math.atan2(t.x,t.d)*180/Math.PI,Math.atan2(-EYE,t.d)*180/Math.PI);g.translate(p[0],p[1]);g.scale(s,-s*h);
+ const G=g.createLinearGradient(-.3,0,.3,0);G.addColorStop(0,'#b9ad92');G.addColorStop(.55,'#d8ccb0');G.addColorStop(1,'#8d8068');g.fillStyle='rgba(0,0,0,.45)';g.beginPath();g.ellipse(.05,0,.45,.05,0,0,7);g.fill();
+ g.fillStyle='#3a2c22';g.fillRect(-.03,0,.06,1);g.fillStyle=G;g.strokeStyle='#3b2f24';g.lineWidth=.014;
+ g.beginPath();g.roundRect(-.19,.02,.17,.93,.03);g.roundRect(.02,.02,.17,.93,.03);g.fill();g.stroke();g.beginPath();g.roundRect(-.23,.95,.46,.55,[.03,.03,.1,.1]);g.fill();g.stroke();g.beginPath();g.ellipse(0,1.66,.105,.135,0,0,7);g.fill();g.stroke();
+ g.strokeStyle='#b5482b';g.lineWidth=.022;g.beginPath();g.arc(0,1.25,.115,0,7);g.stroke();g.fillStyle='#b5482b';g.beginPath();g.arc(0,1.25,.035,0,7);g.fill();
+ for(const[X,Y,at]of t.holes){const f=Math.max(0,1-(now-at)/160);g.fillStyle=f?`rgba(255,214,120,${f})`:'#17110c';g.beginPath();g.arc(X,Y,Math.max(.013,.9/s)+f*.05,0,7);g.fill()}g.restore();
+ const q=proj(Math.atan2(t.x+.36,t.d)*180/Math.PI,Math.atan2(1.0-EYE,t.d)*180/Math.PI);if(!t.down&&!(ads&&w.id==='heron')){g.fillStyle='#ece7da';g.font='600 14px Saira,sans-serif';g.shadowColor='#000';g.shadowBlur=6;g.fillText(t.d+' m',q[0]+4,q[1]);g.shadowBlur=0}}
+let F=1,vx=0,vy=0;const proj=(yaw,pit)=>[W/2+F*(Math.tan(rad(yaw))-Math.tan(rad(vx))),H/2-F*(Math.tan(rad(pit))-Math.tan(rad(vy)))];
+function frame(now){
+ const dt=Math.min(.05,(now-prev)/1000),gap=60000/w.rpm;prev=now;
+ if(rel&&now>=rel){rel=0;ammo=w.magazine;n=0;ui()}
+ if(firing&&!rel&&ammo>0&&now-last>=gap){shoot(now);if(w.id==='heron')firing=false}
+ if(now-last>gap){const e=Math.exp(-w.recovery*dt);rx*=e;ry*=e;heat*=Math.exp(-w.recovery*dt*1.4)}
+ kick*=Math.exp(-dt*(w.id==='heron'?6:15));flash=Math.max(0,flash-dt*22);T.forEach(t=>{if(t.down&&now-t.down>1300){t.down=0;t.hp=100;t.holes=[]}});puffs=puffs.filter(p=>now-p[2]<900);
+ const scope=ads&&w.id==='heron',want=scope?11:ads?38:56;fov+=(want-fov)*(calm?1:1-Math.exp(-dt*16));const ref=Math.max(W,H*1.1);F=ref/2/Math.tan(rad(fov/2));vx=ax+rx;vy=ay+ry;
+ g.fillStyle='#24505f';g.fillRect(0,0,W,H);if(BG.complete&&BG.naturalWidth){const s=F/BF*2560/BG.naturalWidth,o=proj(0,0),iw=BG.naturalWidth*s,ih=BG.naturalHeight*s;let y=o[1]-ih/2;g.drawImage(BG,o[0]-iw/2,y,iw,ih)}
+ for(const t of T)board(t,F,now);
+ for(const[x,y,at]of puffs){const p=proj(x,y),k=(now-at)/900;g.fillStyle=`rgba(214,200,176,${.55*(1-k)})`;g.beginPath();g.arc(p[0],p[1]-k*14,3+k*15,0,7);g.fill()}
+ if(showPath&&!scope){let x=vx,y=vy;const N=Math.min(ammo,w.magazine);g.strokeStyle='rgba(67,201,187,.75)';g.lineWidth=2;g.beginPath();for(let i=0;i<Math.min(N,14);i++){const p=proj(x,y);i?g.lineTo(...p):g.moveTo(...p);const s=recoilStep(w,n+i);x+=s[0];y+=s[1]}g.stroke()}
+ const im=FP[w.id];if(im.complete&&im.naturalWidth&&!scope){const iw=Math.max(W,H*1.35)*1.06,ih=iw*im.naturalHeight/im.naturalWidth,run=st==='run'?1:st==='walk'?.5:0,b=calm?0:Math.sin(now/110)*9*run,dn=(ads?ih*.27:0)+(rel?ih*.13:0)+(st==='air'?-14:0);
+  g.save();g.translate(W/2+b+(ads?-iw*.028:0),H+dn+kick*10+Math.abs(b)*.6);g.rotate(rad(roll*kick+(rel?-5:0)));const z=1+kick*(calm?.01:.045);g.scale(z,z);
+  if(flash>0){const x=(TIP[w.id][0]-.5)*iw,y=(TIP[w.id][1]-1)*ih,R=iw*.055*(.7+flash*.6),q=g.createRadialGradient(x,y,1,x,y,R);q.addColorStop(0,'rgba(255,244,205,.98)');q.addColorStop(.3,'rgba(255,178,70,.8)');q.addColorStop(1,'rgba(255,120,30,0)');g.fillStyle=q;g.beginPath();g.arc(x,y,R,0,7);g.fill()}
+  g.drawImage(im,-iw/2,-ih,iw,ih);g.restore()}
+ const r=Math.max(3,F*Math.tan(rad(spreadOf(w,st,ads,heat))));
+ if(scope){const R=Math.min(W,H)*.43;g.fillStyle='#050607';g.beginPath();g.rect(0,0,W,H);g.moveTo(W/2+R,H/2);g.arc(W/2,H/2,R,0,2*Math.PI,true);g.fill();g.strokeStyle='#0a0a0a';g.lineWidth=2;g.beginPath();g.moveTo(W/2-R,H/2);g.lineTo(W/2+R,H/2);g.moveTo(W/2,H/2-R);g.lineTo(W/2,H/2+R);g.stroke()}
+ else if(ads){g.fillStyle='#ff5a2a';g.beginPath();g.arc(W/2,H/2,3,0,7);g.fill()}
+ else{g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();for(const[x,y]of[[1,0],[-1,0],[0,1],[0,-1]]){g.moveTo(W/2+x*r,H/2+y*r);g.lineTo(W/2+x*(r+9),H/2+y*(r+9))}g.stroke()}
+ requestAnimationFrame(frame)}
+window.__t={get:()=>({S,ammo,ry,n}),aim:(x,y)=>{ax=x;ay=y},start,stop,pick,set:(a,s)=>{ads=a;st=s;ui()}};
+ui();requestAnimationFrame(frame)}</script></body></html>

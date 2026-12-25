@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+*.blend1
+*.tmp.json
+.godot/
+*.import.tmp
+export/
+.DS_Store
+Thumbs.db
