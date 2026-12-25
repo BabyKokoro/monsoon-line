@@ -250,7 +250,8 @@ func _finish() -> void:
 		file.store_string(text)
 		file.close()
 	print(text)
-	label.text = text + "\nSaved as %s\nEnter: walk around the map     Esc: quit" % file_name
+	var web: bool = OS.has_feature("web")
+	label.text = text + ("\nTake a screenshot of this result.\nEnter: walk around the map" if web else "\nSaved as %s\nEnter: walk around the map     Esc: quit" % file_name)
 	get_viewport().scaling_3d_scale = 1.0
 	if OS.get_cmdline_user_args().has("--quit"):
 		if shots:
@@ -266,7 +267,7 @@ func _finish() -> void:
 
 func _start_walking() -> void:
 	walking = true
-	label.text = "WASD move, mouse look, Space jump, Esc quit"
+	label.text = "WASD move, mouse look, Space jump, " + ("Esc frees the mouse, click to return" if OS.has_feature("web") else "Esc quit")
 	player = CharacterBody3D.new()
 	var shape: CollisionShape3D = CollisionShape3D.new()
 	var capsule: CapsuleShape3D = CapsuleShape3D.new()
@@ -298,6 +299,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		pitch = clampf(pitch - (event as InputEventMouseMotion).relative.y * 0.0022, -1.5, 1.5)
 	elif event is InputEventKey and event.pressed:
 		if event.keycode == KEY_ESCAPE:
-			get_tree().quit()
+			if not OS.has_feature("web"):
+				get_tree().quit()
 		elif event.keycode == KEY_ENTER and pass_index >= PASSES.size() and not walking:
 			_start_walking()
+	elif event is InputEventMouseButton and event.pressed and walking:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
