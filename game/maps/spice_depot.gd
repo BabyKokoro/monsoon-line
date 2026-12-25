@@ -1,0 +1,102 @@
+class_name SpiceDepot
+extends Node3D
+## The map: surfaces with baked light, collision, sky, and walking routes.
+
+const SURFACES: Array[String] = ["concrete", "cobble", "planks", "brick", "plaster", "metal", "roof", "rust_teal", "wood", "sack", "tarp", "rust_yellow", "rust_red"]
+const FLOORS: Array[String] = ["concrete", "cobble", "planks"]
+
+var world_materials: Array[ShaderMaterial] = []
+var paths: Dictionary = {}
+
+func set_shine(amount: float) -> void:
+	for m: ShaderMaterial in world_materials:
+		m.set_shader_parameter("shine", amount)
+
+func _ready() -> void:
+	var map: Node3D = (load("res://assets/map_spice_depot.glb") as PackedScene).instantiate()
+	add_child(map)
+	var lamps: Array = JSON.parse_string(FileAccess.get_file_as_string("res://assets/lamps.json"))
+	var lamp_points: PackedVector3Array = []
+	for l: Array in lamps:
+		lamp_points.append(Vector3(l[0], l[1], l[2]))
+	var light_map: Texture2D = load("res://assets/map_light.png")
+	var world_shader: Shader = load("res://shaders/world.gdshader")
+	for mesh_node: MeshInstance3D in map.find_children("*", "MeshInstance3D", true, false):
+		for i: int in mesh_node.mesh.get_surface_count():
+			var key: String = mesh_node.mesh.surface_get_material(i).resource_name
+			if SURFACES.has(key):
+				var m: ShaderMaterial = ShaderMaterial.new()
+				m.shader = world_shader
+				m.set_shader_parameter("colour_map", load("res://assets/tex_%s_colour.png" % key))
+				m.set_shader_parameter("detail_map", load("res://assets/tex_%s_detail.png" % key))
+				m.set_shader_parameter("light_map", light_map)
+				m.set_shader_parameter("floor_surface", FLOORS.has(key))
+				m.set_shader_parameter("lamps", lamp_points)
+				world_materials.append(m)
+				mesh_node.set_surface_override_material(i, m)
+			else:
+				var plain: StandardMaterial3D = StandardMaterial3D.new()
+				plain.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				plain.albedo_color = {"lamp": Color(1.0, 0.86, 0.6), "window": Color(1.0, 0.68, 0.36)}.get(key, Color(0.02, 0.02, 0.02))
+				mesh_node.set_surface_override_material(i, plain)
+		mesh_node.create_trimesh_collision()
+	var sea: MeshInstance3D = MeshInstance3D.new()
+	var plane: PlaneMesh = PlaneMesh.new()
+	plane.size = Vector2(500, 500)
+	sea.mesh = plane
+	sea.position.y = -1.45
+	var water: ShaderMaterial = ShaderMaterial.new()
+	water.shader = load("res://shaders/sea.gdshader")
+	sea.material_override = water
+	add_child(sea)
+	var env: Environment = Environment.new()
+	var sky: Sky = Sky.new()
+	var sky_material: ShaderMaterial = ShaderMaterial.new()
+	sky_material.shader = load("res://shaders/dusk_sky.gdshader")
+	sky.sky_material = sky_material
+	sky.radiance_size = Sky.RADIANCE_SIZE_64
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.55, 0.50, 0.50)
+	env.ambient_light_energy = 0.9
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.25
+	env.tonemap_white = 1.6
+	var we: WorldEnvironment = WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-24, 52, 0)
+	sun.light_color = Color(1.0, 0.76, 0.56)
+	sun.light_energy = 1.0
+	add_child(sun)
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/paths.json"))
+	for key: String in data:
+		var line: PackedVector3Array = []
+		for p: Array in data[key]:
+			line.append(Vector3(p[0], p[1], p[2]))
+		paths[key] = line
+	_add_ramps()
+
+## Smooth ramps over the loft stairs, and a wall that keeps players out of the sea.
+func _add_ramps() -> void:
+	for side: float in [-1.0, 1.0]:
+		var run: float = 5.0
+		var rise: float = 3.2
+		_block(Vector3(side * 7.92, 1.474, -20.7), Vector3(sqrt(run * run + rise * rise) + 0.05, 0.3, 1.8), Vector3(0, 0, -side * atan2(rise, run)))
+	_block(Vector3(0, 3, 22.3), Vector3(64, 8, 0.4), Vector3.ZERO)
+	for side: float in [-1.0, 1.0]:
+		_block(Vector3(side * 30.4, 3, 0), Vector3(0.4, 8, 46), Vector3.ZERO)
+
+func _block(at: Vector3, size: Vector3, turn: Vector3) -> void:
+	var body: StaticBody3D = StaticBody3D.new()
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	body.add_child(shape)
+	body.position = at
+	body.rotation = turn
+	add_child(body)

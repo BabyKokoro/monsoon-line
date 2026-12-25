@@ -1,0 +1,1180 @@
+{
+ "version": "0.2",
+ "ranks": [
+  {
+   "id": 1,
+   "name": "Drifter I",
+   "tier": 1,
+   "step": 1,
+   "total_exp": 0,
+   "to_next": 350
+  },
+  {
+   "id": 2,
+   "name": "Drifter II",
+   "tier": 1,
+   "step": 2,
+   "total_exp": 350,
+   "to_next": 450
+  },
+  {
+   "id": 3,
+   "name": "Drifter III",
+   "tier": 1,
+   "step": 3,
+   "total_exp": 800,
+   "to_next": 600
+  },
+  {
+   "id": 4,
+   "name": "Drifter IV",
+   "tier": 1,
+   "step": 4,
+   "total_exp": 1400,
+   "to_next": 800
+  },
+  {
+   "id": 5,
+   "name": "Drifter V",
+   "tier": 1,
+   "step": 5,
+   "total_exp": 2200,
+   "to_next": 1100
+  },
+  {
+   "id": 6,
+   "name": "Deckhand I",
+   "tier": 2,
+   "step": 1,
+   "total_exp": 3300,
+   "to_next": 1400
+  },
+  {
+   "id": 7,
+   "name": "Deckhand II",
+   "tier": 2,
+   "step": 2,
+   "total_exp": 4700,
+   "to_next": 1750
+  },
+  {
+   "id": 8,
+   "name": "Deckhand III",
+   "tier": 2,
+   "step": 3,
+   "total_exp": 6450,
+   "to_next": 2150
+  },
+  {
+   "id": 9,
+   "name": "Deckhand IV",
+   "tier": 2,
+   "step": 4,
+   "total_exp": 8600,
+   "to_next": 2650
+  },
+  {
+   "id": 10,
+   "name": "Deckhand V",
+   "tier": 2,
+   "step": 5,
+   "total_exp": 11250,
+   "to_next": 3150
+  },
+  {
+   "id": 11,
+   "name": "Lookout I",
+   "tier": 3,
+   "step": 1,
+   "total_exp": 14400,
+   "to_next": 3700
+  },
+  {
+   "id": 12,
+   "name": "Lookout II",
+   "tier": 3,
+   "step": 2,
+   "total_exp": 18100,
+   "to_next": 4250
+  },
+  {
+   "id": 13,
+   "name": "Lookout III",
+   "tier": 3,
+   "step": 3,
+   "total_exp": 22350,
+   "to_next": 4900
+  },
+  {
+   "id": 14,
+   "name": "Lookout IV",
+   "tier": 3,
+   "step": 4,
+   "total_exp": 27250,
+   "to_next": 5600
+  },
+  {
+   "id": 15,
+   "name": "Lookout V",
+   "tier": 3,
+   "step": 5,
+   "total_exp": 32850,
+   "to_next": 6300
+  },
+  {
+   "id": 16,
+   "name": "Boatswain I",
+   "tier": 4,
+   "step": 1,
+   "total_exp": 39150,
+   "to_next": 7050
+  },
+  {
+   "id": 17,
+   "name": "Boatswain II",
+   "tier": 4,
+   "step": 2,
+   "total_exp": 46200,
+   "to_next": 7850
+  },
+  {
+   "id": 18,
+   "name": "Boatswain III",
+   "tier": 4,
+   "step": 3,
+   "total_exp": 54050,
+   "to_next": 8700
+  },
+  {
+   "id": 19,
+   "name": "Boatswain IV",
+   "tier": 4,
+   "step": 4,
+   "total_exp": 62750,
+   "to_next": 9600
+  },
+  {
+   "id": 20,
+   "name": "Boatswain V",
+   "tier": 4,
+   "step": 5,
+   "total_exp": 72350,
+   "to_next": 10500
+  },
+  {
+   "id": 21,
+   "name": "Navigator I",
+   "tier": 5,
+   "step": 1,
+   "total_exp": 82850,
+   "to_next": 11450
+  },
+  {
+   "id": 22,
+   "name": "Navigator II",
+   "tier": 5,
+   "step": 2,
+   "total_exp": 94300,
+   "to_next": 12500
+  },
+  {
+   "id": 23,
+   "name": "Navigator III",
+   "tier": 5,
+   "step": 3,
+   "total_exp": 106800,
+   "to_next": 13500
+  },
+  {
+   "id": 24,
+   "name": "Navigator IV",
+   "tier": 5,
+   "step": 4,
+   "total_exp": 120300,
+   "to_next": 14600
+  },
+  {
+   "id": 25,
+   "name": "Navigator V",
+   "tier": 5,
+   "step": 5,
+   "total_exp": 134900,
+   "to_next": 15750
+  },
+  {
+   "id": 26,
+   "name": "Captain I",
+   "tier": 6,
+   "step": 1,
+   "total_exp": 150650,
+   "to_next": 16900
+  },
+  {
+   "id": 27,
+   "name": "Captain II",
+   "tier": 6,
+   "step": 2,
+   "total_exp": 167550,
+   "to_next": 18100
+  },
+  {
+   "id": 28,
+   "name": "Captain III",
+   "tier": 6,
+   "step": 3,
+   "total_exp": 185650,
+   "to_next": 19300
+  },
+  {
+   "id": 29,
+   "name": "Captain IV",
+   "tier": 6,
+   "step": 4,
+   "total_exp": 204950,
+   "to_next": 20600
+  },
+  {
+   "id": 30,
+   "name": "Captain V",
+   "tier": 6,
+   "step": 5,
+   "total_exp": 225550,
+   "to_next": 21900
+  },
+  {
+   "id": 31,
+   "name": "Commodore I",
+   "tier": 7,
+   "step": 1,
+   "total_exp": 247450,
+   "to_next": 23250
+  },
+  {
+   "id": 32,
+   "name": "Commodore II",
+   "tier": 7,
+   "step": 2,
+   "total_exp": 270700,
+   "to_next": 24650
+  },
+  {
+   "id": 33,
+   "name": "Commodore III",
+   "tier": 7,
+   "step": 3,
+   "total_exp": 295350,
+   "to_next": 26100
+  },
+  {
+   "id": 34,
+   "name": "Commodore IV",
+   "tier": 7,
+   "step": 4,
+   "total_exp": 321450,
+   "to_next": 27550
+  },
+  {
+   "id": 35,
+   "name": "Commodore V",
+   "tier": 7,
+   "step": 5,
+   "total_exp": 349000,
+   "to_next": 29050
+  },
+  {
+   "id": 36,
+   "name": "Stormwarden I",
+   "tier": 8,
+   "step": 1,
+   "total_exp": 378050,
+   "to_next": 30600
+  },
+  {
+   "id": 37,
+   "name": "Stormwarden II",
+   "tier": 8,
+   "step": 2,
+   "total_exp": 408650,
+   "to_next": 32150
+  },
+  {
+   "id": 38,
+   "name": "Stormwarden III",
+   "tier": 8,
+   "step": 3,
+   "total_exp": 440800,
+   "to_next": 33750
+  },
+  {
+   "id": 39,
+   "name": "Stormwarden IV",
+   "tier": 8,
+   "step": 4,
+   "total_exp": 474550,
+   "to_next": 35400
+  },
+  {
+   "id": 40,
+   "name": "Stormwarden V",
+   "tier": 8,
+   "step": 5,
+   "total_exp": 509950,
+   "to_next": null
+  }
+ ],
+ "apex": {
+  "name": "Eye of the Storm",
+  "rule": "Highest total EXP among all players at Stormwarden V. Decided when each clan season ends.",
+  "slots": 1
+ },
+ "exp": {
+  "finish": 100,
+  "elimination": 8,
+  "assist": 4,
+  "win": 60,
+  "objective": 0,
+  "skill_multiplier": {
+   "easy": 0.8,
+   "normal": 1.0,
+   "hard": 1.25
+  },
+  "leave_early": 0
+ },
+ "title_rule": "Rank and missions are both required. Only the highest unlocked title of the weapon type in hand is active. Effects never stack.",
+ "titles": [
+  {
+   "id": "deck_guard",
+   "name": "Deck Guard",
+   "path": "Vanguard",
+   "weapon_type": "Rifle",
+   "order": 1,
+   "requires": {
+    "rank": 3,
+    "previous": null,
+    "missions": [
+     {
+      "text": "Rifle score",
+      "count": 30
+     }
+    ]
+   },
+   "effects_percent": {
+    "recoil_control": 1,
+    "move_speed": -1
+   },
+   "reward": null
+  },
+  {
+   "id": "steady_swell",
+   "name": "Steady Swell",
+   "path": "Vanguard",
+   "weapon_type": "Rifle",
+   "order": 2,
+   "requires": {
+    "rank": 10,
+    "previous": "deck_guard",
+    "missions": [
+     {
+      "text": "Rifle score",
+      "count": 180
+     },
+     {
+      "text": "Rifle headshots",
+      "count": 40
+     }
+    ]
+   },
+   "effects_percent": {
+    "recoil_control": 2,
+    "reload_speed": 1,
+    "move_speed": -1
+   },
+   "reward": {
+    "type": "weapon",
+    "id": "gannet"
+   }
+  },
+  {
+   "id": "line_holder",
+   "name": "Line Holder",
+   "path": "Vanguard",
+   "weapon_type": "Rifle",
+   "order": 3,
+   "requires": {
+    "rank": 18,
+    "previous": "steady_swell",
+    "missions": [
+     {
+      "text": "Rifle score",
+      "count": 600
+     },
+     {
+      "text": "Rifle headshots",
+      "count": 150
+     }
+    ]
+   },
+   "effects_percent": {
+    "recoil_control": 3,
+    "reload_speed": 2,
+    "move_speed": -1
+   },
+   "reward": null
+  },
+  {
+   "id": "gale_front",
+   "name": "Gale Front",
+   "path": "Vanguard",
+   "weapon_type": "Rifle",
+   "order": 4,
+   "requires": {
+    "rank": 27,
+    "previous": "line_holder",
+    "missions": [
+     {
+      "text": "Rifle score",
+      "count": 1500
+     },
+     {
+      "text": "Rifle headshots",
+      "count": 400
+     }
+    ]
+   },
+   "effects_percent": {
+    "recoil_control": 4,
+    "reload_speed": 3,
+    "move_speed": -1
+   },
+   "reward": {
+    "type": "weapon",
+    "id": "albacore"
+   }
+  },
+  {
+   "id": "vanguard",
+   "name": "Vanguard",
+   "path": "Vanguard",
+   "weapon_type": "Rifle",
+   "order": 5,
+   "requires": {
+    "rank": 36,
+    "previous": "gale_front",
+    "missions": [
+     {
+      "text": "Rifle score",
+      "count": 3000
+     },
+     {
+      "text": "Rifle headshots",
+      "count": 900
+     }
+    ]
+   },
+   "effects_percent": {
+    "recoil_control": 5,
+    "reload_speed": 4,
+    "move_speed": -1
+   },
+   "reward": {
+    "type": "beret",
+    "colour": "#8A8F92"
+   }
+  },
+  {
+   "id": "quick_current",
+   "name": "Quick Current",
+   "path": "Riptide",
+   "weapon_type": "SMG",
+   "order": 1,
+   "requires": {
+    "rank": 3,
+    "previous": null,
+    "missions": [
+     {
+      "text": "SMG score",
+      "count": 30
+     }
+    ]
+   },
+   "effects_percent": {
+    "moving_accuracy": 1,
+    "recoil_control": -1
+   },
+   "reward": null
+  },
+  {
+   "id": "side_door",
+   "name": "Side Door",
+   "path": "Riptide",
+   "weapon_type": "SMG",
+   "order": 2,
+   "requires": {
+    "rank": 10,
+    "previous": "quick_current",
+    "missions": [
+     {
+      "text": "SMG score",
+      "count": 180
+     },
+     {
+      "text": "SMG eliminations while moving",
+      "count": 40
+     }
+    ]
+   },
+   "effects_percent": {
+    "moving_accuracy": 2,
+    "move_speed": 1,
+    "recoil_control": -1
+   },
+   "reward": {
+    "type": "weapon",
+    "id": "sandpiper"
+   }
+  },
+  {
+   "id": "rip_runner",
+   "name": "Rip Runner",
+   "path": "Riptide",
+   "weapon_type": "SMG",
+   "order": 3,
+   "requires": {
+    "rank": 18,
+    "previous": "side_door",
+    "missions": [
+     {
+      "text": "SMG score",
+      "count": 600
+     },
+     {
+      "text": "SMG eliminations while moving",
+      "count": 150
+     }
+    ]
+   },
+   "effects_percent": {
+    "moving_accuracy": 3,
+    "move_speed": 2,
+    "recoil_control": -1
+   },
+   "reward": null
+  },
+  {
+   "id": "whirlpool",
+   "name": "Whirlpool",
+   "path": "Riptide",
+   "weapon_type": "SMG",
+   "order": 4,
+   "requires": {
+    "rank": 27,
+    "previous": "rip_runner",
+    "missions": [
+     {
+      "text": "SMG score",
+      "count": 1500
+     },
+     {
+      "text": "SMG eliminations while moving",
+      "count": 400
+     }
+    ]
+   },
+   "effects_percent": {
+    "moving_accuracy": 4,
+    "move_speed": 3,
+    "recoil_control": -1
+   },
+   "reward": {
+    "type": "weapon",
+    "id": "needlefish"
+   }
+  },
+  {
+   "id": "riptide",
+   "name": "Riptide",
+   "path": "Riptide",
+   "weapon_type": "SMG",
+   "order": 5,
+   "requires": {
+    "rank": 36,
+    "previous": "whirlpool",
+    "missions": [
+     {
+      "text": "SMG score",
+      "count": 3000
+     },
+     {
+      "text": "SMG eliminations while moving",
+      "count": 900
+     }
+    ]
+   },
+   "effects_percent": {
+    "moving_accuracy": 5,
+    "move_speed": 4,
+    "recoil_control": -1
+   },
+   "reward": {
+    "type": "beret",
+    "colour": "#1F7F78"
+   }
+  },
+  {
+   "id": "door_knock",
+   "name": "Door Knock",
+   "path": "Breakwater",
+   "weapon_type": "Shotgun",
+   "order": 1,
+   "requires": {
+    "rank": 3,
+    "previous": null,
+    "missions": [
+     {
+      "text": "Shotgun score",
+      "count": 30
+     }
+    ]
+   },
+   "effects_percent": {
+    "reload_speed": 1,
+    "moving_accuracy": -1
+   },
+   "reward": null
+  },
+  {
+   "id": "low_ceiling",
+   "name": "Low Ceiling",
+   "path": "Breakwater",
+   "weapon_type": "Shotgun",
+   "order": 2,
+   "requires": {
+    "rank": 10,
+    "previous": "door_knock",
+    "missions": [
+     {
+      "text": "Shotgun score",
+      "count": 180
+     },
+     {
+      "text": "Two shotgun eliminations within 6 seconds",
+      "count": 40
+     }
+    ]
+   },
+   "effects_percent": {
+    "reload_speed": 2,
+    "swap_speed": 1,
+    "moving_accuracy": -1
+   },
+   "reward": {
+    "type": "weapon",
+    "id": "capstan"
+   }
+  },
+  {
+   "id": "hull_breaker",
+   "name": "Hull Breaker",
+   "path": "Breakwater",
+   "weapon_type": "Shotgun",
+   "order": 3,
+   "requires": {
+    "rank": 18,
+    "previous": "low_ceiling",
+    "missions": [
+     {
+      "text": "Shotgun score",
+      "count": 600
+     },
+     {
+      "text": "Two shotgun eliminations within 6 seconds",
+      "count": 150
+     }
+    ]
+   },
+   "effects_percent": {
+    "reload_speed": 3,
+    "swap_speed": 2,
+    "moving_accuracy": -1
+   },
+   "reward": null
+  },
+  {
+   "id": "shock_front",
+   "name": "Shock Front",
+   "path": "Breakwater",
+   "weapon_type": "Shotgun",
+   "order": 4,
+   "requires": {
+    "rank": 27,
+    "previous": "hull_breaker",
+    "missions": [
+     {
+      "text": "Shotgun score",
+      "count": 1500
+     },
+     {
+      "text": "Two shotgun eliminations within 6 seconds",
+      "count": 400
+     }
+    ]
+   },
+   "effects_percent": {
+    "reload_speed": 4,
+    "swap_speed": 3,
+    "moving_accuracy": -1
+   },
+   "reward": {
+    "type": "weapon",
+    "id": "groundswell"
+   }
+  },
+  {
+   "id": "breakwater",
+   "name": "Breakwater",
+   "path": "Breakwater",
+   "weapon_type": "Shotgun",
+   "order": 5,
+   "requires": {
+    "rank": 36,
+    "previous": "shock_front",
+    "missions": [
+     {
+      "text": "Shotgun score",
+      "count": 3000
+     },
+     {
+      "text": "Two shotgun eliminations within 6 seconds",
+      "count": 900
+     }
+    ]
+   },
+   "effects_percent": {
+    "reload_speed": 5,
+    "swap_speed": 4,
+    "moving_accuracy": -1
+   },
+   "reward": {
+    "type": "beret",
+    "colour": "#D9921A"
+   }
+  },
+  {
+   "id": "clear_morning",
+   "name": "Clear Morning",
+   "path": "Farsight",
+   "weapon_type": "Sniper",
+   "order": 1,
+   "requires": {
+    "rank": 3,
+    "previous": null,
+    "missions": [
+     {
+      "text": "Sniper score",
+      "count": 30
+     }
+    ]
+   },
+   "effects_percent": {
+    "aim_speed": 1,
+    "move_speed": -1
+   },
+   "reward": null
+  },
+  {
+   "id": "long_glass",
+   "name": "Long Glass",
+   "path": "Farsight",
+   "weapon_type": "Sniper",
+   "order": 2,
+   "requires": {
+    "rank": 10,
+    "previous": "clear_morning",
+    "missions": [
+     {
+      "text": "Sniper score",
+      "count": 180
+     },
+     {
+      "text": "Sniper eliminations beyond 25 m",
+      "count": 40
+     }
+    ]
+   },
+   "effects_percent": {
+    "aim_speed": 2,
+    "recoil_control": 1,
+    "move_speed": -1
+   },
+   "reward": {
+    "type": "weapon",
+    "id": "kittiwake"
+   }
+  },
+  {
+   "id": "still_water",
+   "name": "Still Water",
+   "path": "Farsight",
+   "weapon_type": "Sniper",
+   "order": 3,
+   "requires": {
+    "rank": 18,
+    "previous": "long_glass",
+    "missions": [
+     {
+      "text": "Sniper score",
+      "count": 600
+     },
+     {
+      "text": "Sniper eliminations beyond 25 m",
+      "count": 150
+     }
+    ]
+   },
+   "effects_percent": {
+    "aim_speed": 3,
+    "recoil_control": 2,
+    "move_speed": -1
+   },
+   "reward": null
+  },
+  {
+   "id": "high_perch",
+   "name": "High Perch",
+   "path": "Farsight",
+   "weapon_type": "Sniper",
+   "order": 4,
+   "requires": {
+    "rank": 27,
+    "previous": "still_water",
+    "missions": [
+     {
+      "text": "Sniper score",
+      "count": 1500
+     },
+     {
+      "text": "Sniper eliminations beyond 25 m",
+      "count": 400
+     }
+    ]
+   },
+   "effects_percent": {
+    "aim_speed": 4,
+    "recoil_control": 3,
+    "move_speed": -1
+   },
+   "reward": {
+    "type": "weapon",
+    "id": "leviathan"
+   }
+  },
+  {
+   "id": "farsight",
+   "name": "Farsight",
+   "path": "Farsight",
+   "weapon_type": "Sniper",
+   "order": 5,
+   "requires": {
+    "rank": 36,
+    "previous": "high_perch",
+    "missions": [
+     {
+      "text": "Sniper score",
+      "count": 3000
+     },
+     {
+      "text": "Sniper eliminations beyond 25 m",
+      "count": 900
+     }
+    ]
+   },
+   "effects_percent": {
+    "aim_speed": 5,
+    "recoil_control": 4,
+    "move_speed": -1
+   },
+   "reward": {
+    "type": "beret",
+    "colour": "#33486B"
+   }
+  },
+  {
+   "id": "quiet_step",
+   "name": "Quiet Step",
+   "path": "Undertow",
+   "weapon_type": "Pistol and melee",
+   "order": 1,
+   "requires": {
+    "rank": 3,
+    "previous": null,
+    "missions": [
+     {
+      "text": "Pistol and melee score",
+      "count": 30
+     }
+    ]
+   },
+   "effects_percent": {
+    "swap_speed": 1,
+    "reload_speed": -1
+   },
+   "reward": null
+  },
+  {
+   "id": "short_reach",
+   "name": "Short Reach",
+   "path": "Undertow",
+   "weapon_type": "Pistol and melee",
+   "order": 2,
+   "requires": {
+    "rank": 10,
+    "previous": "quiet_step",
+    "missions": [
+     {
+      "text": "Pistol and melee score",
+      "count": 180
+     },
+     {
+      "text": "Eliminations from behind",
+      "count": 40
+     }
+    ]
+   },
+   "effects_percent": {
+    "swap_speed": 2,
+    "quiet_steps": 1,
+    "reload_speed": -1
+   },
+   "reward": {
+    "type": "weapon",
+    "id": "barb"
+   }
+  },
+  {
+   "id": "cold_water",
+   "name": "Cold Water",
+   "path": "Undertow",
+   "weapon_type": "Pistol and melee",
+   "order": 3,
+   "requires": {
+    "rank": 18,
+    "previous": "short_reach",
+    "missions": [
+     {
+      "text": "Pistol and melee score",
+      "count": 600
+     },
+     {
+      "text": "Eliminations from behind",
+      "count": 150
+     }
+    ]
+   },
+   "effects_percent": {
+    "swap_speed": 3,
+    "quiet_steps": 2,
+    "reload_speed": -1
+   },
+   "reward": null
+  },
+  {
+   "id": "last_breath",
+   "name": "Last Breath",
+   "path": "Undertow",
+   "weapon_type": "Pistol and melee",
+   "order": 4,
+   "requires": {
+    "rank": 27,
+    "previous": "cold_water",
+    "missions": [
+     {
+      "text": "Pistol and melee score",
+      "count": 1500
+     },
+     {
+      "text": "Eliminations from behind",
+      "count": 400
+     }
+    ]
+   },
+   "effects_percent": {
+    "swap_speed": 4,
+    "quiet_steps": 3,
+    "reload_speed": -1
+   },
+   "reward": {
+    "type": "weapon",
+    "id": "pelican"
+   }
+  },
+  {
+   "id": "undertow",
+   "name": "Undertow",
+   "path": "Undertow",
+   "weapon_type": "Pistol and melee",
+   "order": 5,
+   "requires": {
+    "rank": 36,
+    "previous": "last_breath",
+    "missions": [
+     {
+      "text": "Pistol and melee score",
+      "count": 3000
+     },
+     {
+      "text": "Eliminations from behind",
+      "count": 900
+     }
+    ]
+   },
+   "effects_percent": {
+    "swap_speed": 5,
+    "quiet_steps": 4,
+    "reload_speed": -1
+   },
+   "reward": {
+    "type": "beret",
+    "colour": "#4A3558"
+   }
+  },
+  {
+   "id": "kindling",
+   "name": "Kindling",
+   "path": "Stormcaller",
+   "weapon_type": "Utility",
+   "order": 1,
+   "requires": {
+    "rank": 3,
+    "previous": null,
+    "missions": [
+     {
+      "text": "Utility score",
+      "count": 30
+     }
+    ]
+   },
+   "effects_percent": {
+    "throw_speed": 1,
+    "swap_speed": -1
+   },
+   "reward": null
+  },
+  {
+   "id": "thick_air",
+   "name": "Thick Air",
+   "path": "Stormcaller",
+   "weapon_type": "Utility",
+   "order": 2,
+   "requires": {
+    "rank": 10,
+    "previous": "kindling",
+    "missions": [
+     {
+      "text": "Utility score",
+      "count": 180
+     },
+     {
+      "text": "Assists through smoke, flash or fire",
+      "count": 40
+     }
+    ]
+   },
+   "effects_percent": {
+    "throw_speed": 2,
+    "utility_duration": 1,
+    "swap_speed": -1
+   },
+   "reward": {
+    "type": "weapon",
+    "id": "whiteout"
+   }
+  },
+  {
+   "id": "bad_weather",
+   "name": "Bad Weather",
+   "path": "Stormcaller",
+   "weapon_type": "Utility",
+   "order": 3,
+   "requires": {
+    "rank": 18,
+    "previous": "thick_air",
+    "missions": [
+     {
+      "text": "Utility score",
+      "count": 600
+     },
+     {
+      "text": "Assists through smoke, flash or fire",
+      "count": 150
+     }
+    ]
+   },
+   "effects_percent": {
+    "throw_speed": 3,
+    "utility_duration": 2,
+    "swap_speed": -1
+   },
+   "reward": null
+  },
+  {
+   "id": "pressure_drop",
+   "name": "Pressure Drop",
+   "path": "Stormcaller",
+   "weapon_type": "Utility",
+   "order": 4,
+   "requires": {
+    "rank": 27,
+    "previous": "bad_weather",
+    "missions": [
+     {
+      "text": "Utility score",
+      "count": 1500
+     },
+     {
+      "text": "Assists through smoke, flash or fire",
+      "count": 400
+     }
+    ]
+   },
+   "effects_percent": {
+    "throw_speed": 4,
+    "utility_duration": 3,
+    "swap_speed": -1
+   },
+   "reward": {
+    "type": "weapon",
+    "id": "cinder"
+   }
+  },
+  {
+   "id": "stormcaller",
+   "name": "Stormcaller",
+   "path": "Stormcaller",
+   "weapon_type": "Utility",
+   "order": 5,
+   "requires": {
+    "rank": 36,
+    "previous": "pressure_drop",
+    "missions": [
+     {
+      "text": "Utility score",
+      "count": 3000
+     },
+     {
+      "text": "Assists through smoke, flash or fire",
+      "count": 900
+     }
+    ]
+   },
+   "effects_percent": {
+    "throw_speed": 5,
+    "utility_duration": 4,
+    "swap_speed": -1
+   },
+   "reward": {
+    "type": "beret",
+    "colour": "#56684A"
+   }
+  }
+ ]
+}

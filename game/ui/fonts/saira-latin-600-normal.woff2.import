@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://c1sq2osy6mv44"
-path="res://.godot/imported/saira-latin-400-normal.woff2-1835c80331a0116ed88d8520039a79be.fontdata"
+uid="uid://ewier3y4820g"
+path="res://.godot/imported/saira-latin-600-normal.woff2-aa1ee3c2590b50a80cd14397ba27ac17.fontdata"
 
 [deps]
 
-source_file="res://perf/saira-latin-400-normal.woff2"
-dest_files=["res://.godot/imported/saira-latin-400-normal.woff2-1835c80331a0116ed88d8520039a79be.fontdata"]
+source_file="res://ui/fonts/saira-latin-600-normal.woff2"
+dest_files=["res://.godot/imported/saira-latin-600-normal.woff2-aa1ee3c2590b50a80cd14397ba27ac17.fontdata"]
 
 [params]
 

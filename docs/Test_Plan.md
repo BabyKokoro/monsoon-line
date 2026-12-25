@@ -16,3 +16,5 @@ Perintah: `sh data/run_tests.sh`. Tes map: `python3 tools/blender/rmap.py -t`, p
 Tes Godot: `godot --headless --path game --import`, lalu `godot --headless --path game -s res://tests/run_tests.gd`.
 
 Versi web: `GODOT=/path/godot sh tools/web/build.sh`. Sebelum rilis, buka sekali, matikan server, lalu pastikan game tetap terbuka.
+
+Tes pemain: `godot --headless --fixed-fps 60 --path game -s res://tests/play_test.gd`. Tes ini berlari di setiap jalur, naik ke loteng, dan menembakkan senjata sungguhan.

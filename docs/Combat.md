@@ -23,7 +23,7 @@ Tembakan berikutnya tidak otomatis kena. Arah peluru ditentukan oleh dua hal ter
 4. Kurangi kerusakan berdasarkan jarak. Kepala mendapat pengali.
 5. Kamera naik mengikuti jalur recoil, dengan variasi 18% agar tidak terasa seperti mesin.
 6. Panas bertambah, sehingga peluru berikutnya lebih menyebar.
-7. Setelah berhenti menembak, bidikan dan kerucut kembali secara bertahap.
+7. Bidikan dan kerucut mulai kembali 0,2 detik setelah tembakan terakhir. Senjata lambat seperti Heron sudah stabil saat peluru berikutnya siap.
 
 ## 3. Yang terlihat dan terdengar
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d20wejuqlnrua"
-path="res://.godot/imported/logo.svg-4e8613f3e044dcbf80a4fde83bb45170.ctex"
+uid="uid://bpuq56g17odkd"
+path="res://.godot/imported/view_heron_colour.png-c5c7fdf5284b0995b0a9329f9f8b449c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://perf/logo.svg"
-dest_files=["res://.godot/imported/logo.svg-4e8613f3e044dcbf80a4fde83bb45170.ctex"]
+source_file="res://assets/view_heron_colour.png"
+dest_files=["res://.godot/imported/view_heron_colour.png-c5c7fdf5284b0995b0a9329f9f8b449c.ctex"]
 
 [params]
 
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

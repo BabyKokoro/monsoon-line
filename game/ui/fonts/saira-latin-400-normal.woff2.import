@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://b7nnjfom346lf"
-path="res://.godot/imported/saira-extra-condensed-latin-800-normal.woff2-3091e33abb52b9a9c101cb02f29b2c96.fontdata"
+uid="uid://c18eqiyapg7mv"
+path="res://.godot/imported/saira-latin-400-normal.woff2-5ce494ce32e8a9aec9bdd1fce3830907.fontdata"
 
 [deps]
 
-source_file="res://perf/saira-extra-condensed-latin-800-normal.woff2"
-dest_files=["res://.godot/imported/saira-extra-condensed-latin-800-normal.woff2-3091e33abb52b9a9c101cb02f29b2c96.fontdata"]
+source_file="res://ui/fonts/saira-latin-400-normal.woff2"
+dest_files=["res://.godot/imported/saira-latin-400-normal.woff2-5ce494ce32e8a9aec9bdd1fce3830907.fontdata"]
 
 [params]
 

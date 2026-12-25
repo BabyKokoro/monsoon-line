@@ -20,3 +20,6 @@
 | 16 | Skrip penyimpanan offline dibuat sendiri | Skrip bawaan Godot gagal membuka alamat utama saat offline |
 | 17 | Repositori dan versi web bersifat publik, tidak diperjualbelikan | Keputusan pemilik proyek |
 | 18 | Hosting di GitHub Pages, branch `gh-pages` | Gratis untuk repositori publik dan memakai HTTPS |
+| 19 | Pengaturan grafik bawaan: High | Laptop acuan mencapai 60 fps di semua pengaturan, batas dari layar |
+| 20 | Bidikan kembali 0,2 detik setelah tembakan, bukan setelah jeda senjata | Tes pemain menemukan tembakan kedua Heron meleset walau crosshair tepat |
+| 21 | Jongkok memakai tombol C | Ctrl+W menutup tab browser |

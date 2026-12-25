@@ -4,7 +4,9 @@ FPS taktis offline untuk PC, dengan bot yang hidup seperti pemain. Game orisinal
 
 ![Lobby](design/preview/04_lobby.webp)
 
-Status: pra-produksi. Belum ada game yang dapat dimainkan. Lihat [Progress](docs/Progress.md).
+**[Mainkan di browser](https://babykokoro.github.io/monsoon-line/)** (Chrome atau Edge di PC)
+
+Status: latihan bergerak dan menembak di Spice Depot. Lawan belum menembak balik. Lihat [Progress](docs/Progress.md).
 
 ## Isi
 
@@ -16,7 +18,7 @@ Status: pra-produksi. Belum ada game yang dapat dimainkan. Lihat [Progress](docs
 | `tools/blender/` | Skrip dan file model 3D |
 | `tools/range/` | Lapangan tembak untuk mencoba recoil. Buka `index.html` |
 | `tools/web/` | Pembuat versi PWA |
-| `game/` | Proyek Godot. Saat ini berisi uji performa |
+| `game/` | Proyek Godot. Berisi latihan dan uji performa |
 
 ## Menjalankan tes
 
