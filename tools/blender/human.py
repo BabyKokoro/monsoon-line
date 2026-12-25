@@ -153,7 +153,18 @@ def dress(m,team,split=False):
         for z in(.06,-.05): tube('Holster_strap',(-.128,.0,.835+z),(-.128,.0,.858+z),.106,wm)
     m.rigid('thigh_r',hol)
     if E:
-        part('Head_hood',v,m.sel(m.body,lambda x,y,z:z>1.565 and abs(x)<.12 and (y>ey+.052 or z>ez+.085)),W,arm,main,off=lambda c:.022+.010*max(0,(c[1]+.03)*6),smooth=4,thick=.004,sub=2,disp=.016,dsc=.06)
+        def pot(): # steel helmet with a flared rim, worn over the balaclava, with a cloth band
+            top=max(v[i][2] for q in m.body for i in q)+.020; cy=ey+.094; zf=ez+.036; n=36; hp=paint('#4a4a35','#33301f'); vs=[]; fs=[]
+            prf=[(0.,1.),(.34,.965),(.62,.85),(.82,.66),(.94,.42),(1.,.16),(1.03,.05),(1.10,-.045),(1.115,-.075)]
+            for r_,h in prf:
+                for i in range(n): a=2*math.pi*i/n; c=math.cos(a); base=zf-.030*(.5+.5*c); vs.append((r_*.112*math.sin(a),cy+r_*.134*c,base+(top-base)*h))
+            for j in range(len(prf)-1): fs+=[(j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i) for i in range(n)]
+            me=bpy.data.meshes.new('pot'); me.from_pydata(vs,[],fs); o=_o('Helm_pot',me,hp); q=o.modifiers.new('s','SOLIDIFY'); q.thickness=.0022; q.offset=-1; q=o.modifiers.new('u','SUBSURF'); q.levels=q.render_levels=1
+            ring=[]; zb=zf+.022
+            for i in range(25): a=2*math.pi*i/24; ring.append(V((.1155*math.sin(a),cy+.1375*math.cos(a),zb-.024*(.5+.5*math.cos(a)))))
+            strap('Helm_band',ring,.020,acc,.003,[V((math.sin(2*math.pi*(i+.5)/24),math.cos(2*math.pi*(i+.5)/24),0)) for i in range(24)])
+            for s in(-1,1): strap('Helm_strap',[(s*.100,ey+.080,ez+.026),(s*.078,ey+.050,ez-.060),(s*.040,ey+.006,ez-.112),(0,ey-.002,ez-.118)],.013,wm,.004,[(s,0,0),(s,-.5,0),(s*.4,-1,-.4)])
+        m.rigid('head',pot)
         part('Head_scarf',v,m.sel(m.body,lambda x,y,z:1.485<z<1.60 and abs(x)<.11 and z<ez-.085),W,arm,acc,off=lambda c:.030+.012*(c[1]<-.03),smooth=3,thick=.006,sub=2,disp=.022,dsc=.055)
         part('Vest_rig',v,m.sel(m.t,lambda x,y,z:1.10<z<1.245 and abs(x)<.21),W,arm,gearf,off=.030,smooth=2,thick=.005,sub=2,disp=.006)
         def rigg():
@@ -193,7 +204,7 @@ def dress(m,team,split=False):
 G_R=dict(index=(18,12,8),all=(62,72,45),thumb=[('n',0),('x',18),('x',22)]); G_L=dict(all=(38,46,30),thumb=[('n',0),('x',10),('x',10)])
 def hold(m,w,O,d,roll=0,fore=.27,**k):
     X=aim(O,d,roll); RITEMS[w](X); r=X.to_3x3(); L=lambda *p:X@V(p); Dv=lambda *p:r@V(p)
-    R=(L(-.026,.094,-.030),Dv(.10,-1,-.06),Dv(1,.15,0),(-.8,.35,-.7)); Lh=(L(.050,-fore+.050,-.012),Dv(-.52,-.80,.10),Dv(-.35,0,1),(.55,.25,-1))
+    R=(L(-.026,.094,-.030),Dv(.10,-1,-.06),Dv(1,.15,0),(-.8,.35,-.7)); Lh=(L(.050,-fore+.050,-.036 if w=='ironhorn' else -.016),Dv(-.52,-.80,.10),Dv(-.35,0,1),(.55,.25,-1))
     pose(m.arm,R,Lh,dict(r=G_R,l=G_L),**k); m.settle()
 def studio(warm=1.):
     world((.30,.35,.38),.42); light((-2.0,-2.6,3.0),(0,0,1.3),150,1.1,(1,.95,.88)); light((2.2,1.8,2.4),(0,0,1.3),260,.7,(.70,.90,1)); light((-2.2,1.6,1.9),(0,0,1.2),200,.6,(1,.66,.36)); light((1.8,-3,1.0),(0,0,1),35,2.)

@@ -30,3 +30,10 @@
 | 26 | Resolusi gambar 3D turun sendiri bila fps di bawah 50 | Tekstur 2K dan layar penuh menambah beban GPU |
 | 27 | Rekaman suara hanya yang berlisensi CC0 | Repositori bersifat publik |
 | 28 | File WAV disimpan langsung di Git, bukan Git LFS | Seluruh suara hanya 3,4 MB, dan CI tidak perlu mengunduh LFS |
+| 29 | Senjata memakai nama asli dunia nyata. Warna, tanda, dan detailnya milik proyek | Permintaan pemilik proyek. Id data tidak berubah, jadi simpanan lama tetap terbaca. Bila suatu saat dijual, nama merek perlu ditinjau lagi |
+| 30 | Peluru terbatas dan isi ulang otomatis saat magazen kosong | Permintaan pemilik proyek: 30/90, 6/24, 5/25, 12/24 |
+| 31 | Headshot langsung menumbangkan, tetapi helm punya peluang menahan satu peluru lalu copot | Permintaan pemilik proyek. Peluang mengikuti jenis senjata, sniper selalu tembus |
+| 32 | Tim Ember memakai helm baja, bukan tudung | Aturan helm harus berlaku untuk kedua tim, dan siluetnya tetap berbeda |
+| 33 | Lima slot tetap, slot 6 hanya untuk C4 | Permintaan pemilik proyek |
+| 34 | Nilai n/100 dihitung dari data senjata, tidak ditulis tangan | Kartu senjata tidak pernah berbeda dari kenyataan |
+| 35 | Tidak ada friendly fire, tetapi teman tetap menghentikan peluru | Permintaan pemilik proyek. Pemain tetap perlu memilih posisi |

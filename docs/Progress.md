@@ -16,15 +16,15 @@ Terakhir diperbarui: 25 Desember 2026
 
 - Perbaikan setelah uji main pertama: animasi isi ulang, cara jatuh, bekas peluru dan retakan, darah, suara rekaman, langkah kaki berarah, tekstur 2K, langit dan laut baru, ujung gudang diperbaiki, layar muat berlogo, layar penuh, dan tombol yang dapat diganti.
 
+- Masukan uji main kedua: AKM dan MP5 dimodelkan ulang, nama asli, peluru terbatas, isi ulang otomatis, Glock satu tangan, pisau, granat, smoke, flash, decoy, helm yang bisa copot, inventory dengan gambar dan nilai n/100, cara jalan baru, tepi map ditutup, karakter tidak saling menembus, dan tanpa friendly fire.
+
 ## Belum ada
 
 - Lawan yang menembak balik, skor pertandingan, dan layar hasil.
-- Kelp knife, Squall, dan Fogbank di dalam game.
 - Model untuk senjata Shop.
 - Uji performa ulang di laptop acuan setelah tekstur dinaikkan.
 
 ## Berikutnya
 
-1. Pemilik proyek menentukan padanan senjata dunia nyata.
-2. Pemilik proyek mencoba versi baru, terutama langkah kaki dan fps.
-3. Tahap 3: aturan Team Deathmatch.
+1. Pemilik proyek mencoba versi baru dan mengirim rekaman suara senjata.
+2. Tahap 3: aturan Team Deathmatch.

@@ -2,9 +2,9 @@
 const WEAPONS=[
  {
   "id": "ironhorn",
-  "name": "Ironhorn",
+  "name": "AKM",
   "class": "Rifle",
-  "magazine": 25,
+  "magazine": 30,
   "rpm": 600,
   "damage": 27,
   "head": 2.4,
@@ -24,7 +24,7 @@ const WEAPONS=[
  },
  {
   "id": "swiftlet",
-  "name": "Swiftlet",
+  "name": "MP5",
   "class": "SMG",
   "magazine": 30,
   "rpm": 780,
@@ -46,7 +46,7 @@ const WEAPONS=[
  },
  {
   "id": "heron",
-  "name": "Heron",
+  "name": "Remington 700",
   "class": "Sniper",
   "magazine": 5,
   "rpm": 42,

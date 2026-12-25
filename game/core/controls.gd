@@ -7,7 +7,8 @@ const ACTIONS: Array[Array] = [
 	["forward", "Move forward", "K87"], ["back", "Move back", "K83"], ["left", "Move left", "K65"], ["right", "Move right", "K68"],
 	["jump", "Jump", "K32"], ["crouch", "Crouch", "K4194326"], ["walk", "Walk quietly", "K4194325"],
 	["fire", "Fire", "M1"], ["aim", "Aim", "M2"], ["reload", "Reload", "K82"], ["last", "Previous weapon", "K81"],
-	["slot1", "Ironhorn", "K49"], ["slot2", "Swiftlet", "K50"], ["slot3", "Bulkhead", "K51"], ["slot4", "Heron", "K52"], ["slot5", "Tern", "K53"],
+	["slot1", "Main weapon", "K49"], ["slot2", "Secondary weapon", "K50"], ["slot3", "Knife", "K51"], ["slot4", "Grenade", "K52"], ["slot5", "Utility", "K53"], ["slot6", "C4 (Bomb mode)", "K54"],
+	["inventory", "Inventory", "K84"],
 ]
 
 static var _bound: Dictionary = {}

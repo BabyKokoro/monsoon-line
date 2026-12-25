@@ -23,7 +23,11 @@ var _cases: Array = []
 var _next_case: int = 0
 var _tracers: Array = []
 var _next_tracer: int = 0
-var _alive: int = 0
+var _clouds: Array[Dictionary] = []
+var _glow: float = 0.0
+var _glow_at: Vector3 = Vector3.ZERO
+const PUFFS: int = 30
+const CLOUDS: int = 2
 
 func _ready() -> void:
 	var quad: QuadMesh = QuadMesh.new()
@@ -51,6 +55,12 @@ func _ready() -> void:
 	tube.height = 1.0
 	tube.radial_segments = 8
 	tube.rings = 1
+	var smoke_material: ShaderMaterial = ShaderMaterial.new()
+	smoke_material.shader = load("res://shaders/smoke.gdshader")
+	smoke_material.set_shader_parameter("puff", load("res://assets/puff.png"))
+	smoke_material.render_priority = 3
+	for i: int in CLOUDS:
+		_clouds.append({"mesh": _pool(quad, smoke_material, PUFFS), "age": -1.0, "at": Vector3.ZERO, "radius": 5.0, "seconds": 14.0, "spots": []})
 	for i: int in CASINGS:
 		var m: MeshInstance3D = MeshInstance3D.new()
 		m.mesh = tube
@@ -108,7 +118,7 @@ func _fit(point: Vector3, normal: Vector3, size: float) -> float:
 		var held: bool = true
 		for c: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 			var at: Vector3 = point + (b.x * c.x + b.y * c.y) * size * 0.36
-			var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(at + normal * 0.06, at - normal * 0.05)
+			var q: PhysicsRayQueryParameters3D = Ray.make(at + normal * 0.06, at - normal * 0.05)
 			if space.intersect_ray(q).is_empty():
 				held = false
 		if held:
@@ -170,19 +180,19 @@ func wound(point: Vector3, dir: Vector3, head: bool) -> void:
 	_puff(point, -dir, Color(0.34, 0.016, 0.016, 0.5), 0.09, 0.28)
 	_burst(point, dir, 12 if head else 7, "drop", Color(0.26, 0.01, 0.01))
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var behind: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(point, point + (dir + Vector3.DOWN * 0.12).normalized() * 3.6))
+	var behind: Dictionary = space.intersect_ray(Ray.make(point, point + (dir + Vector3.DOWN * 0.12).normalized() * 3.6))
 	if not behind.is_empty() and randf() < (1.0 if head else 0.7):
 		var size: float = randf_range(0.45, 0.8) * (1.25 if head else 1.0)
 		_stamp(12 + randi() % 2, behind["position"], behind["normal"], _fit(behind["position"], behind["normal"], size), randf() * TAU, _blood_light(behind), 0.95)
 	var side: Vector3 = point + dir * randf_range(0.2, 0.8) + _random() * 0.25
-	var ground: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(side, side + Vector3.DOWN * 3.0))
+	var ground: Dictionary = space.intersect_ray(Ray.make(side, side + Vector3.DOWN * 3.0))
 	if not ground.is_empty():
 		_stamp(14 + randi() % 2, ground["position"], ground["normal"], _fit(ground["position"], ground["normal"], randf_range(0.22, 0.45)), randf() * TAU, _blood_light(ground), 0.95)
 
 func pool(where: Vector3) -> void:
 	if not blood:
 		return
-	var ground: Dictionary = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(where + Vector3.UP * 0.6, where + Vector3.DOWN * 1.5))
+	var ground: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.make(where + Vector3.UP * 0.6, where + Vector3.DOWN * 1.5))
 	if ground.is_empty():
 		return
 	var i: int = _stamp(14 + randi() % 2, ground["position"], ground["normal"], 0.05, randf() * TAU, _blood_light(ground), 0.97)
@@ -231,7 +241,7 @@ func casing(at: Vector3, velocity: Vector3, shell: bool) -> void:
 	c["life"] = 2.6
 	c["spin"] = _random() * randf_range(9.0, 22.0)
 	c["bounced"] = 0
-	var ground: Dictionary = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * 6.0))
+	var ground: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.make(at, at + Vector3.DOWN * 6.0))
 	c["floor"] = ground["position"].y + 0.008 if not ground.is_empty() else -50.0
 
 func tracer(from: Vector3, to: Vector3) -> void:
@@ -249,6 +259,7 @@ func tracer(from: Vector3, to: Vector3) -> void:
 	t[1] = 0.045
 
 func _process(delta: float) -> void:
+	_process_clouds(delta)
 	for i: int in BITS:
 		var b: Dictionary = _bit[i]
 		if b["life"] <= 0.0:
@@ -307,6 +318,14 @@ func warm(at: Vector3, normal: Vector3) -> void:
 	casing(at, Vector3.UP, false)
 	casing(at, Vector3.UP, true)
 	tracer(at, at + normal * 5.0)
+	for i: int in PUFFS:
+		(_clouds[0]["mesh"] as MultiMesh).set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.1), at))
+
+## Sparks and a clang when a helmet stops a round.
+func glance(at: Vector3, dir: Vector3) -> void:
+	sounds.at("helmet", at, 1.0, 9.0, 60.0)
+	_burst(at, (-dir + Vector3.UP * 0.6).normalized(), 12, "spark", Color.WHITE)
+	_puff(at, -dir, Color(0.5, 0.5, 0.5, 0.35), 0.08, 0.3)
 
 func clear() -> void:
 	for i: int in MARKS:
@@ -319,3 +338,101 @@ func clear() -> void:
 		(c["node"] as MeshInstance3D).visible = false
 	_pools.clear()
 	_recent.clear()
+	for c: Dictionary in _clouds:
+		if c["age"] >= 0.0:
+			c["age"] = 999.0
+
+# ---------- grenades ----------
+## A fragmentation grenade: a short fire, a lot of dust, flying bits and a black mark.
+func explosion(at: Vector3) -> void:
+	sounds.at("explosion", at, 7.0, 16.0, 110.0)
+	_light_up(at + Vector3.UP * 0.6, 42.0)
+	for i: int in 9:
+		_emit(at + _random() * 0.25 + Vector3.UP * 0.25, _random() * randf_range(1.5, 4.5) + Vector3.UP * 1.5, randf_range(0.14, 0.32), 0.9, 3.2, Color(1.0, randf_range(0.50, 0.8), 0.22, 0.95), 0.0, false, 5.0)
+	for i: int in 22:
+		var way: Vector3 = _random()
+		way.y = absf(way.y) * 0.8 + 0.15
+		var shade: float = randf_range(0.10, 0.34)
+		_emit(at + way * 0.3, way * randf_range(4.0, 12.0), randf_range(1.0, 2.8), 0.75, randf_range(2.2, 4.2), Color(shade * 1.15, shade, shade * 0.92, 0.62), -0.35, false, 3.4)
+	for i: int in 34:
+		var way: Vector3 = _random()
+		way.y = absf(way.y) + 0.25
+		_emit(at + Vector3.UP * 0.1, way.normalized() * randf_range(5.0, 15.0), randf_range(0.5, 1.3), randf_range(0.02, 0.06), 0.0, Color(0.16, 0.14, 0.12), 12.0, true, 0.7)
+	for i: int in 16:
+		_emit(at + Vector3.UP * 0.2, (_random() + Vector3.UP * 0.4).normalized() * randf_range(9.0, 20.0), randf_range(0.10, 0.34), randf_range(0.012, 0.024), 0.0, Color(1.0, 0.78, 0.4), 6.0, true, 1.0)
+	var ground: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.make(at + Vector3.UP * 0.4, at + Vector3.DOWN * 1.5))
+	if not ground.is_empty():
+		var light: Color = map.light_at(ground)
+		_stamp(3, ground["position"], ground["normal"], _fit(ground["position"], ground["normal"], 1.5), randf() * TAU, light * Color(0.42, 0.40, 0.38))
+		_stamp(12, ground["position"], ground["normal"], _fit(ground["position"], ground["normal"], 2.2), randf() * TAU, Color(0.0, 0.0, 0.0), 0.75)
+
+func flash(at: Vector3) -> void:
+	sounds.at("flash_bang", at, 5.0, 14.0, 90.0)
+	_light_up(at + Vector3.UP * 0.4, 90.0)
+	for i: int in 8:
+		_emit(at, _random() * randf_range(0.5, 2.5), randf_range(0.08, 0.2), 0.6, 2.2, Color(1, 1, 0.95, 0.9), 0.0, false, 4.0)
+	for i: int in 7:
+		_puff(at, _random(), Color(0.7, 0.7, 0.68, 0.4), 0.35, randf_range(0.7, 1.4))
+
+func smoke_cloud(at: Vector3, radius: float, seconds: float) -> void:
+	sounds.at("smoke_hiss", at, 2.0, 8.0, 50.0)
+	var c: Dictionary = _clouds[0]
+	for other: Dictionary in _clouds:
+		if other["age"] < 0.0 or other["age"] > c["age"]:
+			c = other
+			if other["age"] < 0.0:
+				break
+	c["age"] = 0.0
+	c["at"] = at
+	c["radius"] = radius
+	c["seconds"] = seconds
+	c["spots"] = []
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	for i: int in PUFFS:
+		# Spread evenly in a flat dome, and stop at walls.
+		var turn: float = i * 2.39996
+		var out: float = radius * 0.82 * sqrt((i + 0.5) / PUFFS)
+		var way: Vector3 = Vector3(cos(turn) * out, 0.55 + 1.5 * fposmod(i * 0.618, 1.0) * (1.0 - 0.45 * out / radius), sin(turn) * out)
+		var hit: Dictionary = space.intersect_ray(Ray.make(at + Vector3.UP * 0.4, at + way))
+		if not hit.is_empty():
+			way = (hit["position"] as Vector3) + (hit["normal"] as Vector3) * 0.35 - at
+		(c["spots"] as Array).append([way, randf() * TAU, randf_range(-0.18, 0.18), randf_range(0.85, 1.2)])
+
+## How much smoke is between two points, 0 to 1. The screen uses it, and bots will too.
+func smoke_between(from: Vector3, to: Vector3) -> float:
+	var total: float = 0.0
+	for c: Dictionary in _clouds:
+		if c["age"] < 0.6 or c["age"] > c["seconds"]:
+			continue
+		var centre: Vector3 = (c["at"] as Vector3) + Vector3.UP * 0.9
+		var near: Vector3 = Geometry3D.get_closest_point_to_segment(centre, from, to)
+		var full: float = smoothstep(0.6, 2.0, c["age"]) * (1.0 - smoothstep(c["seconds"] - 2.5, c["seconds"], c["age"]))
+		total = maxf(total, full * (1.0 - smoothstep(c["radius"] * 0.55, c["radius"] * 0.95, near.distance_to(centre))))
+	return total
+
+func _light_up(at: Vector3, power: float) -> void:
+	_glow_at = at
+	_glow = power
+
+func _process_clouds(delta: float) -> void:
+	if _glow > 0.0:
+		_glow *= exp(-delta * 9.0)
+		if _glow < 0.3:
+			_glow = 0.0
+		map.set_flash(_glow_at, _glow)
+	for c: Dictionary in _clouds:
+		if c["age"] < 0.0:
+			continue
+		c["age"] += delta
+		var mm: MultiMesh = c["mesh"]
+		var grow: float = 1.0 - exp(-c["age"] * 1.7)
+		var fade: float = 1.0 - smoothstep(c["seconds"] - 3.0, c["seconds"] + 0.5, c["age"])
+		for i: int in PUFFS:
+			var s: Array = c["spots"][i]
+			var at: Vector3 = (c["at"] as Vector3) + (s[0] as Vector3) * grow + Vector3(sin(c["age"] * 0.3 + i), 0.4 * sin(c["age"] * 0.23 + i * 2.0), cos(c["age"] * 0.27 + i)) * 0.18
+			mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * lerpf(0.4, 3.3, grow) * s[3] * (1.0 + 0.25 * (1.0 - fade))), at))
+			mm.set_instance_custom_data(i, Color(s[1] + s[2] * c["age"], 0.92 * fade * minf(1.0, c["age"] * 3.0), fposmod(i * 0.37, 1.0), 0))
+		if c["age"] > c["seconds"] + 0.5:
+			c["age"] = -1.0
+			for i: int in PUFFS:
+				mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -50, 0)))

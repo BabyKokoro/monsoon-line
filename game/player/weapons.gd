@@ -9,18 +9,31 @@ signal wounded(point: Vector3, dir: Vector3, head: bool)
 signal sound(id: String, db: float)
 signal reload_ended
 signal dry
+signal helmet_hit(point: Vector3, dir: Vector3)
+signal friend_in_front(who: PracticeTarget)
+signal thrown(id: String, from: Vector3, speed: Vector3)
+signal slashed(hit: Dictionary, dir: Vector3)
 
-const SLOTS: Array[String] = ["ironhorn", "swiftlet", "bulkhead", "heron", "tern"]
+const ALL: Array[String] = ["ironhorn", "swiftlet", "bulkhead", "heron", "tern", "kelp_knife", "squall", "fogbank", "whiteout", "parrot"]
 ## How each weapon is handled: sounds, and what the left hand has to do.
 const HANDLING: Dictionary = {
-	"ironhorn": {"kind": "mag", "draw": "draw_rifle", "out": "mag_out", "in": "mag_in", "bolt": "bolt", "bolt_travel": 0.055, "kick_travel": 0.03, "eject": 0.0},
-	"swiftlet": {"kind": "mag", "draw": "draw_smg", "out": "smg_mag_out", "in": "smg_mag_in", "bolt": "smg_bolt", "bolt_travel": 0.0, "kick_travel": 0.0, "eject": 0.0},
+	"ironhorn": {"kind": "mag", "draw": "draw_rifle", "out": "mag_out", "in": "mag_in", "bolt": "bolt", "right": true, "bolt_travel": 0.060, "kick_travel": 0.045, "eject": 0.0},
+	"swiftlet": {"kind": "mag", "draw": "draw_smg", "out": "smg_mag_out", "in": "smg_mag_in", "bolt": "smg_bolt", "bolt_travel": 0.050, "kick_travel": 0.0, "eject": 0.0},
 	"bulkhead": {"kind": "shells", "draw": "draw_shotgun", "bolt": "pump", "bolt_travel": 0.085, "kick_travel": 0.0, "eject": 0.30},
 	"heron": {"kind": "bolt", "draw": "draw_sniper", "out": "sniper_mag_out", "in": "sniper_mag_in", "bolt_travel": 0.075, "kick_travel": 0.0, "eject": 0.52},
 	"tern": {"kind": "mag", "draw": "draw_pistol", "out": "pistol_mag_out", "in": "pistol_mag_in", "bolt": "pistol_slide", "bolt_travel": 0.032, "kick_travel": 0.032, "eject": 0.0},
+	"kelp_knife": {"kind": "knife", "draw": "knife_draw"},
+	"squall": {"kind": "throw", "draw": "draw_pistol"},
+	"fogbank": {"kind": "throw", "draw": "draw_pistol"},
+	"whiteout": {"kind": "throw", "draw": "draw_pistol"},
+	"parrot": {"kind": "throw", "draw": "draw_pistol"},
 }
+const SLASH: float = 0.52       # seconds for one cut
+const PIN: float = 0.42         # seconds to pull the pin
+const THROW: float = 0.50       # seconds for the arm to follow through
 const DRAW: float = 0.46
 const GRIP: Vector3 = Vector3(0.10, -0.19, -0.37)
+const ELBOW: Vector3 = Vector3(0.33, -0.42, -0.08)   # a knife or a grenade swings from here, so the sleeve never leaves the frame
 ## How far the weapon turns while the magazine is changed: up, sideways, around its barrel.
 const RELOAD_TILT: Dictionary = {"ironhorn": Vector3(0.30, -0.38, 0.42), "swiftlet": Vector3(0.30, -0.38, 0.42), "heron": Vector3(0.28, -0.34, 0.45), "tern": Vector3(0.45, -0.30, 0.35)}
 const RELOAD_SHIFT: Dictionary = {"ironhorn": Vector3(-0.03, 0.09, -0.06), "swiftlet": Vector3(-0.03, 0.09, -0.06), "heron": Vector3(-0.03, 0.08, -0.06), "tern": Vector3(-0.02, 0.09, 0.0)}
@@ -32,7 +45,18 @@ var camera: Camera3D
 var targets: Array[PracticeTarget] = []
 var current: String = "ironhorn"
 var data: Dictionary = {}
-var ammo: Dictionary = {}
+var ammo: Dictionary = {}       # rounds in the weapon, or grenades in hand
+var reserve: Dictionary = {}    # rounds carried besides
+var carried: Array[String] = []
+var team: String = "reef"
+var locked: bool = false        # no shooting while the inventory is open
+var _slash: float = -1.0
+var _slash_done: bool = false
+var _slash_turn: int = 0
+var _pin: float = -1.0
+var _throwing: float = -1.0
+var _let_go: bool = false
+var _lob: bool = false
 var trigger: bool = false
 var want_aim: bool = false
 var shots: int = 0
@@ -73,15 +97,16 @@ var _from_empty: bool = false
 func _ready() -> void:
 	rng.randomize()
 	_meta = JSON.parse_string(FileAccess.get_file_as_string("res://assets/viewmodels.json"))
-	for id: String in SLOTS:
+	for id: String in ALL:
+		var file: String = Items.VIEW[id]
 		var holder: Node3D = Node3D.new()
-		var model: Node3D = (load("res://assets/view_%s.glb" % id) as PackedScene).instantiate()
+		var model: Node3D = (load("res://assets/view_%s.glb" % file) as PackedScene).instantiate()
 		model.rotation.y = PI
 		var mat: StandardMaterial3D = StandardMaterial3D.new()
 		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-		mat.albedo_texture = load("res://assets/view_%s_colour.png" % id)
+		mat.albedo_texture = load("res://assets/view_%s_colour.png" % file)
 		_parts[id] = {}
-		var surface: Texture2D = load("res://assets/view_%s_surface.png" % id)
+		var surface: Texture2D = load("res://assets/view_%s_surface.png" % file)
 		mat.roughness_texture = surface
 		mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
 		mat.metallic_texture = surface
@@ -89,11 +114,11 @@ func _ready() -> void:
 		mat.metallic = 0.12
 		mat.metallic_specular = 0.45
 		mat.normal_enabled = true
-		mat.normal_texture = load("res://assets/view_%s_normal.png" % id)
-		mat.ao_enabled = true
+		mat.normal_texture = load("res://assets/view_%s_normal.png" % file)
+		mat.ao_enabled = Items.is_gun(Items.weapon(id))
 		mat.ao_texture = surface
 		mat.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
-		mat.ao_light_affect = 0.7
+		mat.ao_light_affect = 0.35
 		for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 			m.material_override = mat
 			_parts[id][String(m.name)] = m
@@ -102,7 +127,7 @@ func _ready() -> void:
 		holder.visible = false
 		add_child(holder)
 		_views[id] = holder
-		ammo[id] = int(Items.weapon(id)["magazine"])
+		_meta[id] = _meta[file]
 	scale = Vector3.ONE * VIEW_SCALE
 	var quad: QuadMesh = QuadMesh.new()
 	quad.size = Vector2(0.34, 0.34)
@@ -122,11 +147,40 @@ func _ready() -> void:
 	_flash_material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	_flash_mesh.material_override = _flash_material
 	add_child(_flash_mesh)
+	refill(ALL.slice(0, 5))
+	carried = Loadout.carried() if not Loadout.chosen.is_empty() else ALL.slice(0, 5)
 	select(current)
 
-func select(id: String) -> void:
-	if id == current and not data.is_empty():
+## A new life: full magazines, all spare rounds, one grenade and one utility item.
+func equip(ids: Array[String]) -> void:
+	carried = ids
+	refill(ids)
+	_let_everything_go()
+	select(ids[0], true)
+	_last_slot = ids[1]
+
+func refill(ids: Array) -> void:
+	for id: String in ids:
+		var w: Dictionary = Items.weapon(id)
+		ammo[id] = int(w["magazine"]) if Items.is_gun(w) else 1
+		reserve[id] = int(w["reserve"]) if Items.is_gun(w) else 0
+
+func is_gun() -> bool:
+	return Items.is_gun(data)
+
+func _let_everything_go() -> void:
+	_slash = -1.0
+	_pin = -1.0
+	_throwing = -1.0
+	_let_go = false
+
+func has(id: String) -> bool:
+	return HANDLING[id]["kind"] != "throw" or int(ammo.get(id, 0)) > 0
+
+func select(id: String, again: bool = false) -> void:
+	if (id == current and not data.is_empty() and not again) or not has(id):
 		return
+	_let_everything_go()
 	(_views[current] as Node3D).visible = false
 	if current != id:
 		_last_slot = current
@@ -147,16 +201,16 @@ func select(id: String) -> void:
 	burst = 0
 	_since_shot = 9.0
 	if player:
-		player.speed_factor = data["move_speed"]
+		player.speed_factor = data.get("move_speed", 1.06 if HANDLING[id]["kind"] == "knife" else 1.02)
 
 func draw_sound() -> String:
 	return HANDLING[current]["draw"]
 
 func previous() -> void:
-	select(_last_slot)
+	select(_last_slot if has(_last_slot) and _last_slot != current else (carried[1] if current == carried[0] else carried[0]))
 
 func reload() -> void:
-	if reloading > 0.0 or ammo[current] >= int(data["magazine"]) or _swap > 0.0 or _since_shot < 0.12:
+	if not is_gun() or reloading > 0.0 or ammo[current] >= int(data["magazine"]) or _swap > 0.0 or _since_shot < 0.12 or reserve[current] <= 0:
 		return
 	_said.clear()
 	_reload_time = 0.0
@@ -164,7 +218,7 @@ func reload() -> void:
 	_from_empty = ammo[current] <= 0
 	reloading = data["reload"]
 	if HANDLING[current]["kind"] == "shells":
-		_shell_left = int(data["magazine"]) - int(ammo[current])
+		_shell_left = mini(int(data["magazine"]) - int(ammo[current]), int(reserve[current]))
 		_finish = 0.0
 		_shell_time = 0.0
 		reloading = shell_step() * _shell_left + 0.95
@@ -185,6 +239,8 @@ func scoped() -> bool:
 	return data["class"] in ["Sniper", "Marksman rifle"] and aim > 0.92
 
 func spread_now() -> float:
+	if not is_gun():
+		return 0.35
 	return Ballistics.spread(data, player.stance, aim > 0.6, heat)
 
 func look_zoom() -> float:
@@ -195,18 +251,24 @@ func _process(delta: float) -> void:
 	_since_shot += delta
 	_swap = maxf(0.0, _swap - delta)
 	_chambering += delta
+	if not is_gun():
+		_hand_item(delta)
+		_place_camera(delta)
+		_place_view(delta)
+		return
 	if reloading > 0.0:
 		_reload_step(delta)
+	elif ammo[current] <= 0 and reserve[current] > 0 and _swap <= 0.0 and _since_shot > 0.32:
+		reload()   # an empty weapon reloads itself
 	_work_the_action()
 	aim = move_toward(aim, 1.0 if want_aim and reloading <= 0.0 and _swap <= 0.0 else 0.0, delta * (4.2 if data["class"] == "Sniper" else 6.5))
 	player.aiming = aim > 0.4
 	var gap: float = 60.0 / data["rpm"]
-	if trigger and _swap <= 0.0 and _may_fire() and _since_shot >= gap and (Items.is_automatic(data) or not _pulled):
+	if trigger and not locked and _swap <= 0.0 and _may_fire() and _since_shot >= gap and (Items.is_automatic(data) or not _pulled):
 		if ammo[current] > 0:
 			_shoot()
 		elif not _pulled:
 			dry.emit()
-			reload()
 		_pulled = true
 	if not trigger:
 		_pulled = false
@@ -242,11 +304,13 @@ func _shoot() -> void:
 	var solid: int = 0
 	var best_part: String = ""
 	var downed: bool = false
+	var helmets: Dictionary = {}   # one roll for each person and shot, not for each pellet
+	var friend: PracticeTarget = null
 	for i: int in int(data["pellets"]):
 		var angle: float = rng.randf() * TAU
 		var away: float = cone * sqrt(rng.randf())
 		var dir: Vector3 = Ballistics.direction(aim_heading() + away * cos(angle), aim_elevation() + away * sin(angle))
-		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + dir * 120.0)
+		var q: PhysicsRayQueryParameters3D = Ray.make(from, from + dir * 120.0)
 		q.exclude = [player.get_rid()]
 		var wall: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
 		var limit: float = from.distance_to(wall["position"]) if not wall.is_empty() else 120.0
@@ -259,17 +323,36 @@ func _shoot() -> void:
 				who = t
 				found = r
 		if who:
+			if who.team == team:
+				# Friends stop the bullet but are never hurt.
+				friend = who
+				continue
 			landed = true
 			var head: bool = found["part"] == "head"
+			var amount: float = Ballistics.damage(data, limit, head)
+			if head and who.has_helmet:
+				if not helmets.has(who):
+					helmets[who] = rng.randf() < float(data["helmet_stops"])
+					if helmets[who]:
+						helmet_hit.emit(found["point"], dir)
+				if helmets[who]:
+					head = false
+					amount = Ballistics.damage(data, limit, false) * Items.helmet_share
+			if head and int(data["pellets"]) == 1:
+				amount = maxf(amount, who.health)   # nothing stops a clean hit to the head
 			if best_part != "head":
-				best_part = found["part"]
-			who.hurt(Ballistics.damage(data, limit, head), head, dir)
-			if solid < 3:
+				best_part = "head" if head else ("helmet" if helmets.get(who, false) else found["part"])
+			who.hurt(amount, head, dir)
+			if solid < 3 and not helmets.get(who, false):
 				wounded.emit(found["point"], dir, head)
 			solid += 1
 			downed = downed or who.down >= 0.0
 		elif not wall.is_empty():
 			impact.emit(wall, dir, i < 2)
+	for who: PracticeTarget in helmets:
+		who.lose_helmet(dir_now())
+	if friend and not landed:
+		friend_in_front.emit(friend)
 	if landed:
 		hits += 1
 		if best_part == "head":
@@ -289,6 +372,82 @@ func _shoot() -> void:
 	_said.clear()
 	_after_shot()
 	fired.emit(current)
+
+func dir_now() -> Vector3:
+	return Ballistics.direction(aim_heading(), aim_elevation())
+
+# ---------- knife and grenades ----------
+func _hand_item(delta: float) -> void:
+	aim = move_toward(aim, 0.0, delta * 6.0)
+	player.aiming = false
+	_since_shot += 0.0
+	recoil *= exp(-8.0 * delta)
+	shown_recoil = shown_recoil.lerp(recoil, 1.0 - exp(-delta * 34.0))
+	if HANDLING[current]["kind"] == "knife":
+		if _slash < 0.0 and trigger and not locked and _swap <= 0.0:
+			_slash = 0.0
+			_slash_done = false
+			_slash_turn = 1 - _slash_turn
+			sound.emit("knife_swing", -9.0)
+		elif _slash >= 0.0:
+			_slash += delta
+			if _slash > 0.15 and not _slash_done:
+				_slash_done = true
+				_cut()
+			if _slash > SLASH:
+				_slash = -1.0
+		return
+	if _throwing >= 0.0:
+		_throwing += delta
+		if _throwing > 0.11 and not _let_go:
+			_let_go = true
+			ammo[current] = int(ammo[current]) - 1
+			var b: Basis = Basis(Vector3.UP, -deg_to_rad(player.heading)) * Basis(Vector3.RIGHT, deg_to_rad(player.elevation + (9.0 if not _lob else 14.0)))
+			sound.emit("throw", -10.0)
+			thrown.emit(current, camera.global_position - camera.global_basis.z * 0.25 + camera.global_basis.x * 0.12, -b.z * (14.0 if not _lob else 7.0) + player.velocity * 0.6)
+		if _throwing > THROW:
+			previous()
+			sound.emit(draw_sound(), -9.0)
+		return
+	if locked or _swap > 0.0 or int(ammo[current]) <= 0:
+		return
+	if _pin < 0.0:
+		if trigger or want_aim:
+			_pin = 0.0
+			_lob = want_aim and not trigger
+			sound.emit("pin", -9.0)
+	else:
+		_pin += delta
+		if _pin > PIN and not trigger and not want_aim:
+			_throwing = 0.0
+
+## A cut reaches the nearest enemy in front, or marks the wall.
+func _cut() -> void:
+	var from: Vector3 = camera.global_position
+	var dir: Vector3 = dir_now()
+	var reach: float = data["reach"]
+	var wall: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.make(from, from + dir * reach))
+	var best: PracticeTarget = null
+	var close: float = reach + 0.25
+	for t: PracticeTarget in targets:
+		if t.down >= 0.0 or t.team == team:
+			continue
+		var to: Vector3 = t.global_position + Vector3.UP * 1.2 - from
+		var level: Vector3 = Vector3(to.x, 0, to.z)
+		var gap: float = level.length() - 0.25
+		if gap < close and absf(to.y) < 1.4 and level.normalized().dot(Vector3(dir.x, 0, dir.z).normalized()) > 0.80 and get_world_3d().direct_space_state.intersect_ray(Ray.make(from, t.global_position + Vector3.UP * 1.2)).is_empty():
+			close = gap
+			best = t
+	shots += 1
+	if best:
+		var behind: bool = best.global_basis.z.dot(Vector3(dir.x, 0, dir.z).normalized()) > 0.45
+		hits += 1
+		best.hurt(data["from_behind"] if behind else data["damage"], false, dir)
+		wounded.emit(best.global_position + Vector3.UP * 1.25 - dir * 0.2, dir, behind)
+		sound.emit("knife_hit", -5.0)
+		hit.emit("body", best.down >= 0.0)
+	elif not wall.is_empty():
+		slashed.emit(wall, dir)
 
 func _may_fire() -> bool:
 	if reloading <= 0.0:
@@ -316,6 +475,7 @@ func _reload_step(delta: float) -> void:
 			if _shell_time > step * 0.62 and not _said.has("in"):
 				_say("in", "shell", -7.0)
 				ammo[current] = int(ammo[current]) + 1
+				reserve[current] = int(reserve[current]) - 1
 			if _shell_time >= step:
 				_shell_time -= step
 				_shell_left -= 1
@@ -336,8 +496,11 @@ func _reload_step(delta: float) -> void:
 		_say("out", h["out"])
 	if t > 0.53:
 		_say("in", h["in"], -5.0)
-	if t > 0.60:
-		ammo[current] = int(data["magazine"])
+	if t > 0.60 and not _said.has("filled"):
+		_said["filled"] = true
+		var take: int = mini(int(data["magazine"]) - int(ammo[current]), int(reserve[current]))
+		ammo[current] = int(ammo[current]) + take
+		reserve[current] = int(reserve[current]) - take
 	if h["kind"] == "bolt":
 		if t > 0.74:
 			_say("open", "sniper_bolt_open")
@@ -410,13 +573,29 @@ func _place_view(delta: float) -> void:
 	var right: Vector3 = Vector3.ZERO
 	var mag: Vector3 = Vector3.ZERO
 	var mag_seen: bool = current != "bulkhead"
-	var bolt: float = _bolt_kick * float(HANDLING[current]["kick_travel"])
+	var left_seen: bool = current != "tern"
+	var bolt: float = _bolt_kick * float(HANDLING[current].get("kick_travel", 0.0))
 	var lift: float = 0.0
 	var tilt: Vector3 = Vector3.ZERO
 	var shift: Vector3 = Vector3.ZERO
-	var travel: float = HANDLING[current]["bolt_travel"]
+	var travel: float = HANDLING[current].get("bolt_travel", 0.0)
 	var palm: Vector3 = _vec(_meta[current]["palm_l"])
-	if reloading > 0.0 and HANDLING[current]["kind"] == "shells":
+	if not is_gun():
+		left_seen = false
+		var act: Array = _item_pose()
+		shift = (act[0] as Vector3) + (Vector3(-0.055, 0.030, 0.0) if HANDLING[current]["kind"] == "throw" else Vector3(-0.03, 0.0, 0.0))
+		tilt = act[1]
+		if HANDLING[current]["kind"] == "throw":
+			_parts[current]["body"].visible = not _let_go
+			mag_seen = _pin < PIN * 0.45 and not _let_go
+			if _pin >= 0.0 and _throwing < 0.0 and _pin < PIN:
+				left_seen = true
+				var k_pin: float = _pin / PIN
+				hand.origin = _path(k_pin, [[0.0, Vector3(-0.22, -0.26, 0.10)], [0.42, Vector3.ZERO], [0.56, Vector3(-0.03, 0.0, 0.01)], [1.0, Vector3(-0.30, -0.24, 0.10)]])
+				if k_pin > 0.45:
+					mag = hand.origin
+					mag_seen = true
+	elif reloading > 0.0 and HANDLING[current]["kind"] == "shells":
 		# The gun turns its belly to the left; the hand brings shells from below, one by one.
 		var up: float = smoothstep(0.0, 0.30, _reload_time) if _finish <= 0.0 else 1.0 - smoothstep(0.55, 0.95, _finish)
 		tilt = Vector3(0.24, -0.30, 0.62) * up
@@ -434,6 +613,7 @@ func _place_view(delta: float) -> void:
 			hand.origin = port.lerp(Vector3.ZERO, smoothstep(0.0, 0.24, _finish))
 			bolt = travel * _there_and_back(_finish, 0.30, 0.44, 0.50, 0.64)
 	elif reloading > 0.0:
+		left_seen = true
 		var t: float = 1.0 - reloading / float(data["reload"])
 		var held: float = smoothstep(0.0, 0.10, t) * (1.0 - smoothstep(0.88, 1.0, t))
 		var well: float = held * (1.0 - smoothstep(0.62, 0.74, t))
@@ -452,11 +632,19 @@ func _place_view(delta: float) -> void:
 			bolt = travel * _there_and_back(t, 0.76, 0.81, 0.87, 0.92)
 			lift = _there_and_back(t, 0.72, 0.76, 0.92, 0.96)
 			right = Vector3(0.018, 0.075, -0.018) * _there_and_back(t, 0.64, 0.72, 0.96, 1.0) + Vector3(0, 0, bolt)
+		elif HANDLING[current].has("right"):
+			# The left hand goes back to the handguard while the right hand pulls the handle on the right side.
+			hand.origin = _path(t, [[0.0, Vector3.ZERO], [0.11, grab], [0.15, grab], [0.21, grab + out], [0.30, gone], [0.38, gone], [0.48, grab + out], [0.565, grab], [0.60, grab], [0.71, Vector3.ZERO], [1.0, Vector3.ZERO]])
+			bolt = travel * rack
+			right = Vector3(0.055, 0.075, -0.115) * _there_and_back(t, 0.66, 0.755, 0.875, 0.97) + _back() * bolt
 		else:
 			hand.origin = _path(t, [[0.0, Vector3.ZERO], [0.11, grab], [0.15, grab], [0.21, grab + out], [0.30, gone], [0.38, gone], [0.48, grab + out], [0.565, grab], [0.60, grab], [0.71, chamber], [0.755, chamber], [0.815, chamber + _back() * (travel + 0.010)], [0.84, chamber + _back() * (travel + 0.020) + Vector3(-0.03, 0.0, 0.0)], [0.96, Vector3.ZERO], [1.0, Vector3.ZERO]])
 			bolt = travel * rack
-			if current == "tern" and _from_empty and t < 0.80:
-				bolt = travel
+			if current == "tern":
+				if _from_empty and t < 0.80:
+					bolt = travel
+				# One hand holds the pistol; the other only comes up for the magazine and the slide.
+				hand.origin += Vector3(-0.20, -0.28, 0.12) * (1.0 - _there_and_back(t, 0.0, 0.10, 0.88, 0.99))
 		mag = _path(t, [[0.0, Vector3.ZERO], [0.15, Vector3.ZERO], [0.21, out], [0.30, gone - grab], [0.38, gone - grab], [0.48, out], [0.565, Vector3.ZERO], [1.0, Vector3.ZERO]])
 		mag_seen = t < 0.31 or t > 0.37
 		if t > 0.545 and t < 0.62:
@@ -474,8 +662,10 @@ func _place_view(delta: float) -> void:
 		hand.origin += _back() * bolt
 	if current == "tern" and ammo[current] <= 0 and reloading <= 0.0:
 		bolt = travel
-	_move("mag", mag)
-	(_parts[current]["mag"] as MeshInstance3D).visible = mag_seen
+	if _parts[current].has("mag"):
+		_move("mag", mag)
+		(_parts[current]["mag"] as MeshInstance3D).visible = mag_seen
+	(_parts[current]["arm_l"] as MeshInstance3D).visible = left_seen
 	if _parts[current].has("bolt"):
 		_move("bolt", _back() * bolt + Vector3(0.012, 0.018, 0.0) * lift)
 	_move("arm_r", right)
@@ -488,9 +678,33 @@ func _place_view(delta: float) -> void:
 	place.origin += Vector3(0.0, 0.004, 0.026) * _kick * power + shift
 	# Turns around the grip, so the right hand stays where it is.
 	var twist: Basis = Basis(Vector3.RIGHT, 0.030 * _kick * power + tilt.x) * Basis(Vector3.UP, tilt.y) * Basis(Vector3.BACK, 0.022 * _kick * _roll * power - tilt.z)
-	place.origin += place.basis * (GRIP - twist * GRIP)
+	var pivot: Vector3 = GRIP if is_gun() else ELBOW
+	place.origin += place.basis * (pivot - twist * pivot)
 	place.basis = place.basis * twist
 	view.transform = place
+
+## Where a knife or a grenade is held at this moment: shift and tilt.
+func _item_pose() -> Array:
+	if HANDLING[current]["kind"] == "knife":
+		if _slash < 0.0:
+			return [Vector3.ZERO, Vector3.ZERO]
+		var s: float = _slash / SLASH
+		var back: float = _there_and_back(s, 0.0, 0.20, 0.24, 0.42)
+		var cut: float = _there_and_back(s, 0.20, 0.44, 0.58, 1.0)
+		if _slash_turn == 0:
+			return [Vector3(0.02, 0.03, 0.0) * back + Vector3(-0.02, 0.05, -0.08) * cut, Vector3(0.22, -0.34, 0.0) * back + Vector3(0.02, 0.62, 0.10) * cut]
+		return [Vector3(0.0, 0.0, 0.07) * back + Vector3(-0.07, 0.09, -0.19) * cut, Vector3(0.12, 0.06, 0.0) * back + Vector3(-0.16, 0.22, -0.10) * cut]
+	var low: float = -0.75 if _lob else 1.0
+	if _throwing >= 0.0:
+		var s: float = _throwing / THROW
+		var swing: float = smoothstep(0.0, 0.30, s)
+		var gone: float = smoothstep(0.38, 0.95, s)
+		return [Vector3(0.02, 0.04 * low, 0.05).lerp(Vector3(-0.07, 0.07, -0.15), swing) + Vector3(0.05, -0.50, 0.05) * gone, Vector3(0.50 * low, -0.10, 0).lerp(Vector3(-0.12, 0.34, 0), swing)]
+	if _pin >= 0.0:
+		var close: float = _there_and_back(_pin / PIN, 0.0, 0.35, 0.65, 1.0)
+		var ready_now: float = smoothstep(PIN * 0.8, PIN * 1.5, _pin)
+		return [Vector3(-0.03, 0.03, 0.0) * close + Vector3(0.02, 0.04 * low, 0.05) * ready_now, Vector3(0.50 * low * ready_now, 0.14 * close - 0.10 * ready_now, 0.0)]
+	return [Vector3.ZERO, Vector3.ZERO]
 
 ## Models face backwards in the file, so a camera-space offset is turned around first.
 func _move(part: String, offset: Vector3) -> void:
@@ -520,3 +734,7 @@ func _vec(a: Array) -> Vector3:
 func show_all(on: bool) -> void:
 	for id: String in _views:
 		(_views[id] as Node3D).visible = on or id == current
+
+## The model of an item in the hand, for the copy that flies away.
+func item_look(id: String) -> MeshInstance3D:
+	return _parts[id]["body"]

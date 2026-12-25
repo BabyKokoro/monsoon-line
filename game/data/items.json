@@ -1,7 +1,10 @@
 {
- "version": "0.1",
+ "version": "0.2",
  "currency": "Points",
  "health": 100,
+ "helmet": {
+  "damage_share": 0.5
+ },
  "points": {
   "finish": 60,
   "elimination": 3,
@@ -24,7 +27,7 @@
  "weapons": [
   {
    "id": "ironhorn",
-   "name": "Ironhorn",
+   "name": "AKM",
    "class": "Rifle",
    "slot": "Main",
    "tier": 1,
@@ -35,7 +38,7 @@
    "damage": 27,
    "head": 2.4,
    "rpm": 600,
-   "magazine": 25,
+   "magazine": 30,
    "reload": 2.6,
    "recoil_up": 0.24,
    "recoil_side": 0.09,
@@ -49,11 +52,21 @@
    "range_far": 50,
    "damage_far": 0.72,
    "pellets": 1,
-   "move_speed": 0.92
+   "move_speed": 0.92,
+   "reserve": 90,
+   "helmet_stops": 0.35,
+   "rating": {
+    "damage": 40,
+    "accuracy": 69,
+    "fire_rate": 76,
+    "range": 67,
+    "control": 78,
+    "mobility": 57
+   }
   },
   {
    "id": "barnacle",
-   "name": "Barnacle",
+   "name": "Galil",
    "class": "Rifle",
    "slot": "Main",
    "tier": 2,
@@ -78,11 +91,21 @@
    "range_far": 50,
    "damage_far": 0.72,
    "pellets": 1,
-   "move_speed": 0.9
+   "move_speed": 0.9,
+   "reserve": 120,
+   "helmet_stops": 0.35,
+   "rating": {
+    "damage": 40,
+    "accuracy": 69,
+    "fire_rate": 76,
+    "range": 67,
+    "control": 78,
+    "mobility": 50
+   }
   },
   {
    "id": "cormorant",
-   "name": "Cormorant",
+   "name": "FN FAL",
    "class": "Rifle",
    "slot": "Main",
    "tier": 2,
@@ -107,11 +130,21 @@
    "range_far": 50,
    "damage_far": 0.72,
    "pellets": 1,
-   "move_speed": 0.92
+   "move_speed": 0.92,
+   "reserve": 60,
+   "helmet_stops": 0.35,
+   "rating": {
+    "damage": 47,
+    "accuracy": 69,
+    "fire_rate": 66,
+    "range": 67,
+    "control": 71,
+    "mobility": 57
+   }
   },
   {
    "id": "razorbill",
-   "name": "Razorbill",
+   "name": "M4A1",
    "class": "Rifle",
    "slot": "Main",
    "tier": 2,
@@ -136,11 +169,21 @@
    "range_far": 50,
    "damage_far": 0.72,
    "pellets": 1,
-   "move_speed": 0.92
+   "move_speed": 0.92,
+   "reserve": 90,
+   "helmet_stops": 0.35,
+   "rating": {
+    "damage": 42,
+    "accuracy": 69,
+    "fire_rate": 78,
+    "range": 67,
+    "control": 78,
+    "mobility": 57
+   }
   },
   {
    "id": "gannet",
-   "name": "Gannet",
+   "name": "SG 550",
    "class": "Rifle",
    "slot": "Main",
    "tier": 2,
@@ -165,11 +208,21 @@
    "range_far": 55,
    "damage_far": 0.72,
    "pellets": 1,
-   "move_speed": 0.92
+   "move_speed": 0.92,
+   "reserve": 90,
+   "helmet_stops": 0.35,
+   "rating": {
+    "damage": 44,
+    "accuracy": 69,
+    "fire_rate": 73,
+    "range": 71,
+    "control": 81,
+    "mobility": 57
+   }
   },
   {
    "id": "tradewind",
-   "name": "Tradewind",
+   "name": "AUG A3",
    "class": "Rifle",
    "slot": "Main",
    "tier": 3,
@@ -194,11 +247,21 @@
    "range_far": 50,
    "damage_far": 0.72,
    "pellets": 1,
-   "move_speed": 0.92
+   "move_speed": 0.92,
+   "reserve": 90,
+   "helmet_stops": 0.35,
+   "rating": {
+    "damage": 42,
+    "accuracy": 69,
+    "fire_rate": 79,
+    "range": 67,
+    "control": 92,
+    "mobility": 57
+   }
   },
   {
    "id": "fathom",
-   "name": "Fathom",
+   "name": "SCAR-H",
    "class": "Rifle",
    "slot": "Main",
    "tier": 3,
@@ -223,11 +286,21 @@
    "range_far": 62,
    "damage_far": 0.84,
    "pellets": 1,
-   "move_speed": 0.92
+   "move_speed": 0.92,
+   "reserve": 75,
+   "helmet_stops": 0.35,
+   "rating": {
+    "damage": 46,
+    "accuracy": 70,
+    "fire_rate": 71,
+    "range": 79,
+    "control": 78,
+    "mobility": 57
+   }
   },
   {
    "id": "skua",
-   "name": "Skua",
+   "name": "HK416",
    "class": "Rifle",
    "slot": "Main",
    "tier": 3,
@@ -252,11 +325,21 @@
    "range_far": 50,
    "damage_far": 0.72,
    "pellets": 1,
-   "move_speed": 0.92
+   "move_speed": 0.92,
+   "reserve": 90,
+   "helmet_stops": 0.35,
+   "rating": {
+    "damage": 44,
+    "accuracy": 69,
+    "fire_rate": 81,
+    "range": 67,
+    "control": 77,
+    "mobility": 57
+   }
   },
   {
    "id": "albacore",
-   "name": "Albacore",
+   "name": "AK-103",
    "class": "Rifle",
    "slot": "Main",
    "tier": 4,
@@ -281,11 +364,21 @@
    "range_far": 58,
    "damage_far": 0.8,
    "pellets": 1,
-   "move_speed": 0.89
+   "move_speed": 0.89,
+   "reserve": 75,
+   "helmet_stops": 0.35,
+   "rating": {
+    "damage": 49,
+    "accuracy": 69,
+    "fire_rate": 73,
+    "range": 75,
+    "control": 70,
+    "mobility": 47
+   }
   },
   {
    "id": "typhoon",
-   "name": "Typhoon",
+   "name": "FAMAS",
    "class": "Rifle",
    "slot": "Main",
    "tier": 4,
@@ -310,11 +403,21 @@
    "range_far": 50,
    "damage_far": 0.72,
    "pellets": 1,
-   "move_speed": 0.92
+   "move_speed": 0.92,
+   "reserve": 105,
+   "helmet_stops": 0.35,
+   "rating": {
+    "damage": 42,
+    "accuracy": 69,
+    "fire_rate": 90,
+    "range": 67,
+    "control": 74,
+    "mobility": 57
+   }
   },
   {
    "id": "thresher",
-   "name": "Thresher",
+   "name": "ACR",
    "class": "Rifle",
    "slot": "Main",
    "tier": 4,
@@ -339,11 +442,21 @@
    "range_far": 56,
    "damage_far": 0.72,
    "pellets": 1,
-   "move_speed": 0.92
+   "move_speed": 0.92,
+   "reserve": 105,
+   "helmet_stops": 0.35,
+   "rating": {
+    "damage": 46,
+    "accuracy": 69,
+    "fire_rate": 82,
+    "range": 72,
+    "control": 78,
+    "mobility": 57
+   }
   },
   {
    "id": "swiftlet",
-   "name": "Swiftlet",
+   "name": "MP5",
    "class": "SMG",
    "slot": "Main",
    "tier": 1,
@@ -368,11 +481,21 @@
    "range_far": 30,
    "damage_far": 0.52,
    "pellets": 1,
-   "move_speed": 1.0
+   "move_speed": 1.0,
+   "reserve": 90,
+   "helmet_stops": 0.5,
+   "rating": {
+    "damage": 34,
+    "accuracy": 59,
+    "fire_rate": 90,
+    "range": 42,
+    "control": 83,
+    "mobility": 81
+   }
   },
   {
    "id": "minnow",
-   "name": "Minnow",
+   "name": "MP9",
    "class": "SMG",
    "slot": "Main",
    "tier": 2,
@@ -397,11 +520,21 @@
    "range_far": 30,
    "damage_far": 0.52,
    "pellets": 1,
-   "move_speed": 1.05
+   "move_speed": 1.05,
+   "reserve": 75,
+   "helmet_stops": 0.5,
+   "rating": {
+    "damage": 34,
+    "accuracy": 59,
+    "fire_rate": 94,
+    "range": 42,
+    "control": 83,
+    "mobility": 97
+   }
   },
   {
    "id": "cuttle",
-   "name": "Cuttle",
+   "name": "P90",
    "class": "SMG",
    "slot": "Main",
    "tier": 2,
@@ -426,11 +559,21 @@
    "range_far": 30,
    "damage_far": 0.52,
    "pellets": 1,
-   "move_speed": 0.97
+   "move_speed": 0.97,
+   "reserve": 150,
+   "helmet_stops": 0.5,
+   "rating": {
+    "damage": 34,
+    "accuracy": 59,
+    "fire_rate": 90,
+    "range": 42,
+    "control": 83,
+    "mobility": 72
+   }
   },
   {
    "id": "plover",
-   "name": "Plover",
+   "name": "MP7",
    "class": "SMG",
    "slot": "Main",
    "tier": 2,
@@ -455,11 +598,21 @@
    "range_far": 30,
    "damage_far": 0.52,
    "pellets": 1,
-   "move_speed": 1.0
+   "move_speed": 1.0,
+   "reserve": 96,
+   "helmet_stops": 0.5,
+   "rating": {
+    "damage": 35,
+    "accuracy": 59,
+    "fire_rate": 93,
+    "range": 42,
+    "control": 83,
+    "mobility": 81
+   }
   },
   {
    "id": "sandpiper",
-   "name": "Sandpiper",
+   "name": "MPX",
    "class": "SMG",
    "slot": "Main",
    "tier": 2,
@@ -484,11 +637,21 @@
    "range_far": 30,
    "damage_far": 0.52,
    "pellets": 1,
-   "move_speed": 1.0
+   "move_speed": 1.0,
+   "reserve": 90,
+   "helmet_stops": 0.5,
+   "rating": {
+    "damage": 37,
+    "accuracy": 60,
+    "fire_rate": 87,
+    "range": 42,
+    "control": 87,
+    "mobility": 81
+   }
   },
   {
    "id": "wahoo",
-   "name": "Wahoo",
+   "name": "UMP45",
    "class": "SMG",
    "slot": "Main",
    "tier": 3,
@@ -513,11 +676,21 @@
    "range_far": 30,
    "damage_far": 0.52,
    "pellets": 1,
-   "move_speed": 1.0
+   "move_speed": 1.0,
+   "reserve": 84,
+   "helmet_stops": 0.5,
+   "rating": {
+    "damage": 41,
+    "accuracy": 59,
+    "fire_rate": 79,
+    "range": 47,
+    "control": 77,
+    "mobility": 81
+   }
   },
   {
    "id": "moray",
-   "name": "Moray",
+   "name": "Vector",
    "class": "SMG",
    "slot": "Main",
    "tier": 3,
@@ -542,11 +715,21 @@
    "range_far": 30,
    "damage_far": 0.52,
    "pellets": 1,
-   "move_speed": 1.0
+   "move_speed": 1.0,
+   "reserve": 108,
+   "helmet_stops": 0.5,
+   "rating": {
+    "damage": 37,
+    "accuracy": 59,
+    "fire_rate": 95,
+    "range": 42,
+    "control": 83,
+    "mobility": 81
+   }
   },
   {
    "id": "lantern",
-   "name": "Lantern",
+   "name": "MP5SD",
    "class": "SMG",
    "slot": "Main",
    "tier": 4,
@@ -571,11 +754,21 @@
    "range_far": 30,
    "damage_far": 0.52,
    "pellets": 1,
-   "move_speed": 1.0
+   "move_speed": 1.0,
+   "reserve": 108,
+   "helmet_stops": 0.5,
+   "rating": {
+    "damage": 39,
+    "accuracy": 59,
+    "fire_rate": 94,
+    "range": 42,
+    "control": 86,
+    "mobility": 81
+   }
   },
   {
    "id": "needlefish",
-   "name": "Needlefish",
+   "name": "Scorpion EVO",
    "class": "SMG",
    "slot": "Main",
    "tier": 4,
@@ -600,11 +793,21 @@
    "range_far": 30,
    "damage_far": 0.52,
    "pellets": 1,
-   "move_speed": 1.01
+   "move_speed": 1.01,
+   "reserve": 120,
+   "helmet_stops": 0.5,
+   "rating": {
+    "damage": 38,
+    "accuracy": 59,
+    "fire_rate": 99,
+    "range": 42,
+    "control": 83,
+    "mobility": 85
+   }
   },
   {
    "id": "bulkhead",
-   "name": "Bulkhead",
+   "name": "Remington 870",
    "class": "Shotgun",
    "slot": "Main",
    "tier": 1,
@@ -620,20 +823,30 @@
    "recoil_up": 2.2,
    "recoil_side": 0.45,
    "settle_shots": 3,
-   "spread_ads": 1.9,
-   "spread_hip": 2.1,
+   "spread_ads": 3.3,
+   "spread_hip": 3.8,
    "spread_move": 0.5,
    "bloom": 0.18,
    "recovery": 4.0,
-   "range_near": 6,
-   "range_far": 20,
-   "damage_far": 0.25,
+   "range_near": 5,
+   "range_far": 17,
+   "damage_far": 0.18,
    "pellets": 9,
-   "move_speed": 0.95
+   "move_speed": 0.95,
+   "reserve": 24,
+   "helmet_stops": 0.6,
+   "rating": {
+    "damage": 96,
+    "accuracy": 5,
+    "fire_rate": 12,
+    "range": 7,
+    "control": 7,
+    "mobility": 66
+   }
   },
   {
    "id": "keel",
-   "name": "Keel",
+   "name": "Coach Gun",
    "class": "Shotgun",
    "slot": "Main",
    "tier": 2,
@@ -649,20 +862,30 @@
    "recoil_up": 2.64,
    "recoil_side": 0.45,
    "settle_shots": 3,
-   "spread_ads": 1.9,
-   "spread_hip": 2.1,
+   "spread_ads": 3.3,
+   "spread_hip": 3.8,
    "spread_move": 0.5,
    "bloom": 0.18,
    "recovery": 4.0,
-   "range_near": 6,
-   "range_far": 20,
-   "damage_far": 0.25,
+   "range_near": 5,
+   "range_far": 17,
+   "damage_far": 0.18,
    "pellets": 9,
-   "move_speed": 0.95
+   "move_speed": 0.95,
+   "reserve": 8,
+   "helmet_stops": 0.6,
+   "rating": {
+    "damage": 100,
+    "accuracy": 5,
+    "fire_rate": 31,
+    "range": 7,
+    "control": 2,
+    "mobility": 66
+   }
   },
   {
    "id": "bollard",
-   "name": "Bollard",
+   "name": "Mossberg 590",
    "class": "Shotgun",
    "slot": "Main",
    "tier": 2,
@@ -678,20 +901,30 @@
    "recoil_up": 2.2,
    "recoil_side": 0.45,
    "settle_shots": 3,
-   "spread_ads": 1.45,
-   "spread_hip": 1.6,
+   "spread_ads": 2.6,
+   "spread_hip": 3.0,
    "spread_move": 0.5,
    "bloom": 0.18,
    "recovery": 4.0,
-   "range_near": 8,
-   "range_far": 24,
-   "damage_far": 0.25,
+   "range_near": 6,
+   "range_far": 20,
+   "damage_far": 0.18,
    "pellets": 9,
-   "move_speed": 0.95
+   "move_speed": 0.95,
+   "reserve": 24,
+   "helmet_stops": 0.6,
+   "rating": {
+    "damage": 96,
+    "accuracy": 10,
+    "fire_rate": 13,
+    "range": 12,
+    "control": 7,
+    "mobility": 66
+   }
   },
   {
    "id": "capstan",
-   "name": "Capstan",
+   "name": "Ithaca 37",
    "class": "Shotgun",
    "slot": "Main",
    "tier": 2,
@@ -707,20 +940,30 @@
    "recoil_up": 2.2,
    "recoil_side": 0.45,
    "settle_shots": 3,
-   "spread_ads": 1.9,
-   "spread_hip": 2.1,
+   "spread_ads": 3.3,
+   "spread_hip": 3.8,
    "spread_move": 0.5,
    "bloom": 0.18,
    "recovery": 4.0,
-   "range_near": 7,
-   "range_far": 20,
-   "damage_far": 0.25,
+   "range_near": 6,
+   "range_far": 17,
+   "damage_far": 0.18,
    "pellets": 9,
-   "move_speed": 0.95
+   "move_speed": 0.95,
+   "reserve": 24,
+   "helmet_stops": 0.6,
+   "rating": {
+    "damage": 100,
+    "accuracy": 5,
+    "fire_rate": 13,
+    "range": 11,
+    "control": 7,
+    "mobility": 66
+   }
   },
   {
    "id": "gangway",
-   "name": "Gangway",
+   "name": "Benelli M4",
    "class": "Shotgun",
    "slot": "Main",
    "tier": 3,
@@ -736,20 +979,30 @@
    "recoil_up": 2.2,
    "recoil_side": 0.45,
    "settle_shots": 3,
-   "spread_ads": 1.9,
-   "spread_hip": 2.1,
+   "spread_ads": 3.3,
+   "spread_hip": 3.8,
    "spread_move": 0.5,
    "bloom": 0.18,
    "recovery": 4.0,
-   "range_near": 6,
-   "range_far": 20,
-   "damage_far": 0.25,
+   "range_near": 5,
+   "range_far": 17,
+   "damage_far": 0.18,
    "pellets": 9,
-   "move_speed": 0.95
+   "move_speed": 0.95,
+   "reserve": 28,
+   "helmet_stops": 0.6,
+   "rating": {
+    "damage": 96,
+    "accuracy": 5,
+    "fire_rate": 24,
+    "range": 7,
+    "control": 7,
+    "mobility": 66
+   }
   },
   {
    "id": "landfall",
-   "name": "Landfall",
+   "name": "Saiga-12",
    "class": "Shotgun",
    "slot": "Main",
    "tier": 4,
@@ -765,20 +1018,30 @@
    "recoil_up": 2.2,
    "recoil_side": 0.45,
    "settle_shots": 3,
-   "spread_ads": 1.9,
-   "spread_hip": 2.1,
+   "spread_ads": 3.3,
+   "spread_hip": 3.8,
    "spread_move": 0.5,
    "bloom": 0.18,
    "recovery": 4.0,
-   "range_near": 7,
-   "range_far": 20,
-   "damage_far": 0.25,
+   "range_near": 6,
+   "range_far": 17,
+   "damage_far": 0.18,
    "pellets": 9,
-   "move_speed": 0.95
+   "move_speed": 0.95,
+   "reserve": 40,
+   "helmet_stops": 0.6,
+   "rating": {
+    "damage": 96,
+    "accuracy": 5,
+    "fire_rate": 27,
+    "range": 11,
+    "control": 7,
+    "mobility": 66
+   }
   },
   {
    "id": "groundswell",
-   "name": "Groundswell",
+   "name": "SPAS-12",
    "class": "Shotgun",
    "slot": "Main",
    "tier": 4,
@@ -794,20 +1057,30 @@
    "recoil_up": 2.2,
    "recoil_side": 0.45,
    "settle_shots": 3,
-   "spread_ads": 1.9,
-   "spread_hip": 2.1,
+   "spread_ads": 3.3,
+   "spread_hip": 3.8,
    "spread_move": 0.5,
    "bloom": 0.18,
    "recovery": 4.0,
-   "range_near": 8,
-   "range_far": 22,
-   "damage_far": 0.25,
+   "range_near": 6,
+   "range_far": 19,
+   "damage_far": 0.18,
    "pellets": 9,
-   "move_speed": 0.95
+   "move_speed": 0.95,
+   "reserve": 32,
+   "helmet_stops": 0.6,
+   "rating": {
+    "damage": 100,
+    "accuracy": 5,
+    "fire_rate": 28,
+    "range": 12,
+    "control": 7,
+    "mobility": 66
+   }
   },
   {
    "id": "heron",
-   "name": "Heron",
+   "name": "Remington 700",
    "class": "Sniper",
    "slot": "Main",
    "tier": 1,
@@ -832,11 +1105,21 @@
    "range_far": 90,
    "damage_far": 0.95,
    "pellets": 1,
-   "move_speed": 0.85
+   "move_speed": 0.85,
+   "reserve": 25,
+   "helmet_stops": 0.0,
+   "rating": {
+    "damage": 85,
+    "accuracy": 98,
+    "fire_rate": 5,
+    "range": 98,
+    "control": 10,
+    "mobility": 35
+   }
   },
   {
    "id": "lighthouse",
-   "name": "Lighthouse",
+   "name": "SV-98",
    "class": "Sniper",
    "slot": "Main",
    "tier": 2,
@@ -861,11 +1144,21 @@
    "range_far": 90,
    "damage_far": 0.95,
    "pellets": 1,
-   "move_speed": 0.85
+   "move_speed": 0.85,
+   "reserve": 25,
+   "helmet_stops": 0.0,
+   "rating": {
+    "damage": 86,
+    "accuracy": 98,
+    "fire_rate": 7,
+    "range": 98,
+    "control": 10,
+    "mobility": 35
+   }
   },
   {
    "id": "frigatebird",
-   "name": "Frigatebird",
+   "name": "SSG 3000",
    "class": "Sniper",
    "slot": "Main",
    "tier": 3,
@@ -890,11 +1183,21 @@
    "range_far": 90,
    "damage_far": 0.95,
    "pellets": 1,
-   "move_speed": 0.9
+   "move_speed": 0.9,
+   "reserve": 30,
+   "helmet_stops": 0.0,
+   "rating": {
+    "damage": 88,
+    "accuracy": 98,
+    "fire_rate": 8,
+    "range": 98,
+    "control": 10,
+    "mobility": 50
+   }
   },
   {
    "id": "albatross",
-   "name": "Albatross",
+   "name": "AX308",
    "class": "Sniper",
    "slot": "Main",
    "tier": 4,
@@ -919,11 +1222,21 @@
    "range_far": 90,
    "damage_far": 0.95,
    "pellets": 1,
-   "move_speed": 0.85
+   "move_speed": 0.85,
+   "reserve": 50,
+   "helmet_stops": 0.0,
+   "rating": {
+    "damage": 90,
+    "accuracy": 98,
+    "fire_rate": 9,
+    "range": 98,
+    "control": 16,
+    "mobility": 35
+   }
   },
   {
    "id": "leviathan",
-   "name": "Leviathan",
+   "name": "CheyTac M200",
    "class": "Sniper",
    "slot": "Main",
    "tier": 4,
@@ -948,11 +1261,21 @@
    "range_far": 90,
    "damage_far": 0.95,
    "pellets": 1,
-   "move_speed": 0.82
+   "move_speed": 0.82,
+   "reserve": 25,
+   "helmet_stops": 0.0,
+   "rating": {
+    "damage": 99,
+    "accuracy": 98,
+    "fire_rate": 6,
+    "range": 98,
+    "control": 3,
+    "mobility": 26
+   }
   },
   {
    "id": "sextant",
-   "name": "Sextant",
+   "name": "SVD",
    "class": "Marksman rifle",
    "slot": "Main",
    "tier": 2,
@@ -977,11 +1300,21 @@
    "range_far": 80,
    "damage_far": 0.9,
    "pellets": 1,
-   "move_speed": 0.88
+   "move_speed": 0.88,
+   "reserve": 48,
+   "helmet_stops": 0.1,
+   "rating": {
+    "damage": 60,
+    "accuracy": 94,
+    "fire_rate": 34,
+    "range": 91,
+    "control": 35,
+    "mobility": 44
+   }
   },
   {
    "id": "kittiwake",
-   "name": "Kittiwake",
+   "name": "M14 EBR",
    "class": "Marksman rifle",
    "slot": "Main",
    "tier": 2,
@@ -1006,11 +1339,21 @@
    "range_far": 80,
    "damage_far": 0.9,
    "pellets": 1,
-   "move_speed": 0.88
+   "move_speed": 0.88,
+   "reserve": 48,
+   "helmet_stops": 0.1,
+   "rating": {
+    "damage": 62,
+    "accuracy": 94,
+    "fire_rate": 35,
+    "range": 91,
+    "control": 35,
+    "mobility": 44
+   }
   },
   {
    "id": "plumbline",
-   "name": "Plumbline",
+   "name": "SR-25",
    "class": "Marksman rifle",
    "slot": "Main",
    "tier": 3,
@@ -1035,11 +1378,21 @@
    "range_far": 80,
    "damage_far": 0.9,
    "pellets": 1,
-   "move_speed": 0.88
+   "move_speed": 0.88,
+   "reserve": 72,
+   "helmet_stops": 0.1,
+   "rating": {
+    "damage": 62,
+    "accuracy": 94,
+    "fire_rate": 38,
+    "range": 91,
+    "control": 41,
+    "mobility": 44
+   }
   },
   {
    "id": "ballast",
-   "name": "Ballast",
+   "name": "RPK",
    "class": "LMG",
    "slot": "Main",
    "tier": 2,
@@ -1064,11 +1417,21 @@
    "range_far": 52,
    "damage_far": 0.74,
    "pellets": 1,
-   "move_speed": 0.8
+   "move_speed": 0.8,
+   "reserve": 150,
+   "helmet_stops": 0.35,
+   "rating": {
+    "damage": 41,
+    "accuracy": 54,
+    "fire_rate": 79,
+    "range": 69,
+    "control": 72,
+    "mobility": 20
+   }
   },
   {
    "id": "capsize",
-   "name": "Capsize",
+   "name": "M249",
    "class": "LMG",
    "slot": "Main",
    "tier": 3,
@@ -1093,11 +1456,21 @@
    "range_far": 52,
    "damage_far": 0.74,
    "pellets": 1,
-   "move_speed": 0.78
+   "move_speed": 0.78,
+   "reserve": 200,
+   "helmet_stops": 0.35,
+   "rating": {
+    "damage": 44,
+    "accuracy": 54,
+    "fire_rate": 82,
+    "range": 69,
+    "control": 72,
+    "mobility": 13
+   }
   },
   {
    "id": "tern",
-   "name": "Tern",
+   "name": "Glock 17",
    "class": "Pistol",
    "slot": "Second",
    "tier": 1,
@@ -1122,11 +1495,21 @@
    "range_far": 32,
    "damage_far": 0.6,
    "pellets": 1,
-   "move_speed": 1.02
+   "move_speed": 1.02,
+   "reserve": 24,
+   "helmet_stops": 0.5,
+   "rating": {
+    "damage": 38,
+    "accuracy": 63,
+    "fire_rate": 48,
+    "range": 47,
+    "control": 54,
+    "mobility": 88
+   }
   },
   {
    "id": "knot",
-   "name": "Knot",
+   "name": "Five-seveN",
    "class": "Pistol",
    "slot": "Second",
    "tier": 2,
@@ -1151,11 +1534,21 @@
    "range_far": 32,
    "damage_far": 0.6,
    "pellets": 1,
-   "move_speed": 1.02
+   "move_speed": 1.02,
+   "reserve": 32,
+   "helmet_stops": 0.5,
+   "rating": {
+    "damage": 35,
+    "accuracy": 63,
+    "fire_rate": 56,
+    "range": 47,
+    "control": 54,
+    "mobility": 88
+   }
   },
   {
    "id": "petrel",
-   "name": "Petrel",
+   "name": "P226",
    "class": "Pistol",
    "slot": "Second",
    "tier": 2,
@@ -1180,11 +1573,21 @@
    "range_far": 32,
    "damage_far": 0.6,
    "pellets": 1,
-   "move_speed": 1.02
+   "move_speed": 1.02,
+   "reserve": 30,
+   "helmet_stops": 0.5,
+   "rating": {
+    "damage": 41,
+    "accuracy": 63,
+    "fire_rate": 49,
+    "range": 47,
+    "control": 54,
+    "mobility": 88
+   }
   },
   {
    "id": "curlew",
-   "name": "Curlew",
+   "name": "Desert Eagle",
    "class": "Pistol",
    "slot": "Second",
    "tier": 3,
@@ -1209,11 +1612,21 @@
    "range_far": 32,
    "damage_far": 0.6,
    "pellets": 1,
-   "move_speed": 1.02
+   "move_speed": 1.02,
+   "reserve": 18,
+   "helmet_stops": 0.5,
+   "rating": {
+    "damage": 51,
+    "accuracy": 63,
+    "fire_rate": 41,
+    "range": 47,
+    "control": 45,
+    "mobility": 88
+   }
   },
   {
    "id": "dunlin",
-   "name": "Dunlin",
+   "name": "Micro Uzi",
    "class": "Machine pistol",
    "slot": "Second",
    "tier": 3,
@@ -1238,11 +1651,21 @@
    "range_far": 24,
    "damage_far": 0.5,
    "pellets": 1,
-   "move_speed": 1.01
+   "move_speed": 1.01,
+   "reserve": 60,
+   "helmet_stops": 0.6,
+   "rating": {
+    "damage": 31,
+    "accuracy": 51,
+    "fire_rate": 95,
+    "range": 35,
+    "control": 63,
+    "mobility": 85
+   }
   },
   {
    "id": "turnstone",
-   "name": "Turnstone",
+   "name": "vz. 61 Skorpion",
    "class": "Machine pistol",
    "slot": "Second",
    "tier": 4,
@@ -1267,11 +1690,21 @@
    "range_far": 24,
    "damage_far": 0.5,
    "pellets": 1,
-   "move_speed": 1.01
+   "move_speed": 1.01,
+   "reserve": 84,
+   "helmet_stops": 0.6,
+   "rating": {
+    "damage": 34,
+    "accuracy": 51,
+    "fire_rate": 98,
+    "range": 35,
+    "control": 63,
+    "mobility": 85
+   }
   },
   {
    "id": "pelican",
-   "name": "Pelican",
+   "name": "Colt Python",
    "class": "Revolver",
    "slot": "Second",
    "tier": 3,
@@ -1296,11 +1729,21 @@
    "range_far": 40,
    "damage_far": 0.7,
    "pellets": 1,
-   "move_speed": 0.99
+   "move_speed": 0.99,
+   "reserve": 24,
+   "helmet_stops": 0.2,
+   "rating": {
+    "damage": 63,
+    "accuracy": 61,
+    "fire_rate": 23,
+    "range": 60,
+    "control": 19,
+    "mobility": 78
+   }
   },
   {
    "id": "kelp_knife",
-   "name": "Kelp knife",
+   "name": "KA-BAR",
    "class": "Knife",
    "slot": "Melee",
    "tier": 1,
@@ -1310,11 +1753,16 @@
    "note": "Standard blade",
    "damage": 50,
    "from_behind": 130,
-   "reach": 1.6
+   "reach": 1.6,
+   "rating": {
+    "damage": 50,
+    "from_behind": 87,
+    "reach": 80
+   }
   },
   {
    "id": "oyster",
-   "name": "Oyster",
+   "name": "Karambit",
    "class": "Knife",
    "slot": "Melee",
    "tier": 2,
@@ -1324,11 +1772,16 @@
    "note": "Short and quick",
    "damage": 42,
    "from_behind": 130,
-   "reach": 1.4
+   "reach": 1.4,
+   "rating": {
+    "damage": 42,
+    "from_behind": 87,
+    "reach": 70
+   }
   },
   {
    "id": "gaff",
-   "name": "Gaff",
+   "name": "Kukri",
    "class": "Knife",
    "slot": "Melee",
    "tier": 2,
@@ -1338,11 +1791,16 @@
    "note": "Hooked, longer reach",
    "damage": 50,
    "from_behind": 130,
-   "reach": 1.9
+   "reach": 1.9,
+   "rating": {
+    "damage": 50,
+    "from_behind": 87,
+    "reach": 95
+   }
   },
   {
    "id": "barb",
-   "name": "Barb",
+   "name": "M9 bayonet",
    "class": "Knife",
    "slot": "Melee",
    "tier": 2,
@@ -1352,11 +1810,16 @@
    "note": "Sharper blade",
    "damage": 55,
    "from_behind": 140,
-   "reach": 1.7
+   "reach": 1.7,
+   "rating": {
+    "damage": 55,
+    "from_behind": 93,
+    "reach": 85
+   }
   },
   {
    "id": "fluke",
-   "name": "Fluke",
+   "name": "Bowie knife",
    "class": "Knife",
    "slot": "Melee",
    "tier": 3,
@@ -1366,11 +1829,16 @@
    "note": "Heavy blade",
    "damage": 65,
    "from_behind": 150,
-   "reach": 1.7
+   "reach": 1.7,
+   "rating": {
+    "damage": 65,
+    "from_behind": 100,
+    "reach": 85
+   }
   },
   {
    "id": "cleat",
-   "name": "Cleat",
+   "name": "Tomahawk",
    "class": "Hatchet",
    "slot": "Melee",
    "tier": 3,
@@ -1380,11 +1848,16 @@
    "note": "Slow, one strong hit",
    "damage": 85,
    "from_behind": 150,
-   "reach": 1.7
+   "reach": 1.7,
+   "rating": {
+    "damage": 85,
+    "from_behind": 100,
+    "reach": 85
+   }
   },
   {
    "id": "squall",
-   "name": "Squall",
+   "name": "M67",
    "class": "Grenade",
    "slot": "Utility",
    "tier": 1,
@@ -1392,13 +1865,17 @@
    "release": "R1",
    "price": 0,
    "note": "Standard grenade",
-   "damage": 95,
+   "damage": 140,
    "radius": 5.0,
-   "fuse": 2.8
+   "fuse": 2.8,
+   "rating": {
+    "damage": 85,
+    "area": 42
+   }
   },
   {
    "id": "fogbank",
-   "name": "Fogbank",
+   "name": "M18 smoke",
    "class": "Smoke",
    "slot": "Utility",
    "tier": 1,
@@ -1407,11 +1884,15 @@
    "price": 0,
    "note": "Standard smoke",
    "radius": 5.0,
-   "seconds": 14
+   "seconds": 14,
+   "rating": {
+    "area": 42,
+    "duration": 88
+   }
   },
   {
    "id": "skipper",
-   "name": "Skipper",
+   "name": "V40 Mini",
    "class": "Grenade",
    "slot": "Utility",
    "tier": 2,
@@ -1419,13 +1900,17 @@
    "release": "R2",
    "price": 2600,
    "note": "Small, bounces far",
-   "damage": 70,
+   "damage": 105,
    "radius": 4.0,
-   "fuse": 2.2
+   "fuse": 2.2,
+   "rating": {
+    "damage": 64,
+    "area": 33
+   }
   },
   {
    "id": "sea_fret",
-   "name": "Sea Fret",
+   "name": "AN-M8 smoke",
    "class": "Smoke",
    "slot": "Utility",
    "tier": 2,
@@ -1434,11 +1919,15 @@
    "price": 3400,
    "note": "Wide smoke, fades sooner",
    "radius": 7.0,
-   "seconds": 10
+   "seconds": 10,
+   "rating": {
+    "area": 58,
+    "duration": 62
+   }
   },
   {
    "id": "parrot",
-   "name": "Parrot",
+   "name": "Decoy grenade",
    "class": "Decoy",
    "slot": "Utility",
    "tier": 2,
@@ -1446,11 +1935,14 @@
    "release": "R2",
    "price": 3000,
    "note": "Imitates gunfire and footsteps",
-   "seconds": 12
+   "seconds": 12,
+   "rating": {
+    "duration": 75
+   }
   },
   {
    "id": "whiteout",
-   "name": "Whiteout",
+   "name": "M84 flash",
    "class": "Flashbang",
    "slot": "Utility",
    "tier": 2,
@@ -1459,11 +1951,15 @@
    "price": 0,
    "note": "Blinds for a moment",
    "radius": 9.0,
-   "seconds": 2.4
+   "seconds": 2.4,
+   "rating": {
+    "area": 75,
+    "duration": 15
+   }
   },
   {
    "id": "daybreak",
-   "name": "Daybreak",
+   "name": "Zarya-2 flash",
    "class": "Flashbang",
    "slot": "Utility",
    "tier": 3,
@@ -1472,11 +1968,15 @@
    "price": 7500,
    "note": "Shorter blind, wide burst",
    "radius": 12.0,
-   "seconds": 1.8
+   "seconds": 1.8,
+   "rating": {
+    "area": 100,
+    "duration": 11
+   }
   },
   {
    "id": "deluge",
-   "name": "Deluge",
+   "name": "F-1",
    "class": "Grenade",
    "slot": "Utility",
    "tier": 3,
@@ -1484,13 +1984,17 @@
    "release": "R3",
    "price": 8000,
    "note": "Larger blast",
-   "damage": 110,
+   "damage": 165,
    "radius": 5.8,
-   "fuse": 2.6
+   "fuse": 2.6,
+   "rating": {
+    "damage": 100,
+    "area": 48
+   }
   },
   {
    "id": "cinder",
-   "name": "Cinder",
+   "name": "AN-M14 incendiary",
    "class": "Incendiary",
    "slot": "Utility",
    "tier": 3,
@@ -1500,7 +2004,12 @@
    "note": "Burns an area",
    "damage_per_second": 22,
    "radius": 3.2,
-   "seconds": 7
+   "seconds": 7,
+   "rating": {
+    "damage": 55,
+    "area": 27,
+    "duration": 44
+   }
   },
   {
    "id": "c4",

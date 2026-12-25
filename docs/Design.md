@@ -41,13 +41,13 @@ Pada versi awal semua pemain satu tim memakai karakter yang sama. Pembeda antarp
 
 | Bagian | Terrorist (Ember) | Counter-Terrorist (Reef) |
 |---|---|---|
-| Head | Tudung, balaclava, syal | Helm, visor, alat komunikasi |
+| Head | Helm baja bertepi lebar dengan pita kuning, balaclava, syal | Helm, visor, alat komunikasi |
 | Torso | Jaket karat | Seragam hijau laut |
 | Arms | Lengan jaket, ban lengan | Lengan seragam, pelindung siku |
 | Hands | Sarung tangan kulit | Sarung tangan taktis |
 | Vest | Chest rig dan kantong | Plate carrier dan kantong |
 | Belt | Granat dan kantong utilitas | Granat dan kantong utilitas |
-| Holster | Pistol Tern | Pistol Tern |
+| Holster | Pistol Glock 17 | Pistol Glock 17 |
 | Legs | Celana arang, pelindung lutut | Celana biru tua, pelindung lutut |
 | Boots | Sepatu bot kulit | Sepatu bot taktis |
 
@@ -56,7 +56,7 @@ Aturan penambahan karakter:
 1. Semua karakter memakai rangka tulang yang sama, sehingga animasi cukup dibuat sekali.
 2. Setiap bagian adalah objek terpisah dengan nama `Bagian_detail`, misalnya `Head_helmet`.
 3. Karakter baru adalah kombinasi bagian baru, dicatat sebagai data, bukan kode baru.
-4. Siluet tim tidak boleh tertukar: Ember bertudung dan bersyal, Reef berhelm dan berompi pelat. Baret hanya mengganti penutup kepala.
+4. Siluet tim tidak boleh tertukar: Ember memakai helm baja bertepi lebar dan syal, Reef memakai helm potongan tinggi dan rompi pelat. Baret hanya mengganti penutup kepala.
 
 ## 5. Pose tangan
 
@@ -64,8 +64,8 @@ Aturan penambahan karakter:
 |---|---|
 | Senjata utama | Telunjuk terpisah di pelatuk, tangan kiri menopang dari bawah |
 | Pistol | Tangan kanan menggenggam, tangan kiri membungkus dari depan |
-| Kelp knife | Kepalan tertutup, bilah ke atas |
-| Squall (granat) | Jari melingkari badan granat, tuas bebas |
+| KA-BAR | Kepalan tertutup, bilah ke atas |
+| M67 (granat) | Jari melingkari badan granat, tuas bebas |
 | C4 | Dua tangan di sisi, layar menghadap ke atas |
 
 Pose pistol belum dirender.
@@ -74,17 +74,17 @@ Pose pistol belum dirender.
 
 | Nama | Jenis | Peran |
 |---|---|---|
-| Ironhorn | Senapan serbu | Jarak menengah, serbaguna |
-| Swiftlet | SMG | Jarak dekat, bergerak cepat |
-| Heron | Senapan runduk bolt-action | Jarak jauh |
-| Tern | Pistol | Cadangan |
-| Kelp knife | Pisau | Jarak sangat dekat |
-| Squall | Granat | Membuka posisi |
+| AKM | Senapan serbu | Jarak menengah, serbaguna |
+| MP5 | SMG | Jarak dekat, bergerak cepat |
+| Remington 700 | Senapan runduk bolt-action | Jarak jauh |
+| Glock 17 | Pistol | Cadangan |
+| KA-BAR | Pisau | Jarak sangat dekat |
+| M67 | Granat | Membuka posisi |
 | C4 | Peledak misi | Disiapkan untuk mode Bomb |
 
 Harga dan statistik Shop diambil dari `data/items.json`.
 
-Tambahan: Bulkhead (shotgun) dan Fogbank (smoke). Daftar lengkap ada di Economy.md.
+Tambahan: Remington 870 (shotgun) dan M18 smoke (smoke). Daftar lengkap ada di Economy.md.
 
 ### Lambang pangkat dan title
 

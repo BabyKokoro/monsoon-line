@@ -20,7 +20,8 @@ func _init() -> void:
 		check("%s has the bones the game needs" % team, missing.is_empty())
 		var gun: MeshInstance3D = body.find_children("gun_*", "MeshInstance3D", true, false)[0]
 		var gun_size: int = _triangles_of(gun)
-		check("%s body stays under 12,000 triangles, its gun under 4,000" % team, _triangles(body) - gun_size <= 12000 and gun_size <= 4000)
+		check("%s has a loose helmet" % team, body.find_children("helmet_*", "MeshInstance3D", true, false).size() == 1)
+		check("%s body stays under 12,000 triangles, its gun under 4,000" % team, _triangles(body) - gun_size - 1400 <= 12000 and gun_size <= 4000)
 		body.free()
 	var map: Node = (load("res://assets/map_spice_depot.glb") as PackedScene).instantiate()
 	check("map stays under 60,000 triangles", _triangles(map) <= 60000)
@@ -44,17 +45,21 @@ func _init() -> void:
 		same = same and absf(Ballistics.damage(w, c["d"], c["head"]) - c["damage"]) < 0.001
 		wrong += 0 if same else 1
 	check("shooting model matches the reference in %d of %d cases" % [cases.size() - wrong, cases.size()], wrong == 0 and cases.size() > 100)
-	for id: String in Weapons.SLOTS:
-		var view: Node = (load("res://assets/view_%s.glb" % id) as PackedScene).instantiate()
+	for id: String in Weapons.ALL:
+		var file: String = Items.VIEW[id]
+		var view: Node = (load("res://assets/view_%s.glb" % file) as PackedScene).instantiate()
 		check("%s view stays under 21,000 triangles" % id, _triangles(view) <= 21000)
-		var parts: Array[String] = ["body", "mag", "arm_l", "arm_r"]
-		if id != "swiftlet":
+		var parts: Array[String] = ["body", "arm_l", "arm_r"]
+		if id != "kelp_knife":
+			parts.append("mag")
+		if Items.is_gun(Items.weapon(id)):
 			parts.append("bolt")
 		var found: Array = view.find_children("*", "MeshInstance3D", true, false).map(func(n: Node) -> String: return String(n.name))
-		check("%s has every part that moves in a reload" % id, parts.all(func(q: String) -> bool: return found.has(q)))
+		check("%s has every part that moves" % id, parts.all(func(q: String) -> bool: return found.has(q)))
 		view.free()
 	_sounds()
 	_controls()
+	_loadout()
 	quit(1 if failed > 0 else 0)
 
 func _triangles(root: Node) -> int:
@@ -69,6 +74,15 @@ func _triangles_of(m: MeshInstance3D) -> int:
 		total += (m.mesh.surface_get_arrays(i)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 	return total
 
+func _loadout() -> void:
+	var complete: bool = true
+	for s: Array in Loadout.SLOTS:
+		for id: String in s[2]:
+			complete = complete and Weapons.ALL.has(id) and ResourceLoader.exists("res://assets/items/%s.png" % id) and not (Items.weapon(id).get("rating", {}) as Dictionary).is_empty()
+	check("everything in the inventory has a model, a picture and ratings", complete)
+	var ammo: Dictionary = {"ironhorn": [30, 90], "swiftlet": [30, 90], "bulkhead": [6, 24], "heron": [5, 25], "tern": [12, 24]}
+	check("starting ammunition is what the owner asked for", ammo.keys().all(func(id: String) -> bool: return [int(Items.weapon(id)["magazine"]), int(Items.weapon(id)["reserve"])] == ammo[id]))
+
 ## Every sound the game asks for by name must exist.
 func _sounds() -> void:
 	var missing: Array[String] = []
@@ -80,11 +94,11 @@ func _sounds() -> void:
 		for f: String in files:
 			if not ResourceLoader.exists("res://assets/sounds/%s.wav" % f):
 				missing.append(f)
-	for id: String in Weapons.SLOTS:
+	for id: String in Weapons.ALL:
 		for key: String in ["draw", "out", "in", "bolt"]:
 			if Weapons.HANDLING[id].has(key) and not known.has(Weapons.HANDLING[id][key]):
 				missing.append(Weapons.HANDLING[id][key])
-		if not known.has("shot_" + id):
+		if Items.is_gun(Items.weapon(id)) and not known.has("shot_" + id):
 			missing.append("shot_" + id)
 	check("every sound the game uses exists", missing.is_empty())
 

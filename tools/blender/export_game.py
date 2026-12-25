@@ -55,16 +55,17 @@ def chars():
                 if q.type=='SUBSURF': q.levels=q.render_levels=0
                 elif q.type in('SOLIDIFY','DISPLACE'): o.modifiers.remove(q)
                 elif q.type=='BEVEL': q.segments=1
-        bpy.context.view_layer.update(); keep=[]; guns=[]
+        bpy.context.view_layer.update(); keep=[]; guns=[]; helm=[]
         for o in meshes:
             if o.name.startswith('Pupil'): bpy.data.objects.remove(o); continue
             skinned=any(q.type=='ARMATURE' for q in o.modifiers); bake_modifiers(o); o.data.transform(o.matrix_world); o.matrix_world=M()
+            if o.name.startswith(('Head_helmet','Helmet_','Helm_')): o.vertex_groups.clear(); helm.append(o); continue
             if o in gun: o.vertex_groups.clear(); guns.append(o); continue
             if not skinned: o.vertex_groups.clear(); g=o.vertex_groups.new(name=bone[o]); g.add(range(len(o.data.vertices)),1.,'REPLACE')
             keep.append(o)
         bpy.context.view_layer.objects.active=arm; arm.hide_set(False); bpy.ops.object.select_all(action='DESELECT'); arm.select_set(True); bpy.ops.object.mode_set(mode='POSE'); bpy.ops.pose.armature_apply(); bpy.ops.object.mode_set(mode='OBJECT')
         done=[]
-        for objs,name,target,size in((keep,'char_'+team,11000,2048),(guns,'gun_'+w,3500,1024)):
+        for objs,name,target,size in((keep,'char_'+team,11000,2048),(guns,'gun_'+w,3500,1024),(helm,'helmet_'+team,1400,512)):
             bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in objs]; bpy.context.view_layer.objects.active=objs[0]; bpy.ops.object.join(); o=objs[0]; o.name=name; me=o.data; me.name=name
             while me.uv_layers: me.uv_layers.remove(me.uv_layers[0])
             tri=sum(len(p.vertices)-2 for p in me.polygons)
@@ -75,9 +76,9 @@ def chars():
             me.uv_layers.new(name='UVMap'); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(62),island_margin=.0012); bpy.ops.object.mode_set(mode='OBJECT')
             arm.hide_render=True; save_img(name+'_colour.png',bake(o,'Base Color','',size,True)); ro=bake(o,'Roughness','',size//2,False)[...,0]; mt=bake(o,'Metallic','',size//2,False)[...,0]; nm,ao=bake_shape(o,size); save_img(name+'_normal.png',nm); save_img(name+'_surface.png',np.stack([ao,ro,mt],-1))
             me.materials.clear(); me.materials.append(bpy.data.materials.new(name)); [setattr(p,'material_index',0) for p in me.polygons]; done.append(o); print(name,'triangles',tri,'->',sum(len(p.vertices)-2 for p in me.polygons),flush=True)
-        o,gn=done; q=o.modifiers.new('arm','ARMATURE'); q.object=arm; o.parent=arm; arm.hide_render=False
+        o,gn,hl=done; q=o.modifiers.new('arm','ARMATURE'); q.object=arm; o.parent=arm; arm.hide_render=False
         for x in list(bpy.data.objects):
-            if x not in(o,arm,gn): bpy.data.objects.remove(x)
+            if x not in(o,arm,gn,hl): bpy.data.objects.remove(x)
         bpy.ops.object.select_all(action='SELECT'); bpy.ops.export_scene.gltf(filepath=GAME+f'char_{team}.glb',use_selection=True,export_format='GLB',export_yup=True,export_animations=False); print('OK',team,flush=True)
 if 'chars' in sys.argv: chars()
 

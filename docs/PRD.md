@@ -24,7 +24,7 @@ Semua teks di dalam game memakai bahasa Inggris. Dokumen proyek memakai bahasa I
 | Tempo | Cepat, kontak pertama kurang dari 15 detik setelah muncul |
 | Gerak | Jalan, lari, jongkok, lompat |
 | Tembakan | Hitscan, recoil yang dapat dipelajari, peluru menyebar saat bergerak. Rincian di Combat.md |
-| Daya tahan | Rendah, headshot memberi kerusakan jauh lebih besar |
+| Daya tahan | Rendah. Headshot langsung menumbangkan, kecuali ditahan helm |
 | Muncul kembali | Jeda singkat, perlindungan singkat, titik muncul aman |
 | Umpan balik | Penanda kena, suara kena, daftar eliminasi, skor tim |
 
@@ -36,8 +36,8 @@ Semua teks di dalam game memakai bahasa Inggris. Dokumen proyek memakai bahasa I
 - Mode: Team Deathmatch 5 lawan 5 (1 pemain dan 9 bot).
 - Akhir pertandingan: 60 eliminasi tim atau 8 menit, mana yang lebih dahulu.
 - Map: Spice Depot (bagian 5).
-- Senjata utama: Ironhorn (rifle), Swiftlet (SMG), Bulkhead (shotgun), Heron (sniper).
-- Perlengkapan: pistol Tern, Kelp knife, granat Squall, smoke Fogbank.
+- Senjata utama: AKM (rifle), MP5 (SMG), Remington 870 (shotgun), Remington 700 (sniper).
+- Perlengkapan: pistol Glock 17, KA-BAR, granat M67, smoke M18, flashbang M84, dan decoy.
 - Tim: Terrorist (kelompok Ember) dan Counter-Terrorist (satuan Reef).
 - Tiga tingkat kesulitan bot.
 - Layar muat, pengisian nickname, lobby, HUD, papan skor, dan layar hasil.

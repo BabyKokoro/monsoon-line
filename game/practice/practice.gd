@@ -1,7 +1,8 @@
 class_name Practice
 extends Node3D
-## Stage 2: move and shoot on Spice Depot.
+## Practice on Spice Depot: movement, weapons, grenades, helmets, friends and enemies.
 
+const BODY: float = 0.68   # closest distance between the middles of two people
 const NAMES: Array[String] = ["Marlow", "Pike_22", "Old Bram", "Juniper", "Dax", "Sable_Jo", "Wren", "Halyard", "Tamsin", "Corrie"]
 
 var map: SpiceDepot
@@ -15,6 +16,12 @@ var playing: bool = false
 var _capture_wait: float = 0.0
 var sounds: SoundBank
 var effects: Effects
+var inventory: Inventory
+var health: float = 100.0
+var away: float = -1.0          # seconds since the player went down
+var _air: Array[Thrown] = []
+var _decoys: Array[Dictionary] = []
+var _shake: float = 0.0
 var _flash_left: float = 0.0
 var _flash_shown: bool = false
 var _scale_top: float = 1.0
@@ -23,6 +30,7 @@ var _quick: float = 0.0
 
 func _ready() -> void:
 	Controls.ready()
+	Loadout.ready()
 	map = SpiceDepot.new()
 	add_child(map)
 	camera = Camera3D.new()
@@ -51,7 +59,17 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.weapons = weapons
 	hud.player = player
+	hud.targets = targets
+	hud.effects = effects
 	layer.add_child(hud)
+	inventory = Inventory.new()
+	inventory.visible = false
+	layer.add_child(inventory)
+	inventory.closed.connect(close_inventory)
+	inventory.clicked.connect(func() -> void: sounds.own("ui", -10.0))
+	inventory.respawn_now.connect(func() -> void:
+		close_inventory()
+		respawn())
 	menu = Menu.new()
 	layer.add_child(menu)
 	menu.play.connect(start)
@@ -67,12 +85,19 @@ func _ready() -> void:
 		if loud and randf() < 0.5:
 			effects.tracer(weapons.muzzle_place(), hit["position"]))
 	weapons.wounded.connect(effects.wound)
+	weapons.helmet_hit.connect(func(at: Vector3, dir: Vector3) -> void:
+		effects.glance(at, dir)
+		hud.show_word("HELMET"))
+	weapons.friend_in_front.connect(func(who: PracticeTarget) -> void: hud.show_word(who.nickname + " is on your side"))
+	weapons.thrown.connect(_on_thrown)
+	weapons.slashed.connect(func(hit: Dictionary, _dir: Vector3) -> void:
+		sounds.at("knife_wall", hit["position"], -4.0, 4.0, 26.0)
+		effects.bullet(hit, _dir, false))
 	weapons.sound.connect(func(id: String, db: float) -> void: sounds.own(id, db))
 	weapons.dry.connect(func() -> void: sounds.own("dry", -8.0))
 	player.stepped.connect(func(loudness: float) -> void: sounds.own("step_" + _ground(player.global_position), -9.0 + linear_to_db(loudness), 0.06))
 	player.landed.connect(func() -> void: sounds.own("land", -8.0))
-	player.position = Vector3(-17.0, 0.1, -4.6)
-	player.heading = 88.0
+	respawn()
 	hud.visible = false
 	_apply_settings()
 	await _warm_up()
@@ -85,6 +110,7 @@ func _ready() -> void:
 func _warm_up() -> void:
 	weapons.show_all(true)
 	var before: Transform3D = camera.global_transform
+	inventory.visible = true
 	for i: int in 3:
 		var ahead: Vector3 = camera.global_position - camera.global_basis.z * 1.5
 		effects.warm(ahead, camera.global_basis.z)
@@ -92,6 +118,7 @@ func _warm_up() -> void:
 		await get_tree().process_frame
 	map.set_flash(Vector3.ZERO, 0.0)
 	weapons.show_all(false)
+	inventory.visible = false
 	effects.clear()
 	camera.global_transform = before
 
@@ -103,21 +130,184 @@ func _on_fired(id: String) -> void:
 
 ## Wood or stone under the feet.
 func _ground(at: Vector3) -> String:
-	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.4, at + Vector3.DOWN * 0.8, 1, [player.get_rid()]))
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.make(at + Vector3.UP * 0.4, at + Vector3.DOWN * 0.8))
 	return "wood" if not hit.is_empty() and map.kind_of(hit) == "wood" else "stone"
 
 func _swap(id: String) -> void:
-	if id == weapons.current:
+	if id == weapons.current or not weapons.has(id) or away >= 0.0:
 		return
 	weapons.select(id)
 	sounds.own(weapons.draw_sound(), -7.0)
 
+## A new life at the home side, with what was chosen in the inventory.
+func respawn() -> void:
+	health = 100.0
+	away = -1.0
+	hud.health = health
+	hud.white = 0.0
+	player.velocity = Vector3.ZERO
+	player.position = Vector3(-17.0, 0.1, -4.6)
+	player.heading = 88.0
+	player.elevation = 0.0
+	player.enabled = playing
+	weapons.locked = false
+	weapons.equip(Loadout.carried())
+
+func hurt_player(amount: float) -> void:
+	if away >= 0.0 or amount <= 0.0:
+		return
+	health -= amount
+	hud.health = maxf(0.0, health)
+	hud.red = 1.0
+	sounds.own("hurt", -5.0)
+	if health <= 0.0:
+		away = 0.0
+		player.enabled = false
+		weapons.locked = true
+		sounds.own("fall", -4.0)
+		hud.add_feed("You went down")
+
+func open_inventory() -> void:
+	inventory.refresh()
+	inventory.visible = true
+	weapons.locked = true
+	weapons.trigger = false
+	weapons.want_aim = false
+	if not player.remote:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func close_inventory() -> void:
+	inventory.visible = false
+	weapons.locked = away >= 0.0
+	_capture_wait = 1.2
+	if playing and not player.remote:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+# ---------- grenades ----------
+func _on_thrown(id: String, from: Vector3, speed: Vector3) -> void:
+	var g: Thrown = Thrown.new()
+	add_child(g)
+	# Never start inside a wall.
+	var eye: Vector3 = camera.global_position
+	var wall: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.make(eye, from))
+	g.setup(id, weapons.item_look(id), eye if not wall.is_empty() else from, speed)
+	g.bounced.connect(func(where: Vector3, hard: float) -> void: sounds.at("bounce", where, linear_to_db(hard) + 1.0, 4.0, 30.0))
+	g.went_off.connect(_go_off)
+	_air.append(g)
+
+func _go_off(g: Thrown) -> void:
+	_air.erase(g)
+	var at: Vector3 = g.global_position + Vector3.UP * 0.05
+	var w: Dictionary = g.data
+	match w["class"]:
+		"Grenade":
+			effects.explosion(at)
+			_shake = maxf(_shake, 1.4 * (1.0 - smoothstep(3.0, 26.0, at.distance_to(camera.global_position))))
+			for t: PracticeTarget in targets:
+				var amount: float = _blast(at, t.global_position, w)
+				if amount > 0.0 and t.down < 0.0 and t.team != weapons.team:
+					var push: Vector3 = (t.global_position + Vector3.UP - at).normalized()
+					t.hurt(amount, false, push)
+					hud.show_hit("body", t.down >= 0.0)
+					if t.down >= 0.0:
+						t.lose_helmet(push)
+						sounds.own("confirm", -7.0)
+			hurt_player(_blast(at, player.global_position, w))
+		"Smoke":
+			effects.smoke_cloud(at, w["radius"], w["seconds"])
+		"Flashbang":
+			effects.flash(at)
+			for t: PracticeTarget in targets:
+				if t.team != weapons.team and t.down < 0.0 and at.distance_to(t.global_position) < w["radius"] and _clear(at, t.global_position + Vector3.UP * 1.6):
+					t.stun(float(w["seconds"]) * 1.6)
+			var to: Vector3 = at - camera.global_position
+			if _clear(at, camera.global_position) and to.length() < float(w["radius"]) * 2.2:
+				var facing: float = smoothstep(-0.35, 0.6, to.normalized().dot(-camera.global_basis.z))
+				var power: float = (1.0 - smoothstep(float(w["radius"]) * 0.7, float(w["radius"]) * 2.2, to.length())) * lerpf(0.30, 1.0, facing)
+				hud.white = maxf(hud.white, power * float(w["seconds"]))
+				sounds.own("ringing", linear_to_db(clampf(power, 0.05, 1.0)) - 9.0, 0.0)
+		"Decoy":
+			_decoys.append({"at": at, "left": float(w["seconds"]), "next": 0.0, "burst": 0, "node": g, "as": weapons.carried[0]})
+			return
+	g.queue_free()
+
+func _clear(a: Vector3, b: Vector3) -> bool:
+	return get_world_3d().direct_space_state.intersect_ray(Ray.make(a, b)).is_empty()
+
+## Full damage close by, fading to nothing at the edge. Walls protect.
+func _blast(at: Vector3, feet: Vector3, w: Dictionary) -> float:
+	var middle: Vector3 = feet + Vector3.UP
+	var far: float = at.distance_to(middle)
+	if far > float(w["radius"]) + 0.6 or not (_clear(at + Vector3.UP * 0.1, middle) or _clear(at + Vector3.UP * 0.1, feet + Vector3.UP * 1.6)):
+		return 0.0
+	return float(w["damage"]) * clampf(1.0 - (far - 0.8) / float(w["radius"]), 0.0, 1.0)
+
+## A decoy fires the sound of the carried weapon in short bursts.
+func _run_decoys(delta: float) -> void:
+	for d: Dictionary in _decoys:
+		d["left"] -= delta
+		d["next"] -= delta
+		if d["next"] <= 0.0:
+			if d["burst"] <= 0:
+				d["burst"] = randi_range(2, 5) if Items.is_automatic(Items.weapon(d["as"])) else 1
+			d["burst"] -= 1
+			sounds.at("shot_" + d["as"], d["at"], 1.0, 12.0, 90.0)
+			effects.smoke(d["at"], Vector3.UP, false)
+			d["next"] = 60.0 / float(Items.weapon(d["as"])["rpm"]) if d["burst"] > 0 else randf_range(0.7, 1.9)
+		if d["left"] <= 0.0:
+			effects.smoke(d["at"], Vector3.UP, true)
+			(d["node"] as Node).queue_free()
+	_decoys = _decoys.filter(func(d: Dictionary) -> bool: return d["left"] > 0.0)
+
+## Nobody walks through anybody. Those who meet step aside; whoever comes from behind slows down.
+func _keep_apart(delta: float) -> void:
+	for t: PracticeTarget in targets:
+		t.hold_back = move_toward(t.hold_back, 1.0, delta * 2.0)
+	for i: int in targets.size():
+		var a: PracticeTarget = targets[i]
+		if a.down >= 0.0:
+			continue
+		for j: int in range(i + 1, targets.size()):
+			var b: PracticeTarget = targets[j]
+			if b.down >= 0.0:
+				continue
+			var gap: Vector3 = b.position - a.position
+			gap.y = 0.0
+			var far: float = gap.length()
+			if far > 2.4 or absf(a.position.y - b.position.y) > 1.5:
+				continue
+			var way: Vector3 = gap / far if far > 0.01 else Vector3.RIGHT
+			var fa: Vector3 = a.global_basis.z
+			var fb: Vector3 = b.global_basis.z
+			if fa.dot(fb) > 0.3:
+				# Same direction: the one behind waits a little.
+				var behind: PracticeTarget = a if fa.dot(way) > 0.0 else b
+				behind.hold_back = minf(behind.hold_back, smoothstep(0.75, 1.9, far))
+			elif far < 2.2 and fa.dot(way) > 0.2:
+				# Face to face: both keep to their right.
+				a.sidestep(fa.cross(Vector3.UP).normalized(), delta * 1.6)
+				b.sidestep(fb.cross(Vector3.UP).normalized(), delta * 1.6)
+			if far < BODY:
+				var push: Vector3 = way * (BODY - far) * 0.5
+				var moved: float = a.shove(-push)
+				b.shove(way * (BODY - far - moved))
+	for t: PracticeTarget in targets:
+		if t.down >= 0.0 or away >= 0.0 or absf(t.position.y - player.position.y) > 1.6:
+			continue
+		var gap: Vector3 = t.position - player.position
+		gap.y = 0.0
+		if gap.length() < BODY and gap.length() > 0.01:
+			t.shove(gap.normalized() * (BODY - gap.length()))
+			t.hold_back = 0.0
+
 func start() -> void:
 	playing = true
+	if inventory.visible:
+		close_inventory()
 	_capture_wait = 1.2
 	if menu.full_screen and not player.remote and OS.has_feature("web"):
 		JavaScriptBridge.eval("window.monsoon&&window.monsoon.play(true)")
-	player.enabled = true
+	player.enabled = away < 0.0
 	menu.visible = false
 	hud.visible = true
 	menu.paused()
@@ -137,7 +327,7 @@ func pause() -> void:
 ## Lets the browser test read the numbers. Used only when the address ends in ?test.
 func _report() -> void:
 	if OS.has_feature("web") and str(JavaScriptBridge.eval("location.search")) == "?test":
-		JavaScriptBridge.eval("window.game=" + JSON.stringify({"x": player.position.x, "z": player.position.z, "heading": player.heading, "shots": weapons.shots, "weapon": weapons.current, "playing": playing, "crouched": player.want_crouch, "eye": player.eye, "ammo": weapons.ammo[weapons.current]}))
+		JavaScriptBridge.eval("window.game=" + JSON.stringify({"x": player.position.x, "z": player.position.z, "heading": player.heading, "shots": weapons.shots, "weapon": weapons.current, "playing": playing, "crouched": player.want_crouch, "eye": player.eye, "ammo": weapons.ammo[weapons.current], "reserve": weapons.reserve[weapons.current], "inventory": inventory.visible, "health": health}))
 		# The browser test asks for a step at a place seen from the camera, and listens to which ear gets it.
 		var ask: String = str(JavaScriptBridge.eval("var p=window.probe||'';window.probe='';p"))
 		if ask.contains(","):
@@ -159,6 +349,17 @@ func _process(delta: float) -> void:
 		_report()
 	for t: PracticeTarget in targets:
 		t.tick(delta)
+	_keep_apart(delta)
+	_run_decoys(delta)
+	if _shake > 0.0:
+		_shake = maxf(0.0, _shake - delta * 2.2)
+		camera.rotate_object_local(Vector3.BACK, randf_range(-1, 1) * 0.02 * _shake)
+		camera.rotate_object_local(Vector3.RIGHT, randf_range(-1, 1) * 0.016 * _shake)
+	if away >= 0.0:
+		away += delta
+		hud.away = 3.0 - away
+		if away > 3.0:
+			respawn()
 	if _flash_shown:
 		_flash_left -= delta
 		if _flash_left <= 0.0:
@@ -170,7 +371,7 @@ func _process(delta: float) -> void:
 	hud.seconds += delta
 	# The browser releases the mouse on Esc without telling the game, so watch for it.
 	_capture_wait -= delta
-	if _capture_wait <= 0.0 and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not player.remote and not OS.get_cmdline_user_args().has("--play"):
+	if _capture_wait <= 0.0 and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not inventory.visible and not player.remote and not OS.get_cmdline_user_args().has("--play"):
 		pause()
 
 ## Lowers the drawing resolution a little when the laptop cannot keep up, and raises it again later.
@@ -189,14 +390,19 @@ func _keep_smooth(delta: float) -> void:
 		view.scaling_3d_scale = minf(_scale_top, view.scaling_3d_scale + 0.05)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not playing or player.remote:
+	if not playing or player.remote or inventory.visible:
 		return
 	if event is InputEventMouseMotion:
 		player.look((event as InputEventMouseMotion).relative, weapons.look_zoom())
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-		var i: int = Weapons.SLOTS.find(weapons.current) + (1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
-		_swap(Weapons.SLOTS[posmod(i, Weapons.SLOTS.size())])
+		var by: int = 1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
+		var i: int = weapons.carried.find(weapons.current)
+		for k: int in weapons.carried.size():
+			i = posmod(i + by, weapons.carried.size())
+			if weapons.has(weapons.carried[i]):
+				break
+		_swap(weapons.carried[i])
 		return
 	if not (event is InputEventKey or event is InputEventMouseButton) or event.is_echo():
 		return
@@ -204,26 +410,31 @@ func _unhandled_input(event: InputEvent) -> void:
 		weapons.trigger = event.pressed
 	elif Controls.matches(event, "aim"):
 		weapons.want_aim = event.pressed
-		if event.pressed:
+		if event.pressed and weapons.is_gun():
 			sounds.own("aim", -12.0)
 	elif event.pressed:
 		if event is InputEventKey and (event as InputEventKey).physical_keycode == KEY_ESCAPE:
 			pause()
+		elif Controls.matches(event, "inventory"):
+			open_inventory()
+		elif Controls.matches(event, "slot6"):
+			hud.show_word("C4 is only for Bomb mode")
 		elif Controls.matches(event, "reload"):
 			weapons.reload()
 		elif Controls.matches(event, "last"):
 			weapons.previous()
 			sounds.own(weapons.draw_sound(), -7.0)
 		else:
-			for i: int in Weapons.SLOTS.size():
+			for i: int in weapons.carried.size():
 				if Controls.matches(event, "slot%d" % (i + 1)):
-					_swap(Weapons.SLOTS[i])
+					_swap(weapons.carried[i])
 
 func _add_targets() -> void:
 	var ember: PackedScene = load("res://assets/char_ember.glb")
 	var reef: PackedScene = load("res://assets/char_reef.glb")
 	var lanes: Array = map.paths.keys()
-	for i: int in 10:
+	# Five Terrorists against the player and four friends.
+	for i: int in 9:
 		var t: PracticeTarget = PracticeTarget.new()
 		add_child(t)
 		var line: PackedVector3Array = map.paths[lanes[i % 3]]
@@ -231,12 +442,13 @@ func _add_targets() -> void:
 		t.speed = 2.4 + 0.25 * (i % 4)
 		t.setup(ember if i < 5 else reef, line, (0.14 + 0.085 * i) * line.size(), 1.0 if i % 2 == 0 else -1.0)
 		t.position = t.point_at(t.progress)
-		t.arm()
+		t.prepare("ember" if i < 5 else "reef")
 		t.footstep.connect(_heard_step)
 		t.hit_ground.connect(func(where: Vector3) -> void:
 			sounds.at("fall", where, -3.0, 5.0, 36.0)
 			effects.pool(t.skeleton.to_global(t.skeleton.get_bone_global_pose(t.skeleton.find_bone("spine_02")).origin)))
 		t.gun_landed.connect(func(where: Vector3) -> void: sounds.at("gun_drop", where, -8.0, 4.0, 30.0))
+		t.helmet_landed.connect(func(where: Vector3) -> void: sounds.at("helmet_drop", where, -3.0, 5.0, 34.0))
 		t.went_down.connect(func(who: PracticeTarget, head: bool) -> void:
 			hud.downs += 1
 			hud.add_feed(who.nickname + (" down, headshot" if head else " down")))
@@ -247,5 +459,5 @@ func _heard_step(where: Vector3) -> void:
 	var far: float = where.distance_to(camera.global_position)
 	if far > 36.0:
 		return
-	var walled: bool = not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(camera.global_position, where + Vector3.UP * 0.9, 1, [player.get_rid()])).is_empty()
+	var walled: bool = not get_world_3d().direct_space_state.intersect_ray(Ray.make(camera.global_position, where + Vector3.UP * 0.9)).is_empty()
 	sounds.at("step_" + _ground(where), where, 2.0 - (6.0 if walled else 0.0), 5.5, 36.0)
