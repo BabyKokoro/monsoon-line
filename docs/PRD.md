@@ -32,7 +32,7 @@ Semua teks di dalam game memakai bahasa Inggris. Dokumen proyek memakai bahasa I
 
 ### Termasuk
 
-- Platform: Windows, keyboard dan mouse, sepenuhnya offline.
+- Platform: PWA. Dibuka di Chrome atau Edge pada PC, dapat dipasang seperti aplikasi, keyboard dan mouse, dan berjalan offline setelah pembukaan pertama.
 - Mode: Team Deathmatch 5 lawan 5 (1 pemain dan 9 bot).
 - Akhir pertandingan: 60 eliminasi tim atau 8 menit, mana yang lebih dahulu.
 - Map: Spice Depot (bagian 5).
@@ -144,7 +144,7 @@ Perangkat acuan, dibaca dari tangkapan layar Task Manager:
 Keputusan awal:
 
 - Engine: Godot 4.8, bahasa GDScript.
-- Renderer: Compatibility sebagai pilihan awal, lalu dibandingkan dengan Mobile pada uji performa.
+- Renderer: Compatibility, karena versi web Godot hanya mendukung renderer ini.
 - Pencahayaan: dipanggang (baked), bukan dihitung penuh saat bermain.
 - Keputusan bot dihitung bergiliran. Dunia clan diperbarui di lobby, bukan saat pertandingan berjalan.
 - Blender 5.1 atau lebih baru, dengan server MCP resmi. Tidak dibuka bersamaan dengan Godot untuk pekerjaan berat.

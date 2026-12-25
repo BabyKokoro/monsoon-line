@@ -4,7 +4,7 @@
 |---|---|---|
 | 1 | Game orisinal, bukan salinan | Bebas dikembangkan dan memiliki identitas sendiri |
 | 2 | Godot 4.8 | Ringan untuk Ryzen 3 3250U, file scene berupa teks |
-| 3 | Mulai dari renderer Compatibility | GPU terintegrasi. Dibandingkan dengan Mobile pada Tahap 1 |
+| 3 | Renderer Compatibility | GPU terintegrasi, dan satu-satunya pilihan untuk PWA |
 | 4 | Pangkat menggantikan level | Permintaan pemilik proyek |
 | 5 | Pangkat puncak sekitar 351 jam | Versi 122 jam dinilai terlalu cepat |
 | 6 | Title perlu pangkat dan misi | Permintaan pemilik proyek |
@@ -15,3 +15,6 @@
 | 11 | Tembakan diam dengan crosshair tepat harus kena | Uji pemilik proyek: rifle terasa meleset walau bidikan tepat. Penyebabnya sebaran tanpa membidik terlalu lebar |
 | 12 | Semua senjata basic dimiliki sejak awal | Permintaan pemilik proyek. Shop berisi 39 senjata lain |
 | 13 | Perbandingan SMG dan rifle diuji di 15 m, bukan 8 m | Setelah akurasi naik, keduanya 100% di 8 m sehingga tidak dapat dibandingkan |
+| 14 | Game berbentuk PWA | Permintaan pemilik proyek. Dibuka lewat browser, dapat dipasang, tetap offline |
+| 15 | Ekspor web tanpa thread | Tidak memerlukan pengaturan khusus di hosting. Konsekuensinya, game memakai satu inti CPU |
+| 16 | Skrip penyimpanan offline dibuat sendiri | Skrip bawaan Godot gagal membuka alamat utama saat offline |

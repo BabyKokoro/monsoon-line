@@ -53,6 +53,14 @@ flowchart TD
 
 Data disimpan ke file sementara, diperiksa, lalu mengganti file lama. Satu cadangan terakhir selalu ada, sehingga listrik padam tidak menghapus kemajuan.
 
+### Pada PWA
+
+- Simpanan berada di browser (IndexedDB), terpisah untuk setiap browser dan perangkat.
+- Menghapus data situs juga menghapus kemajuan. Karena itu menu Settings harus memiliki **Export save** dan **Import save**.
+- Seluruh file game disimpan pada pembukaan pertama, sekitar 54 MB.
+- Browser membatasi fps sesuai layar, umumnya 60.
+- Tombol Esc dipakai browser untuk melepas mouse, jadi menu jeda muncul saat mouse lepas.
+
 ## 6. Performa
 
 | Bagian | Batas waktu per frame pada 60 fps |
