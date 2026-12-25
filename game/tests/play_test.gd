@@ -439,6 +439,22 @@ func _drop_and_take() -> void:
 	p.global_position = there + Vector3(0, 0.05, 0)
 	await frames(10)
 	check("walking over it takes it, with the same rounds", w.carried[0] == "ironhorn" and w.ammo["ironhorn"] == 17 and w.reserve["ironhorn"] == 44 and scene._pickups.is_empty())
+	# Thrown against a wall it comes back to the feet, and still is not taken at once.
+	var wall: Dictionary = scene.get_world_3d().direct_space_state.intersect_ray(Ray.make(Vector3(-3.0, 1.2, -5.5), Vector3(-3.0, 1.2, -12.0)))
+	p.global_position = Vector3(-3.0, 0.05, (wall["position"] as Vector3).z + 0.75)
+	p.heading = 0.0
+	w.select("ironhorn")
+	await frames(40)
+	w.drop()
+	await frames(150)
+	var near_feet: float = scene._pickups[0].global_position.distance_to(p.global_position)
+	check("a gun that bounces back from a wall (%.2f m away) stays on the ground" % near_feet, w.carried[0] == "" and near_feet < 1.05)
+	p.global_position += Vector3(0, 0, 2.5)
+	await frames(10)
+	p.global_position -= Vector3(0, 0, 2.5)
+	await frames(10)
+	check("stepping away and back takes it", w.carried[0] == "ironhorn")
+	p.heading = 90.0
 	# A full slot does not take another gun.
 	scene.put_down("swiftlet", 9, 30, Transform3D(Basis.IDENTITY, p.global_position + Vector3.UP * 0.5), Vector3.ZERO)
 	await frames(60)

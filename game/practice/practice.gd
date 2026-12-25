@@ -198,7 +198,7 @@ func _pick_up(delta: float) -> void:
 		var gap: Vector3 = p.global_position - player.global_position
 		var near: bool = Vector2(gap.x, gap.z).length() < Pickup.REACH and gap.y > -0.6 and gap.y < 1.6
 		if not near:
-			p.armed = p.armed or gap.length() > Pickup.REACH + 0.5
+			p.armed = p.armed or (p.resting and gap.length() > Pickup.REACH + 0.15)   # it may still bounce back from a wall
 			continue
 		if away >= 0.0 or not p.armed or p.age < 0.4:
 			continue
