@@ -72,7 +72,8 @@ def pose(arm,R,L,fingers,lean=0,hd=(0,0,0)):
         ax=fn.cross(fy)*-1; c=fingers[s]
         for i,f in enumerate(('index','middle','ring','pinky')):
             cc=c[f] if f in c else c['all']; tot=0
-            for j,a in enumerate(cc): b=f'{f}_0{j+1}_{s}'; up(); m=pb[b].matrix.to_3x3(); orient(b,M.Rotation(math.radians(a),3,-ax if False else ax)@m)
+            if len(cc)>3 and cc[3]: b=f'{f}_01_{s}'; up(); m=pb[b].matrix.to_3x3(); orient(b,M.Rotation(math.radians(cc[3]),3,fn)@m)   # sideways, before curling
+            for j,a in enumerate(cc[:3]): b=f'{f}_0{j+1}_{s}'; up(); m=pb[b].matrix.to_3x3(); orient(b,M.Rotation(math.radians(a),3,-ax if False else ax)@m)
         for j,(ax2,a) in enumerate(c['thumb']): b=f'thumb_0{j+1}_{s}'; up(); axv={'n':fn,'x':ax,'y':fy}[ax2]; m=pb[b].matrix.to_3x3(); orient(b,M.Rotation(math.radians(a),3,axv)@m)
     up()
 SC=1.07

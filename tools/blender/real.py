@@ -76,7 +76,7 @@ def webbing(c):
     n=N('webbing'); w=n.n('TexWave',bands_direction='DIAGONAL'); n.l(n.co,w.inputs['Vector']); w.inputs['Scale'].default_value=160; return n.out(n.mix(n.noise(9,6),c,'#1c1a17'),.88,0.,n.bump(w.outputs[1],.5,.0008))
 @cached
 def leather(c='#1d1916'):
-    n=N('leather'); v=n.n('TexVoronoi'); n.l(n.co,v.inputs['Vector']); v.inputs['Scale'].default_value=420; e=n.ramp(n.edge(.004),(.05,0.),(.25,.7)); return n.out(n.mix(e,n.mix(n.noise(12,6),c,'#2b2622'),'#5c4b3a'),n.ramp(n.noise(14,6),(.3,.55),(.7,.82)),0.,n.bump(v.outputs[0],.25,.0008))
+    n=N('leather'); v=n.n('TexVoronoi'); n.l(n.co,v.inputs['Vector']); v.inputs['Scale'].default_value=420; e=n.ramp(n.edge(.004),(.05,0.),(.25,.7)); return n.out(n.mix(e,n.mix(n.noise(12,6),c,'#2b2622'),'#332a22'),n.ramp(n.noise(14,6),(.3,.55),(.7,.82)),0.,n.bump(v.outputs[0],.25,.0008))
 @cached
 def skin():
     n=N('skin'); m=n.out(n.mix(n.ramp(n.noise(28,6),(.3,0.),(.7,1.)),'#8a5a40','#a8745a'),n.ramp(n.noise(90,4),(.3,.40),(.7,.56)),0.,n.bump(n.noise(520,4),.22,.0008)); n.b.inputs['Subsurface Weight'].default_value=.12; n.b.inputs['Subsurface Radius'].default_value=(.012,.005,.003); return m

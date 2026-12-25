@@ -1,6 +1,6 @@
 # Progress: Monsoon Line
 
-Terakhir diperbarui: 25 Desember 2026
+Terakhir diperbarui: 26 Desember 2026
 
 ## Selesai
 
@@ -18,13 +18,24 @@ Terakhir diperbarui: 25 Desember 2026
 
 - Masukan uji main kedua: AKM dan MP5 dimodelkan ulang, nama asli, peluru terbatas, isi ulang otomatis, Glock satu tangan, pisau, granat, smoke, flash, decoy, helm yang bisa copot, inventory dengan gambar dan nilai n/100, cara jalan baru, tepi map ditutup, karakter tidak saling menembus, dan tanpa friendly fire.
 
+- Masukan uji main ketiga: suara tembakan baru dari Free Firearm Sound Library, bunyi helm dipisah untuk pemakai dan penembak, dermaga dan kapal baru, gerak tangan dan isi ulang dibuat ulang, telunjuk menarik pelatuk, tusukan pisau di klik kanan, tubuh jatuh dengan simulasi fisika, darah dan kaca pecah baru, tombol G untuk membuang senjata, mengambil senjata di lantai, dan melompat sambil jongkok.
+
 ## Belum ada
 
 - Lawan yang menembak balik, skor pertandingan, dan layar hasil.
 - Model untuk senjata Shop.
-- Uji performa ulang di laptop acuan setelah tekstur dinaikkan.
 
 ## Berikutnya
 
-1. Pemilik proyek mencoba versi baru dan mengirim rekaman suara senjata.
+1. Pemilik proyek mencoba versi baru.
 2. Tahap 3: aturan Team Deathmatch.
+
+## Uji performa laptop acuan, 26 Desember 2026
+
+Ryzen 3 3250U, Chrome dengan banyak tab. Angka dalam kurung adalah 1% terendah.
+
+| Low | Medium | High | Detail 1080p |
+|---|---|---|---|
+| 56 (28) | 55 (30) | 53 (32) | 57 (31) |
+
+Hasil hampir sama di semua pengaturan, jadi pembatasnya CPU dan browser, bukan GPU. Karena itu versi ini mengurangi kerja CPU: karakter di luar layar diperbarui setiap tiga frame, dan efek yang sudah selesai tidak dihitung lagi. Setelah perubahan ini belum diukur ulang di laptop acuan.

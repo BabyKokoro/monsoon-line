@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://gqaw6ppmsmmg"
-path="res://.godot/imported/shot_heron.wav-f6a567fa8df099ff94c35fa7a6cdbf01.sample"
+uid="uid://drod16v37jygc"
+path="res://.godot/imported/far_tern.wav-903820e812e73a7af92244e530693e0a.sample"
 
 [deps]
 
-source_file="res://assets/sounds/shot_heron.wav"
-dest_files=["res://.godot/imported/shot_heron.wav-f6a567fa8df099ff94c35fa7a6cdbf01.sample"]
+source_file="res://assets/sounds/far_tern.wav"
+dest_files=["res://.godot/imported/far_tern.wav-903820e812e73a7af92244e530693e0a.sample"]
 
 [params]
 

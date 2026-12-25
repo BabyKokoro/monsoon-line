@@ -2,7 +2,8 @@ class_name Effects
 extends Node3D
 ## Bullet holes, cracks, dust, sparks, blood, casings and tracers. Everything is pooled; nothing is created while playing.
 
-const MARKS: int = 170
+const MARKS: int = 260
+const SHARDS: int = 56
 const BITS: int = 260
 const CASINGS: int = 18
 const TRACERS: int = 6
@@ -19,6 +20,12 @@ var _bits: MultiMesh = MultiMesh.new()
 var _bit: Array = []
 var _next_bit: int = 0
 var _pools: Array = []
+var _drips: Array = []
+var _shards: MultiMesh
+var _shard: Array[Dictionary] = []
+var _next_shard: int = 0
+var _busy: float = 0.0          # seconds until the last small thing is gone
+var _shards_busy: float = 0.0
 var _cases: Array = []
 var _next_case: int = 0
 var _tracers: Array = []
@@ -34,6 +41,7 @@ func _ready() -> void:
 	var mark_material: ShaderMaterial = ShaderMaterial.new()
 	mark_material.shader = load("res://shaders/marks.gdshader")
 	mark_material.set_shader_parameter("atlas", load("res://assets/marks.png"))
+	mark_material.set_shader_parameter("sky_map", load("res://assets/sky.jpg"))
 	mark_material.render_priority = 1
 	_marks = _pool(quad, mark_material, MARKS)
 	var bit_material: ShaderMaterial = ShaderMaterial.new()
@@ -43,6 +51,13 @@ func _ready() -> void:
 	_bits = _pool(quad, bit_material, BITS)
 	for i: int in BITS:
 		_bit.append({"life": 0.0})
+	var glass: ShaderMaterial = ShaderMaterial.new()
+	glass.shader = load("res://shaders/shards.gdshader")
+	glass.set_shader_parameter("sky_map", load("res://assets/sky.jpg"))
+	glass.render_priority = 2
+	_shards = _pool(_splinter_mesh(), glass, SHARDS)
+	for i: int in SHARDS:
+		_shard.append({"life": 0.0})
 	var brass: StandardMaterial3D = StandardMaterial3D.new()
 	brass.albedo_color = Color(0.72, 0.50, 0.20)
 	brass.roughness = 0.35
@@ -80,6 +95,17 @@ func _ready() -> void:
 		add_child(t)
 		_tracers.append([t, 0.0])
 
+## One uneven triangle. UV tells the shader how close an edge is.
+func _splinter_mesh() -> ArrayMesh:
+	var a: Array = []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-0.42, 0, -0.30), Vector3(0.58, 0, -0.14), Vector3(-0.16, 0, 0.44)])
+	a[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP])
+	a[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(1, 0), Vector2(0, 1), Vector2(0, 0)])
+	var m: ArrayMesh = ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
+
 func _pool(mesh: Mesh, material: Material, count: int) -> MultiMesh:
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -99,14 +125,14 @@ func _pool(mesh: Mesh, material: Material, count: int) -> MultiMesh:
 	return mm
 
 # ---------- marks ----------
-func _stamp(cell: int, point: Vector3, normal: Vector3, size: float, turn: float, tint: Color, strength: float = 1.0) -> int:
+func _stamp(cell: int, point: Vector3, normal: Vector3, size: float, turn: float, tint: Color, strength: float = 1.0, wet: float = 0.0) -> int:
 	var up: Vector3 = Vector3.FORWARD if absf(normal.y) > 0.9 else Vector3.UP
 	var b: Basis = Basis.looking_at(-normal, up) * Basis(Vector3.BACK, turn)
 	var i: int = _next_mark
 	_next_mark = (_next_mark + 1) % MARKS
 	_marks.set_instance_transform(i, Transform3D(b.scaled_local(Vector3(size, size, 1.0)), point + normal * (0.004 + 0.00004 * i)))
 	_marks.set_instance_color(i, tint)
-	_marks.set_instance_custom_data(i, Color(cell, strength, 0, 0))
+	_marks.set_instance_custom_data(i, Color(cell, strength, wet, 0))
 	return i
 
 ## Shrinks a mark until all of it lies on the same surface, so nothing hangs over an edge.
@@ -136,6 +162,9 @@ func bullet(hit: Dictionary, dir: Vector3, loud: bool = true) -> void:
 	if kind == "wood" and absf(normal.y) < 0.9:
 		turn += PI * 0.5
 	var tint: Color = Color(0.9, 0.95, 1.0) if kind == "glass" else light
+	if kind == "glass":
+		_shatter(hit, dir, loud)
+		return
 	_stamp(cells[randi() % 2], point, normal, _fit(point, normal, SIZES[kind] * randf_range(0.85, 1.2)), turn, tint)
 	# A third hit close together breaks the surface open.
 	if kind in ["stone", "brick"]:
@@ -153,8 +182,6 @@ func bullet(hit: Dictionary, dir: Vector3, loud: bool = true) -> void:
 		"metal":
 			_burst(point, normal, 8, "spark", Color.WHITE)
 			_puff(point, normal, Color(0.42, 0.42, 0.42, 0.28), 0.10, 0.35)
-		"glass":
-			_burst(point, normal, 9, "glass", Color.WHITE)
 		"wood":
 			_burst(point, normal, 6, "splinter", light)
 			_puff(point, normal, Color(0.46 * light.r, 0.33 * light.g, 0.22 * light.b, 0.45), 0.14, 0.5)
@@ -169,25 +196,115 @@ func bullet(hit: Dictionary, dir: Vector3, loud: bool = true) -> void:
 	if loud:
 		sounds.at("hit_" + ("stone" if kind == "brick" else kind), point, -7.0, 4.0, 34.0)
 
+# ---------- glass ----------
+## A pane breaks: a hole, pieces that fall, and the sound of them on the ground.
+func _shatter(hit: Dictionary, dir: Vector3, loud: bool) -> void:
+	var point: Vector3 = hit["position"]
+	var normal: Vector3 = hit["normal"]
+	var pane: bool = map.surface_of(hit) == "window" and absf(normal.y) < 0.5
+	var size: float = map.break_glass(point) if pane else 0.09
+	var ground: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.make(point + normal * 0.25, point + normal * 0.25 + Vector3.DOWN * 9.0))
+	var level: float = ground["position"].y + 0.012 if not ground.is_empty() else -50.0
+	var side: Vector3 = normal.cross(Vector3.UP).normalized() if pane else Vector3.RIGHT
+	for i: int in (int(clampf(size * 46.0, 7.0, 20.0)) if pane else 7):
+		var turn: float = randf() * TAU
+		var from: Vector3 = point + (side * cos(turn) + Vector3.UP * sin(turn)) * size * sqrt(randf()) + normal * 0.02
+		var s: Dictionary = _shard[_next_shard]
+		_next_shard = (_next_shard + 1) % SHARDS
+		s["at"] = from
+		# Some pieces jump out towards the shooter, most of them simply drop.
+		s["v"] = normal * randf_range(0.2, 2.0) + _random() * 0.7 + Vector3.UP * randf_range(-0.3, 0.8)
+		s["life"] = randf_range(9.0, 13.0)
+		s["size"] = randf_range(0.03, 0.09) * (1.5 if size > 0.3 and i % 3 == 0 else 1.0)
+		s["basis"] = Basis(_random(), randf() * TAU)
+		s["axis"] = _random()
+		s["turn"] = randf_range(4.0, 15.0)
+		s["floor"] = level + 0.0006 * i
+		s["down"] = 0
+		s["first"] = i == 0
+	_shards_busy = 13.0
+	_burst(point, normal, 9, "glass", Color.WHITE)
+	_puff(point, normal, Color(0.8, 0.8, 0.78, 0.22), 0.07, 0.3)
+	if loud:
+		sounds.at("glass_break", point, 1.0, 6.0, 48.0)
+
+func _run_shards(delta: float) -> void:
+	_shards_busy -= delta
+	for i: int in SHARDS:
+		var s: Dictionary = _shard[i]
+		if s["life"] <= 0.0:
+			continue
+		s["life"] -= delta
+		if s["life"] <= 0.0:
+			_shards.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -50, 0)))
+			continue
+		if s["down"] < 2:
+			var v: Vector3 = s["v"]
+			v.y -= 9.8 * delta
+			s["at"] += v * delta
+			s["basis"] = Basis(s["axis"], s["turn"] * delta) * (s["basis"] as Basis)
+			if s["at"].y < s["floor"] and v.y < 0.0:
+				s["at"].y = s["floor"]
+				s["down"] += 1
+				if s["down"] == 1 and s["first"]:
+					sounds.at("glass_floor", s["at"], -5.0, 4.0, 30.0)
+				v = Vector3(v.x * 0.45, -v.y * 0.22, v.z * 0.45)
+				if s["down"] == 2:
+					# It lies flat now.
+					var flat: Vector3 = (s["basis"] as Basis).x
+					flat.y = 0.0
+					flat = flat.normalized() if flat.length() > 0.05 else Vector3.RIGHT
+					s["basis"] = Basis(flat, Vector3.UP, flat.cross(Vector3.UP))
+			s["v"] = v
+		elif s["life"] > 1.0:
+			if s["down"] == 3:
+				continue
+			s["down"] = 3
+		_shards.set_instance_transform(i, Transform3D((s["basis"] as Basis).scaled_local(Vector3.ONE * s["size"]), s["at"]))
+		_shards.set_instance_color(i, Color(1, 1, 1, minf(1.0, s["life"])))
+
 # ---------- blood ----------
 func wound(point: Vector3, dir: Vector3, head: bool) -> void:
 	sounds.at("head" if head else "hit_body", point, -1.0 if head else -4.0, 6.0, 45.0)
 	if not blood:
 		_puff(point, -dir, Color(0.5, 0.48, 0.45, 0.4), 0.12, 0.35)
 		return
-	for i: int in (7 if head else 4):
-		_puff(point, (dir * 0.9 + _random() * 0.8).normalized(), Color(0.30, 0.012, 0.012, 0.62), randf_range(0.07, 0.15), randf_range(0.25, 0.5))
-	_puff(point, -dir, Color(0.34, 0.016, 0.016, 0.5), 0.09, 0.28)
-	_burst(point, dir, 12 if head else 7, "drop", Color(0.26, 0.01, 0.01))
+	# A fine mist that is gone at once, and drops that fly on with the bullet.
+	for i: int in (6 if head else 4):
+		_puff(point, (dir * 1.1 + _random() * 0.55).normalized(), Color(0.24, 0.010, 0.010, 0.34), randf_range(0.03, 0.07), randf_range(0.16, 0.34))
+	_puff(point, -dir, Color(0.28, 0.012, 0.012, 0.36), 0.04, 0.2)
+	_burst(point, dir, 16 if head else 9, "drop", Color(0.20, 0.006, 0.006))
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var behind: Dictionary = space.intersect_ray(Ray.make(point, point + (dir + Vector3.DOWN * 0.12).normalized() * 3.6))
-	if not behind.is_empty() and randf() < (1.0 if head else 0.7):
-		var size: float = randf_range(0.45, 0.8) * (1.25 if head else 1.0)
-		_stamp(12 + randi() % 2, behind["position"], behind["normal"], _fit(behind["position"], behind["normal"], size), randf() * TAU, _blood_light(behind), 0.95)
-	var side: Vector3 = point + dir * randf_range(0.2, 0.8) + _random() * 0.25
-	var ground: Dictionary = space.intersect_ray(Ray.make(side, side + Vector3.DOWN * 3.0))
-	if not ground.is_empty():
-		_stamp(14 + randi() % 2, ground["position"], ground["normal"], _fit(ground["position"], ground["normal"], randf_range(0.22, 0.45)), randf() * TAU, _blood_light(ground), 0.95)
+	# One larger stain where the shot comes out, small ones around it.
+	for i: int in (6 if head else 4):
+		var way: Vector3 = (dir + _random() * (0.05 if i == 0 else 0.34) + Vector3.DOWN * (0.10 if i == 0 else 0.28)).normalized()
+		var hit: Dictionary = space.intersect_ray(Ray.make(point, point + way * (3.6 if i == 0 else 3.0)))
+		if hit.is_empty() or (i == 0 and not head and randf() > 0.75):
+			continue
+		var far: float = point.distance_to(hit["position"])
+		_stain(hit, way, (randf_range(0.42, 0.68) * (1.25 if head else 1.0) if i == 0 else randf_range(0.12, 0.26)) * clampf(1.15 - far * 0.10, 0.7, 1.1), i == 0)
+
+## Head-on the drops make a round pattern; at a slant they stretch along their way.
+func _stain(hit: Dictionary, way: Vector3, size: float, may_run: bool) -> void:
+	var at: Vector3 = hit["position"]
+	var normal: Vector3 = hit["normal"]
+	var along: Vector3 = way - normal * way.dot(normal)
+	var light: Color = _blood_light(hit)
+	if along.length() > 0.62:
+		var up: Vector3 = Vector3.FORWARD if absf(normal.y) > 0.9 else Vector3.UP
+		var b: Basis = Basis.looking_at(-normal, up)
+		size = _fit(at, normal, size * 1.35)
+		_stamp(10, at + along.normalized() * size * 0.34, normal, size, atan2(along.dot(b.y), along.dot(b.x)), light, 0.95, 0.6)
+	else:
+		_stamp(12 + randi() % 2, at, normal, _fit(at, normal, size), randf() * TAU, light, 0.95, 0.6)
+	if may_run and absf(normal.y) < 0.4 and size > 0.3:
+		# On a wall some of it runs down.
+		var long: float = _fit(at + Vector3.DOWN * 0.2, normal, randf_range(0.45, 0.7))
+		if long > 0.25:
+			var i: int = _stamp(11, at, normal, long, 0.0, light, 0.95, 0.6)
+			var base: Transform3D = _marks.get_instance_transform(i)
+			_drips.append([i, 0.0, base])
+			_marks.set_instance_transform(i, Transform3D(base.basis.scaled_local(Vector3(0.4, 0.02, 1)), base.origin))
 
 func pool(where: Vector3) -> void:
 	if not blood:
@@ -195,8 +312,8 @@ func pool(where: Vector3) -> void:
 	var ground: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.make(where + Vector3.UP * 0.6, where + Vector3.DOWN * 1.5))
 	if ground.is_empty():
 		return
-	var i: int = _stamp(14 + randi() % 2, ground["position"], ground["normal"], 0.05, randf() * TAU, _blood_light(ground), 0.97)
-	_pools.append([i, 0.0, _marks.get_instance_transform(i), _fit(ground["position"], ground["normal"], 1.35) / 0.05])
+	var i: int = _stamp(14 + randi() % 2, ground["position"], ground["normal"], 0.05, randf() * TAU, _blood_light(ground), 0.97, 1.0)
+	_pools.append([i, 0.0, _marks.get_instance_transform(i), _fit(ground["position"], ground["normal"], randf_range(1.0, 1.3)) / 0.05])
 
 func _blood_light(hit: Dictionary) -> Color:
 	var c: Color = map.light_at(hit)
@@ -209,6 +326,7 @@ func _random() -> Vector3:
 func _emit(at: Vector3, velocity: Vector3, life: float, size: float, grow: float, colour: Color, gravity: float, hard: bool, drag: float) -> void:
 	_bit[_next_bit] = {"at": at, "v": velocity, "life": life, "full": life, "size": size, "grow": grow, "colour": colour, "g": gravity, "hard": hard, "drag": drag, "turn": randf() * TAU}
 	_next_bit = (_next_bit + 1) % BITS
+	_busy = maxf(_busy, life)
 
 func _puff(at: Vector3, dir: Vector3, colour: Color, size: float, life: float) -> void:
 	_emit(at + dir * 0.03, dir * randf_range(0.5, 1.5), life, size, size * 3.4, colour, -0.25, false, 3.2)
@@ -260,6 +378,15 @@ func tracer(from: Vector3, to: Vector3) -> void:
 
 func _process(delta: float) -> void:
 	_process_clouds(delta)
+	if _busy > 0.0:
+		_run_bits(delta)
+	if _shards_busy > 0.0:
+		_run_shards(delta)
+	_run_marks(delta)
+	_run_cases(delta)
+
+func _run_bits(delta: float) -> void:
+	_busy -= delta
 	for i: int in BITS:
 		var b: Dictionary = _bit[i]
 		if b["life"] <= 0.0:
@@ -279,12 +406,27 @@ func _process(delta: float) -> void:
 		_bits.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * (b["size"] + b["grow"] * (1.0 - pow(1.0 - age, 2.0)))), b["at"]))
 		_bits.set_instance_color(i, c)
 		_bits.set_instance_custom_data(i, Color(1.0 if b["hard"] else 0.0, b["turn"], 0, 0))
+
+## Pools spread and drips run, slower and slower.
+func _run_marks(delta: float) -> void:
+	for d: Array in _drips:
+		d[1] += delta
+		var down: float = 1.0 - exp(-d[1] * 0.75)
+		var place: Transform3D = d[2]
+		var top: Vector3 = place.basis.y * 0.42
+		_marks.set_instance_transform(d[0], Transform3D(place.basis.scaled_local(Vector3(minf(1.0, 0.45 + down), maxf(0.02, down), 1.0)), place.origin - top * down))
+	if not _drips.is_empty():
+		_drips = _drips.filter(func(d: Array) -> bool: return d[1] < 7.0)
+	if _pools.is_empty():
+		return
 	for p: Array in _pools:
 		p[1] += delta
-		var k: float = 1.0 - exp(-p[1] * 0.9)
+		var k: float = 1.0 - exp(-p[1] * 0.55)
 		var base: Transform3D = p[2]
 		_marks.set_instance_transform(p[0], Transform3D(base.basis.scaled_local(Vector3(1.0 + p[3] * k, 1.0 + p[3] * k, 1.0)), base.origin))
-	_pools = _pools.filter(func(p: Array) -> bool: return p[1] < 5.0)
+	_pools = _pools.filter(func(p: Array) -> bool: return p[1] < 8.0)
+
+func _run_cases(delta: float) -> void:
 	for c: Dictionary in _cases:
 		if c["life"] <= 0.0:
 			continue
@@ -318,12 +460,13 @@ func warm(at: Vector3, normal: Vector3) -> void:
 	casing(at, Vector3.UP, false)
 	casing(at, Vector3.UP, true)
 	tracer(at, at + normal * 5.0)
+	_shards.set_instance_transform(0, Transform3D(Basis.from_scale(Vector3.ONE * 0.05), at))
 	for i: int in PUFFS:
 		(_clouds[0]["mesh"] as MultiMesh).set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.1), at))
 
-## Sparks and a clang when a helmet stops a round.
+## A helmet stops a round. From outside it is a dull knock; only the one who wears it hears it ring.
 func glance(at: Vector3, dir: Vector3) -> void:
-	sounds.at("helmet", at, 1.0, 9.0, 60.0)
+	sounds.at("helmet_hit", at, 0.0, 8.0, 50.0)
 	_burst(at, (-dir + Vector3.UP * 0.6).normalized(), 12, "spark", Color.WHITE)
 	_puff(at, -dir, Color(0.5, 0.5, 0.5, 0.35), 0.08, 0.3)
 
@@ -337,6 +480,11 @@ func clear() -> void:
 		c["life"] = 0.0
 		(c["node"] as MeshInstance3D).visible = false
 	_pools.clear()
+	_drips.clear()
+	for i: int in SHARDS:
+		_shard[i]["life"] = 0.0
+		_shards.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -50, 0)))
+	map.mend_glass()
 	_recent.clear()
 	for c: Dictionary in _clouds:
 		if c["age"] >= 0.0:

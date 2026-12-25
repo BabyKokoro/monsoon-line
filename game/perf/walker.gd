@@ -30,7 +30,7 @@ func setup(model: PackedScene, path: PackedVector3Array, start: float, direction
 	body.add_child(model.instantiate())
 	_dress()
 	skeleton = body.find_children("*", "Skeleton3D", true, false)[0]
-	for bone_name: String in ["thigh_l", "thigh_r", "calf_l", "calf_r", "spine_02", "head", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "hand_l", "hand_r", "spine_01", "foot_l", "foot_r", "ball_l", "ball_r"]:
+	for bone_name: String in ["thigh_l", "thigh_r", "calf_l", "calf_r", "spine_02", "head", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "hand_l", "hand_r", "spine_01", "foot_l", "foot_r", "ball_l", "ball_r", "neck_01"]:
 		var index: int = skeleton.find_bone(bone_name)
 		if index < 0:
 			push_error("Missing bone " + bone_name)
@@ -235,6 +235,12 @@ func aim_bone(bone_name: String, child: String, along: Vector3, amount: float) -
 	var now: Vector3 = (rest * skeleton.get_bone_rest(_bones[child][0]).origin).normalized()
 	var swing: Quaternion = Quaternion.IDENTITY.slerp(Quaternion(now, along.normalized()), amount)
 	skeleton.set_bone_pose_rotation(b[0], (parent.inverse() * Basis(swing) * rest).orthonormalized().get_rotation_quaternion())
+
+## Turns a bone, and all that hangs on it, by a rotation given in the space of the body.
+func turn_bone(bone_name: String, by: Basis) -> void:
+	var b: Array = _bones[bone_name]
+	var parent: Basis = skeleton.get_bone_global_pose(skeleton.get_bone_parent(b[0])).basis.orthonormalized()
+	skeleton.set_bone_pose_rotation(b[0], (parent.inverse() * by * parent * Basis(b[2] as Quaternion)).orthonormalized().get_rotation_quaternion())
 
 func relax() -> void:
 	for n: String in _bones:

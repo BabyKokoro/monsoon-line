@@ -6,7 +6,7 @@ signal closed
 signal respawn_now
 signal clicked
 
-const RATING: Dictionary = {"damage": "Damage", "accuracy": "Accuracy", "fire_rate": "Fire rate", "range": "Range", "control": "Control", "mobility": "Mobility", "from_behind": "From behind", "reach": "Reach", "area": "Area", "duration": "Duration"}
+const RATING: Dictionary = {"damage": "Damage", "accuracy": "Accuracy", "fire_rate": "Fire rate", "range": "Range", "control": "Control", "mobility": "Mobility", "stab": "Stab", "from_behind": "From behind", "reach": "Reach", "area": "Area", "duration": "Duration"}
 const INK: Color = Color("ece7da")
 const YELLOW: Color = Color("f2a81d")
 const TEAL: Color = Color("2fb5a8")

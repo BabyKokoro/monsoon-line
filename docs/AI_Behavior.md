@@ -39,10 +39,16 @@ Beberapa kali per detik bot menilai pilihan: menyerang, berlindung, memutar, men
 - Pada jarak jauh bot menembak pendek. Saat panik, bot cenderung menahan pelatuk.
 - Kesulitan tidak mengubah kesehatan atau kerusakan.
 
-## 6. Kehidupan di luar pertandingan
+## 6. Senjata di lantai
+
+- Bot yang tumbang menjatuhkan senjatanya beserta sisa peluru, sama seperti pemain.
+- Bot yang slot senjatanya kosong atau kehabisan peluru mencari senjata di lantai yang pernah ia lihat, paling jauh 12 m, dan hanya bila jalannya tidak terlihat musuh.
+- Bot tidak membuang senjata yang masih berpeluru, kecuali menemukan senjata yang lebih cocok dengan kepribadiannya saat keadaan aman.
+
+## 7. Kehidupan di luar pertandingan
 
 Bot memiliki pangkat, Points, title, senjata, clan, jadwal online, dan pendapat tentang pemain lain. Kejadian dihitung saat pemain berada di lobby, tidak dengan pertandingan 3D sungguhan.
 
-## 7. Batas beban
+## 8. Batas beban
 
 Perangkat acuan hanya memiliki 2 inti CPU. Penglihatan dihitung bergiliran, paling banyak 3 bot per frame. Sasaran waktu untuk seluruh AI adalah di bawah 3 ms per frame.

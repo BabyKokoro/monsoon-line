@@ -30,6 +30,8 @@ var stance: String = "stand"
 var _capsule: CapsuleShape3D = CapsuleShape3D.new()
 var _shape: CollisionShape3D = CollisionShape3D.new()
 var _was_on_floor: bool = true
+var _tuck: float = 0.0
+const TUCK: float = 0.35      # crouching in the air pulls the feet up this far
 
 func _ready() -> void:
 	collision_layer = 4
@@ -62,8 +64,9 @@ func _physics_process(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, wish.x, grip * delta)
 	velocity.z = move_toward(velocity.z, wish.z, grip * delta)
 	velocity.y -= GRAVITY * delta
-	if is_on_floor() and want_jump and not crouched:
+	if is_on_floor() and want_jump:
 		velocity.y = JUMP
+	_pull_up(crouched, delta)
 	move_and_slide()
 	var flat: float = Vector2(velocity.x, velocity.z).length()
 	if is_on_floor():
@@ -80,6 +83,16 @@ func _physics_process(delta: float) -> void:
 	else:
 		stance = "air"
 	_was_on_floor = is_on_floor()
+
+## In the air the feet come up to the body, so a crouched jump gets over higher things.
+func _pull_up(crouched: bool, delta: float) -> void:
+	if is_on_floor() and velocity.y <= 0.0:
+		_tuck = 0.0   # the feet are on something now, wherever that is
+		return
+	var by: float = move_toward(_tuck, TUCK if crouched else 0.0, delta * 3.2) - _tuck
+	if by != 0.0 and not test_move(global_transform, Vector3.UP * by):
+		position.y += by
+		_tuck += by
 
 func _roof_above() -> bool:
 	return test_move(global_transform, Vector3.UP * 0.5)
