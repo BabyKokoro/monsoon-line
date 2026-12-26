@@ -63,7 +63,7 @@ Aturan penambahan karakter:
 | Item | Pose |
 |---|---|
 | Senjata utama | Telunjuk terpisah di pelatuk, tangan kiri menopang dari bawah |
-| Pistol | Satu tangan: tiga jari melingkari gagang, telunjuk di pelatuk, jempol menempel di rangka |
+| Pistol | Dua tangan: tangan kanan melingkari gagang, telunjuk di pelatuk. Telapak kiri menghadap atas dan menopang dasar magazen, jarinya naik ke depan gagang |
 | KA-BAR | Kepalan tertutup di gagang, jempol di sisi pelindung, bilah menyilang ke kiri atas |
 | M67, M18, M84, decoy | Jari melingkari badan, tuas tertekan telapak, telunjuk kiri masuk ke cincin pin |
 | C4 | Dua tangan di sisi, layar menghadap ke atas |

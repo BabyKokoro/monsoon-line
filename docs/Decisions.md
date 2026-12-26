@@ -53,3 +53,10 @@
 | 49 | Muncul kembali 3 detik, kebal 2 detik atau sampai menembak. Team Deathmatch di markas sendiri, Deathmatch di titik jauh dari musuh. Batas 60/120/240 eliminasi atau 8/15 menit dipilih di pra-pertandingan | Permintaan pemilik proyek, dikerjakan pada Tahap 3 |
 | 50 | Gambar acuan dari pemilik proyek hanya menunjukkan tingkat rincian dan gaya. Karakter dan senjata tetap dirancang sendiri | Sesuai batas proyek: tidak memakai model dari karya lain |
 | 51 | Rekaman CC BY boleh dipakai bila pembuatnya disebut di halaman muat (Credits) dan di `docs/Assets.md` | Rekaman kaca pecah yang bagus tidak tersedia dengan lisensi CC0. Melonggarkan keputusan 27 |
+| 52 | Peluru sniper menembus. Sniper awal: orang kedua 70%, orang ketiga tidak kena. Dua sniper terkuat: semua 100% | Permintaan pemilik proyek |
+| 53 | Pisau pada helm tidak mengurangi HP. Tebasan menggores, tusukan melepas helm | Permintaan pemilik proyek. Mengubah bagian helm pada keputusan 44 |
+| 54 | Glock dipegang dua tangan, telapak kiri menopang magazen dari bawah | Permintaan pemilik proyek. Menggantikan pegangan satu tangan |
+| 55 | Luka dan goresan digambar di pakaian dan helm karakter, bukan ditempel sebagai benda | Tetap menempel saat tubuh bergerak atau jatuh, dan tidak menambah draw call |
+| 56 | Dasar permainan disempurnakan dahulu dalam empat bagian: A senjata dan efek, B tampilan layar, C bangunan, D karakter dan training. Setiap bagian yang disetujui menjadi standar tertulis | Permintaan pemilik proyek, supaya senjata, map, dan animasi baru nanti punya contoh yang jelas |
+| 57 | Ghost mode punya kamera belakang dan kamera terbang bebas, hanya di training | Permintaan pemilik proyek |
+| 58 | Enter di inventory langsung memakai pilihan. Di pertandingan nanti berlaku pada hidup berikutnya | Permintaan pemilik proyek untuk training |

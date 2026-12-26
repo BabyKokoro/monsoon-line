@@ -22,16 +22,17 @@ Terakhir diperbarui: 26 Desember 2026
 
 - Masukan uji main keempat: satu model lengan bertulang dengan genggaman yang dihitung untuk sepuluh senjata dan perlengkapan, semua isi ulang dibuat ulang, tuas Remington 700 yang melayang diperbaiki, pisau dan tarikan pin baru, kerusakan pisau baru, ambil dan tukar senjata dengan E, kaca pecah baru dengan rekaman asli, dek kapal tertutup, shotgun lebih kuat dari dekat, sumbu M67 1,8 detik, jongkok di udara tanpa melambat, serta tubuh dan helm di lantai yang bisa ditembak.
 
+- Masukan uji main kelima, Bagian A: Glock dua tangan, batang tuas sniper yang tidak lepas, scope berlensa, goresan dan suara pisau per bahan, suara tusukan ke badan, helm tergores atau lepas, luka yang menempel di tubuh, suara kesakitan, sniper menembus, teman tersentak, lengan menutup mata saat flash, guncangan granat, granat memantul di tubuh, dan Enter di inventory.
+
 ## Belum ada
 
-- Suara tumbang dan suara peluru mengenai badan. Pilihan rekaman menunggu persetujuan pemilik proyek.
 - Lawan yang menembak balik, skor pertandingan, dan layar hasil.
 - Model untuk senjata Shop.
 
 ## Berikutnya
 
 1. Pemilik proyek mencoba versi baru.
-2. Tahap 3: aturan Team Deathmatch.
+2. Bagian B: tampilan layar. Lalu C bangunan dan D karakter.
 
 ## Uji performa laptop acuan, 26 Desember 2026
 

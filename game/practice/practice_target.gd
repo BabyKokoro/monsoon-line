@@ -7,6 +7,7 @@ signal footstep(where: Vector3)
 signal hit_ground(where: Vector3)
 signal gun_dropped(place: Transform3D, speed: Vector3)
 signal helmet_landed(where: Vector3)
+signal groaned(target: PracticeTarget, fell: bool)
 
 const BACK_AFTER: float = 5.5
 ## Rods of the lying body that stop a bullet: two points and a radius.
@@ -32,12 +33,22 @@ var _helmet_home: Node
 var _helmet_place: Transform3D
 ## Things flying off: node, speed, spin, kind.
 var _loose: Array[Dictionary] = []
+var voice: float = 1.0          # everyone groans a little higher or lower
+var _quiet: float = 0.0
+var _jolt: float = 0.0          # how hard the last hit still shakes the body
+var _jolt_dir: Vector3 = Vector3.FORWARD
+var _cover: float = 0.0         # how far the arm is before the eyes
+var _skin: Wounds
+var _shell: Wounds
 
 func prepare(which_team: String) -> void:
 	team = which_team
+	for m: MeshInstance3D in skeleton.find_children("char_*", "MeshInstance3D", true, false):
+		_skin = Wounds.new(m, skeleton)
 	if helmet:
 		_helmet_home = helmet.get_parent()
 		_helmet_place = helmet.transform
+		_shell = Wounds.new(helmet, null)
 	_solid = AnimatableBody3D.new()
 	_solid.sync_to_physics = false
 	_solid.collision_layer = 2
@@ -53,6 +64,7 @@ func prepare(which_team: String) -> void:
 
 func tick(delta: float) -> void:
 	_tumble(delta)
+	_quiet = maxf(0.0, _quiet - delta)
 	if down >= 0.0:
 		down += delta
 		_fall(delta)
@@ -70,6 +82,40 @@ func tick(delta: float) -> void:
 			pose("spine_02", Vector3.RIGHT, 0.32 * minf(1.0, stunned))
 	else:
 		step(delta)
+	_react(delta)
+
+## What the body does by itself: it jerks when it is hit, and an arm goes up when a flash blinds the eyes.
+func _react(delta: float) -> void:
+	if _jolt > 0.01:
+		var local: Vector3 = global_basis.inverse() * _jolt_dir
+		var axis: Vector3 = Vector3.UP.cross(local).normalized()
+		bend("spine_02", axis, 0.30 * _jolt)
+		bend("spine_01", axis, 0.10 * _jolt)
+		bend("head", axis, -0.20 * _jolt)
+		_jolt *= exp(-delta * 6.5)
+	var was: float = _cover
+	_cover = move_toward(_cover, 1.0 if stunned > 0.4 else 0.0, delta * (6.0 if stunned > 0.4 else 2.6))
+	if _cover > 0.0:
+		var k: float = smoothstep(0.0, 1.0, _cover)
+		aim_bone("upperarm_l", "lowerarm_l", Vector3(0.10, 0.34, 0.93), k)
+		aim_bone("lowerarm_l", "hand_l", Vector3(-0.92, 0.36, -0.10), k)
+	elif was > 0.0:
+		pose("upperarm_l", Vector3.RIGHT, 0.0)
+		pose("lowerarm_l", Vector3.RIGHT, 0.0)
+
+func flinch(dir: Vector3, power: float) -> void:
+	if down < 0.0:
+		_jolt = minf(1.3, _jolt * 0.5 + power)
+		_jolt_dir = Vector3(dir.x, 0.0, dir.z).normalized()
+
+## Leaves a wound on the body where the shot or the blade went in.
+func mark(from: Vector3, dir: Vector3, point: Vector3, across: Vector3, cut: bool) -> void:
+	if _skin:
+		_skin.on_body(from, dir, point, across * 0.055 if cut else Vector3.ZERO, 0.0135 if cut else 0.020, 1.0 if cut else 0.0)
+
+func scratch_helmet(from: Vector3, dir: Vector3, point: Vector3, across: Vector3) -> void:
+	if _shell:
+		_shell.on_shell(from, dir, point, across * 0.065, 0.0026)
 
 func _touch(_side: int) -> void:
 	footstep.emit(global_position)
@@ -116,6 +162,12 @@ func _stand_up() -> void:
 	_doll = null
 	has_helmet = true
 	stunned = 0.0
+	_jolt = 0.0
+	_cover = 0.0
+	if _skin:
+		_skin.heal()
+	if _shell:
+		_shell.heal()
 	aside = Vector3.ZERO
 	(_solid.get_child(0) as CollisionShape3D).disabled = false
 	for s: MeshInstance3D in _soles:
@@ -196,9 +248,14 @@ func hurt(amount: float, head: bool, dir: Vector3 = Vector3.FORWARD, where: Vect
 		return
 	health -= amount
 	last_dir = dir
+	flinch(dir, clampf(amount / 45.0, 0.35, 1.1))
 	if health <= 0.0:
+		groaned.emit(self, true)
 		_begin_fall(dir, where, power)
 		went_down.emit(self, head)
+	elif _quiet <= 0.0:
+		_quiet = 0.65
+		groaned.emit(self, false)
 
 func _begin_fall(dir: Vector3, where: Vector3, power: float) -> void:
 	down = 0.0

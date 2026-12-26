@@ -1106,6 +1106,8 @@
    "damage_far": 0.95,
    "pellets": 1,
    "move_speed": 0.85,
+   "pierce": 0.7,
+   "pierce_most": 2,
    "reserve": 25,
    "helmet_stops": 0.0,
    "rating": {
@@ -1145,6 +1147,8 @@
    "damage_far": 0.95,
    "pellets": 1,
    "move_speed": 0.85,
+   "pierce": 0.7,
+   "pierce_most": 2,
    "reserve": 25,
    "helmet_stops": 0.0,
    "rating": {
@@ -1184,6 +1188,8 @@
    "damage_far": 0.95,
    "pellets": 1,
    "move_speed": 0.9,
+   "pierce": 0.7,
+   "pierce_most": 2,
    "reserve": 30,
    "helmet_stops": 0.0,
    "rating": {
@@ -1223,6 +1229,8 @@
    "damage_far": 0.95,
    "pellets": 1,
    "move_speed": 0.85,
+   "pierce": 1.0,
+   "pierce_most": 9,
    "reserve": 50,
    "helmet_stops": 0.0,
    "rating": {
@@ -1262,6 +1270,8 @@
    "damage_far": 0.95,
    "pellets": 1,
    "move_speed": 0.82,
+   "pierce": 1.0,
+   "pierce_most": 9,
    "reserve": 25,
    "helmet_stops": 0.0,
    "rating": {

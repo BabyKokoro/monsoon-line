@@ -76,11 +76,28 @@ T membuka inventory. Pilihan baru dipakai pada hidup berikutnya.
 | Klik kiri, tebasan | 25 | 40 |
 | Klik kanan, tusukan lalu jeda 1 detik | 75 | 100 |
 
-Kepala tanpa helm selalu menumbangkan, dengan kedua tombol. Bila kepalanya berhelm, kerusakannya sama seperti badan dan helm tidak copot. Angka pisau Shop berbeda dan ada di `data/build_items.py`.
+Kepala tanpa helm selalu menumbangkan, dengan kedua tombol. Bila kepalanya berhelm, HP tidak berkurang sama sekali: tebasan menggores helm, tusukan melepasnya.
+
+Pisau meninggalkan goresan pada batu, bata, kayu, besi, kaca, dan kain, bukan lubang peluru, dan setiap bahan punya suaranya sendiri. Tusukan ke kaca memecahkannya. Luka di tubuh tetap di tempatnya selama karakter bergerak sampai hidup kembali.
+
+Angka pisau Shop berbeda dan ada di `data/build_items.py`.
 
 ### Mengambil senjata
 
 Arahkan crosshair ke senjata di lantai dalam jarak 2,6 m, lalu tekan E. Bila slotnya terisi, senjata lama ditaruh sebagai gantinya bersama sisa pelurunya. Berjalan di atas senjata tidak mengambilnya. Senjata di lantai hilang setelah 45 detik.
+
+### Sniper menembus
+
+| Sniper | Orang pertama | Orang kedua | Orang ketiga |
+|---|---|---|---|
+| Remington 700, SV-98, SSG 3000 | 100% | 70% | Tidak kena |
+| AX308, CheyTac M200 | 100% | 100% | 100% |
+
+Dinding tetap menghentikan peluru. Senjata lain berhenti pada orang pertama. Angkanya ada pada `pierce` dan `pierce_most` di `data/build_items.py`.
+
+### Mengenai teman
+
+Teman tersentak, dengan debu dan percikan kecil. Tidak ada darah dan HP tidak berkurang.
 
 ### Shotgun
 
@@ -98,9 +115,10 @@ Sembilan butir, masing-masing 15.
 ### Granat
 
 - Tahan tombol tembak untuk bersiap, lepas untuk melempar jauh. Tombol bidik melempar pelan dari bawah.
-- M67: meledak 1,8 detik setelah lepas dari tangan, 140 di pusat, turun sampai nol di 5 m. Dinding melindungi. Pelempar ikut terluka, teman tidak.
+- M67: meledak 1,8 detik setelah lepas dari tangan, 140 di pusat, turun sampai nol di 5 m. Dinding melindungi. Pelempar ikut terluka, teman tidak. Layar berguncang sampai sekitar 22 m, makin dekat makin kuat, lalu mereda dalam satu detik.
+- Granat dan utility memantul saat mengenai tubuh siapa pun dan tidak berhenti di atas kepala.
 - M18: asap 14 detik dengan radius 5 m, menutup pandangan pemain dan nanti bot.
-- M84: layar putih sesuai jarak dan arah pandang. Lawan yang terkena berhenti dan menunduk.
+- M84: layar putih sesuai jarak dan arah pandang. Yang terkena menutup mata dengan lengan. Lawan juga berhenti dan menunduk.
 - Decoy: meniru suara senjata utama selama 12 detik.
 
 ### Langkah kaki

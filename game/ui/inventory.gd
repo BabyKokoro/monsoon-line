@@ -4,6 +4,7 @@ extends Control
 
 signal closed
 signal respawn_now
+signal accepted
 signal clicked
 
 const RATING: Dictionary = {"damage": "Damage", "accuracy": "Accuracy", "fire_rate": "Fire rate", "range": "Range", "control": "Control", "mobility": "Mobility", "stab": "Stab", "stab_behind": "Stab from behind", "from_behind": "From behind", "reach": "Reach", "area": "Area", "duration": "Duration"}
@@ -31,7 +32,7 @@ func _ready() -> void:
 	var head: HBoxContainer = HBoxContainer.new()
 	column.add_child(head)
 	head.add_child(_label("INVENTORY", _title, 38))
-	var note: Label = _label("Changes are used from your next life.", _text, 15)
+	var note: Label = _label("Enter takes these at once. Closing keeps them for your next life.", _text, 15)
 	note.size_flags_horizontal = SIZE_EXPAND_FILL
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	note.size_flags_vertical = SIZE_SHRINK_END
@@ -41,7 +42,8 @@ func _ready() -> void:
 	var foot: HBoxContainer = HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 12)
 	column.add_child(foot)
-	foot.add_child(_button("Done", true, func() -> void: closed.emit()))
+	foot.add_child(_button("Enter   Use now", true, func() -> void: accepted.emit()))
+	foot.add_child(_button("Next life", false, func() -> void: closed.emit()))
 	foot.add_child(_button("Respawn now", false, func() -> void: respawn_now.emit()))
 	refresh()
 
@@ -126,6 +128,8 @@ func _input(event: InputEvent) -> void:
 		refresh()
 	elif code in [KEY_LEFT, KEY_RIGHT]:
 		change(row, 1 if code == KEY_RIGHT else -1)
+	elif not event.is_echo() and code in [KEY_ENTER, KEY_KP_ENTER]:
+		accepted.emit()
 	elif not event.is_echo() and (code == KEY_ESCAPE or Controls.matches(event, "inventory")):
 		closed.emit()
 	else:

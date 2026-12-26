@@ -31,7 +31,7 @@ GRIPS=dict(
  bulkhead=dict(hold=stockgrip(),fore=under(-.295,('_pump','_rib','_tube','_barrel')),shell=G('l',(.052,.106,-.058),(-.25,-.95,.12),(-.55,0,.83),('Loose',),thumb_to=(.010,-.036,-.006),avoid=('_receiver','_guard_a','shell'),stay=True,rest={f:(8,20,12) if f in('index','middle') else (45,60,40) for f in FING})),
  heron=dict(hold=stockgrip(),fore=under(-.310,('_stock','_barrel')),mag=MAGG((.045,-.050,-.034),('_mag',),avoid=('_stock','_guard')),
    bolt=G('r',(-.096,.195,.042),(.26,-.96,-.04),(.94,.28,-.20),('_boltk','_bolth'),fixed=dict(index=(12,82,48),middle=(14,84,50),ring=(26,88,54),pinky=(34,86,52)),hook=(('index',2),('middle',2)),thumb0=(35,0,25,35),avoid=('_stock','_receiver','_boltb','_scope','_eye'))),
- tern=dict(hold=G('r',(-.046,.128,.002),(.10,-.96,-.18),(1,.10,0),('_grip','_guard_a','_frame'),avoid=('_slide',),trigger=True,thumb_to=(.024,-.030,.052)),mag=G('l',(.052,.094,-.128),(-.25,-.95,.10),(-.97,.24,.05),('_clip',),avoid=('_grip',)),slide=G('l',(.090,.030,.098),(-.97,-.22,-.02),(-.06,.05,-1),('_slide','_ser'),avoid=('_frame',))),
+ tern=dict(hold=G('r',(-.046,.128,.002),(.10,-.96,-.18),(1,.10,0),('_grip','_guard_a','_frame'),avoid=('_slide',),trigger=True,thumb_to=(.024,-.030,.052)),mag=G('l',(.052,.094,-.128),(-.25,-.95,.10),(-.97,.24,.05),('_clip',),avoid=('_grip',)),fore=G('l',(.070,.098,-.128),(-.80,-.58,.10),(-.10,.04,.99),('_clip',),avoid=('_grip','_guard_a'),over='hold',thumb0=(5,0,12,12),rest={f:(28,48,28) for f in FING}),slide=G('l',(.090,.030,.098),(-.97,-.22,-.02),(-.06,.05,-1),('_slide','_ser'),avoid=('_frame',))),
  knife=dict(hold=G('r',(-.028,.012,.078),(.06,-.10,-1),(1,.05,.04),('_handle','_g'))),
  **{k:dict(hold=body(('_body','_lever','_rim','_cage','_bar','_seam','_band')),ring=RING(z)) for k,z in(('grenade',.050),('smoke',.076),('flash',.068),('decoy',.070))})
 class Hands:
@@ -75,10 +75,20 @@ class Solid:
                     if d<out[i]: out[i]=d
         return out
 def tf(A,p): return (p@A.T)[:,:3]
-def solve(H,X,g,objs,name):
+class Glove:
+    """the other hand as something in the way: its points, a little thicker than they are apart"""
+    def __init__(s,H,out):
+        from scipy.spatial import cKDTree
+        s.k=cKDTree(np.vstack([tf(out[b],H.pts[b]) for b in out if b in H.pts]))
+    def __call__(s,P,far=.05): return np.minimum(far,s.k.query(P)[0]-.0042)
+class Both:
+    def __init__(s,*q): s.q=[a for a in q if a]
+    def __call__(s,P,far=.05): return np.min([a(P,far) for a in s.q],0)
+def solve(H,X,g,objs,name,other=None):
     side=g['side']; r=np.array(X.to_3x3()); f=V(r@np.array(g['f'])).normalized(); n=V(r@np.array(g['n'])); n=(n-f*n.dot(f)).normalized(); w=X@V(g['w'])
     mine=[o for o in objs if any(k in o.name for k in g['on'])]; way=mine+[o for o in objs if any(k in o.name for k in g.get('avoid',()))]
     A=H.flat(side,w,f,n); hand='hand_'+side; ax=np.array(n.cross(f))*-1; nn=np.array(n); ff=np.array(f); S=Solid(way) if way else None; T=Solid(mine) if mine else None
+    if other: gl=Glove(H,other); S=Both(S,gl); T=Both(T,gl)
     slid=0.
     if S and 'hook' not in g and not g.get('stay'):   # press the palm against the part
         P=tf(A[hand],H.pts[hand]); lo,hi=-.06,.05
@@ -179,7 +189,7 @@ if __name__=='__main__':
         if want and name not in want: continue
         rscene(); H=Hands(); X,objs=weapon(name); data[name]={}
         sol={}
-        for k,g in gs.items(): sol[k]=solve(H,X,g,objs,name+'.'+k); data[name][k]=dict(side=g['side'],**export(H,sol[k],g['side']))
+        for k,g in gs.items(): sol[k]=solve(H,X,g,objs,name+'.'+k,sol[g['over']] if 'over' in g else None); data[name][k]=dict(side=g['side'],**export(H,sol[k],g['side']))
         data={**(json.load(open(p)) if os.path.exists(p) else {}),name:data[name]}; json.dump(data,open(p,'w'),indent=0)
         if name=='ironhorn':   # how the arms hang from the shoulders, for the game to bend them
             arms={}
@@ -193,7 +203,9 @@ if __name__=='__main__':
                 if o.type=='MESH' and o not in objs and not o.name.startswith(('Hands','Cuff')): o.hide_render=True
             for k,g in gs.items():
                 side=g['side']; H.flat(side,X@V(g['w']),X.to_3x3()@V(g['f']),X.to_3x3()@V(g['n']))
-                for b in ['hand_'+side]+[f'{f}_0{j}_{side}' for f in FING+('thumb',) for j in(1,2,3)]: H.pb[b].matrix=M(sol[k][b].tolist()); bpy.context.view_layer.update()
+                for k_,sd in ((g.get('over'),'r'),(k,side)):
+                    for b in ['hand_'+sd]+[f'{f}_0{j}_{sd}' for f in FING+('thumb',) for j in(1,2,3)] if k_ else []:
+                        H.pb[b].matrix=M(sol[k_][b].tolist()); bpy.context.view_layer.update()
                 world((.6,.62,.64),.8); t=V(sol[k]['middle_01_'+side][:3,3]); s=-1 if side=='r' else 1
                 if not any(o.type=='LIGHT' for o in bpy.data.objects): light((-1.5,1.0,3.2),(-.1,-.5,1.5),40,.6); light((1.5,-1.2,2.4),(-.1,-.5,1.5),26,.6,(1,.8,.6))
                 for q,d in enumerate(((s*.34,.02,.10),(-s*.34,-.10,.06),(0,.32,.16))): cam(t+X.to_3x3()@V(d) if name!='knife' else t+V(d),t,42); bpy.context.scene.camera.data.clip_start=.02; render(f'/tmp/h/{name}_{k}_{q}.png',420,320,False,8)

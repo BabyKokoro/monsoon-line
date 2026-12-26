@@ -22,6 +22,9 @@ var away: float = -1.0          # seconds since the player went down
 var _air: Array[Thrown] = []
 var _decoys: Array[Dictionary] = []
 var _shake: float = 0.0
+var _shake_time: float = 0.0
+var _shake_way: Vector3 = Vector3.ZERO
+var _groan: float = 0.0
 var _flash_left: float = 0.0
 var _flash_shown: bool = false
 var _scale_top: float = 1.0
@@ -76,6 +79,7 @@ func _ready() -> void:
 	layer.add_child(inventory)
 	inventory.closed.connect(close_inventory)
 	inventory.clicked.connect(func() -> void: sounds.own("ui", -10.0))
+	inventory.accepted.connect(accept_inventory)
 	inventory.respawn_now.connect(func() -> void:
 		close_inventory()
 		respawn())
@@ -107,9 +111,10 @@ func _ready() -> void:
 		put_down(id, rounds, spare, Transform3D(b, from), -b.z * 3.2 + Vector3.UP * 1.0 + player.velocity * 0.7)
 		sounds.own("throw", -12.0)
 		sounds.own(weapons.draw_sound(), -9.0))
-	weapons.slashed.connect(func(hit: Dictionary, _dir: Vector3) -> void:
-		sounds.at("knife_wall", hit["position"], -4.0, 4.0, 26.0)
-		effects.bullet(hit, _dir, false))
+	weapons.slashed.connect(effects.blade)
+	weapons.cut.connect(effects.gash)
+	weapons.scraped.connect(effects.scrape)
+	weapons.tapped.connect(effects.tap)
 	weapons.sound.connect(func(id: String, db: float) -> void: sounds.own(id, db))
 	weapons.dry.connect(func() -> void: sounds.own("dry", -8.0))
 	player.stepped.connect(func(loudness: float) -> void: sounds.own("step_" + _ground(player.global_position), OWN_STEP + linear_to_db(loudness), 0.06))
@@ -235,11 +240,15 @@ func hurt_player(amount: float, on_helmet: bool = false) -> void:
 	hud.health = maxf(0.0, health)
 	hud.red = 1.0
 	sounds.own("hurt", -5.0)
+	if health > 0.0 and _groan <= 0.0:
+		_groan = 0.65
+		sounds.own("grunt_hurt", -10.0)
 	if health <= 0.0:
 		away = 0.0
 		player.enabled = false
 		weapons.locked = true
 		sounds.own("fall", -4.0)
+		sounds.own("grunt_fall", -7.0)
 		hud.add_feed("You went down")
 
 func open_inventory() -> void:
@@ -258,6 +267,13 @@ func close_inventory() -> void:
 	if playing and not player.remote:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
+## Enter in the inventory: in training the chosen weapons are in the hands at once.
+func accept_inventory() -> void:
+	close_inventory()
+	if away < 0.0:
+		weapons.equip(Loadout.carried())
+		sounds.own(weapons.draw_sound(), -7.0)
+
 # ---------- grenades ----------
 func _on_thrown(id: String, from: Vector3, speed: Vector3) -> void:
 	var g: Thrown = Thrown.new()
@@ -267,6 +283,9 @@ func _on_thrown(id: String, from: Vector3, speed: Vector3) -> void:
 	var wall: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.make(eye, from))
 	g.setup(id, weapons.item_look(id), eye if not wall.is_empty() else from, speed)
 	g.bounced.connect(func(where: Vector3, hard: float) -> void: sounds.at("bounce", where, linear_to_db(hard) + 1.0, 4.0, 30.0))
+	g.met.connect(func(who: PracticeTarget, dir: Vector3, hard: float) -> void:
+		sounds.at("body_bounce", g.global_position, linear_to_db(hard) + 2.0, 4.0, 30.0)
+		who.flinch(dir, 0.35 * hard))
 	g.went_off.connect(_go_off)
 	_air.append(g)
 
@@ -277,7 +296,12 @@ func _go_off(g: Thrown) -> void:
 	match w["class"]:
 		"Grenade":
 			effects.explosion(at)
-			_shake = maxf(_shake, 1.4 * (1.0 - smoothstep(3.0, 26.0, at.distance_to(camera.global_position))))
+			var near: float = at.distance_to(camera.global_position)
+			_shake = maxf(_shake, 1.0 - smoothstep(2.5, 22.0, near))
+			_shake_time = 0.0
+			_shake_way = (camera.global_basis.inverse() * (at - camera.global_position)).normalized()
+			if near < 7.0:
+				sounds.own("ringing", lerpf(-15.0, -34.0, near / 7.0), 0.0)
 			for t: PracticeTarget in targets:
 				t.blow(at, clampf(1.2 - at.distance_to(t.global_position) / (float(w["radius"]) + 1.0), 0.0, 1.0))
 				var amount: float = _blast(at, t.global_position, w)
@@ -447,10 +471,9 @@ func _process(delta: float) -> void:
 	_keep_apart(delta)
 	_pick_up(delta)
 	_run_decoys(delta)
-	if _shake > 0.0:
-		_shake = maxf(0.0, _shake - delta * 2.2)
-		camera.rotate_object_local(Vector3.BACK, randf_range(-1, 1) * 0.02 * _shake)
-		camera.rotate_object_local(Vector3.RIGHT, randf_range(-1, 1) * 0.016 * _shake)
+	_groan = maxf(0.0, _groan - delta)
+	_run_shake(delta)
+	weapons.blinded = hud.white > 0.28
 	if away >= 0.0:
 		away += delta
 		hud.away = 3.0 - away
@@ -469,6 +492,19 @@ func _process(delta: float) -> void:
 	_capture_wait -= delta
 	if _capture_wait <= 0.0 and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not inventory.visible and not player.remote and not OS.get_cmdline_user_args().has("--play"):
 		pause()
+
+## The blast first throws the view away from it, then the ground trembles for about a second.
+func _run_shake(delta: float) -> void:
+	if _shake <= 0.0:
+		weapons.shake = Vector3.ZERO
+		return
+	_shake_time += delta
+	_shake = maxf(0.0, _shake - delta * 0.95)
+	var power: float = _shake * _shake
+	var t: float = _shake_time
+	var tremble: Vector3 = Vector3(sin(t * 71.0) + 0.6 * sin(t * 43.0 + 1.3), sin(t * 59.0 + 0.7) + 0.6 * sin(t * 37.0 + 2.1), sin(t * 47.0 + 1.9) + 0.6 * sin(t * 29.0))
+	var kick: float = exp(-t * 7.0) * sin(minf(t * 16.0, PI)) * _shake
+	weapons.shake = tremble * Vector3(0.017, 0.013, 0.021) * power + Vector3(0.10, _shake_way.x * 0.06, -_shake_way.x * 0.08) * kick
 
 ## Lowers the drawing resolution a little when the laptop cannot keep up, and raises it again later.
 func _keep_smooth(delta: float) -> void:
@@ -544,7 +580,9 @@ func _add_targets() -> void:
 		t.setup(ember if i < 5 else reef, line, (0.14 + 0.085 * i) * line.size(), 1.0 if i % 2 == 0 else -1.0)
 		t.position = t.point_at(t.progress)
 		t.prepare("ember" if i < 5 else "reef")
+		t.voice = 0.92 + 0.035 * (i % 5)
 		t.footstep.connect(_heard_step)
+		t.groaned.connect(func(who: PracticeTarget, fell: bool) -> void: sounds.at("grunt_fall" if fell else "grunt_hurt", who.global_position + Vector3.UP * 1.6, -1.0 if fell else -3.0, 5.0, 38.0, who.voice))
 		t.hit_ground.connect(func(where: Vector3) -> void:
 			sounds.at("fall", where, -3.0, 5.0, 36.0)
 			effects.pool(t.skeleton.to_global(t.skeleton.get_bone_global_pose(t.skeleton.find_bone("spine_02")).origin)))

@@ -9,6 +9,7 @@ Glass breaking, changed (cut, filtered, mixed) from:
 
 Gunshots: The Free Firearm Sound Library, OpenGameArt. CC0
 Steps, cloth and impacts: Kenney, Impact Sounds and RPG Audio. CC0
+Voices of people who are hit: Male Grunt/Yelling sounds by HaelDB, OpenGameArt. CC0
 Reload recordings: Freesound collection in Deases/GunLib, only those marked CC0
 Body and skeleton: MakeHuman (MPFB2). CC0
 Engine: Godot 4.8. MIT, see Godot-LICENSE.txt and Godot-COPYRIGHT.txt

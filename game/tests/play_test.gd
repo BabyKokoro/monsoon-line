@@ -448,7 +448,8 @@ func _fists_and_grenades() -> void:
 	w.trigger = false
 	check("no cut either while the arm rests", early == left[-1])
 	await frames(70)
-	# At the head: a helmet always saves, a bare head never survives. Both buttons.
+	# At the head: the steel takes everything, a bare head never survives. A cut leaves a scratch, a stab knocks the helmet off.
+	var shells: Array[int] = [0, 0]
 	var kills: Array[int] = [0, 0]
 	var dents: Array[float] = []
 	for open: int in 2:
@@ -474,13 +475,22 @@ func _fists_and_grenades() -> void:
 				kills[open] += 1
 			elif open == 0:
 				dents.append(100.0 - foe.health)
+				if n % 2 == 0 and foe.has_helmet and foe._shell.count() > 0:
+					shells[0] += 1
+				elif n % 2 == 1 and not foe.has_helmet:
+					shells[1] += 1
+				foe._stand_up()
 			while foe.down >= 0.0:
 				foe.down = 99.0
 				await physics_frame
-	check("a blade to the head: %d of 6 die with a helmet on, %d of 6 without" % kills, kills[0] == 0 and kills[1] == 6 and dents.min() == 25.0 and dents.max() == 75.0)
+	check("a blade to the head: %d of 6 die with a helmet on, %d of 6 without" % kills, kills[0] == 0 and kills[1] == 6)
+	check("a helmet takes all the harm of a blade: %d of 3 cuts scratch it, %d of 3 stabs knock it off" % shells, dents.size() == 6 and dents.max() == 0.0 and shells[0] == 3 and shells[1] == 3)
 	foe.has_helmet = false
 	p.heading = 90.0
 	await _lying(foe)
+	await _in_a_row()
+	await _blades_on_walls()
+	await _off_a_body()
 	# Grenade
 	_open_line(foe, 25.0)
 	foe.health = 100.0
@@ -511,6 +521,110 @@ func _fists_and_grenades() -> void:
 	scene.effects.smoke_cloud(foe.position, 5.0, 14.0)
 	await frames(180)
 	check("smoke hides what is behind it", scene.effects.smoke_between(foe.position + Vector3(-9, 1.6, 0), foe.position + Vector3(9, 1.6, 0)) > 0.9 and scene.effects.smoke_between(foe.position + Vector3(-9, 1.6, 12), foe.position + Vector3(9, 1.6, 12)) < 0.1)
+
+## A sniper round goes through the first one. The second takes 70 percent, the third nothing. Strong rifles go through all.
+func _in_a_row() -> void:
+	var p: Player = scene.player
+	var w: Weapons = scene.weapons
+	var row: Array[PracticeTarget] = [scene.targets[0], scene.targets[1], scene.targets[2]]
+	_open_line(row[0], 26.0)
+	var start: Vector3 = row[0].position
+	for i: int in 3:
+		row[i].position = start - Vector3(4.0 - 1.6 * i, 0, 0)
+		row[i].rotation.y = 0.0
+	p.global_position = start - Vector3(20.0, -0.05, 0)
+	p.velocity = Vector3.ZERO
+	w.select("heron")
+	w.want_aim = true
+	await frames(90)
+	var lost: Array = []
+	for strong: bool in [false, true]:
+		for t: PracticeTarget in row:
+			t.health = 100000.0
+		var was: Dictionary = w.data
+		if strong:
+			w.data = w.data.duplicate()
+			w.data["pierce"] = 1.0
+			w.data["pierce_most"] = 9
+		_look_at(row[0].position + Vector3.UP * 1.2)
+		await frames(3)
+		w.trigger = true
+		await frames(2)
+		w.trigger = false
+		await frames(110)
+		w.data = was
+		lost.append(row.map(func(t: PracticeTarget) -> float: return snappedf(100000.0 - t.health, 0.1)))
+	check("three in a row, basic sniper: %s; strong sniper: %s" % lost, lost[0][0] > 80.0 and absf(lost[0][1] / lost[0][0] - 0.7) < 0.02 and lost[0][2] == 0.0 and lost[1][2] > 80.0)
+	check("a wound stays on the body", row[0]._skin.count() >= 1)
+	# A friend jerks when hit, bleeds never.
+	var friend: PracticeTarget = scene.targets[6]
+	for t: PracticeTarget in row:
+		t.position = Vector3(0, -30, 0)
+	friend.position = start - Vector3(4.0, 0, 0)
+	friend.health = 100.0
+	var seen: Array[int] = [0, 0]
+	var tap: Callable = func(_a: Vector3, _b: Vector3) -> void: seen[0] += 1
+	var wound: Callable = func(_a: Vector3, _b: Vector3, _c: bool) -> void: seen[1] += 1
+	w.tapped.connect(tap)
+	w.wounded.connect(wound)
+	_look_at(friend.position + Vector3.UP * 1.2)
+	await frames(3)
+	w.trigger = true
+	await frames(2)
+	w.trigger = false
+	await frames(2)
+	var jolt: float = friend._jolt
+	w.tapped.disconnect(tap)
+	w.wounded.disconnect(wound)
+	check("a friend who is hit jerks (%.2f), without blood or harm" % jolt, jolt > 0.2 and seen[0] == 1 and seen[1] == 0 and friend.health == 100.0 and friend._skin.count() == 0)
+	w.want_aim = false
+	friend.position = Vector3(0, -30, 0)
+	p.heading = 90.0
+	p.elevation = 0.0
+	await frames(30)
+
+## A knife leaves scratches, never bullet holes, and sounds like what it hits.
+func _blades_on_walls() -> void:
+	var fx: Effects = scene.effects
+	var space: PhysicsDirectSpaceState3D = scene.get_world_3d().direct_space_state
+	var found: Dictionary = {}
+	for n: int in 4000:
+		var from: Vector3 = Vector3(randf_range(-27, 27), 1.5, randf_range(-20, 22))
+		var hit: Dictionary = space.intersect_ray(Ray.make(from, from + Ballistics.direction(randf_range(0, 360), 0.0) * 5.0))
+		if not hit.is_empty() and (hit["collider"] as Object).has_meta("kind"):
+			found[scene.map.kind_of(hit)] = hit
+	var wrong: Array[String] = []
+	for kind: String in found:
+		for stab: bool in [false, true]:
+			if kind == "glass" and stab:
+				continue
+			fx.blade(found[kind], -(found[kind]["normal"] as Vector3), Vector3.RIGHT, stab)
+			var cell: int = fx.last_cell
+			if cell < 16 or (cell >= 20) != stab:
+				wrong.append(kind)
+	check("a blade scratches %s and never leaves a bullet hole" % ", ".join(found.keys()), wrong.is_empty() and found.size() >= 4)
+
+## Grenades bounce off people and do not come to rest on top of them.
+func _off_a_body() -> void:
+	var friend: PracticeTarget = scene.targets[6]
+	_open_line(friend, 12.0)
+	await frames(3)
+	var back: float = 0.0
+	for drop: bool in [false, true]:
+		var g: Thrown = Thrown.new()
+		scene.add_child(g)
+		var met: Array[int] = [0]
+		g.met.connect(func(_who: PracticeTarget, _d: Vector3, _h: float) -> void: met[0] += 1)
+		g.setup("fogbank", scene.weapons.item_look("fogbank"), friend.position + (Vector3(0, 3.5, 0.02) if drop else Vector3(-4.0, 1.4, 0)), Vector3(0, -1, 0) if drop else Vector3(13.0, 1.5, 0))
+		g.fuse = 9.0
+		for i: int in 200:
+			await physics_frame
+		var off: Vector3 = g.global_position - friend.position
+		if not drop:
+			back = off.x
+		check("a grenade %s bounces off (%.1f m away, %.2f m high)" % ["dropped on a head" if drop else "thrown at a friend", Vector2(off.x, off.z).length(), off.y], met[0] >= 1 and off.y < 0.25 and (drop or back < 0.0))
+		g.queue_free()
+	friend.position = Vector3(0, -30, 0)
 
 ## Bullets and blades also reach what lies on the ground.
 func _lying(foe: PracticeTarget) -> void:
@@ -718,8 +832,55 @@ func _next_life() -> void:
 	check("the player can go down", scene.away >= 0.0)
 	await frames(180)
 	check("and comes back with the new weapon and full health", scene.away < 0.0 and scene.health == 100.0 and w.carried[0] == Loadout.chosen["main"] and w.carried[0] != before)
+	# Enter puts the choice into the hands at once, where the player stands.
+	var stood: Vector3 = scene.player.global_position
+	before = w.carried[0]
+	scene.open_inventory()
+	Loadout.step(0, 1)
+	var enter: InputEventKey = InputEventKey.new()
+	enter.physical_keycode = KEY_ENTER
+	enter.pressed = true
+	scene.inventory._input(enter)
+	await frames(2)
+	check("Enter takes the chosen weapons at once", not scene.inventory.visible and not w.locked and w.carried[0] == Loadout.chosen["main"] and w.carried[0] != before and w.current == w.carried[0] and scene.player.global_position.distance_to(stood) < 0.2)
 	while Loadout.chosen["main"] != kept["main"]:
 		Loadout.step(0, 1)
+	await _near_blast()
+
+## An explosion shakes the view, less from further away. A flash brings the arm up, and it goes down again.
+func _near_blast() -> void:
+	var w: Weapons = scene.weapons
+	var p: Player = scene.player
+	var most: Array[float] = []
+	for far: float in [4.5, 14.0, 40.0]:
+		var g: Thrown = Thrown.new()
+		scene.add_child(g)
+		g.setup("squall", w.item_look("squall"), p.global_position + Vector3(0, 0.1, far), Vector3.ZERO)
+		g.set_physics_process(false)
+		scene._go_off(g)
+		var top: float = 0.0
+		var plain: Basis = Basis(Vector3.UP, -deg_to_rad(w.aim_heading())) * Basis(Vector3.RIGHT, deg_to_rad(w.aim_elevation()))
+		for i: int in 100:
+			await process_frame
+			top = maxf(top, rad_to_deg(plain.get_rotation_quaternion().angle_to(scene.camera.global_basis.get_rotation_quaternion())))
+		most.append(top)
+	check("a grenade shakes the view: %.1f degrees at 4.5 m, %.1f at 14 m, %.1f at 40 m" % most, most[0] > 2.0 and most[0] > most[1] and most[1] > 0.2 and most[2] < 0.05)
+	check("and it is still again after it", w.shake == Vector3.ZERO)
+	scene.respawn()
+	await frames(60)
+	var rest: Vector3 = _hand(w, "l")
+	scene.hud.white = 1.2
+	await frames(25)
+	var up: Vector3 = _hand(w, "l")
+	var foe: PracticeTarget = scene.targets[0]
+	foe.frozen = true
+	foe.position = Vector3(-10, 0, 8)
+	foe.stun(1.5)
+	await frames(30)
+	var eyes: float = foe.skeleton.get_bone_global_pose(foe.skeleton.find_bone("hand_l")).origin.distance_to(foe.skeleton.get_bone_global_pose(foe.skeleton.find_bone("head")).origin)
+	check("a flash brings the arm before the eyes (%.2f m), also for others (hand %.2f m from the head)" % [rest.distance_to(up), eyes], up.y > rest.y + 0.05 and absf(up.x) < 0.12 and eyes < 0.36)
+	await frames(200)
+	check("and it goes back to the weapon", _hand(w, "l").distance_to(rest) < 0.02)
 
 ## Puts the player and the target on the first open line of this length along the map.
 func _open_line(t: PracticeTarget, length: float) -> void:

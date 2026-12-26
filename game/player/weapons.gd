@@ -12,7 +12,10 @@ signal dry
 signal helmet_hit(point: Vector3, dir: Vector3)
 signal friend_in_front(who: PracticeTarget)
 signal thrown(id: String, from: Vector3, speed: Vector3)
-signal slashed(hit: Dictionary, dir: Vector3)
+signal slashed(hit: Dictionary, dir: Vector3, across: Vector3, stab: bool)
+signal cut(point: Vector3, dir: Vector3, across: Vector3, stab: bool, head: bool)
+signal scraped(point: Vector3, dir: Vector3, across: Vector3, stab: bool)
+signal tapped(point: Vector3, dir: Vector3)
 signal dropped(id: String, rounds: int, spare: int)
 
 const ALL: Array[String] = ["ironhorn", "swiftlet", "bulkhead", "heron", "tern", "kelp_knife", "squall", "fogbank", "whiteout", "parrot"]
@@ -61,6 +64,9 @@ var _slash_done: bool = false
 var _slash_turn: int = 0
 var _stab: bool = false
 var _rest: float = 0.0          # seconds until the knife can be used again
+var blinded: bool = false       # an arm goes up before the eyes
+var shake: Vector3 = Vector3.ZERO   # an explosion near by: pitch, turn and roll of the view
+var _shield: float = 0.0
 var _press: float = 0.0         # how far the trigger finger is pulled
 var _calm_shift: Vector3 = Vector3.ZERO
 var _calm_tilt: Vector3 = Vector3.ZERO
@@ -143,6 +149,8 @@ func _ready() -> void:
 		add_child(holder)
 		_views[id] = holder
 		_meta[id] = _meta[file]
+		if _meta[id].has("lens"):
+			holder.add_child(_lens(_meta[id]))
 	add_child(hands)
 	var skin: StandardMaterial3D = StandardMaterial3D.new()
 	skin.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
@@ -179,6 +187,22 @@ func _ready() -> void:
 	refill(ALL.slice(0, 5))
 	carried = Loadout.carried() if not Loadout.chosen.is_empty() else ALL.slice(0, 5)
 	select(current)
+
+## Glass in the rear end of a scope.
+func _lens(meta: Dictionary) -> MeshInstance3D:
+	var disc: MeshInstance3D = MeshInstance3D.new()
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = Vector2.ONE * float(meta["lens_radius"]) * 2.0
+	disc.mesh = quad
+	var glass: ShaderMaterial = ShaderMaterial.new()
+	glass.shader = load("res://shaders/lens.gdshader")
+	glass.set_shader_parameter("sky_map", load("res://assets/sky.jpg"))
+	disc.material_override = glass
+	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var back: Vector3 = -_vec(meta["forward"]).normalized()
+	var side: Vector3 = _vec(meta["up"]).cross(back).normalized()
+	disc.transform = Transform3D(Basis(side, back.cross(side), back), _vec(meta["lens"]))
+	return disc
 
 ## A new life: full magazines, all spare rounds, one grenade and one utility item.
 func equip(ids: Array[String]) -> void:
@@ -336,7 +360,7 @@ func _process(delta: float) -> void:
 	elif ammo[current] <= 0 and reserve[current] > 0 and _swap <= 0.0 and _since_shot > 0.32:
 		reload()   # an empty weapon reloads itself
 	_work_the_action()
-	aim = move_toward(aim, 1.0 if want_aim and reloading <= 0.0 and _swap <= 0.0 else 0.0, delta * (4.2 if data["class"] == "Sniper" else 6.5))
+	aim = move_toward(aim, 1.0 if want_aim and reloading <= 0.0 and _swap <= 0.0 and not blinded else 0.0, delta * (4.2 if data["class"] == "Sniper" else 6.5))
 	player.aiming = aim > 0.4
 	var gap: float = 60.0 / data["rpm"]
 	if trigger and not locked and _swap <= 0.0 and _may_fire() and _since_shot >= gap and (Items.is_automatic(data) or not _pulled):
@@ -366,7 +390,7 @@ func aim_elevation() -> float:
 
 func _place_camera(delta: float) -> void:
 	camera.global_position = player.global_position + Vector3.UP * player.eye
-	camera.global_basis = Basis(Vector3.UP, -deg_to_rad(aim_heading())) * Basis(Vector3.RIGHT, deg_to_rad(aim_elevation()))
+	camera.global_basis = Basis(Vector3.UP, -deg_to_rad(aim_heading())) * Basis(Vector3.RIGHT, deg_to_rad(aim_elevation())) * Basis.from_euler(shake)
 	var closest: float = 13.0 if data["class"] == "Sniper" else 44.0
 	camera.fov = lerpf(60.0, closest, smoothstep(0.0, 1.0, aim))
 
@@ -389,51 +413,68 @@ func _shoot() -> void:
 		q.exclude = [player.get_rid()]
 		var wall: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
 		var limit: float = from.distance_to(wall["position"]) if not wall.is_empty() else 120.0
-		var who: PracticeTarget = null
-		var found: Dictionary = {}
+		var struck: Array[Array] = []   # everything on the way, nearest first
 		for t: PracticeTarget in targets:
 			var r: Dictionary = t.trace(from, dir) if t.down < 0.0 else t.trace_down(from, dir)
 			if t.down < 0.0 and not t.has_helmet and r.is_empty():
 				r = t.trace_loose(from, dir)
 			if not r.is_empty() and r["distance"] < limit:
-				limit = r["distance"]
-				who = t
-				found = r
-		if who and found["part"] in ["corpse", "helmet_off"]:
-			# Lying bodies jerk, loose helmets jump away. It does not count as a hit.
-			who.strike(found, dir * PUSH.get(data["class"], 1.0))
-			if found["part"] == "helmet_off":
-				helmet_hit.emit(found["point"], dir)
-			elif solid < 3:
-				wounded.emit(found["point"], dir, false)
-				solid += 1
-			continue
-		if who:
+				struck.append([r["distance"], t, r])
+		struck.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		var most: int = int(data.get("pierce_most", 1))   # how many people one round can go through
+		var people: int = 0
+		var stopped: bool = false
+		for s: Array in struck:
+			var who: PracticeTarget = s[1]
+			var found: Dictionary = s[2]
+			if found["part"] in ["corpse", "helmet_off"]:
+				# Lying bodies jerk, loose helmets jump away. It does not count as a hit.
+				who.strike(found, dir * PUSH.get(data["class"], 1.0))
+				if found["part"] == "helmet_off":
+					helmet_hit.emit(found["point"], dir)
+				elif solid < 3:
+					who.mark(from, dir, found["point"], Vector3.ZERO, false)
+					wounded.emit(found["point"], dir, false)
+					solid += 1
+				if most > 1:
+					continue
+				stopped = true
+				break
+			var share: float = pow(float(data.get("pierce", 1.0)), people)
+			people += 1
 			if who.team == team:
-				# Friends stop the bullet but are never hurt.
+				# Friends jerk but are never hurt.
 				friend = who
-				continue
-			landed = true
-			var head: bool = found["part"] == "head"
-			var amount: float = Ballistics.damage(data, limit, head)
-			if head and who.has_helmet:
-				if not helmets.has(who):
-					helmets[who] = rng.randf() < float(data["helmet_stops"])
+				if solid < 2:
+					tapped.emit(found["point"], dir)
+					who.flinch(dir, 0.55)
+					solid += 1
+			else:
+				landed = true
+				var head: bool = found["part"] == "head"
+				var amount: float = Ballistics.damage(data, s[0], head) * share
+				if head and who.has_helmet:
+					if not helmets.has(who):
+						helmets[who] = rng.randf() < float(data["helmet_stops"])
+						if helmets[who]:
+							helmet_hit.emit(found["point"], dir)
 					if helmets[who]:
-						helmet_hit.emit(found["point"], dir)
-				if helmets[who]:
-					head = false
-					amount = Ballistics.damage(data, limit, false) * Items.helmet_share
-			if head and int(data["pellets"]) == 1:
-				amount = maxf(amount, who.health)   # nothing stops a clean hit to the head
-			if best_part != "head":
-				best_part = "head" if head else ("helmet" if helmets.get(who, false) else found["part"])
-			who.hurt(amount, head, dir, found["point"], PUSH.get(data["class"], 1.0))
-			if solid < 3 and not helmets.get(who, false):
-				wounded.emit(found["point"], dir, head)
-			solid += 1
-			downed = downed or who.down >= 0.0
-		elif not wall.is_empty():
+						head = false
+						amount = Ballistics.damage(data, s[0], false) * share * Items.helmet_share
+				if head and int(data["pellets"]) == 1:
+					amount = maxf(amount, who.health)   # nothing stops a clean hit to the head
+				if best_part != "head":
+					best_part = "head" if head else ("helmet" if helmets.get(who, false) else found["part"])
+				if solid < 3 * people and not helmets.get(who, false):
+					who.mark(from, dir, found["point"], Vector3.ZERO, false)
+					wounded.emit(found["point"], dir, head)
+				who.hurt(amount, head, dir, found["point"], PUSH.get(data["class"], 1.0) * share)
+				solid += 1
+				downed = downed or who.down >= 0.0
+			if people >= most:
+				stopped = true
+				break
+		if not stopped and not wall.is_empty():
 			impact.emit(wall, dir, i < 2)
 	for who: PracticeTarget in helmets:
 		who.lose_helmet(dir_now())
@@ -481,7 +522,7 @@ func _hand_item(delta: float) -> void:
 					_rest = float(data.get("stab_delay", 1.0))
 				else:
 					_slash_turn = 1 - _slash_turn
-				sound.emit("knife_swing", -9.0)
+				sound.emit("knife_stab" if _stab else "knife_swing", -9.0)
 		else:
 			_slash += delta
 			if _slash > (0.20 if _stab else 0.17) and not _slash_done:
@@ -516,16 +557,24 @@ func _hand_item(delta: float) -> void:
 		if _pin > PIN and not trigger and not want_aim:
 			_throwing = 0.0
 
-## A cut reaches the nearest enemy in front, or marks the wall.
+## The way the edge moves, seen from the camera: a stab leaves an upright slit.
+func _edge_way() -> Vector3:
+	var b: Basis = camera.global_basis
+	if _stab:
+		return (b.y * 0.95 + b.x * 0.30).normalized()
+	return (b.x * (-1.0 if _slash_turn == 0 else 1.0) - b.y * (0.16 if _slash_turn == 0 else 0.38)).normalized()
+
+## A cut reaches the nearest person in front, or marks the wall.
 func _cut() -> void:
 	var from: Vector3 = camera.global_position
 	var dir: Vector3 = dir_now()
+	var across: Vector3 = _edge_way()
 	var reach: float = data["reach"]
 	var wall: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.make(from, from + dir * reach))
 	var best: PracticeTarget = null
 	var close: float = reach + 0.25
 	for t: PracticeTarget in targets:
-		if t.down >= 0.0 or t.team == team:
+		if t.down >= 0.0:
 			continue
 		var to: Vector3 = t.global_position + Vector3.UP * 1.2 - from
 		var level: Vector3 = Vector3(to.x, 0, to.z)
@@ -535,22 +584,33 @@ func _cut() -> void:
 			best = t
 	shots += 1
 	if best:
-		var behind: bool = best.global_basis.z.dot(Vector3(dir.x, 0, dir.z).normalized()) > 0.45
-		hits += 1
-		var amount: float = data["stab_behind" if behind else "stab"] if _stab else data["from_behind" if behind else "damage"]
-		# At the head a blade always kills, unless a helmet is in the way: then it is a hit like any other.
 		var aimed: Dictionary = best.trace(from, dir)
-		var head: bool = not aimed.is_empty() and aimed["part"] == "head" and float(aimed["distance"]) < reach + 0.35
 		var at: Vector3 = aimed["point"] if not aimed.is_empty() else from + dir * from.distance_to(best.global_position + Vector3.UP * 1.25)
+		if best.team == team:
+			tapped.emit(at, dir)
+			best.flinch(dir, 0.5)
+			friend_in_front.emit(best)
+			return
+		hits += 1
+		var head: bool = not aimed.is_empty() and aimed["part"] == "head" and float(aimed["distance"]) < reach + 0.35
 		if head and best.has_helmet:
-			head = false
-			helmet_hit.emit(at, dir)
-		elif head:
-			amount = maxf(amount, best.health)
+			# Steel takes all of it. A cut scratches the helmet, a stab knocks it off the head.
+			scraped.emit(at, dir, across, _stab)
+			best.flinch(dir, 0.9 if _stab else 0.6)
+			if _stab:
+				best.lose_helmet(dir)
+			else:
+				best.scratch_helmet(from, dir, at, across)
+			hit.emit("helmet", false)
+			return
+		var behind: bool = best.global_basis.z.dot(Vector3(dir.x, 0, dir.z).normalized()) > 0.45
+		var amount: float = data["stab_behind" if behind else "stab"] if _stab else data["from_behind" if behind else "damage"]
+		if head:
+			amount = maxf(amount, best.health)   # a bare head never survives
 			headshots += 1
+		best.mark(from, dir, at, across * (0.5 if _stab else 1.0), true)
+		cut.emit(at - dir * 0.05, dir, across, _stab, head)
 		best.hurt(amount, head, dir, at, 0.8 if _stab else 0.55)
-		wounded.emit(at - dir * 0.05, dir, head)
-		sound.emit("knife_stab" if _stab else "knife_hit", -5.0)
 		hit.emit("head" if head else "body", best.down >= 0.0)
 		return
 	# Bodies on the ground and loose helmets can be hit as well.
@@ -558,15 +618,15 @@ func _cut() -> void:
 	for t: PracticeTarget in targets:
 		var lying: Dictionary = t.trace_down(from, dir) if t.down >= 0.0 else t.trace_loose(from, dir)
 		if not lying.is_empty() and float(lying["distance"]) < far:
-			t.strike(lying, dir * 0.6)
 			if lying["part"] == "helmet_off":
-				helmet_hit.emit(lying["point"], dir)
+				scraped.emit(lying["point"], dir, across, _stab)
 			else:
-				wounded.emit(lying["point"], dir, false)
-				sound.emit("knife_hit", -7.0)
+				t.mark(from, dir, lying["point"], across * (0.5 if _stab else 1.0), true)
+				cut.emit(lying["point"], dir, across, _stab, false)
+			t.strike(lying, dir * 0.6)
 			return
 	if not wall.is_empty():
-		slashed.emit(wall, dir)
+		slashed.emit(wall, dir, across, _stab)
 
 func _may_fire() -> bool:
 	if reloading <= 0.0:
@@ -688,6 +748,8 @@ func _place_view(delta: float) -> void:
 	place.origin += Vector3(sin(_clock * 1.1) * 0.0012, sin(_clock * 1.7) * 0.0015, 0.0) * (1.0 - k)
 	_sway = _sway.lerp(Vector2(player.turn_rate.x, player.turn_rate.y).limit_length(1.0), 1.0 - exp(-delta * 9.0))
 	place.origin += Vector3(-_sway.x * 0.010, _sway.y * 0.008, 0.0) * (1.0 - k * 0.8)
+	if current == "tern":
+		place.origin += Vector3(-0.035, 0.050, -0.015) * (1.0 - k)   # higher, so that both hands are seen
 	hands.visible = view.visible
 	hands.tuck = 1.0 if HANDLING[current]["kind"] == "knife" else (k * 3.0 if heavy else k)
 	var bolt: float = _bolt_kick * float(HANDLING[current].get("kick_travel", 0.0))
@@ -766,16 +828,14 @@ func _place_view(delta: float) -> void:
 					left = [[0.0, "fore"], [0.11, "mag", Vector3.ZERO, "mag", around], [0.60, "mag", Vector3.ZERO, "mag"], [0.735, "handle", Vector3.ZERO, "bolt", Vector3(-0.07, 0.0, 0.02)], [0.83, "handle", Vector3.ZERO, "bolt"], [0.831, "handle", home], [0.97, "fore", Vector3.ZERO, "", around]]
 					bolt = travel * pull
 				else:
-					# One hand holds the pistol; the empty magazine drops out by itself.
+					# The left hand leaves the bottom of the grip, the empty magazine drops out by itself, and a full one comes from the belt.
 					var reach: Vector3 = AWAY * 0.9
-					left = [[0.0, "mag", reach], [0.18, "mag", reach], [0.36, "mag", Vector3.ZERO, "mag"], [0.60, "mag", Vector3.ZERO, "mag"], [0.735, "slide", Vector3.ZERO, "bolt", Vector3(-0.07, 0.03, 0.02)], [0.83, "slide", Vector3.ZERO, "bolt"], [0.831, "slide", home], [0.99, "mag", reach, "", Vector3(-0.03, 0.03, 0.02)]]
+					left = [[0.0, "fore"], [0.10, "fore", down * 0.075 - ahead * 0.02], [0.24, "mag", reach], [0.36, "mag", Vector3.ZERO, "mag"], [0.60, "mag", Vector3.ZERO, "mag"], [0.735, "slide", Vector3.ZERO, "bolt", Vector3(-0.07, 0.03, 0.02)], [0.83, "slide", Vector3.ZERO, "bolt"], [0.831, "slide", home], [0.98, "fore", Vector3.ZERO, "", Vector3(-0.06, -0.05, 0.02)]]
 					bolt = travel * (pull if not _from_empty else (1.0 if t < 0.835 else 1.0 - smoothstep(0.835, 0.85, t)))
 		if t > 0.545 and t < 0.62:
 			shift += -down * 0.010 * sin((t - 0.545) / 0.075 * PI)
 		shift += _back() * 0.010 * pull
 	else:
-		if current == "tern":
-			left = [[0.0, "mag", AWAY]]
 		if current == "bulkhead":
 			left = [[0.0, "fore", Vector3.ZERO, "bolt"]]
 		if ammo[current] > 0 and _chambering < 1.4:
@@ -808,6 +868,9 @@ func _place_view(delta: float) -> void:
 	var draw: float = smoothstep(0.0, DRAW, _swap)
 	place.origin += Vector3(0.05, -0.36, 0.06) * draw
 	tilt += Vector3(-0.55, 0.0, -0.45) * draw
+	# Blinded: the weapon sinks while the arm is before the eyes.
+	place.origin += Vector3(0.02, -0.055, 0.02) * smoothstep(0.0, 1.0, _shield)
+	tilt += Vector3(-0.22, 0.10, -0.10) * smoothstep(0.0, 1.0, _shield)
 	var power: float = (2.1 if heavy else 1.0) * lerpf(1.0, 0.45, k)
 	place.origin += Vector3(0.0, 0.004, 0.026) * _kick * power + shift
 	# Turns around the grip, so the right hand stays where it is.
@@ -836,7 +899,12 @@ func _place_view(delta: float) -> void:
 	_left_now = _hand_at(left, t, grips, followed)
 	# A free left hand hangs beside the view and does not move with the other one.
 	var free: bool = left.size() == 1 and left[0].size() > 2 and left[0][2] == AWAY
-	hands.put("l", _left_now.moved(hip if free else place))
+	var there: ViewHands.Pose = _left_now.moved(hip if free else place)
+	var busy: bool = reloading > 0.0 or _pin >= 0.0 or _throwing >= 0.0
+	_shield = move_toward(_shield, 1.0 if blinded and not busy else 0.0, delta * (5.5 if blinded and not busy else 1.9))
+	if _shield > 0.0:
+		there = hands.blend(there, hands.before_eyes(Vector3(sin(_clock * 2.3) * 0.004, sin(_clock * 3.1) * 0.005, 0.0)), smoothstep(0.0, 1.0, _shield), Vector3(-0.05, 0.02, 0.03), 0.6)
+	hands.put("l", there)
 
 ## Which grip a hand has at this moment, on its way from one key to the next.
 func _hand_at(keys: Array, t: float, grips: Dictionary, followed: Dictionary) -> ViewHands.Pose:

@@ -15,6 +15,7 @@ var sounds: SoundBank
 var blood: bool = true
 var _marks: MultiMesh = MultiMesh.new()
 var _next_mark: int = 0
+var last_cell: int = -1         # which picture was stamped last; the tests ask
 var _recent: Array = []
 var _bits: MultiMesh = MultiMesh.new()
 var _bit: Array = []
@@ -41,6 +42,7 @@ func _ready() -> void:
 	var mark_material: ShaderMaterial = ShaderMaterial.new()
 	mark_material.shader = load("res://shaders/marks.gdshader")
 	mark_material.set_shader_parameter("atlas", load("res://assets/marks.png"))
+	mark_material.set_shader_parameter("scratches", load("res://assets/scratches.png"))
 	mark_material.set_shader_parameter("sky_map", load("res://assets/sky.jpg"))
 	mark_material.render_priority = 1
 	_marks = _pool(quad, mark_material, MARKS)
@@ -129,6 +131,7 @@ func _stamp(cell: int, point: Vector3, normal: Vector3, size: float, turn: float
 	var up: Vector3 = Vector3.FORWARD if absf(normal.y) > 0.9 else Vector3.UP
 	var b: Basis = Basis.looking_at(-normal, up) * Basis(Vector3.BACK, turn)
 	var i: int = _next_mark
+	last_cell = cell
 	_next_mark = (_next_mark + 1) % MARKS
 	_marks.set_instance_transform(i, Transform3D(b.scaled_local(Vector3(size, size, 1.0)), point + normal * (0.004 + 0.00004 * i)))
 	_marks.set_instance_color(i, tint)
@@ -152,7 +155,13 @@ func _fit(point: Vector3, normal: Vector3, size: float) -> float:
 		size *= 0.62
 	return size
 
+## The edge of the map is an invisible wall. Nothing can be left on it.
+func _is_air(hit: Dictionary) -> bool:
+	return not (hit["collider"] as Object).has_meta("kind")
+
 func bullet(hit: Dictionary, dir: Vector3, loud: bool = true) -> void:
+	if _is_air(hit):
+		return
 	var point: Vector3 = hit["position"]
 	var normal: Vector3 = hit["normal"]
 	var kind: String = map.kind_of(hit)
@@ -195,6 +204,84 @@ func bullet(hit: Dictionary, dir: Vector3, loud: bool = true) -> void:
 				_puff(point, (normal + _random() * 0.5).normalized(), dust, 0.12 + i * 0.05, 0.55 + i * 0.2)
 	if loud:
 		sounds.at("hit_" + ("stone" if kind == "brick" else kind), point, -7.0, 4.0, 34.0)
+
+# ---------- blades ----------
+## A blade leaves a scratch along its way, or a short cut where the point went in. It never leaves a bullet hole.
+func blade(hit: Dictionary, dir: Vector3, across: Vector3, stab: bool) -> void:
+	if _is_air(hit):
+		return
+	var point: Vector3 = hit["position"]
+	var normal: Vector3 = hit["normal"]
+	var kind: String = map.kind_of(hit)
+	var light: Color = map.light_at(hit)
+	if kind == "glass" and stab:
+		_shatter(hit, dir, true)
+		return
+	var row: int = {"stone": 0, "brick": 0, "wood": 1, "metal": 2, "glass": 2, "soft": 3}[kind]
+	var up: Vector3 = Vector3.FORWARD if absf(normal.y) > 0.9 else Vector3.UP
+	var b: Basis = Basis.looking_at(-normal, up)
+	var along: Vector3 = across - normal * across.dot(normal)
+	var turn: float = atan2(along.dot(b.y), along.dot(b.x)) if along.length() > 0.05 else 0.0
+	var size: float = randf_range(0.30, 0.36) if stab else randf_range(0.42, 0.56)
+	var tint: Color = light
+	if kind == "brick":
+		tint = light * Color(1.0, 0.70, 0.58)
+	elif kind == "glass":
+		tint = Color(0.95, 0.98, 1.0)
+	_stamp(16 + row + (4 if stab else 0), point, normal, _fit(point, normal, size), turn, tint, 0.6 if kind == "glass" else 1.0)
+	var away: Vector3 = (normal + along.normalized() * (0.0 if stab else 0.9)).normalized()
+	match kind:
+		"metal":
+			_burst(point, away, 7 if stab else 10, "spark", Color.WHITE)
+		"wood":
+			_burst(point, away, 5, "splinter", light)
+		"soft":
+			_puff(point, normal, Color(0.55 * light.r, 0.42 * light.g, 0.24 * light.b, 0.4), 0.08, 0.4)
+		"glass":
+			pass
+		_:
+			var dust: Color = Color(0.50, 0.30, 0.22) if kind == "brick" else Color(0.56, 0.53, 0.48)
+			_burst(point, away, 4, "chip", light * Color(dust.r, dust.g, dust.b) * 2.0)
+			_burst(point, away, 3, "spark", Color.WHITE)
+			_puff(point, away, Color(dust.r * light.r, dust.g * light.g, dust.b * light.b, 0.40), 0.07, 0.4)
+	var sort: String = "stone" if kind == "brick" else kind
+	sounds.at("knife_" + sort + ("_stab" if stab and sort in ["stone", "wood", "metal"] else ""), point, -2.0, 4.0, 28.0)
+
+## A blade in a body. A cut throws a thin line of drops along its way; a stab bleeds straight down when the blade comes out.
+func gash(point: Vector3, dir: Vector3, across: Vector3, stab: bool, head: bool) -> void:
+	sounds.at("knife_flesh_stab" if stab else "knife_flesh", point, 0.0, 6.0, 34.0)
+	if not blood:
+		_puff(point, -dir, Color(0.5, 0.48, 0.45, 0.4), 0.10, 0.35)
+		return
+	var red: Color = Color(0.20, 0.006, 0.006)
+	if stab:
+		for i: int in 14:
+			_emit(point - dir * 0.03, (-dir * randf_range(0.2, 1.3) + _random() * 0.35 + Vector3.DOWN * randf_range(0.0, 0.8)), randf_range(0.35, 0.8), randf_range(0.010, 0.024), 0.0, red, 9.8, true, 0.4)
+		_puff(point, -dir, Color(0.26, 0.012, 0.012, 0.30), 0.03, 0.22)
+	else:
+		for i: int in 16:
+			var k: float = i / 15.0
+			_emit(point + across * lerpf(-0.09, 0.09, k), across * lerpf(1.2, 4.2, k) + _random() * 0.45 + Vector3.UP * randf_range(0.0, 0.7), randf_range(0.3, 0.7), randf_range(0.007, 0.018), 0.0, red, 9.8, true, 0.5)
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	for i: int in (4 if stab or head else 3):
+		var way: Vector3 = (Vector3.DOWN + (_random() * 0.35 if stab else across * randf_range(0.2, 0.9) + _random() * 0.12)).normalized()
+		var hit: Dictionary = space.intersect_ray(Ray.make(point, point + way * 2.6))
+		if not hit.is_empty():
+			_stain(hit, way, randf_range(0.14, 0.24) * (1.4 if i == 0 else 1.0), false)
+
+## A blade over a steel helmet: sparks along the way and a scraping ring.
+func scrape(point: Vector3, dir: Vector3, across: Vector3, stab: bool) -> void:
+	sounds.at("knife_metal_stab" if stab else "knife_metal", point, 1.0, 7.0, 40.0)
+	for i: int in 14:
+		_emit(point, (across * randf_range(0.5, 5.5) if not stab else _random() * 3.0) - dir * randf_range(0.5, 2.0) + _random() * 0.9 + Vector3.UP * 0.6, randf_range(0.10, 0.30), randf_range(0.006, 0.013), 0.0, Color(1.0, randf_range(0.65, 0.9), 0.35), 9.0, true, 1.4)
+
+## Someone on the same side was hit: dust from the cloth and a small spark, no blood.
+func tap(point: Vector3, dir: Vector3) -> void:
+	sounds.at("hit_soft", point, -5.0, 5.0, 34.0)
+	for i: int in 3:
+		_puff(point, (-dir + _random() * 0.6).normalized(), Color(0.55, 0.50, 0.43, 0.42), randf_range(0.05, 0.09), randf_range(0.25, 0.5))
+	_burst(point, -dir, 5, "chip", Color(1.0, 0.9, 0.75))
+	_burst(point, -dir, 3, "spark", Color.WHITE)
 
 # ---------- glass ----------
 ## A pane breaks: a hole, pieces that fall, and the sound of them on the ground.
@@ -288,6 +375,8 @@ func wound(point: Vector3, dir: Vector3, head: bool) -> void:
 
 ## Head-on the drops make a round pattern; at a slant they stretch along their way.
 func _stain(hit: Dictionary, way: Vector3, size: float, may_run: bool) -> void:
+	if _is_air(hit):
+		return
 	var at: Vector3 = hit["position"]
 	var normal: Vector3 = hit["normal"]
 	var along: Vector3 = way - normal * way.dot(normal)

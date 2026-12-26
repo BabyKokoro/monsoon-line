@@ -7,7 +7,7 @@ B={
 'Rifle':dict(damage=27,head=2.4,rpm=600,magazine=30,reload=2.6,recoil_up=.24,recoil_side=.09,settle_shots=9,spread_ads=.08,spread_hip=.24,spread_move=1.25,bloom=.022,recovery=7.5,range_near=18,range_far=50,damage_far=.72,pellets=1,move_speed=.92),
 'SMG':dict(damage=21,head=2.0,rpm=780,magazine=30,reload=2.2,recoil_up=.19,recoil_side=.10,settle_shots=8,spread_ads=.18,spread_hip=.36,spread_move=.55,bloom=.024,recovery=8.5,range_near=9,range_far=30,damage_far=.52,pellets=1,move_speed=1.0),
 'Shotgun':dict(damage=15,head=1.4,rpm=68,magazine=6,reload=3.4,recoil_up=2.2,recoil_side=.45,settle_shots=3,spread_ads=2.5,spread_hip=3.0,spread_move=.5,bloom=.18,recovery=4.0,range_near=5,range_far=15,damage_far=.18,pellets=9,move_speed=.95),
-'Sniper':dict(damage=88,head=2.5,rpm=42,magazine=5,reload=3.6,recoil_up=2.2,recoil_side=.25,settle_shots=2,spread_ads=.02,spread_hip=3.4,spread_move=3.2,bloom=.25,recovery=3.2,range_near=60,range_far=90,damage_far=.95,pellets=1,move_speed=.85),
+'Sniper':dict(damage=88,head=2.5,rpm=42,magazine=5,reload=3.6,recoil_up=2.2,recoil_side=.25,settle_shots=2,spread_ads=.02,spread_hip=3.4,spread_move=3.2,bloom=.25,recovery=3.2,range_near=60,range_far=90,damage_far=.95,pellets=1,move_speed=.85,pierce=.70,pierce_most=2),
 'Marksman rifle':dict(damage=50,head=2.4,rpm=190,magazine=12,reload=2.9,recoil_up=.95,recoil_side=.22,settle_shots=5,spread_ads=.03,spread_hip=1.1,spread_move=2.2,bloom=.10,recovery=5.0,range_near=45,range_far=80,damage_far=.90,pellets=1,move_speed=.88),
 'LMG':dict(damage=28,head=2.2,rpm=640,magazine=75,reload=5.2,recoil_up=.27,recoil_side=.12,settle_shots=12,spread_ads=.12,spread_hip=.55,spread_move=2.0,bloom=.016,recovery=5.5,range_near=20,range_far=52,damage_far=.74,pellets=1,move_speed=.80),
 'Pistol':dict(damage=25,head=2.2,rpm=300,magazine=12,reload=1.8,recoil_up=.52,recoil_side=.14,settle_shots=6,spread_ads=.14,spread_hip=.30,spread_move=.8,bloom=.05,recovery=7.5,range_near=10,range_far=32,damage_far=.60,pellets=1,move_speed=1.02),
@@ -45,8 +45,8 @@ S=[
 ('heron','Remington 700','Sniper',1,'start',0,'Bolt action',{}),
 ('lighthouse','SV-98','Sniper',2,'shop',5600,'Quicker bolt',dict(damage=90,rpm=50,reload=3.3)),
 ('frigatebird','SSG 3000','Sniper',3,'shop',19000,'Light and quick',dict(damage=94,rpm=52,magazine=6,reload=3.2,move_speed=.90)),
-('albatross','AX308','Sniper',4,'shop',44000,'Ten rounds, least recoil',dict(damage=98,rpm=56,magazine=10,x_recoil_up=.8)),
-('leviathan','CheyTac M200','Sniper',4,'title',0,'One shot to the body',dict(damage=115,rpm=46,x_recoil_up=1.25,move_speed=.82)),
+('albatross','AX308','Sniper',4,'shop',44000,'Ten rounds, least recoil',dict(damage=98,rpm=56,magazine=10,x_recoil_up=.8,pierce=1.,pierce_most=9)),
+('leviathan','CheyTac M200','Sniper',4,'title',0,'One shot to the body',dict(damage=115,rpm=46,x_recoil_up=1.25,move_speed=.82,pierce=1.,pierce_most=9)),
 ('sextant','SVD','Marksman rifle',2,'shop',5400,'Semi-automatic',{}),
 ('kittiwake','M14 EBR','Marksman rifle',2,'title',0,'Two shots to the body',dict(damage=52,rpm=200)),
 ('plumbline','SR-25','Marksman rifle',3,'shop',17500,'Low recoil, bigger magazine',dict(damage=52,rpm=220,magazine=18,x_recoil_up=.8)),
@@ -128,6 +128,7 @@ if __name__=='__main__':
     r=[w for w in weapons if w['class']=='Rifle']; ok('basic rifle needs 4 body shots, best rifles 3 or 4',ttk(r[0])==.3 and min(map(ttk,r))>=.2)
     ok('within a type, higher tiers cost more',all(a['price']<b['price'] for a in shop for b in shop if a['class']==b['class'] and a['tier']<b['tier'])); ok('no two weapons of a type have the same numbers',len({tuple(v for k,v in w.items() if k not in('id','name','note','price','source','rating')) for w in weapons})==len(weapons))
     start={w['id']:(w['magazine'],w['reserve']) for w in weapons if w['source']=='start' and 'magazine' in w}; ok(f'OWNER RULE starting ammunition {start}',start==dict(ironhorn=(30,90),swiftlet=(30,90),bulkhead=(6,24),heron=(5,25),tern=(12,24)))
+    sn={w['id']:(w['pierce'],w['pierce_most']) for w in weapons if w['class']=='Sniper'}; ok(f'OWNER RULE sniper rounds go through people {sn}',sn['heron']==(.70,2) and any(v[0]==1. and v[1]>2 for v in sn.values()))
     guns=[w for w in weapons if 'rpm' in w]; ok('every rating is between 1 and 100',all(1<=v<=100 for w in weapons for v in w.get('rating',{}).values()))
     best=lambda k:max(guns,key=lambda w:w['rating'][k])['class']; ok('ratings match what each type is for',best('accuracy')=='Sniper' and best('range')=='Sniper' and best('fire_rate') in('SMG','Machine pistol') and min(guns,key=lambda w:w['rating']['range'])['class']=='Shotgun')
     for w in guns:

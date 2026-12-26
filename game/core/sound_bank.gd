@@ -11,7 +11,7 @@ var _last: Dictionary = {}
 
 const FLAT: int = 14
 const PLACED: int = 26
-const NAMES: Array[String] = ["shot_ironhorn:0:2", "shot_swiftlet:0:2", "shot_bulkhead:0:1", "shot_heron:0:1", "shot_tern:0:2", "far_ironhorn", "far_swiftlet", "far_bulkhead", "far_heron", "far_tern", "mag_out", "mag_in", "bolt", "smg_mag_out", "smg_mag_in", "smg_bolt", "sniper_mag_out", "sniper_mag_in", "sniper_bolt_open", "sniper_bolt_close", "shell:1:3", "pump", "pistol_mag_out", "pistol_mag_in", "pistol_slide", "draw_rifle", "draw_smg", "draw_shotgun", "draw_sniper", "draw_pistol", "aim", "dry", "step_stone:0:4", "step_wood:0:4", "land", "hit_stone:0:2", "hit_wood:0:2", "hit_metal:0:2", "hit_glass:0:2", "hit_soft:0:2", "hit_body:0:2", "fall:0:2", "casing:0:2", "gun_drop", "head", "confirm", "ui", "knife_draw", "knife_swing:0:1", "knife_hit", "knife_wall", "pin", "throw", "bounce:0:2", "explosion", "flash_bang", "ringing", "smoke_hiss", "helmet:0:1", "helmet_hit:0:1", "helmet_drop", "glass_break:0:2", "glass_floor", "knife_stab", "hurt"]
+const NAMES: Array[String] = ["shot_ironhorn:0:2", "shot_swiftlet:0:2", "shot_bulkhead:0:1", "shot_heron:0:1", "shot_tern:0:2", "far_ironhorn", "far_swiftlet", "far_bulkhead", "far_heron", "far_tern", "mag_out", "mag_in", "bolt", "smg_mag_out", "smg_mag_in", "smg_bolt", "sniper_mag_out", "sniper_mag_in", "sniper_bolt_open", "sniper_bolt_close", "shell:1:3", "pump", "pistol_mag_out", "pistol_mag_in", "pistol_slide", "draw_rifle", "draw_smg", "draw_shotgun", "draw_sniper", "draw_pistol", "aim", "dry", "step_stone:0:4", "step_wood:0:4", "land", "hit_stone:0:2", "hit_wood:0:2", "hit_metal:0:2", "hit_glass:0:2", "hit_soft:0:2", "hit_body:0:2", "fall:0:2", "casing:0:2", "gun_drop", "head", "confirm", "ui", "knife_draw", "knife_swing:0:1", "knife_flesh:0:1", "knife_flesh_stab:0:1", "knife_stone:0:1", "knife_stone_stab:0:1", "knife_wood:0:1", "knife_wood_stab:0:1", "knife_metal:0:1", "knife_metal_stab:0:1", "knife_glass:0:1", "knife_soft:0:1", "body_bounce:0:1", "grunt_hurt:0:3", "grunt_fall:0:2", "pin", "throw", "bounce:0:2", "explosion", "flash_bang", "ringing", "smoke_hiss", "helmet:0:1", "helmet_hit:0:1", "helmet_drop", "glass_break:0:2", "glass_floor", "knife_stab", "hurt"]
 
 func _ready() -> void:
 	for entry: String in NAMES:
@@ -63,7 +63,7 @@ func own(id: String, db: float = 0.0, wobble: float = 0.03) -> void:
 	p.play()
 
 ## Somewhere in the world. Direction and distance can be heard.
-func at(id: String, where: Vector3, db: float = 0.0, size: float = 5.0, reach: float = 40.0) -> void:
+func at(id: String, where: Vector3, db: float = 0.0, size: float = 5.0, reach: float = 40.0, voice: float = 1.0) -> void:
 	var p: AudioStreamPlayer3D = _placed[_next_placed]
 	_next_placed = (_next_placed + 1) % PLACED
 	p.stream = _pick(id)
@@ -71,5 +71,5 @@ func at(id: String, where: Vector3, db: float = 0.0, size: float = 5.0, reach: f
 	p.volume_db = db
 	p.unit_size = size
 	p.max_distance = reach
-	p.pitch_scale = randf_range(0.95, 1.05)
+	p.pitch_scale = voice * randf_range(0.95, 1.05)
 	p.play()

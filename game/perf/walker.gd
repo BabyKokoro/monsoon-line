@@ -227,6 +227,12 @@ func pose(bone_name: String, around: Vector3, angle: float) -> void:
 		var axis: Vector3 = (skeleton.get_bone_global_rest(b[0]).basis.orthonormalized().inverse() * around).normalized()
 		skeleton.set_bone_pose_rotation(b[0], (b[2] as Quaternion) * Quaternion(axis, angle))
 
+## Turns a bone a little further than it already is.
+func bend(bone_name: String, around: Vector3, angle: float) -> void:
+	var b: Array = _bones[bone_name]
+	var axis: Vector3 = (skeleton.get_bone_global_rest(b[0]).basis.orthonormalized().inverse() * around).normalized()
+	skeleton.set_bone_pose_rotation(b[0], skeleton.get_bone_pose_rotation(b[0]) * Quaternion(axis, angle))
+
 ## Swings a bone until it points along a direction of the body: x left, y up, z forward.
 func aim_bone(bone_name: String, child: String, along: Vector3, amount: float) -> void:
 	var b: Array = _bones[bone_name]
