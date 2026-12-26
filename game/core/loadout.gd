@@ -1,6 +1,6 @@
 class_name Loadout
 extends RefCounted
-## What the player carries: one item for each slot. A change counts from the next life.
+## What the player carries: one item for each slot. A change counts once it is confirmed.
 
 const FILE: String = "user://loadout.cfg"
 ## Slot key, title, and what can be chosen in this build. Shop items join the list once they have a model.
@@ -25,6 +25,9 @@ static func step(slot: int, by: int) -> void:
 	var s: Array = SLOTS[slot]
 	var i: int = (s[2] as Array).find(chosen[s[0]])
 	chosen[s[0]] = s[2][posmod(i + by, s[2].size())]
+
+## Keeps the choice for the next visit as well.
+static func store() -> void:
 	var file: ConfigFile = ConfigFile.new()
 	for key: String in chosen:
 		file.set_value("carry", key, chosen[key])

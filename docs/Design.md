@@ -31,6 +31,7 @@ Tanggal: 25 Desember 2026
 | Daftar room | Room, map, jumlah pemain, status, chat, Quick match | Navigasi atas, daftar di kiri, karakter di kanan |
 | Shop | Kategori, harga, statistik, kepemilikan | Satu item besar di tengah, pilihan di baris bawah |
 | Ruang tunggu | Dua tim, status siap, pengaturan pertandingan | Tim saling berhadapan, map dan aturan di tengah |
+| Layar permainan | Minimap, skor, waktu, info kill, darah, peluru | Kiri atas minimap dengan nama area. Tengah atas skor kedua tim, target, dan waktu. Kanan atas daftar kill. Kanan bawah satu panel: helm, HP, peluru, senjata. Papan skor saat Tab ditahan |
 | Pilih channel | Pembagian tingkat kemampuan | Empat panel cuaca: Drizzle, Downpour, Thunderhead, Clan Harbor |
 
 Tidak dipakai: mata uang Cash, item sewaan, hadiah acak, dan password room, karena game ini offline dan item bersifat permanen.

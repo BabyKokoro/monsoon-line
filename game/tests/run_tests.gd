@@ -59,6 +59,7 @@ func _init() -> void:
 		view.free()
 	_hands()
 	_sounds()
+	_score()
 	_controls()
 	_loadout()
 	quit(1 if failed > 0 else 0)
@@ -122,6 +123,31 @@ func _sounds() -> void:
 		if Items.is_gun(Items.weapon(id)) and not known.has("shot_" + id):
 			missing.append("shot_" + id)
 	check("every sound the game uses exists", missing.is_empty())
+
+## The score book: kills, assists, headshots, time and the end of a match.
+func _score() -> void:
+	var s: Score = Score.new()
+	var me: int = s.add("You", "reef", true)
+	var friend: int = s.add("Friend", "reef")
+	var foe: int = s.add("Foe", "ember")
+	s.harm(friend, foe, 60.0)
+	s.harm(me, foe, 40.0)
+	s.down(me, foe, true)
+	check("a kill counts for the person and the team, the helper gets an assist", s.people[me]["kills"] == 1 and s.people[me]["heads"] == 1 and s.totals["reef"] == 1 and s.people[friend]["assists"] == 1 and s.people[foe]["deaths"] == 1)
+	s.harm(friend, foe, 20.0)
+	s.down(me, foe, false)
+	check("a scratch is no assist, and an old life is forgotten", s.people[friend]["assists"] == 1 and s.people[me]["heads"] == 1)
+	s.harm(me, me, 100.0)
+	s.down(me, me, false)
+	check("going down by one's own grenade gives nobody a point", s.totals == {"ember": 0, "reef": 2} and s.people[me]["kills"] == 2 and s.people[me]["deaths"] == 1)
+	s.seconds = 75.4
+	var up: String = s.clock()
+	s.limit = 480.0
+	check("time counts up in training and down in a match (%s, %s)" % [up, s.clock()], up == "01:15" and s.clock() == "06:45")
+	s.target = 3
+	var before: bool = s.is_over()
+	s.down(friend, foe, false)
+	check("a match ends when a team reaches the target", not before and s.is_over())
 
 func _controls() -> void:
 	var kept: bool = FileAccess.file_exists(Controls.FILE)

@@ -1,0 +1,96 @@
+class_name Minimap
+extends Control
+## The map from above with the player in the middle. North stays up; the arrow shows where the player looks.
+## Friends are always there. An enemy only while a friend sees them, or for a moment after they fire.
+
+const REACH: Array[float] = [13.0, 20.0, 30.0]   # metres from the middle to the edge, for each zoom step
+const PIXELS: float = 16.0      # of the picture, for one metre
+const CORNER: Vector2 = Vector2(-31.0, -23.5)   # of the picture, in metres
+const INK: Color = Color("ece7da")
+const FRIEND: Color = Color("5fe0d3")
+const FOE: Color = Color("ff5638")
+
+var weapons: Weapons
+var player: Player
+var targets: Array[PracticeTarget] = []
+var zoom: int = 1
+var _shown: float = 20.0
+var _picture: Texture2D = load("res://assets/minimap.png")
+var _text: Font = load("res://ui/fonts/saira-latin-600-normal.woff2")
+
+func _ready() -> void:
+	mouse_filter = MOUSE_FILTER_IGNORE
+
+func turn_zoom(by: int) -> void:
+	zoom = clampi(zoom + by, 0, REACH.size() - 1)
+
+func _process(delta: float) -> void:
+	_shown = lerpf(_shown, REACH[zoom], 1.0 - exp(-delta * 12.0))
+	queue_redraw()
+
+func _draw() -> void:
+	if player == null:
+		return
+	var u: float = size.x / 168.0
+	var box: Rect2 = Rect2(Vector2.ZERO, Vector2(size.x, size.x))
+	draw_rect(box, Color(0.03, 0.06, 0.07, 0.62))
+	var here: Vector2 = Vector2(player.global_position.x, player.global_position.z)
+	var per: float = box.size.x * 0.5 / _shown   # screen pixels for one metre
+	# Only the part of the picture that exists is drawn.
+	var want: Rect2 = Rect2((here - Vector2.ONE * _shown - CORNER) * PIXELS, Vector2.ONE * _shown * 2.0 * PIXELS)
+	var have: Rect2 = want.intersection(Rect2(Vector2.ZERO, _picture.get_size()))
+	if have.has_area():
+		var k: float = per / PIXELS
+		draw_texture_rect_region(_picture, Rect2((have.position - want.position) * k, have.size * k), have, Color(1, 1, 1, 0.92))
+	var middle: Vector2 = box.size * 0.5
+	var ahead: float = deg_to_rad(player.heading) - PI * 0.5
+	var fan: PackedVector2Array = [middle]
+	var half: float = deg_to_rad(weapons.camera.fov * 0.5 * size_ratio())
+	for i: int in 9:
+		fan.append(middle + Vector2.from_angle(ahead + lerpf(-half, half, i / 8.0)) * 46.0 * u)
+	draw_colored_polygon(fan, Color(1.0, 0.95, 0.8, 0.16))
+	for t: PracticeTarget in targets:
+		var mine: bool = t.team == weapons.team
+		if t.down >= 0.0 or t.global_position.y < -5.0 or (not mine and t.seen <= 0.0):
+			continue
+		var at: Vector2 = (Vector2(t.global_position.x, t.global_position.z) - here) * per
+		var inside: bool = maxf(absf(at.x), absf(at.y)) < middle.x - 6.0 * u
+		if not inside:
+			if not mine:
+				continue
+			at *= (middle.x - 6.0 * u) / maxf(absf(at.x), absf(at.y))   # friends wait at the rim
+		at += middle
+		if mine:
+			var way: Vector2 = Vector2(t.global_basis.z.x, t.global_basis.z.z).normalized()
+			if inside:
+				_arrow(at, way, 5.6 * u, FRIEND)
+			else:
+				draw_circle(at, 2.4 * u, Color(FRIEND, 0.75))
+		else:
+			var a: float = minf(1.0, t.seen * 2.5)
+			draw_circle(at, 5.2 * u, Color(0.1, 0.0, 0.0, 0.55 * a))
+			draw_circle(at, 3.7 * u, Color(FOE, a))
+	_arrow(middle, Vector2.from_angle(ahead), 7.6 * u, Color("f2a81d"))
+	draw_rect(box, Color(INK, 0.35), false, 1.5 * u)
+	# Where this is, and the keys that zoom.
+	var strip: Rect2 = Rect2(0, box.size.y, size.x, 22.0 * u)
+	draw_rect(strip, Color(0.03, 0.06, 0.07, 0.78))
+	draw_string(_text, strip.position + Vector2(8, 16) * u, SpiceDepot.zone_at(player.global_position), HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * u), INK)
+	for i: int in 2:
+		var on: bool = zoom > 0 if i == 1 else zoom < REACH.size() - 1
+		var c: Vector2 = strip.position + Vector2(size.x - (34 - i * 20) * u, 11 * u)
+		draw_line(c - Vector2(4, 0) * u, c + Vector2(4, 0) * u, Color(INK, 0.95 if on else 0.3), 1.8 * u)
+		if i == 1:
+			draw_line(c - Vector2(0, 4) * u, c + Vector2(0, 4) * u, Color(INK, 0.95 if on else 0.3), 1.8 * u)
+
+func size_ratio() -> float:
+	var v: Vector2 = get_viewport_rect().size
+	return clampf(v.x / maxf(1.0, v.y), 1.0, 2.2)
+
+func _arrow(at: Vector2, way: Vector2, s: float, colour: Color) -> void:
+	var side: Vector2 = way.orthogonal()
+	for k: Array in [[1.45, Color(0.02, 0.04, 0.05, 0.85)], [1.0, colour]]:
+		var r: float = s * float(k[0])
+		var tip: Vector2 = at + way * (r + (s * 0.12 if k[0] == 1.0 else 0.0))
+		draw_colored_polygon(PackedVector2Array([tip, at - way * r * 0.75 + side * r * 0.72, at - way * r * 0.35]), k[1])
+		draw_colored_polygon(PackedVector2Array([tip, at - way * r * 0.35, at - way * r * 0.75 - side * r * 0.72]), k[1])

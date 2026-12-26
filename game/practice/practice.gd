@@ -10,6 +10,11 @@ var player: Player
 var weapons: Weapons
 var camera: Camera3D
 var hud: Hud
+var score: Score = Score.new()
+var me: int = -1                # the player's line in the score book
+## When a choice from the inventory reaches the hands: "now" in training, "life" in Deathmatch and Team Deathmatch, "round" in Bomb.
+var swap_when: String = "now"
+var _look: int = 0              # which friend looks for which enemy in this frame
 var menu: Menu
 var targets: Array[PracticeTarget] = []
 var playing: bool = false
@@ -68,7 +73,10 @@ func _ready() -> void:
 	camera.add_child(weapons)
 	var layer: CanvasLayer = CanvasLayer.new()
 	add_child(layer)
+	me = score.add("You", weapons.team, true)
+	weapons.number = me
 	hud = Hud.new()
+	hud.score = score
 	hud.weapons = weapons
 	hud.player = player
 	hud.targets = targets
@@ -80,9 +88,6 @@ func _ready() -> void:
 	inventory.closed.connect(close_inventory)
 	inventory.clicked.connect(func() -> void: sounds.own("ui", -10.0))
 	inventory.accepted.connect(accept_inventory)
-	inventory.respawn_now.connect(func() -> void:
-		close_inventory()
-		respawn())
 	menu = Menu.new()
 	layer.add_child(menu)
 	menu.play.connect(start)
@@ -172,6 +177,8 @@ func respawn() -> void:
 	health = 100.0
 	away = -1.0
 	hud.health = health
+	hud.helmet = true
+	hud.hits_from.clear()
 	hud.white = 0.0
 	player.velocity = Vector3.ZERO
 	player.position = Vector3(-17.0, 0.1, -4.6)
@@ -236,11 +243,16 @@ func take_aimed() -> bool:
 	return true
 
 ## on_helmet: a round was stopped by the player's own helmet. Only the wearer hears it ring.
-func hurt_player(amount: float, on_helmet: bool = false) -> void:
+## from: where it came from, for the mark on the screen. by and with: for the score and the list of kills.
+func hurt_player(amount: float, on_helmet: bool = false, from: Vector3 = Vector3.INF, by: int = -1, with: String = "squall") -> void:
 	if on_helmet and away < 0.0:
 		sounds.own("helmet", -3.0)
+		hud.helmet = false   # it saved a life and is gone
+	if away < 0.0 and from.is_finite() and (amount > 0.0 or on_helmet):
+		hud.struck(from)
 	if away >= 0.0 or amount <= 0.0:
 		return
+	score.harm(by, me, minf(amount, health))
 	health -= amount
 	hud.health = maxf(0.0, health)
 	hud.red = 1.0
@@ -254,10 +266,11 @@ func hurt_player(amount: float, on_helmet: bool = false) -> void:
 		weapons.locked = true
 		sounds.own("fall", -4.0)
 		sounds.own("grunt_fall", -7.0)
-		hud.add_feed("You went down")
+		score.down(by, me, false)
+		hud.add_feed(by if by != me else -1, with, false, me)
 
 func open_inventory() -> void:
-	inventory.refresh()
+	inventory.open(swap_when)
 	inventory.visible = true
 	weapons.locked = true
 	weapons.trigger = false
@@ -272,10 +285,12 @@ func close_inventory() -> void:
 	if playing and not player.remote:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
-## Enter in the inventory: in training the chosen weapons are in the hands at once.
+## Enter in the inventory keeps the choice. In training it is in the hands at once; in a match it waits.
 func accept_inventory() -> void:
 	close_inventory()
-	if away < 0.0:
+	if swap_when != "now":
+		hud.show_word("Used from the next round" if swap_when == "round" else "Used from your next life")
+	elif away < 0.0:
 		weapons.equip(Loadout.carried())
 		sounds.own(weapons.draw_sound(), -7.0)
 
@@ -316,12 +331,13 @@ func _go_off(g: Thrown) -> void:
 				var amount: float = _blast(at, t.global_position, w)
 				if amount > 0.0 and t.down < 0.0 and t.team != weapons.team:
 					var push: Vector3 = (t.global_position + Vector3.UP * 1.3 - at).normalized()
+					t.blame(me, g.id)
 					t.hurt(amount, false, push, t.global_position + Vector3.UP * 0.8, 1.2 + 1.6 * amount / float(w["damage"]))
 					hud.show_hit("body", t.down >= 0.0)
 					if t.down >= 0.0:
 						t.lose_helmet(push)
 						sounds.own("confirm", -7.0)
-			hurt_player(_blast(at, player.global_position, w))
+			hurt_player(_blast(at, player.global_position, w), false, at, me, g.id)
 		"Smoke":
 			effects.smoke_cloud(at, w["radius"], w["seconds"])
 		"Flashbang":
@@ -447,7 +463,7 @@ func _report() -> void:
 	if _tested < 0:
 		_tested = 1 if OS.has_feature("web") and str(JavaScriptBridge.eval("location.search")) == "?test" else 0
 	if _tested == 1:
-		JavaScriptBridge.eval("window.game=" + JSON.stringify({"x": player.position.x, "z": player.position.z, "heading": player.heading, "shots": weapons.shots, "weapon": weapons.current, "playing": playing, "crouched": player.want_crouch, "eye": player.eye, "ammo": weapons.ammo[weapons.current], "reserve": weapons.reserve[weapons.current], "inventory": inventory.visible, "health": health, "carried": weapons.carried, "guns": _pickups.size(), "y": player.position.y, "stab": weapons._stab, "offer": hud.offer}))
+		JavaScriptBridge.eval("window.game=" + JSON.stringify({"x": player.position.x, "z": player.position.z, "heading": player.heading, "shots": weapons.shots, "weapon": weapons.current, "playing": playing, "crouched": player.want_crouch, "eye": player.eye, "ammo": weapons.ammo[weapons.current], "reserve": weapons.reserve[weapons.current], "inventory": inventory.visible, "health": health, "carried": weapons.carried, "guns": _pickups.size(), "y": player.position.y, "stab": weapons._stab, "offer": hud.offer, "board": hud.board.visible, "zoom": hud.minimap.zoom, "main": Loadout.chosen["main"], "seconds": score.seconds, "kills": score.people[me]["kills"]}))
 		# The browser test asks for a step at a place seen from the camera, and listens to which ear gets it.
 		var ask: String = str(JavaScriptBridge.eval("var p=window.probe||'';window.probe='';p"))
 		if ask.contains(","):
@@ -455,6 +471,8 @@ func _report() -> void:
 			sounds.at("step_stone", camera.global_transform * Vector3(at[0].to_float(), 0.0, at[1].to_float()), 2.0, 5.5, 36.0)
 
 func _apply_settings() -> void:
+	for t: PracticeTarget in targets:
+		t.frozen = not (menu.friends_walk if t.team == weapons.team else menu.enemies_walk)
 	player.sensitivity = menu.sensitivity
 	effects.blood = menu.blood
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, menu.volume)))
@@ -480,6 +498,7 @@ func _process(delta: float) -> void:
 	_keep_apart(delta)
 	_pick_up(delta)
 	_run_decoys(delta)
+	_watch()
 	_groan = maxf(0.0, _groan - delta)
 	_run_shake(delta)
 	if away >= 0.0:
@@ -495,7 +514,7 @@ func _process(delta: float) -> void:
 	if not playing:
 		return
 	_keep_smooth(delta)
-	hud.seconds += delta
+	score.seconds += delta
 	# The browser releases the mouse on Esc without telling the game, so watch for it.
 	_capture_wait -= delta
 	if _capture_wait <= 0.0 and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not inventory.visible and not player.remote and not OS.get_cmdline_user_args().has("--play"):
@@ -513,6 +532,14 @@ func _run_shake(delta: float) -> void:
 	var tremble: Vector3 = Vector3(sin(t * 71.0) + 0.6 * sin(t * 43.0 + 1.3), sin(t * 59.0 + 0.7) + 0.6 * sin(t * 37.0 + 2.1), sin(t * 47.0 + 1.9) + 0.6 * sin(t * 29.0))
 	var kick: float = exp(-t * 7.0) * sin(minf(t * 16.0, PI)) * _shake
 	weapons.shake = tremble * Vector3(0.017, 0.013, 0.021) * power + Vector3(0.10, _shake_way.x * 0.06, -_shake_way.x * 0.08) * kick
+
+## Friends look around. One pair is checked in each frame, so each friend knows after a third of a second at most.
+func _watch() -> void:
+	_look = (_look + 1) % (targets.size() * targets.size())
+	var who: PracticeTarget = targets[_look / targets.size()]
+	var foe: PracticeTarget = targets[_look % targets.size()]
+	if who.team == weapons.team and foe.team != weapons.team and who.sees_person(foe) and effects.smoke_between(who.global_position + Vector3.UP * 1.6, foe.global_position + Vector3.UP * 1.3) < 0.5:
+		foe.seen = maxf(foe.seen, 1.6)
 
 ## Lowers the drawing resolution a little when the laptop cannot keep up, and raises it again later.
 func _keep_smooth(delta: float) -> void:
@@ -564,6 +591,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif Controls.matches(event, "last"):
 			weapons.previous()
 			sounds.own(weapons.draw_sound(), -7.0)
+		elif Controls.matches(event, "zoom_in") or Controls.matches(event, "zoom_out"):
+			hud.minimap.turn_zoom(-1 if Controls.matches(event, "zoom_in") else 1)
 		elif Controls.matches(event, "take"):
 			take_aimed()
 		elif Controls.matches(event, "drop"):
@@ -600,9 +629,11 @@ func _add_targets() -> void:
 			# The model of the character points its gun along the arm; on the ground only the place matters.
 			put_down(id, randi_range(full / 3, full), full, Transform3D(Basis.looking_at(t.global_basis.z, Vector3.UP), place * t.gun.get_aabb().get_center()), speed))
 		t.helmet_landed.connect(func(where: Vector3) -> void: sounds.at("helmet_drop", where, -3.0, 5.0, 34.0))
+		t.number = score.add(t.nickname, t.team)
+		t.harmed.connect(func(who: PracticeTarget, amount: float) -> void: score.harm(who.last_by, who.number, amount))
 		t.went_down.connect(func(who: PracticeTarget, head: bool) -> void:
-			hud.downs += 1
-			hud.add_feed(who.nickname + (" down, headshot" if head else " down")))
+			score.down(who.last_by, who.number, head)
+			hud.add_feed(who.last_by, who.last_with, head, who.number))
 		targets.append(t)
 
 ## Other people's footsteps come from where they are. Walls between make them quieter.

@@ -66,6 +66,7 @@ func _run() -> void:
 	await _glass()
 	await _people()
 	await _next_life()
+	await _screen()
 	quit(1 if failed > 0 else 0)
 
 ## Crouching after the jump keeps the speed of the run. Only a jump out of a crouch is slow.
@@ -488,6 +489,30 @@ func _fists_and_grenades() -> void:
 	check("a helmet takes all the harm of a blade: %d of 3 cuts scratch it, %d of 3 stabs knock it off" % shells, dents.size() == 6 and dents.max() == 0.0 and shells[0] == 3 and shells[1] == 3)
 	foe.has_helmet = false
 	p.heading = 90.0
+	# Two cuts on the same helmet: the first scratches it, the second takes it off, and health stays.
+	_open_line(foe, 25.0)
+	foe.rotation.y = -PI / 2.0
+	foe.health = 100.0
+	foe.has_helmet = true
+	foe.dents = 0
+	p.global_position = foe.position - Vector3(1.1, -0.05, 0)
+	p.heading = 90.0
+	await frames(70)
+	var state: Array[bool] = []
+	for n: int in 2:
+		var skull: Vector3 = foe.skeleton.global_transform * (foe.skeleton.get_bone_global_pose(foe.skeleton.find_bone("head")) * Vector3(0, 0.085, 0))
+		var to: Vector3 = skull - scene.camera.global_position
+		p.elevation = rad_to_deg(asin(to.normalized().y))
+		p.heading = rad_to_deg(atan2(to.x, -to.z))
+		w.trigger = true
+		await frames(3)
+		w.trigger = false
+		await frames(70)
+		state.append(foe.has_helmet)
+	check("the first cut leaves the helmet on, the second takes it off, health stays %.0f" % foe.health, state == [true, false] and foe.health == 100.0)
+	foe._stand_up()
+	foe.has_helmet = false
+	p.heading = 90.0
 	await _lying(foe)
 	await _in_a_row()
 	await _blades_on_walls()
@@ -826,14 +851,22 @@ func _next_life() -> void:
 	scene.open_inventory()
 	check("no shots while the inventory is open", w.locked)
 	Loadout.step(0, 1)
-	scene.close_inventory()
-	check("a change in the inventory waits for the next life", w.carried[0] == before)
+	check("the inventory has one button", scene.inventory.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text.contains("Confirm") or b.text.contains("life") or b.text.contains("now")).size() == 1)
+	scene.inventory.cancel()
+	check("closing without Enter drops the choice", not scene.inventory.visible and Loadout.chosen["main"] == before and w.carried[0] == before)
+	# In a match the choice waits, and says so.
+	scene.swap_when = "life"
+	scene.open_inventory()
+	Loadout.step(0, 1)
+	scene.inventory.accept()
+	check("in a match Enter keeps the choice for the next life", w.carried[0] == before and Loadout.chosen["main"] != before and scene.hud._word.contains("next life"))
 	scene.hurt_player(500.0)
 	await frames(30)
 	check("the player can go down", scene.away >= 0.0)
 	await frames(180)
 	check("and comes back with the new weapon and full health", scene.away < 0.0 and scene.health == 100.0 and w.carried[0] == Loadout.chosen["main"] and w.carried[0] != before)
-	# Enter puts the choice into the hands at once, where the player stands.
+	scene.swap_when = "now"
+	# In training Enter puts the choice into the hands at once, where the player stands.
 	var stood: Vector3 = scene.player.global_position
 	before = w.carried[0]
 	scene.open_inventory()
@@ -847,6 +880,70 @@ func _next_life() -> void:
 	while Loadout.chosen["main"] != kept["main"]:
 		Loadout.step(0, 1)
 	await _near_blast()
+
+## What the screen tells: score, list of kills, small map, helmet and where a shot came from.
+func _screen() -> void:
+	var p: Player = scene.player
+	var w: Weapons = scene.weapons
+	var hud: Hud = scene.hud
+	scene.respawn()
+	await frames(5)
+	var named: Dictionary = {Vector3(-26, 0, 0): "CT Base", Vector3(26, 0, 0): "T Base", Vector3(0, 0, -14): "Warehouse", Vector3(0, 0, 0): "Yard", Vector3(-24, 0, 12): "Pier", Vector3(0, 3.2, -17): "Loft"}
+	check("every place has its name", named.keys().all(func(v: Vector3) -> bool: return SpiceDepot.zone_at(v) == named[v]))
+	# A headshot by the player.
+	var foe: PracticeTarget = scene.targets[0]
+	var mine: Dictionary = scene.score.people[scene.me]
+	var before: Array = [mine["kills"], mine["heads"], scene.score.totals["reef"], scene.score.people[foe.number]["deaths"]]
+	if foe.down >= 0.0:
+		foe._stand_up()
+	foe.has_helmet = false
+	hud.feed.clear()
+	foe.blame(scene.me, "tern")
+	foe.hurt(500.0, true, Vector3.RIGHT, foe.global_position + Vector3.UP * 1.6)
+	check("a kill reaches the score, the team and the list", [mine["kills"], mine["heads"], scene.score.totals["reef"], scene.score.people[foe.number]["deaths"]] == [before[0] + 1, before[1] + 1, before[2] + 1, before[3] + 1] and hud.feed.size() == 1 and hud.feed[0]["by"] == scene.me and hud.feed[0]["with"] == "tern" and hud.feed[0]["head"] and hud.feed[0]["victim"] == foe.number)
+	await frames(330)
+	check("the line leaves the list after a while", hud.feed.is_empty())
+	# A friend who sees an enemy shows them on the small map. Behind a back or a wall they stay hidden.
+	var friend: PracticeTarget = scene.targets[5]
+	for t: PracticeTarget in scene.targets:
+		t.frozen = true
+		if t != friend and t != foe:
+			t.position = Vector3(0, 60.0 + t.number * 4.0, 0)
+	foe._stand_up()
+	var found: Array[bool] = []
+	for way: int in 3:
+		_open_line(foe, 25.0)
+		friend.position = foe.position - Vector3(8, 0, 0)
+		friend.stunned = 0.0
+		friend.rotation.y = PI / 2.0 if way != 1 else -PI / 2.0
+		if way == 2:
+			foe.position = Vector3(foe.position.x, 0, foe.position.z - 60.0)
+		foe.seen = 0.0
+		await frames(200)
+		found.append(foe.seen > 0.0)
+	check("an enemy is on the small map while a friend looks at them, not behind the back or out of reach (%s)" % str(found), found == [true, false, false])
+	hud.minimap.zoom = 1
+	for i: int in 4:
+		hud.minimap.turn_zoom(-1)
+	var near: int = hud.minimap.zoom
+	for i: int in 5:
+		hud.minimap.turn_zoom(1)
+	check("the small map has three steps of zoom", near == 0 and hud.minimap.zoom == 2)
+	hud.minimap.zoom = 1
+	# The helmet stops one round: the plate shows it is gone, and a mark shows where the round came from.
+	scene.respawn()
+	check("a new life wears a helmet", hud.helmet and hud.hits_from.is_empty())
+	var origin: Vector3 = p.global_position + Vector3(5, 1, 0)
+	scene.hurt_player(0.0, true, origin, foe.number, "ironhorn")
+	check("a round on the helmet costs the helmet, not health", not hud.helmet and scene.health == 100.0 and hud.hits_from.size() == 1 and hud.hits_from[0]["from"] == origin)
+	scene.hurt_player(500.0, false, origin, foe.number, "ironhorn")
+	check("whoever brings the player down gets the point", hud.feed.size() == 1 and hud.feed[0]["by"] == foe.number and hud.feed[0]["victim"] == scene.me and scene.score.people[foe.number]["kills"] == 1)
+	scene.respawn()
+	# Who walks in training is chosen in the menu.
+	scene.menu.enemies_walk = false
+	scene.menu.friends_walk = true
+	scene._apply_settings()
+	check("enemies can stand still while friends walk", scene.targets.all(func(t: PracticeTarget) -> bool: return t.frozen == (t.team != w.team)))
 
 ## An explosion shakes the view, less from further away. A flash brings the arm up, and it goes down again.
 func _near_blast() -> void:
@@ -922,7 +1019,7 @@ func _over_the_edge() -> void:
 	await frames(2)
 	w.trigger = false
 	await frames(120)
-	check("a grenade (%d m) and a gun (%d m) fly over the edge and sink" % fell, fell[0] > 23 and fell[1] > 22 and not scene._air.has(g))
+	check("a grenade (%d m) and a gun (%d m) fly over the edge and sink" % fell, fell[0] > 23 and fell[1] > 22 and not is_instance_valid(g))
 	check("a bullet goes on into the sea", wet[0] == 1 and wet[1] == 0)
 	p.elevation = 0.0
 

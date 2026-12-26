@@ -59,7 +59,7 @@ Mengganti senjata membatalkan isi ulang. Magazen yang kosong diisi ulang sendiri
 | 5 | Utility | M18 smoke, M84 flash, atau decoy, satu tiap hidup |
 | 6 | C4 | Hanya mode Bomb |
 
-T membuka inventory. Pilihan baru dipakai pada hidup berikutnya.
+T membuka inventory dan Enter mengonfirmasi pilihan. Menutup tanpa Enter membatalkannya. Pilihan berlaku langsung di training, pada ronde berikutnya di Bomb, dan pada hidup berikutnya di mode lain.
 
 ### Kepala dan helm
 
@@ -76,7 +76,7 @@ T membuka inventory. Pilihan baru dipakai pada hidup berikutnya.
 | Klik kiri, tebasan | 25 | 40 |
 | Klik kanan, tusukan lalu jeda 1 detik | 75 | 100 |
 
-Kepala tanpa helm selalu menumbangkan, dengan kedua tombol. Bila kepalanya berhelm, HP tidak berkurang sama sekali: tebasan menggores helm, tusukan melepasnya.
+Kepala tanpa helm selalu menumbangkan, dengan kedua tombol. Bila kepalanya berhelm, HP tidak berkurang sama sekali: tebasan pertama menggores helm, tebasan kedua melepasnya, dan tusukan langsung melepasnya.
 
 Pisau meninggalkan goresan pada batu, bata, kayu, besi, kaca, dan kain, bukan lubang peluru, dan setiap bahan punya suaranya sendiri. Tusukan ke kaca memecahkannya. Luka di tubuh tetap di tempatnya selama karakter bergerak sampai hidup kembali.
 

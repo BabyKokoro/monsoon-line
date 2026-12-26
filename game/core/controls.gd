@@ -8,7 +8,7 @@ const ACTIONS: Array[Array] = [
 	["jump", "Jump", "K32"], ["crouch", "Crouch", "K4194326"], ["walk", "Walk quietly", "K4194325"],
 	["fire", "Fire", "M1"], ["aim", "Aim", "M2"], ["reload", "Reload", "K82"], ["last", "Previous weapon", "K81"], ["drop", "Drop weapon", "K71"], ["take", "Pick up weapon", "K69"],
 	["slot1", "Main weapon", "K49"], ["slot2", "Secondary weapon", "K50"], ["slot3", "Knife", "K51"], ["slot4", "Grenade", "K52"], ["slot5", "Utility", "K53"], ["slot6", "C4 (Bomb mode)", "K54"],
-	["inventory", "Inventory", "K84"],
+	["inventory", "Inventory", "K84"], ["scores", "Score board", "K4194306"], ["zoom_in", "Minimap closer", "K61"], ["zoom_out", "Minimap wider", "K45"],
 ]
 
 static var _bound: Dictionary = {}
@@ -62,7 +62,7 @@ static func label(action: String) -> String:
 	var number: int = code.substr(1).to_int()
 	if code[0] == "M":
 		return {1: "Left mouse", 2: "Right mouse", 3: "Middle mouse", 8: "Mouse 4", 9: "Mouse 5"}.get(number, "Mouse %d" % number)
-	return OS.get_keycode_string(number as Key)
+	return {KEY_EQUAL: "+ =", KEY_MINUS: "-"}.get(number, OS.get_keycode_string(number as Key))
 
 static func _store() -> void:
 	var file: ConfigFile = ConfigFile.new()

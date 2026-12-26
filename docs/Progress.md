@@ -24,15 +24,20 @@ Terakhir diperbarui: 26 Desember 2026
 
 - Masukan uji main kelima, Bagian A: Glock dua tangan dengan slide lebih tinggi dan gagang lebih pendek, helm lepas yang punya bagian dalam, batang tuas sniper yang tidak lepas, scope berlensa, goresan dan suara pisau per bahan, suara tusukan ke badan, helm tergores atau lepas, luka yang menempel di tubuh, suara kesakitan, sniper menembus, teman tersentak, karakter menutup mata saat flash, guncangan granat, granat memantul di tubuh, tepi map yang ditembus peluru dan benda lempar, dan Enter di inventory.
 
+- Masukan uji main keenam dan Bagian B: telapak kiri Glock menekan dasar magazen, gambar scope tegak, dua tebasan melepas helm, suara tusukan kepala baru, satu tombol Confirm di inventory, minimap, skor dan waktu di tengah atas, daftar kill dengan siluet senjata, panel HP, helm, dan peluru di kanan bawah, papan skor Tab, tanda arah tembakan, dan panel training.
+
 ## Belum ada
 
-- Lawan yang menembak balik, skor pertandingan, dan layar hasil.
+- Lawan yang menembak balik, sehingga tanda arah tembakan dan helm hilang baru terlihat dari granat sendiri dan tes otomatis.
+- Batas skor dan layar hasil. Pencatat skornya sudah ada.
 - Model untuk senjata Shop.
 
 ## Berikutnya
 
 1. Pemilik proyek mencoba versi baru.
-2. Bagian B: tampilan layar. Lalu C bangunan dan D karakter.
+2. Bagian C: bangunan. Lalu D karakter dan training.
+
+Patokan fps mulai sekarang adalah pengaturan Ultra, karena itu yang dipakai pemilik proyek.
 
 ## Uji performa laptop acuan, 26 Desember 2026
 

@@ -26,6 +26,20 @@ func set_flash(at: Vector3, power: float) -> void:
 	for m: ShaderMaterial in world_materials:
 		m.set_shader_parameter("flash", Vector4(at.x, at.y, at.z, power))
 
+## What people call the place where someone stands.
+static func zone_at(at: Vector3) -> String:
+	if at.y > 2.4:
+		return "Loft"
+	if at.z >= 6.5:
+		return "Pier"
+	if at.x < -23.4:
+		return "CT Base"
+	if at.x > 23.4:
+		return "T Base"
+	if at.z < -8.0:
+		return "Warehouse"
+	return "Yard"
+
 ## Kind of surface at a ray hit: stone, brick, wood, metal, glass or soft.
 func kind_of(hit: Dictionary) -> String:
 	var body: Object = hit.get("collider")

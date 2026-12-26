@@ -20,7 +20,7 @@ func _ready() -> void:
 	add_child(middle)
 	middle.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var column: VBoxContainer = VBoxContainer.new()
-	column.add_theme_constant_override("separation", 14)
+	column.add_theme_constant_override("separation", 10)
 	middle.add_child(column)
 	var head: HBoxContainer = HBoxContainer.new()
 	head.add_theme_constant_override("separation", 16)
@@ -32,7 +32,7 @@ func _ready() -> void:
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 18)
-	grid.add_theme_constant_override("v_separation", 7)
+	grid.add_theme_constant_override("v_separation", 5)
 	column.add_child(grid)
 	# Two columns of actions, read downwards.
 	var half: int = ceili(Controls.ACTIONS.size() / 2.0)
@@ -45,7 +45,7 @@ func _ready() -> void:
 			name_label.custom_minimum_size = Vector2(150, 0)
 			grid.add_child(name_label)
 			var b: Button = Button.new()
-			b.custom_minimum_size = Vector2(170, 38)
+			b.custom_minimum_size = Vector2(170, 36)
 			b.add_theme_font_override("font", _text)
 			_plain(b)
 			b.pressed.connect(_wait_for.bind(a[0]))

@@ -7,6 +7,7 @@ signal footstep(where: Vector3)
 signal hit_ground(where: Vector3)
 signal gun_dropped(place: Transform3D, speed: Vector3)
 signal helmet_landed(where: Vector3)
+signal harmed(target: PracticeTarget, amount: float)
 signal groaned(target: PracticeTarget, fell: bool)
 
 const BACK_AFTER: float = 5.5
@@ -38,6 +39,11 @@ var _quiet: float = 0.0
 var _jolt: float = 0.0          # how hard the last hit still shakes the body
 var _jolt_dir: Vector3 = Vector3.FORWARD
 var _cover: float = 0.0         # how far the arm is before the eyes
+var number: int = -1            # the line in the score book
+var seen: float = 0.0           # seconds this one stays on the small map of the other side
+var last_by: int = -1           # who hurt them last, and with what
+var last_with: String = "ironhorn"
+var dents: int = 0              # cuts the helmet has taken
 var _skin: Wounds
 var _shell: Wounds
 
@@ -65,6 +71,7 @@ func prepare(which_team: String) -> void:
 func tick(delta: float) -> void:
 	_tumble(delta)
 	_quiet = maxf(0.0, _quiet - delta)
+	seen = maxf(0.0, seen - delta)
 	if down >= 0.0:
 		down += delta
 		_fall(delta)
@@ -103,6 +110,21 @@ func _react(delta: float) -> void:
 		pose("upperarm_l", Vector3.RIGHT, 0.0)
 		pose("lowerarm_l", Vector3.RIGHT, 0.0)
 
+## Can this one see that one? In front of the eyes, near enough, nothing in between.
+func sees_person(who: PracticeTarget) -> bool:
+	if down >= 0.0 or who.down >= 0.0 or stunned > 0.0:
+		return false
+	var eyes: Vector3 = global_position + Vector3.UP * 1.62
+	var to: Vector3 = who.global_position + Vector3.UP * 1.3 - eyes
+	if to.length() > 50.0 or Vector3(to.x, 0, to.z).normalized().dot(global_basis.z) < 0.57:
+		return false
+	return get_world_3d().direct_space_state.intersect_ray(Ray.make(eyes, eyes + to)).is_empty()
+
+## Who is to blame for what comes next.
+func blame(by: int, with: String) -> void:
+	last_by = by
+	last_with = with
+
 func flinch(dir: Vector3, power: float) -> void:
 	if down < 0.0:
 		_jolt = minf(1.3, _jolt * 0.5 + power)
@@ -114,6 +136,7 @@ func mark(from: Vector3, dir: Vector3, point: Vector3, across: Vector3, cut: boo
 		_skin.on_body(from, dir, point, across * 0.055 if cut else Vector3.ZERO, 0.0135 if cut else 0.020, 1.0 if cut else 0.0)
 
 func scratch_helmet(from: Vector3, dir: Vector3, point: Vector3, across: Vector3) -> void:
+	dents += 1
 	if _shell:
 		_shell.on_shell(from, dir, point, across * 0.065, 0.0026)
 
@@ -161,6 +184,7 @@ func _stand_up() -> void:
 		gun.visible = true
 	_doll = null
 	has_helmet = true
+	dents = 0
 	stunned = 0.0
 	_jolt = 0.0
 	_cover = 0.0
@@ -246,6 +270,7 @@ func blow(at: Vector3, strength: float) -> void:
 func hurt(amount: float, head: bool, dir: Vector3 = Vector3.FORWARD, where: Vector3 = Vector3.INF, power: float = 1.0) -> void:
 	if down >= 0.0:
 		return
+	harmed.emit(self, minf(amount, maxf(health, 0.0)))
 	health -= amount
 	last_dir = dir
 	flinch(dir, clampf(amount / 45.0, 0.35, 1.1))

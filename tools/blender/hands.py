@@ -31,7 +31,7 @@ GRIPS=dict(
  bulkhead=dict(hold=stockgrip(),fore=under(-.295,('_pump','_rib','_tube','_barrel')),shell=G('l',(.052,.106,-.058),(-.25,-.95,.12),(-.55,0,.83),('Loose',),thumb_to=(.010,-.036,-.006),avoid=('_receiver','_guard_a','shell'),stay=True,rest={f:(8,20,12) if f in('index','middle') else (45,60,40) for f in FING})),
  heron=dict(hold=stockgrip(),fore=under(-.310,('_stock','_barrel')),mag=MAGG((.045,-.050,-.034),('_mag',),avoid=('_stock','_guard')),
    bolt=G('r',(-.096,.195,.042),(.26,-.96,-.04),(.94,.28,-.20),('_boltk','_bolth'),fixed=dict(index=(12,82,48),middle=(14,84,50),ring=(26,88,54),pinky=(34,86,52)),hook=(('index',2),('middle',2)),thumb0=(35,0,25,35),avoid=('_stock','_receiver','_boltb','_scope','_eye'))),
- tern=dict(hold=G('r',(-.046,.128,.002),(.10,-.96,-.18),(1,.10,0),('_grip','_guard_a','_frame'),avoid=('_slide',),trigger=True,thumb_to=(.024,-.030,.052)),mag=G('l',(.052,.085,-.102),(-.25,-.95,.10),(-.97,.24,.05),('_clip',),avoid=('_grip',)),fore=G('l',(.070,.089,-.100),(-.80,-.58,.10),(-.10,.04,.99),('_clip',),avoid=('_grip','_guard_a'),over='hold',thumb0=(5,0,12,12),rest={f:(28,48,28) for f in FING}),slide=G('l',(.090,.030,.104),(-.97,-.22,-.02),(-.06,.05,-1),('_slide','_ser'),avoid=('_frame',))),
+ tern=dict(hold=G('r',(-.046,.128,.002),(.10,-.96,-.18),(1,.10,0),('_grip','_guard_a','_frame'),avoid=('_slide',),trigger=True,thumb_to=(.024,-.030,.052)),mag=G('l',(.052,.085,-.102),(-.25,-.95,.10),(-.97,.24,.05),('_clip',),avoid=('_grip',)),fore=G('l',(.070,.089,-.100),(-.80,-.58,.10),(-.10,.04,.99),('_clip',),avoid=('_grip','_guard_a'),over='hold',press=.0085,thumb_to=(.0185,.030,-.030),thumb0=(35,10,20,25),rest={f:(34,56,32) for f in FING}),slide=G('l',(.090,.030,.104),(-.97,-.22,-.02),(-.06,.05,-1),('_slide','_ser'),avoid=('_frame',))),
  knife=dict(hold=G('r',(-.028,.012,.078),(.06,-.10,-1),(1,.05,.04),('_handle','_g'))),
  **{k:dict(hold=body(('_body','_lever','_rim','_cage','_bar','_seam','_band')),ring=RING(z)) for k,z in(('grenade',.050),('smoke',.076),('flash',.068),('decoy',.070))})
 class Hands:
@@ -95,7 +95,7 @@ def solve(H,X,g,objs,name,other=None):
         def deep(t): return np.min(S(P+nn*t))
         slid=g.get('slide',0.)
         for q in np.arange(lo,hi,.0015):
-            if deep(q)<-.0015: slid=q; break
+            if deep(q)<-g.get('press',.0015): slid=q; break
     slid=max(-.06,min(g.get('most',.05),slid)); mv=np.eye(4); mv[:3,3]=nn*slid; A={k:mv@a for k,a in A.items()}
     def chain(fi,ang,turn=0.):
         """matrices of one finger for three curls and a turn sideways"""
