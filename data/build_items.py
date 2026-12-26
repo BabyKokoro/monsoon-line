@@ -6,7 +6,7 @@ H=pathlib.Path(__file__).parent
 B={
 'Rifle':dict(damage=27,head=2.4,rpm=600,magazine=30,reload=2.6,recoil_up=.24,recoil_side=.09,settle_shots=9,spread_ads=.08,spread_hip=.24,spread_move=1.25,bloom=.022,recovery=7.5,range_near=18,range_far=50,damage_far=.72,pellets=1,move_speed=.92),
 'SMG':dict(damage=21,head=2.0,rpm=780,magazine=30,reload=2.2,recoil_up=.19,recoil_side=.10,settle_shots=8,spread_ads=.18,spread_hip=.36,spread_move=.55,bloom=.024,recovery=8.5,range_near=9,range_far=30,damage_far=.52,pellets=1,move_speed=1.0),
-'Shotgun':dict(damage=12,head=1.4,rpm=68,magazine=6,reload=3.4,recoil_up=2.2,recoil_side=.45,settle_shots=3,spread_ads=3.3,spread_hip=3.8,spread_move=.5,bloom=.18,recovery=4.0,range_near=5,range_far=17,damage_far=.18,pellets=9,move_speed=.95),
+'Shotgun':dict(damage=15,head=1.4,rpm=68,magazine=6,reload=3.4,recoil_up=2.2,recoil_side=.45,settle_shots=3,spread_ads=2.5,spread_hip=3.0,spread_move=.5,bloom=.18,recovery=4.0,range_near=5,range_far=15,damage_far=.18,pellets=9,move_speed=.95),
 'Sniper':dict(damage=88,head=2.5,rpm=42,magazine=5,reload=3.6,recoil_up=2.2,recoil_side=.25,settle_shots=2,spread_ads=.02,spread_hip=3.4,spread_move=3.2,bloom=.25,recovery=3.2,range_near=60,range_far=90,damage_far=.95,pellets=1,move_speed=.85),
 'Marksman rifle':dict(damage=50,head=2.4,rpm=190,magazine=12,reload=2.9,recoil_up=.95,recoil_side=.22,settle_shots=5,spread_ads=.03,spread_hip=1.1,spread_move=2.2,bloom=.10,recovery=5.0,range_near=45,range_far=80,damage_far=.90,pellets=1,move_speed=.88),
 'LMG':dict(damage=28,head=2.2,rpm=640,magazine=75,reload=5.2,recoil_up=.27,recoil_side=.12,settle_shots=12,spread_ads=.12,spread_hip=.55,spread_move=2.0,bloom=.016,recovery=5.5,range_near=20,range_far=52,damage_far=.74,pellets=1,move_speed=.80),
@@ -36,12 +36,12 @@ S=[
 ('lantern','MP5SD','SMG',4,'shop',38000,'Quiet shots',dict(damage=26,rpm=840,magazine=36,reload=2.0,x_recoil_up=.85)),
 ('needlefish','Scorpion EVO','SMG',4,'title',0,'Highest fire rate',dict(damage=25,rpm=920,magazine=40,reload=2.0,move_speed=1.01)),
 ('bulkhead','Remington 870','Shotgun',1,'start',0,'Pump action',{}),
-('keel','Coach Gun','Shotgun',2,'shop',3200,'Two barrels, long reload',dict(damage=14,rpm=170,magazine=2,reload=2.6,x_recoil_up=1.2)),
-('bollard','Mossberg 590','Shotgun',2,'shop',4600,'Tighter pattern',dict(damage=12,rpm=74,spread_ads=2.6,spread_hip=3.0,range_near=6,range_far=20)),
-('capstan','Ithaca 37','Shotgun',2,'title',0,'Stronger pump action',dict(damage=13,rpm=74,reload=3.2,range_near=6)),
+('keel','Coach Gun','Shotgun',2,'shop',3200,'Two barrels, long reload',dict(damage=17,rpm=170,magazine=2,reload=2.6,x_recoil_up=1.2)),
+('bollard','Mossberg 590','Shotgun',2,'shop',4600,'Tighter pattern',dict(damage=15,rpm=74,spread_ads=2.0,spread_hip=2.4,range_near=6,range_far=18)),
+('capstan','Ithaca 37','Shotgun',2,'title',0,'Stronger pump action',dict(damage=16,rpm=74,reload=3.2,range_near=6)),
 ('gangway','Benelli M4','Shotgun',3,'shop',17000,'Semi-automatic',dict(rpm=130,magazine=7,reload=3.1)),
-('landfall','Saiga-12','Shotgun',4,'shop',37000,'Ten-shell magazine',dict(rpm=145,magazine=10,reload=3.4,range_near=6)),
-('groundswell','SPAS-12','Shotgun',4,'title',0,'Best semi-automatic',dict(damage=13,rpm=150,magazine=8,reload=3.0,range_near=6,range_far=19)),
+('landfall','Saiga-12','Shotgun',4,'shop',37000,'Ten-shell magazine',dict(rpm=145,magazine=10,reload=3.4)),
+('groundswell','SPAS-12','Shotgun',4,'title',0,'Best semi-automatic',dict(damage=16,rpm=150,magazine=8,reload=3.0,range_near=6,range_far=17)),
 ('heron','Remington 700','Sniper',1,'start',0,'Bolt action',{}),
 ('lighthouse','SV-98','Sniper',2,'shop',5600,'Quicker bolt',dict(damage=90,rpm=50,reload=3.3)),
 ('frigatebird','SSG 3000','Sniper',3,'shop',19000,'Light and quick',dict(damage=94,rpm=52,magazine=6,reload=3.2,move_speed=.90)),
@@ -69,7 +69,7 @@ def rating(w):
     return dict(damage=sc(shot**.5,1.5,10.8),accuracy=sc(-math.log(steady+.03),-1.45,3.1),fire_rate=sc(w['rpm']**.5,5.5,30.5),range=sc(math.log(w['range_near']+w['range_far']*w['damage_far']),1.9,5.05),control=sc(-math.log(w['recoil_up']+w['recoil_side']),-1.15,1.75),mobility=sc(w['move_speed'],.74,1.06))
 def rating_other(w):
     sc=lambda v,b:int(round(max(1,min(100,100*v/b)))); c=w['class']
-    if c in('Knife','Hatchet'): return dict(damage=sc(w['damage'],100),from_behind=sc(w['from_behind'],150),stab=sc(w['stab'],150),reach=sc(w['reach'],2.0))
+    if c in('Knife','Hatchet'): return dict(damage=sc(w['damage'],50),from_behind=sc(w['from_behind'],75),stab=sc(w['stab'],110),stab_behind=sc(w['stab_behind'],150),reach=sc(w['reach'],2.0))
     r={}
     if 'damage' in w: r['damage']=sc(w['damage'],165)
     if 'damage_per_second' in w: r['damage']=sc(w['damage_per_second'],40)
@@ -85,25 +85,25 @@ for i,n,c,t,src,pr,note,ch in S:
         else: v[k]=x
     weapons.append(dict(id=i,name=n,**{'class':c},slot='Second' if c in SECOND else 'Main',tier=t,source=src,release=REL[t],price=pr,note=note,**v)); w=weapons[-1]; w['reserve']=w['magazine']*SPARE[c]; w['helmet_stops']=HELMET[c]; w['rating']=rating(w)
 O=[
-('kelp_knife','KA-BAR','Knife','Melee',1,'start',0,'Standard blade',dict(damage=50,from_behind=130,reach=1.6)),
-('oyster','Karambit','Knife','Melee',2,'shop',2500,'Short and quick',dict(damage=42,from_behind=130,reach=1.4)),
-('gaff','Kukri','Knife','Melee',2,'shop',3600,'Hooked, longer reach',dict(damage=50,from_behind=130,reach=1.9)),
-('barb','M9 bayonet','Knife','Melee',2,'title',0,'Sharper blade',dict(damage=55,from_behind=140,reach=1.7)),
-('fluke','Bowie knife','Knife','Melee',3,'shop',8000,'Heavy blade',dict(damage=65,from_behind=150,reach=1.7)),
-('cleat','Tomahawk','Hatchet','Melee',3,'shop',9500,'Slow, one strong hit',dict(damage=85,from_behind=150,reach=1.7)),
-('squall','M67','Grenade','Utility',1,'start',0,'Standard grenade',dict(damage=140,radius=5.0,fuse=2.8)),
+('kelp_knife','KA-BAR','Knife','Melee',1,'start',0,'Standard blade',dict(damage=25,from_behind=40,stab=75,stab_behind=100,reach=1.6)),
+('oyster','Karambit','Knife','Melee',2,'shop',2500,'Short and quick',dict(damage=22,from_behind=36,stab=66,stab_behind=90,reach=1.4)),
+('gaff','Kukri','Knife','Melee',2,'shop',3600,'Hooked, longer reach',dict(damage=25,from_behind=40,stab=75,stab_behind=100,reach=1.9)),
+('barb','M9 bayonet','Knife','Melee',2,'title',0,'Sharper blade',dict(damage=28,from_behind=44,stab=80,stab_behind=110,reach=1.7)),
+('fluke','Bowie knife','Knife','Melee',3,'shop',8000,'Heavy blade',dict(damage=32,from_behind=50,stab=88,stab_behind=125,reach=1.7)),
+('cleat','Tomahawk','Hatchet','Melee',3,'shop',9500,'Slow, one strong hit',dict(damage=40,from_behind=60,stab=95,stab_behind=140,reach=1.7)),
+('squall','M67','Grenade','Utility',1,'start',0,'Standard grenade',dict(damage=140,radius=5.0,fuse=1.8)),
 ('fogbank','M18 smoke','Smoke','Utility',1,'start',0,'Standard smoke',dict(radius=5.0,seconds=14)),
-('skipper','V40 Mini','Grenade','Utility',2,'shop',2600,'Small, bounces far',dict(damage=105,radius=4.0,fuse=2.2)),
+('skipper','V40 Mini','Grenade','Utility',2,'shop',2600,'Small, bounces far',dict(damage=105,radius=4.0,fuse=1.5)),
 ('sea_fret','AN-M8 smoke','Smoke','Utility',2,'shop',3400,'Wide smoke, fades sooner',dict(radius=7.0,seconds=10)),
 ('parrot','Decoy grenade','Decoy','Utility',2,'shop',3000,'Imitates gunfire and footsteps',dict(seconds=12)),
 ('whiteout','M84 flash','Flashbang','Utility',2,'title',0,'Blinds for a moment',dict(radius=9.0,seconds=2.4)),
 ('daybreak','Zarya-2 flash','Flashbang','Utility',3,'shop',7500,'Shorter blind, wide burst',dict(radius=12.0,seconds=1.8)),
-('deluge','F-1','Grenade','Utility',3,'shop',8000,'Larger blast',dict(damage=165,radius=5.8,fuse=2.6)),
+('deluge','F-1','Grenade','Utility',3,'shop',8000,'Larger blast',dict(damage=165,radius=5.8,fuse=1.7)),
 ('cinder','AN-M14 incendiary','Incendiary','Utility',3,'title',0,'Burns an area',dict(damage_per_second=22,radius=3.2,seconds=7)),
 ('c4','C4','Mission charge','Mission',1,'mode',0,'Bomb mode only',dict(fuse=45))]
-# Right click with a blade: a stab straight ahead does twice the damage of a cut, then the arm needs a second.
+# Left button cuts, right button stabs. Each has its own damage from the front and from behind; after a stab the arm rests.
 for o in O:
-    if o[2] in('Knife','Hatchet'): o[8].update(stab=min(150,o[8]['damage']*2),stab_delay=1.0)
+    if o[2] in('Knife','Hatchet'): o[8].update(stab_delay=1.0)
 for i,n,c,s,t,src,pr,note,x in O: weapons.append(dict(id=i,name=n,**{'class':c},slot=s,tier=t,source=src,release='Bomb' if i=='c4' else REL[t],price=pr,note=note,**x)); weapons[-1].update({} if i=='c4' else dict(rating=rating_other(weapons[-1])))
 gear=[dict(zip(('id','name','slot','rank','price','effect','release'),g)) for g in[
 ('dock_vest','Dock vest','Body',6,3500,'Body damage -4%','R2'),('harbor_plate','Harbor plate','Body',16,12000,'Body damage -8%, movement -1%','R3'),('storm_plate','Storm plate','Body',28,30000,'Body damage -12%, movement -3%','R3'),

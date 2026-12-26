@@ -20,8 +20,11 @@ Terakhir diperbarui: 26 Desember 2026
 
 - Masukan uji main ketiga: suara tembakan baru dari Free Firearm Sound Library, bunyi helm dipisah untuk pemakai dan penembak, dermaga dan kapal baru, gerak tangan dan isi ulang dibuat ulang, telunjuk menarik pelatuk, tusukan pisau di klik kanan, tubuh jatuh dengan simulasi fisika, darah dan kaca pecah baru, tombol G untuk membuang senjata, mengambil senjata di lantai, dan melompat sambil jongkok.
 
+- Masukan uji main keempat: satu model lengan bertulang dengan genggaman yang dihitung untuk sepuluh senjata dan perlengkapan, semua isi ulang dibuat ulang, tuas Remington 700 yang melayang diperbaiki, pisau dan tarikan pin baru, kerusakan pisau baru, ambil dan tukar senjata dengan E, kaca pecah baru dengan rekaman asli, dek kapal tertutup, shotgun lebih kuat dari dekat, sumbu M67 1,8 detik, jongkok di udara tanpa melambat, serta tubuh dan helm di lantai yang bisa ditembak.
+
 ## Belum ada
 
+- Suara tumbang dan suara peluru mengenai badan. Pilihan rekaman menunggu persetujuan pemilik proyek.
 - Lawan yang menembak balik, skor pertandingan, dan layar hasil.
 - Model untuk senjata Shop.
 
@@ -32,10 +35,11 @@ Terakhir diperbarui: 26 Desember 2026
 
 ## Uji performa laptop acuan, 26 Desember 2026
 
-Ryzen 3 3250U, Chrome dengan banyak tab. Angka dalam kurung adalah 1% terendah.
+Ryzen 3 3250U, Chrome. Angka dalam kurung adalah 1% terendah.
 
-| Low | Medium | High | Detail 1080p |
-|---|---|---|---|
-| 56 (28) | 55 (30) | 53 (32) | 57 (31) |
+| Versi | Low | Medium | High | Detail 1080p |
+|---|---|---|---|---|
+| Sebelum penghematan CPU | 56 (28) | 55 (30) | 53 (32) | 57 (31) |
+| Setelah penghematan CPU | 60 (60) | 60 (60) | 58 (34) | 44 (33) |
 
-Hasil hampir sama di semua pengaturan, jadi pembatasnya CPU dan browser, bukan GPU. Karena itu versi ini mengurangi kerja CPU: karakter di luar layar diperbarui setiap tiga frame, dan efek yang sudah selesai tidak dihitung lagi. Setelah perubahan ini belum diukur ulang di laptop acuan.
+Pada pengukuran kedua: 38 draw call, animasi 1,11 ms, penglihatan bot 1,25 ms, memori video 126 MB. Low dan Medium stabil penuh. Pengaturan 1080p sekarang dibatasi GPU. Versi dengan lengan baru belum diukur di laptop acuan.

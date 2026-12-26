@@ -25,7 +25,7 @@ Semua teks di dalam game memakai bahasa Inggris. Dokumen proyek memakai bahasa I
 | Gerak | Jalan, lari, jongkok, lompat |
 | Tembakan | Hitscan, recoil yang dapat dipelajari, peluru menyebar saat bergerak. Rincian di Combat.md |
 | Daya tahan | Rendah. Headshot langsung menumbangkan, kecuali ditahan helm |
-| Muncul kembali | Jeda singkat, perlindungan singkat, titik muncul aman |
+| Muncul kembali | Jeda 3 detik, lalu kebal 2 detik atau sampai menembak. Titik muncul di markas sendiri |
 | Umpan balik | Penanda kena, suara kena, daftar eliminasi, skor tim |
 
 ## 4. Scope versi pertama (MVP)
@@ -34,7 +34,7 @@ Semua teks di dalam game memakai bahasa Inggris. Dokumen proyek memakai bahasa I
 
 - Platform: PWA. Dibuka di Chrome atau Edge pada PC, dapat dipasang seperti aplikasi, keyboard dan mouse, dan berjalan offline setelah pembukaan pertama.
 - Mode: Team Deathmatch 5 lawan 5 (1 pemain dan 9 bot).
-- Akhir pertandingan: 60 eliminasi tim atau 8 menit, mana yang lebih dahulu.
+- Akhir pertandingan: 60, 120, atau 240 eliminasi tim, atau 8 atau 15 menit, mana yang lebih dahulu. Dipilih di pra-pertandingan, bawaannya 60 dan 8 menit.
 - Map: Spice Depot (bagian 5).
 - Senjata utama: AKM (rifle), MP5 (SMG), Remington 870 (shotgun), Remington 700 (sniper).
 - Perlengkapan: pistol Glock 17, KA-BAR, granat M67, smoke M18, flashbang M84, dan decoy.
@@ -56,6 +56,7 @@ Scope ini besar, jadi dibagi menjadi tiga rilis yang masing-masing harus bisa di
 
 - Multiplayer daring, akun internet, atau pembelian dengan uang sungguhan.
 - Map kedua, kendaraan, dan versi Android.
+- Mode Deathmatch (semua melawan semua). Titik munculnya nanti jauh dari musuh. Dikerjakan setelah R1.
 - Mode Bomb. Model C4 dan pose tangannya sudah disiapkan, tetapi modenya dikerjakan setelah R3.
 - Nama, map, model, tekstur, suara, atau antarmuka dari game lain.
 

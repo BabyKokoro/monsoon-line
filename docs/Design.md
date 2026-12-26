@@ -63,12 +63,12 @@ Aturan penambahan karakter:
 | Item | Pose |
 |---|---|
 | Senjata utama | Telunjuk terpisah di pelatuk, tangan kiri menopang dari bawah |
-| Pistol | Tangan kanan menggenggam, tangan kiri membungkus dari depan |
-| KA-BAR | Kepalan tertutup, bilah ke atas |
-| M67 (granat) | Jari melingkari badan granat, tuas bebas |
+| Pistol | Satu tangan: tiga jari melingkari gagang, telunjuk di pelatuk, jempol menempel di rangka |
+| KA-BAR | Kepalan tertutup di gagang, jempol di sisi pelindung, bilah menyilang ke kiri atas |
+| M67, M18, M84, decoy | Jari melingkari badan, tuas tertekan telapak, telunjuk kiri masuk ke cincin pin |
 | C4 | Dua tangan di sisi, layar menghadap ke atas |
 
-Pose pistol belum dirender.
+Genggaman dihitung oleh `tools/blender/hands.py`: setiap jari ditutup sampai sarung tangan menyentuh bagian senjata. Senjata baru cukup menambah satu baris di `GRIPS`.
 
 ## 6. Senjata dan perlengkapan
 

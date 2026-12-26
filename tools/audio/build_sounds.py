@@ -9,6 +9,8 @@ def find(n):
     raise SystemExit('missing '+n)
 def load(n): 
     a=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',str(find(n)),'-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True).stdout,np.float32).astype(float).copy(); return a/(np.abs(a).max()+1e-9)
+def load_file(p):
+    a=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',str(p),'-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True).stdout,np.float32).astype(float).copy(); a/=np.abs(a).max()+1e-9; return a[max(0,int(np.argmax(np.abs(a)>.1))-60):]
 def filt(a,k,f,o=2): return sosfilt(butter(o,np.array(f)/(SR/2),k,output='sos'),a)
 def cut(a,t0,t1,fi=.003,fo=.04):
     a=a[int(t0*SR):int(t1*SR)].copy(); n,m=int(fi*SR),min(int(fo*SR),len(a)//2); a[:n]*=np.linspace(0,1,n); a[-m:]*=np.linspace(1,0,m); return a
@@ -106,9 +108,16 @@ for i in range(2):
     d_=.55; q=np.arange(int(d_*SR))/SR; whine=np.sin(2*np.pi*np.cumsum(3900-1700*q/d_+90*np.sin(2*np.pi*31*q))/SR)*env(d_,7.5,.004); save(f'helmet_{i}',mix((cut(pitch(k('impact_metal_heavy',i),1.55),0,.5),1,0),(cut(pitch(k('impact_plate_medium',i),1.35),0,.5),.8,0),(whine,.20,.012),(filt(noise(.03),'highpass',3000)*env(.03,120),.5,0)),.95,1.9)
 # heard by whoever shoots: a short knock on steel, no ringing. The long ring above is only for the one who wears the helmet.
 for i in range(2): save(f'helmet_hit_{i}',mix((cut(pitch(k('impact_plate_medium',i),1.55),0,.20),1,0),(cut(pitch(k('impact_metal_medium',i),1.2),0,.16),.7,0),(cut(k('impact_punch_medium',i),0,.15),.5,.004)),.8,1.6)
-def shards(d,n,lo=1.6,hi=3.2): return mix(*[(cut(pitch(k('impact_glass_light',int(R.integers(0,3))),R.uniform(lo,hi)),0,.16),R.uniform(.10,.42)*(1-q/d*.6),q) for q in np.sort(R.uniform(.08,d,n))],length=d+.3)
-for i in range(3): save(f'glass_break_{i}',mix((cut(k('impact_glass_heavy',i),0,.7),1,0),(cut(pitch(k('impact_glass_medium',i),1.3),0,.5),.6,.01),(shards(.95,22),.75,.05)),.9,1.7)
-save('glass_floor',shards(.5,14,2.0,3.6),.6,1.3); save('knife_stab',mix((swish(0,600,2100,.17),1,0),(cut(cl[2],0,.22),.35,0)),.55,1.2)
+GLASS=[load_file(S/f'mtg/mods/default/sounds/default_break_glass.{i}.ogg') for i in(1,2,3)]   # three real panes breaking
+def splinters(d,n,lo=1.0,hi=1.9):
+    """pieces of glass landing one after another: short bits cut from the recordings"""
+    out=[]
+    for q in np.sort(d*R.beta(1.1,2.2,n)): g=GLASS[int(R.integers(1,3))]; a=R.uniform(.05,len(g)/SR-.13); b=cut(pitch(g,R.uniform(lo,hi)),a*.5,a*.5+R.uniform(.03,.10),.0008,.03); out.append((b/(np.abs(b).max()+1e-6),R.uniform(.05,.34)*(1-.6*q/d),q))
+    return mix(*out,length=d+.2)
+for i in range(3):
+    a,b,c=(GLASS[(i+k)%3] for k in range(3)); crack=filt(noise(.05),'highpass',2200)*env(.05,120.)
+    save(f'glass_break_{i}',mix((crack,.35,0),(thump(260,110,.09,42.),.30,0),(a,1.,0),(pitch(b,.92),.75,.012),(pitch(c,1.12),.55,.03),(splinters(1.25,34),.8,.16)),.95,1.5)
+save('glass_floor',splinters(.8,16,1.1,2.1),.6,1.2); save('knife_stab',mix((swish(0,600,2100,.17),1,0),(cut(cl[2],0,.22),.35,0)),.55,1.2)
 save('helmet_drop',mix((cut(pitch(k('impact_plate_medium',2),1.05),0,.5),1,0),(cut(pitch(k('impact_plate_light',1),1.2),0,.35),.5,.19),(cut(pitch(k('impact_plate_light',2),1.35),0,.3),.28,.33)),.7,1.4); save('hurt',mix((cut(k('impact_punch_heavy',2),0,.3),1,0),(thump(80,40,.25,14),.8,0)),.8,1.6)
 # ---- harbour: 16 s that loops without a seam
 n=16*SR; m=n+2*SR; t=np.arange(m)/SR; sea=sum(filt(R.standard_normal(m),'bandpass',b)*(.35+.65*(.5+.5*np.sin(2*np.pi*t/p+q))**2)*g for b,p,q,g in(((120,700),8.,0,1.),((400,2200),5.33,1.7,.45),((60,220),16.,.6,.9))); wind=filt(R.standard_normal(m),'bandpass',(180,520))*(.4+.6*(.5+.5*np.sin(2*np.pi*t/16+2)))*.55; a=sea+wind

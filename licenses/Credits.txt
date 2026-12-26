@@ -1,0 +1,16 @@
+Monsoon Line: recordings and models by others
+
+Glass breaking, changed (cut, filtered, mixed) from:
+  "glass break" by cmusounddesign, freesound.org/s/71947
+  "Glass" by Tomlija, freesound.org/s/97669
+  "glass hit" by lsprice, freesound.org/s/88808
+  Taken from the sounds of Minetest Game. Licence: Creative Commons Attribution 3.0
+  https://creativecommons.org/licenses/by/3.0/
+
+Gunshots: The Free Firearm Sound Library, OpenGameArt. CC0
+Steps, cloth and impacts: Kenney, Impact Sounds and RPG Audio. CC0
+Reload recordings: Freesound collection in Deases/GunLib, only those marked CC0
+Body and skeleton: MakeHuman (MPFB2). CC0
+Engine: Godot 4.8. MIT, see Godot-LICENSE.txt and Godot-COPYRIGHT.txt
+Fonts: Saira and Saira Extra Condensed. SIL Open Font License 1.1
+Everything else was made for this project.

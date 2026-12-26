@@ -44,3 +44,12 @@
 | 40 | Hanya senjata utama dan sekunder yang bisa dibuang dengan G. Senjata di lantai terambil sendiri bila slotnya kosong | Permintaan pemilik proyek. Senjata di lantai menyimpan sisa pelurunya dan hilang setelah 45 detik. C4 ikut bisa dibuang saat mode Bomb dibuat |
 | 41 | Jongkok di udara mengangkat kaki 35 cm | Permintaan pemilik proyek: Ctrl dan lompat harus bisa bersamaan |
 | 42 | Karakter di luar layar diperbarui setiap tiga frame | Uji performa menunjukkan CPU yang membatasi fps |
+| 43 | Tangan orang pertama adalah satu model lengan bertulang. Genggaman tiap senjata dihitung: jari menutup sampai menyentuh bagian yang dipegang | Pemilik proyek melihat tangan yang memegang angin dan pisau yang menembus telapak. Dengan cara ini tangan benar-benar berpindah ke magazen, tuas, dan peluru |
+| 44 | Pisau: tebasan 25 dari depan dan 40 dari belakang, tusukan 75 dan 100. Kepala selalu tumbang, kepala berhelm tidak pernah | Permintaan pemilik proyek. Menggantikan angka pada keputusan 38 |
+| 45 | Senjata di lantai diambil dengan E sambil diarahkan, dan bertukar bila slotnya terisi | Permintaan pemilik proyek. Menggantikan cara ambil pada keputusan 40 |
+| 46 | M67 meledak 1,8 detik setelah dilempar | Pemilik proyek merasa terlalu lama. Sumbu asli 4 sampai 5 detik terasa lambat dalam pertandingan pendek |
+| 47 | Shotgun 9 butir x 15 dengan pola lebih rapat, melemah mulai 5 m | Pemilik proyek tidak merasakan kerusakan dekat. Kini satu tembakan menumbangkan sampai 5 m, tetapi di 12 m tetap lemah |
+| 48 | Jongkok setelah melompat tidak mengurangi kecepatan lari | Permintaan pemilik proyek. Lambat hanya bila sudah jongkok sebelum melompat |
+| 49 | Muncul kembali 3 detik, kebal 2 detik atau sampai menembak. Team Deathmatch di markas sendiri, Deathmatch di titik jauh dari musuh. Batas 60/120/240 eliminasi atau 8/15 menit dipilih di pra-pertandingan | Permintaan pemilik proyek, dikerjakan pada Tahap 3 |
+| 50 | Gambar acuan dari pemilik proyek hanya menunjukkan tingkat rincian dan gaya. Karakter dan senjata tetap dirancang sendiri | Sesuai batas proyek: tidak memakai model dari karya lain |
+| 51 | Rekaman CC BY boleh dipakai bila pembuatnya disebut di halaman muat (Credits) dan di `docs/Assets.md` | Rekaman kaca pecah yang bagus tidak tersedia dengan lisensi CC0. Melonggarkan keputusan 27 |

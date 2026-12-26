@@ -7,12 +7,15 @@
 | Suara benturan, langkah, kain, logam | Kenney: Impact Sounds dan RPG Audio, lewat repositori Boyquotes | CC0 |
 | Rekaman isi ulang | Kumpulan Freesound di repositori Deases/GunLib, hanya yang tercatat CC0 | CC0 |
 | Rekaman tembakan kelima senjata: AK-47, Carl Gustav M45, Benelli Nova, Tikka, Walther PPQ | The Free Firearm Sound Library, OpenGameArt | CC0 |
+| Kaca pecah: rekaman cmusounddesign (Freesound 71947), Tomlija (97669), lsprice (88808), dipotong dan dicampur ulang | Lewat repositori minetest_game | CC BY 3.0, disebut di Credits |
 | Dermaga, kapal, dan perahu | Dibuat untuk proyek ini di `tools/blender/quay.py` | Milik proyek |
 | Langit, laut, bekas peluru, darah, terpal, suara akhir | Dibuat untuk proyek ini di `tools/textures` dan `tools/audio` | Milik proyek |
 | Engine Godot 4.8 | godotengine.org | MIT |
 | Saira, Saira Extra Condensed | Fontsource dan Google Fonts | OFL 1.1 |
 
 Rekaman `remington_shot` di GunLib berlisensi nonkomersial, jadi tidak dipakai. `awp_reload` juga tidak dipakai karena asal rekamannya meragukan.
+
+Daftar yang tampil bagi pemain ada di `licenses/Credits.txt`, dan dibuka dari tautan Credits di halaman muat.
 
 Setiap aset baru ditambahkan ke tabel ini pada pull request yang sama. Gambar dari Google Flow dicatat bersama prompt dan tanggalnya.
 

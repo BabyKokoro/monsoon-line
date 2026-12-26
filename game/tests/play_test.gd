@@ -55,6 +55,7 @@ func _run() -> void:
 		await frames(40)
 		check("feet are back on the ground after the jump (%.2f m)" % absf(p.global_position.y - start), p.is_on_floor() and absf(p.global_position.y - start) < 0.03)
 	check("a jump lifts the feet %.2f m; with crouching %.2f m, or %.2f m when already low" % peaks, peaks[0] > 0.7 and peaks[1] > peaks[0] + 0.25 and peaks[2] > peaks[0] + 0.25)
+	await _crouch_in_air()
 	for lane: String in scene.map.paths:
 		var line: PackedVector3Array = scene.map.paths[lane]
 		check("player can run the whole %s lane" % lane, await _follow(line, 40.0))
@@ -66,6 +67,30 @@ func _run() -> void:
 	await _people()
 	await _next_life()
 	quit(1 if failed > 0 else 0)
+
+## Crouching after the jump keeps the speed of the run. Only a jump out of a crouch is slow.
+func _crouch_in_air() -> void:
+	var p: Player = scene.player
+	var line: PackedVector3Array = scene.map.paths["pier"]
+	var speeds: Array[float] = []
+	for low_first: bool in [false, true]:
+		p.global_position = line[0] + Vector3.UP * 0.1
+		p.velocity = Vector3.ZERO
+		var way: Vector3 = (line[1] - line[0]) * Vector3(1, 0, 1)
+		p.heading = rad_to_deg(atan2(way.x, -way.z))
+		p.want_crouch = low_first
+		p.move = Vector2(0, -1)
+		await frames(45)
+		p.want_jump = true
+		await frames(3)
+		p.want_jump = false
+		p.want_crouch = true
+		await frames(18)
+		speeds.append(Vector2(p.velocity.x, p.velocity.z).length())
+		p.want_crouch = false
+		p.move = Vector2.ZERO
+		await frames(60)
+	check("run, jump, crouch keeps %.1f m/s; crouch, then jump stays at %.1f m/s" % speeds, speeds[0] > Player.RUN * 0.85 and speeds[1] < Player.RUN * 0.6)
 
 func _follow(line: PackedVector3Array, limit: float) -> bool:
 	var p: Player = scene.player
@@ -159,6 +184,7 @@ func _shooting() -> void:
 ## Someone who goes down must lie flat on the ground, let go of the gun, and get up again.
 func _bodies(t: PracticeTarget) -> void:
 	var worst: float = 0.0
+	var which: String = ""
 	var sunk: float = 9.0
 	var dropped: bool = true
 	var heads: Array[Vector3] = []
@@ -175,8 +201,9 @@ func _bodies(t: PracticeTarget) -> void:
 			var y: float = t.skeleton.to_global(t.skeleton.get_bone_global_pose(t.skeleton.find_bone(bone)).origin).y - t._ground
 			sunk = minf(sunk, y)
 			# A bent knee may stay up, nothing else.
-			if not bone.begins_with("calf"):
-				worst = maxf(worst, y)
+			if not bone.begins_with("calf") and y > worst:
+				worst = y
+				which = bone
 		var left: Pickup = scene._pickups[-1] if not scene._pickups.is_empty() else null
 		dropped = dropped and left != null and left.id == "ironhorn" and left.resting and left.global_position.distance_to(t.global_position) < 4.0 and absf(left.global_position.y - t._ground) < 0.12 and not t.gun.visible
 		heads.append(t.skeleton.to_global(t.skeleton.get_bone_global_pose(t.skeleton.find_bone("head")).origin) - t.global_position)
@@ -184,7 +211,7 @@ func _bodies(t: PracticeTarget) -> void:
 			var a: int = t.skeleton.find_bone(limb[0])
 			var b: int = t.skeleton.find_bone(limb[1])
 			stretch = maxf(stretch, absf(t._doll.at[Ragdoll.BONES.find(limb[0])].distance_to(t._doll.at[Ragdoll.BONES.find(limb[1])]) - t.skeleton.get_bone_global_rest(a).origin.distance_to(t.skeleton.get_bone_global_rest(b).origin)))
-	check("fallen bodies lie flat (highest %.2f m, lowest %.2f m)" % [worst, sunk], worst < 0.42 and sunk > -0.06)
+	check("fallen bodies lie flat (highest %.2f m: %s, lowest %.2f m)" % [worst, which, sunk], worst < 0.42 and sunk > -0.06)
 	check("the gun leaves the hand and lands on the ground", dropped)
 	var apart: float = 0.0
 	for a: Vector3 in heads:
@@ -194,6 +221,38 @@ func _bodies(t: PracticeTarget) -> void:
 	while t.down >= 0.0:
 		await physics_frame
 	check("the gun is back in the hand afterwards", t.gun.visible and t.gun.get_parent() is BoneAttachment3D)
+
+## Where a wrist is, as the player sees it.
+func _hand(w: Weapons, side: String) -> Vector3:
+	var s: Skeleton3D = w.hands.skeleton
+	return ViewHands.HALF * s.get_bone_global_pose(s.find_bone("hand_" + side)).origin
+
+## No part of a weapon may stay behind, whatever it is interrupted by.
+func _parts_stay(w: Weapons) -> void:
+	w.refill(Weapons.ALL)
+	var worst: float = 0.0
+	for id: String in Weapons.ALL.slice(0, 5):
+		for wait: int in [4, 14, 26, 40]:
+			w.select(id)
+			await frames(45)
+			var home: Dictionary = {}
+			for part: String in w._parts[id]:
+				home[part] = (w._parts[id][part] as Node3D).transform.origin - (w._parts[id]["body"] as Node3D).transform.origin
+			w.trigger = true
+			await frames(3)
+			w.trigger = false
+			await frames(wait)
+			w.reload()
+			await frames(wait)
+			w.select("kelp_knife")
+			await frames(30)
+			w.select(id)
+			await frames(45)
+			for part: String in home:
+				var now: Vector3 = (w._parts[id][part] as Node3D).transform.origin - (w._parts[id]["body"] as Node3D).transform.origin
+				worst = maxf(worst, now.distance_to(home[part]))
+			w.refill(Weapons.ALL)
+	check("after a shot, a broken-off reload and a change of weapon every part is back in place (%.1f mm off)" % (worst * 1000.0), worst < 0.004)
 
 func _handling(w: Weapons) -> void:
 	var heard: Array[String] = []
@@ -207,10 +266,11 @@ func _handling(w: Weapons) -> void:
 		w.reload()
 		var early: int = -1
 		var moved: float = 0.0
+		var rest: Vector3 = _hand(w, "l")
 		var full: float = w.reloading
 		for i: int in 900:
 			await physics_frame
-			moved = maxf(moved, (w._parts[id]["arm_l"] as Node3D).position.length())
+			moved = maxf(moved, _hand(w, "l").distance_to(rest))
 			if i == 6:
 				early = w.ammo[id]
 			if w.reloading <= 0.0:
@@ -242,6 +302,9 @@ func _handling(w: Weapons) -> void:
 	await frames(60)
 	check("with no rounds left nothing is reloaded", w.reloading <= 0.0 and w.ammo["ironhorn"] == 0)
 	w.refill(["ironhorn"])
+	await _parts_stay(w)
+	w.refill(["ironhorn"])
+	w.select("ironhorn")
 
 ## Footsteps: the player's own, quiet ones, and those of others.
 func _steps(p: Player, t: PracticeTarget) -> void:
@@ -345,23 +408,30 @@ func _fists_and_grenades() -> void:
 	await frames(3)
 	w.trigger = false
 	await frames(30)
-	check("a cut from the front takes half (%d left)" % int(foe.health), foe.health == 50.0)
+	check("a cut from the front takes 25 (%d left)" % int(foe.health), foe.health == 75.0)
 	foe.health = 100.0
 	foe.rotation.y = PI / 2.0
 	w.trigger = true
 	await frames(3)
 	w.trigger = false
 	await frames(30)
-	check("a cut from behind ends it", foe.down >= 0.0)
+	check("a cut from behind takes 40 (%d left)" % int(foe.health), foe.health == 60.0)
+	# Right button: a stab straight ahead, then a second of rest.
+	foe.health = 100.0
+	w.want_aim = true
+	await frames(3)
+	w.want_aim = false
+	await frames(30)
+	check("a stab from behind takes 100", foe.down >= 0.0)
 	while foe.down >= 0.0:
 		foe.down = 99.0
 		await physics_frame
-	# Right button: a stab straight ahead, then a second of rest.
 	_open_line(foe, 25.0)
 	foe.has_helmet = false
 	foe.rotation.y = -PI / 2.0
 	foe.health = 100000.0
 	p.global_position = foe.position - Vector3(1.3, -0.05, 0)
+	await frames(60)
 	var left: Array[float] = []
 	var when: Array[int] = []
 	w.want_aim = true
@@ -371,13 +441,46 @@ func _fists_and_grenades() -> void:
 			left.append(foe.health)
 			when.append(i)
 	w.want_aim = false
-	check("a stab does %d damage, and the next one comes %.2f s later" % [int(left[0] - left[1]), (when[2] - when[1]) / 60.0], left[0] - left[1] == 100.0 and absi(when[2] - when[1] - 60) <= 2)
+	check("a stab from the front does %d damage, and the next one comes %.2f s later" % [int(left[0] - left[1]), (when[2] - when[1]) / 60.0], left[0] - left[1] == 75.0 and absi(when[2] - when[1] - 60) <= 2)
 	w.trigger = true
 	await frames(30)
 	var early: float = foe.health
 	w.trigger = false
 	check("no cut either while the arm rests", early == left[-1])
 	await frames(70)
+	# At the head: a helmet always saves, a bare head never survives. Both buttons.
+	var kills: Array[int] = [0, 0]
+	var dents: Array[float] = []
+	for open: int in 2:
+		for n: int in 6:
+			_open_line(foe, 25.0)
+			foe.rotation.y = -PI / 2.0
+			foe.health = 100.0
+			foe.has_helmet = open == 0
+			p.global_position = foe.position - Vector3(1.1, -0.05, 0)
+			p.heading = 90.0
+			await frames(70)
+			var skull: Vector3 = foe.skeleton.global_transform * (foe.skeleton.get_bone_global_pose(foe.skeleton.find_bone("head")) * Vector3(0, 0.085, 0))
+			var to: Vector3 = skull - scene.camera.global_position
+			p.elevation = rad_to_deg(asin(to.normalized().y))
+			p.heading = rad_to_deg(atan2(to.x, -to.z))
+			w.want_aim = n % 2 == 1
+			w.trigger = n % 2 == 0
+			await frames(3)
+			w.want_aim = false
+			w.trigger = false
+			await frames(30)
+			if foe.down >= 0.0:
+				kills[open] += 1
+			elif open == 0:
+				dents.append(100.0 - foe.health)
+			while foe.down >= 0.0:
+				foe.down = 99.0
+				await physics_frame
+	check("a blade to the head: %d of 6 die with a helmet on, %d of 6 without" % kills, kills[0] == 0 and kills[1] == 6 and dents.min() == 25.0 and dents.max() == 75.0)
+	foe.has_helmet = false
+	p.heading = 90.0
+	await _lying(foe)
 	# Grenade
 	_open_line(foe, 25.0)
 	foe.health = 100.0
@@ -409,7 +512,60 @@ func _fists_and_grenades() -> void:
 	await frames(180)
 	check("smoke hides what is behind it", scene.effects.smoke_between(foe.position + Vector3(-9, 1.6, 0), foe.position + Vector3(9, 1.6, 0)) > 0.9 and scene.effects.smoke_between(foe.position + Vector3(-9, 1.6, 12), foe.position + Vector3(9, 1.6, 12)) < 0.1)
 
-## G drops the gun. It lies there with its rounds, and walking over it takes it back.
+## Bullets and blades also reach what lies on the ground.
+func _lying(foe: PracticeTarget) -> void:
+	var p: Player = scene.player
+	var w: Weapons = scene.weapons
+	_open_line(foe, 25.0)
+	foe.health = 1.0
+	p.global_position = foe.position - Vector3(5.0, -0.05, 0)
+	foe.hurt(50.0, false, Vector3.RIGHT)
+	await frames(170)
+	var counted: int = w.hits
+	var before: PackedVector3Array = foe._doll.at.duplicate()
+	w.select("ironhorn")
+	await frames(45)
+	_look_at(foe._doll.at[Ragdoll.CHEST])
+	await frames(2)
+	var blood: Array[int] = [0]
+	var count: Callable = func(_a: Vector3, _b: Vector3, _c: bool) -> void: blood[0] += 1
+	w.wounded.connect(count)
+	w.trigger = true
+	await frames(2)
+	w.trigger = false
+	await frames(12)
+	var jerk: float = 0.0
+	for i: int in before.size():
+		jerk = maxf(jerk, before[i].distance_to(foe._doll.at[i]))
+	w.wounded.disconnect(count)
+	check("a shot at a fallen body bleeds, moves it %.2f m and does not count as a hit" % jerk, blood[0] == 1 and jerk > 0.02 and jerk < 0.6 and w.hits == counted)
+	while foe.down >= 0.0:
+		foe.down = 99.0
+		await physics_frame
+	# The helmet that came off jumps away.
+	_open_line(foe, 25.0)
+	foe.has_helmet = true
+	foe.lose_helmet(Vector3.RIGHT)
+	p.global_position = foe.position - Vector3(5.0, -0.05, 0)
+	await frames(150)
+	var shell: MeshInstance3D = foe._loose[0]["node"]
+	var lay: Vector3 = shell.global_transform * shell.get_aabb().get_center()
+	foe.position = Vector3(0, -30, 0)
+	_look_at(lay)
+	await frames(20)
+	w.trigger = true
+	await frames(2)
+	w.trigger = false
+	await frames(40)
+	var now: Vector3 = shell.global_transform * shell.get_aabb().get_center()
+	check("a shot at a loose helmet kicks it %.2f m away" % now.distance_to(lay), now.distance_to(lay) > 0.4)
+
+func _look_at(at: Vector3) -> void:
+	var to: Vector3 = at - scene.camera.global_position
+	scene.player.heading = rad_to_deg(atan2(to.x, -to.z))
+	scene.player.elevation = rad_to_deg(asin(to.normalized().y))
+
+## G drops the gun. It lies there with its rounds until someone looks at it and presses E.
 func _drop_and_take() -> void:
 	var p: Player = scene.player
 	var w: Weapons = scene.weapons
@@ -429,41 +585,51 @@ func _drop_and_take() -> void:
 	check("the gun can be dropped", w.drop())
 	check("the slot is empty and the next gun is in the hands", w.carried[0] == "" and w.current == "tern" and not w.has(""))
 	await frames(110)
-	check("it lies on the ground and is not taken back by itself", scene._pickups.size() == 1 and scene._pickups[0].resting and w.carried[0] == "")
+	check("it lies on the ground", scene._pickups.size() == 1 and scene._pickups[0].resting and w.carried[0] == "")
 	var there: Vector3 = scene._pickups[0].global_position
 	var look: Basis = scene._pickups[0]._model.global_basis
 	check("it lies flat (%.2f m in front)" % there.distance_to(p.global_position), absf(look.x.y) > 0.99)
-	var away_from: Vector3 = p.global_position
-	p.global_position = away_from - Vector3(1.0, 0, 0)
-	await frames(5)
 	p.global_position = there + Vector3(0, 0.05, 0)
-	await frames(10)
-	check("walking over it takes it, with the same rounds", w.carried[0] == "ironhorn" and w.ammo["ironhorn"] == 17 and w.reserve["ironhorn"] == 44 and scene._pickups.is_empty())
-	# Thrown against a wall it comes back to the feet, and still is not taken at once.
-	var wall: Dictionary = scene.get_world_3d().direct_space_state.intersect_ray(Ray.make(Vector3(-3.0, 1.2, -5.5), Vector3(-3.0, 1.2, -12.0)))
-	p.global_position = Vector3(-3.0, 0.05, (wall["position"] as Vector3).z + 0.75)
-	p.heading = 0.0
-	w.select("ironhorn")
-	await frames(40)
-	w.drop()
-	await frames(150)
-	var near_feet: float = scene._pickups[0].global_position.distance_to(p.global_position)
-	check("a gun that bounces back from a wall (%.2f m away) stays on the ground" % near_feet, w.carried[0] == "" and near_feet < 1.05)
-	p.global_position += Vector3(0, 0, 2.5)
-	await frames(10)
-	p.global_position -= Vector3(0, 0, 2.5)
-	await frames(10)
-	check("stepping away and back takes it", w.carried[0] == "ironhorn")
-	p.heading = 90.0
-	# A full slot does not take another gun.
-	scene.put_down("swiftlet", 9, 30, Transform3D(Basis.IDENTITY, p.global_position + Vector3.UP * 0.5), Vector3.ZERO)
+	p.elevation = 0.0
+	await frames(20)
+	check("walking over it does not take it", w.carried[0] == "" and scene.aimed == null and scene.hud.offer == "" and not scene.take_aimed())
+	p.global_position = there + Vector3(-1.2, 0.05, 0)
+	await frames(3)
+	_look_at(there)
+	await frames(3)
+	check("looking at it offers it (%s)" % scene.hud.offer, scene.aimed != null and scene.hud.offer.begins_with("E ") and scene.hud.offer.contains("Take AKM"))
+	var key: InputEventKey = InputEventKey.new()
+	key.physical_keycode = KEY_E
+	key.keycode = KEY_E
+	key.pressed = true
+	var was: bool = scene.playing
+	scene.playing = true
+	p.remote = false
+	scene._unhandled_input(key)
+	p.remote = true
+	scene.playing = was
+	await frames(3)
+	check("E takes it, with the same rounds", w.carried[0] == "ironhorn" and w.current == "ironhorn" and w.ammo["ironhorn"] == 17 and w.reserve["ironhorn"] == 44 and scene._pickups.is_empty())
+	# From too far away there is no offer.
+	scene.put_down("swiftlet", 9, 30, Transform3D(Basis.IDENTITY, p.global_position + Vector3(1.2, 0.4, 0)), Vector3.ZERO)
 	await frames(60)
-	check("with a gun in that slot nothing is picked up", w.carried[0] == "ironhorn" and scene._pickups.size() == 1)
-	w.select("ironhorn")
-	await frames(40)
-	w.drop()
-	await frames(40)
-	check("after dropping one's own, the other gun is taken", w.carried[0] == "swiftlet" and w.ammo["swiftlet"] == 9)
+	var place: Vector3 = p.global_position
+	p.global_position = place - Vector3(3.0, 0, 0)
+	await frames(3)
+	_look_at(scene._pickups[0].global_position)
+	await frames(3)
+	check("from 4 m away nothing is offered", scene.aimed == null)
+	# With a gun in that slot the two change places.
+	p.global_position = place
+	await frames(3)
+	_look_at(scene._pickups[0].global_position)
+	await frames(3)
+	check("with a gun in that slot the offer is a swap (%s)" % scene.hud.offer, scene.hud.offer.contains("Swap for MP5"))
+	scene.take_aimed()
+	await frames(5)
+	check("the swap puts the old gun down with its rounds", w.carried[0] == "swiftlet" and w.current == "swiftlet" and w.ammo["swiftlet"] == 9 and scene._pickups.size() == 1 and scene._pickups[0].id == "ironhorn" and scene._pickups[0].ammo == 17)
+	p.elevation = 0.0
+	p.heading = 90.0
 	for id: String in ["kelp_knife", "squall", "fogbank"]:
 		w.select(id)
 		await frames(35)

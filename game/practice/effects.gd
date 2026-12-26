@@ -3,7 +3,7 @@ extends Node3D
 ## Bullet holes, cracks, dust, sparks, blood, casings and tracers. Everything is pooled; nothing is created while playing.
 
 const MARKS: int = 260
-const SHARDS: int = 56
+const SHARDS: int = 96
 const BITS: int = 260
 const CASINGS: int = 18
 const TRACERS: int = 6
@@ -206,7 +206,7 @@ func _shatter(hit: Dictionary, dir: Vector3, loud: bool) -> void:
 	var ground: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.make(point + normal * 0.25, point + normal * 0.25 + Vector3.DOWN * 9.0))
 	var level: float = ground["position"].y + 0.012 if not ground.is_empty() else -50.0
 	var side: Vector3 = normal.cross(Vector3.UP).normalized() if pane else Vector3.RIGHT
-	for i: int in (int(clampf(size * 46.0, 7.0, 20.0)) if pane else 7):
+	for i: int in (int(clampf(16.0 + size * 40.0, 18.0, 34.0)) if pane else 7):
 		var turn: float = randf() * TAU
 		var from: Vector3 = point + (side * cos(turn) + Vector3.UP * sin(turn)) * size * sqrt(randf()) + normal * 0.02
 		var s: Dictionary = _shard[_next_shard]
@@ -215,7 +215,9 @@ func _shatter(hit: Dictionary, dir: Vector3, loud: bool) -> void:
 		# Some pieces jump out towards the shooter, most of them simply drop.
 		s["v"] = normal * randf_range(0.2, 2.0) + _random() * 0.7 + Vector3.UP * randf_range(-0.3, 0.8)
 		s["life"] = randf_range(9.0, 13.0)
-		s["size"] = randf_range(0.03, 0.09) * (1.5 if size > 0.3 and i % 3 == 0 else 1.0)
+		# Many crumbs, a few long blades.
+		s["size"] = randf_range(0.10, 0.19) if pane and i % 6 == 0 else randf_range(0.018, 0.070)
+		s["thin"] = randf_range(0.28, 0.6) if i % 3 == 0 else randf_range(0.6, 1.0)
 		s["basis"] = Basis(_random(), randf() * TAU)
 		s["axis"] = _random()
 		s["turn"] = randf_range(4.0, 15.0)
@@ -226,7 +228,7 @@ func _shatter(hit: Dictionary, dir: Vector3, loud: bool) -> void:
 	_burst(point, normal, 9, "glass", Color.WHITE)
 	_puff(point, normal, Color(0.8, 0.8, 0.78, 0.22), 0.07, 0.3)
 	if loud:
-		sounds.at("glass_break", point, 1.0, 6.0, 48.0)
+		sounds.at("glass_break", point, 3.0, 7.0, 60.0)
 
 func _run_shards(delta: float) -> void:
 	_shards_busy -= delta
@@ -260,7 +262,7 @@ func _run_shards(delta: float) -> void:
 			if s["down"] == 3:
 				continue
 			s["down"] = 3
-		_shards.set_instance_transform(i, Transform3D((s["basis"] as Basis).scaled_local(Vector3.ONE * s["size"]), s["at"]))
+		_shards.set_instance_transform(i, Transform3D((s["basis"] as Basis).scaled_local(Vector3(s["size"], s["size"], s["size"] * s["thin"])), s["at"]))
 		_shards.set_instance_color(i, Color(1, 1, 1, minf(1.0, s["life"])))
 
 # ---------- blood ----------

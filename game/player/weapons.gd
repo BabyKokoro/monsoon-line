@@ -35,16 +35,13 @@ const PIN: float = 0.62         # seconds to pull the pin
 const THROW: float = 0.50       # seconds for the arm to follow through
 const DRAW: float = 0.46
 const GRIP: Vector3 = Vector3(0.10, -0.19, -0.37)
-const ELBOW: Vector3 = Vector3(0.33, -0.42, -0.08)   # a knife or a grenade swings from here, so the sleeve never leaves the frame
 ## How far the weapon turns while the magazine is changed: up, sideways, around its barrel.
-const RELOAD_TILT: Dictionary = {"ironhorn": Vector3(0.30, -0.38, 0.42), "swiftlet": Vector3(0.30, -0.38, 0.42), "heron": Vector3(0.28, -0.34, 0.45), "tern": Vector3(0.45, -0.30, 0.35)}
-const RELOAD_SHIFT: Dictionary = {"ironhorn": Vector3(-0.03, 0.09, -0.06), "swiftlet": Vector3(-0.03, 0.09, -0.06), "heron": Vector3(-0.03, 0.08, -0.06), "tern": Vector3(-0.02, 0.09, 0.0)}
-## The right hand leaves the grip to the side first, then takes the bolt or the charging handle.
-const BESIDE: Vector3 = Vector3(0.080, 0.022, 0.030)
-const KNOB: Vector3 = Vector3(0.072, 0.078, 0.036)
-const KNOB_UP: Vector3 = Vector3(0.006, 0.066, 0.0)
-const HANDLE: Vector3 = Vector3(0.050, 0.078, -0.115)
-const GRAB: Dictionary = {"ironhorn": 0.085, "swiftlet": 0.10, "heron": 0.03, "tern": 0.03}
+const RELOAD_TILT: Dictionary = {"ironhorn": Vector3(0.24, -0.26, 0.34), "swiftlet": Vector3(0.26, -0.30, 0.36), "heron": Vector3(0.24, -0.26, 0.38), "tern": Vector3(0.34, -0.16, 0.30)}
+const RELOAD_SHIFT: Dictionary = {"ironhorn": Vector3(-0.03, 0.075, -0.05), "swiftlet": Vector3(-0.03, 0.085, -0.05), "heron": Vector3(-0.03, 0.07, -0.05), "tern": Vector3(-0.03, 0.075, -0.02)}
+const HANDS_OF: Dictionary = {"kelp_knife": "knife", "squall": "grenade", "fogbank": "smoke", "whiteout": "flash", "parrot": "decoy"}
+const BELT: Vector3 = Vector3(-0.14, -0.34, 0.16)    # where the left hand fetches magazines and shells, seen from the gun
+const POUCH: Vector3 = Vector3(-0.15, -0.20, 0.09)   # shells come from higher up, so they can be seen
+const AWAY: Vector3 = Vector3(-0.22, -0.40, 0.20)    # the left hand when it has nothing to do
 ## How hard a round pushes the one it brings down. Each shotgun pellet counts, but only the last one shows.
 const PUSH: Dictionary = {"Rifle": 1.0, "SMG": 0.75, "Pistol": 0.75, "Shotgun": 1.7, "Sniper": 1.6}
 const VIEW_SCALE: float = 0.4   # drawn small and close, so it does not poke through walls
@@ -97,6 +94,10 @@ var _flash_material: StandardMaterial3D = StandardMaterial3D.new()
 var _clock: float = 0.0
 var effects: Effects
 var _parts: Dictionary = {}
+var hands: ViewHands = ViewHands.new()
+var _place: Transform3D = Transform3D.IDENTITY
+var _left_now: ViewHands.Pose
+var _right_now: ViewHands.Pose
 var _said: Dictionary = {}
 var _bolt_kick: float = 0.0
 var _shell_time: float = 0.0
@@ -129,7 +130,7 @@ func _ready() -> void:
 		mat.metallic_specular = 0.45
 		mat.normal_enabled = true
 		mat.normal_texture = load("res://assets/view_%s_normal.png" % file)
-		mat.ao_enabled = Items.is_gun(Items.weapon(id))
+		mat.ao_enabled = true
 		mat.ao_texture = surface
 		mat.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
 		mat.ao_light_affect = 0.35
@@ -142,6 +143,20 @@ func _ready() -> void:
 		add_child(holder)
 		_views[id] = holder
 		_meta[id] = _meta[file]
+	add_child(hands)
+	var skin: StandardMaterial3D = StandardMaterial3D.new()
+	skin.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	skin.albedo_texture = load("res://assets/hands_colour.png")
+	var skin_surface: Texture2D = load("res://assets/hands_surface.png")
+	skin.roughness_texture = skin_surface
+	skin.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+	skin.normal_enabled = true
+	skin.normal_texture = load("res://assets/hands_normal.png")
+	skin.ao_enabled = true
+	skin.ao_texture = skin_surface
+	skin.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	skin.ao_light_affect = 0.5
+	hands.setup(skin)
 	scale = Vector3.ONE * VIEW_SCALE
 	var quad: QuadMesh = QuadMesh.new()
 	quad.size = Vector2(0.34, 0.34)
@@ -211,15 +226,20 @@ func drop() -> bool:
 	return true
 
 func can_take(id: String) -> bool:
-	var slot: int = slot_of(id)
-	return slot >= 0 and carried.size() > slot and carried[slot].is_empty()
+	return slot_of(id) >= 0 and slot_of(id) < carried.size()
 
-## Picks a gun up into its empty slot. It comes into the hands unless another gun is there.
+## Picks a gun up. A gun that is already in that slot is put down in exchange.
 func take(id: String, rounds: int, spare: int) -> void:
-	carried[slot_of(id)] = id
+	var slot: int = slot_of(id)
+	var old: String = carried[slot]
+	if not old.is_empty():
+		dropped.emit(old, int(ammo[old]), int(reserve[old]))
+		ammo[old] = 0
+		reserve[old] = 0
+	carried[slot] = id
 	ammo[id] = rounds
 	reserve[id] = spare
-	if not is_gun() and _pin < 0.0 and _throwing < 0.0:
+	if _pin < 0.0 and _throwing < 0.0:   # taken into the hands, unless a grenade is being thrown
 		select(id, true)
 
 func has(id: String) -> bool:
@@ -372,11 +392,22 @@ func _shoot() -> void:
 		var who: PracticeTarget = null
 		var found: Dictionary = {}
 		for t: PracticeTarget in targets:
-			var r: Dictionary = t.trace(from, dir)
+			var r: Dictionary = t.trace(from, dir) if t.down < 0.0 else t.trace_down(from, dir)
+			if t.down < 0.0 and not t.has_helmet and r.is_empty():
+				r = t.trace_loose(from, dir)
 			if not r.is_empty() and r["distance"] < limit:
 				limit = r["distance"]
 				who = t
 				found = r
+		if who and found["part"] in ["corpse", "helmet_off"]:
+			# Lying bodies jerk, loose helmets jump away. It does not count as a hit.
+			who.strike(found, dir * PUSH.get(data["class"], 1.0))
+			if found["part"] == "helmet_off":
+				helmet_hit.emit(found["point"], dir)
+			elif solid < 3:
+				wounded.emit(found["point"], dir, false)
+				solid += 1
+			continue
 		if who:
 			if who.team == team:
 				# Friends stop the bullet but are never hurt.
@@ -506,12 +537,35 @@ func _cut() -> void:
 	if best:
 		var behind: bool = best.global_basis.z.dot(Vector3(dir.x, 0, dir.z).normalized()) > 0.45
 		hits += 1
-		var amount: float = data["stab"] if _stab else data["damage"]
-		best.hurt(maxf(amount, data["from_behind"]) if behind else amount, false, dir, from + dir * from.distance_to(best.global_position + Vector3.UP * 1.25), 0.8 if _stab else 0.55)
-		wounded.emit(best.global_position + Vector3.UP * 1.25 - dir * 0.2, dir, behind)
+		var amount: float = data["stab_behind" if behind else "stab"] if _stab else data["from_behind" if behind else "damage"]
+		# At the head a blade always kills, unless a helmet is in the way: then it is a hit like any other.
+		var aimed: Dictionary = best.trace(from, dir)
+		var head: bool = not aimed.is_empty() and aimed["part"] == "head" and float(aimed["distance"]) < reach + 0.35
+		var at: Vector3 = aimed["point"] if not aimed.is_empty() else from + dir * from.distance_to(best.global_position + Vector3.UP * 1.25)
+		if head and best.has_helmet:
+			head = false
+			helmet_hit.emit(at, dir)
+		elif head:
+			amount = maxf(amount, best.health)
+			headshots += 1
+		best.hurt(amount, head, dir, at, 0.8 if _stab else 0.55)
+		wounded.emit(at - dir * 0.05, dir, head)
 		sound.emit("knife_stab" if _stab else "knife_hit", -5.0)
-		hit.emit("body", best.down >= 0.0)
-	elif not wall.is_empty():
+		hit.emit("head" if head else "body", best.down >= 0.0)
+		return
+	# Bodies on the ground and loose helmets can be hit as well.
+	var far: float = reach + 0.35 if wall.is_empty() else from.distance_to(wall["position"])
+	for t: PracticeTarget in targets:
+		var lying: Dictionary = t.trace_down(from, dir) if t.down >= 0.0 else t.trace_loose(from, dir)
+		if not lying.is_empty() and float(lying["distance"]) < far:
+			t.strike(lying, dir * 0.6)
+			if lying["part"] == "helmet_off":
+				helmet_hit.emit(lying["point"], dir)
+			else:
+				wounded.emit(lying["point"], dir, false)
+				sound.emit("knife_hit", -7.0)
+			return
+	if not wall.is_empty():
 		slashed.emit(wall, dir)
 
 func _may_fire() -> bool:
@@ -634,123 +688,117 @@ func _place_view(delta: float) -> void:
 	place.origin += Vector3(sin(_clock * 1.1) * 0.0012, sin(_clock * 1.7) * 0.0015, 0.0) * (1.0 - k)
 	_sway = _sway.lerp(Vector2(player.turn_rate.x, player.turn_rate.y).limit_length(1.0), 1.0 - exp(-delta * 9.0))
 	place.origin += Vector3(-_sway.x * 0.010, _sway.y * 0.008, 0.0) * (1.0 - k * 0.8)
-	var hand: Transform3D = Transform3D.IDENTITY
-	var right: Vector3 = Vector3.ZERO
-	var mag: Vector3 = Vector3.ZERO
-	var mag_seen: bool = current != "bulkhead"
-	var left_seen: bool = current != "tern"
+	hands.visible = view.visible
+	hands.tuck = 1.0 if HANDLING[current]["kind"] == "knife" else (k * 3.0 if heavy else k)
 	var bolt: float = _bolt_kick * float(HANDLING[current].get("kick_travel", 0.0))
 	var lift: float = 0.0
 	var tilt: Vector3 = Vector3.ZERO
 	var shift: Vector3 = Vector3.ZERO
 	var travel: float = HANDLING[current].get("bolt_travel", 0.0)
-	var palm: Vector3 = _vec(_meta[current]["palm_l"])
+	var grips: Dictionary = hands.grips[HANDS_OF.get(current, current)]
+	var mag: Transform3D = Transform3D.IDENTITY
+	var mag_seen: bool = current != "bulkhead"
+	var left: Array = [[0.0, "fore"]]      # keys: time, grip, offset, part it follows, way around
+	var right: Array = [[0.0, "hold"]]
+	var t: float = 0.0
+	var loose: float = 0.0                  # how far the right hand has let go
+	var down: Vector3 = -_vec(_meta[current]["up"]).normalized()
+	var ahead: Vector3 = -_back()
 	if not is_gun():
-		left_seen = false
+		left = [[0.0, "ring" if grips.has("ring") else "", AWAY]]
 		var act: Array = _item_pose()
-		shift = (act[0] as Vector3) + (Vector3(-0.055, 0.030, 0.0) if HANDLING[current]["kind"] == "throw" else Vector3(-0.03, 0.0, 0.0))
+		shift = act[0]
 		tilt = act[1]
 		if HANDLING[current]["kind"] == "throw":
 			_parts[current]["body"].visible = not _let_go
 			mag_seen = _pin < PIN * 0.56 and not _let_go
-			if _pin >= 0.0 and _throwing < 0.0 and _pin < PIN:
-				left_seen = true
-				var k_pin: float = _pin / PIN
-				hand.origin = _path(k_pin, [[0.0, Vector3(-0.20, -0.30, 0.14)], [0.22, Vector3(-0.07, -0.085, 0.045)], [0.42, Vector3.ZERO], [0.55, Vector3.ZERO], [0.70, Vector3(-0.075, 0.006, 0.020)], [1.0, Vector3(-0.30, -0.28, 0.14)]])
-				hand.basis = Basis(Vector3.BACK, 0.30 * _there_and_back(k_pin, 0.52, 0.66, 0.80, 1.0))
-				if k_pin > 0.55:
-					mag = hand.origin
+			loose = smoothstep(0.09, 0.16, _throwing) if _throwing >= 0.0 else 0.0
+			if _pin >= 0.0 and _throwing < 0.0 and _pin < PIN * 1.25:
+				t = _pin / PIN
+				var pulled: Vector3 = Vector3(-0.075, 0.012, 0.018)
+				left = [[0.0, "ring", AWAY], [0.40, "ring", Vector3.ZERO, "", Vector3(-0.03, -0.03, 0.05)], [0.52, "ring"], [0.70, "ring", pulled], [1.25, "ring", AWAY]]
+				if t > 0.52:
+					mag = Transform3D(Basis.IDENTITY, _path(t, [[0.52, Vector3.ZERO], [0.70, pulled], [1.25, AWAY]]))
 					mag_seen = true
 	elif reloading > 0.0 and HANDLING[current]["kind"] == "shells":
-		# The gun turns its belly to the left; the hand brings shells from below, one by one.
-		var up: float = smoothstep(0.0, 0.30, _reload_time) if _finish <= 0.0 else 1.0 - smoothstep(0.55, 0.95, _finish)
-		tilt = Vector3(0.24, -0.30, 0.62) * up
-		shift = Vector3(-0.045, 0.075, -0.02) * up
-		var port: Vector3 = _vec(_meta[current]["mag"]) - palm + Vector3(-0.018, -0.065, -0.02)
-		hand.basis = Basis(Vector3.RIGHT, 0.55 * up) * Basis(Vector3.UP, 0.25 * up)
+		# The gun turns its belly to the left; the hand brings shells from the belt, one by one, and the thumb pushes each into the tube.
+		var up: float = smoothstep(0.0, 0.30, _reload_time) if _finish <= 0.0 else 1.0 - smoothstep(0.50, 0.95, _finish)
+		tilt = Vector3(0.14, -0.14, 0.85) * up
+		shift = Vector3(-0.045, 0.105, -0.03) * up
+		var low: Vector3 = down * 0.030 - ahead * 0.030
+		var pushed: Vector3 = -down * 0.030 + ahead * 0.030
 		if _shell_left > 0:
-			var s: float = _shell_time / shell_step()
-			var away: Vector3 = port + Vector3(-0.10, -0.26, 0.10)
-			var from: Vector3 = Vector3.ZERO if _first_shell else port
-			hand.origin = _path(s, [[0.0, from], [0.30, away], [0.50, port + Vector3(-0.01, -0.03, 0.03)], [0.64, port + Vector3(0, 0.010, -0.025)], [1.0, port]])
-			mag = hand.origin
-			mag_seen = s > 0.28 and s < 0.62
+			t = _shell_time / shell_step()
+			left = [[0.0, "fore"] if _first_shell else [0.0, "shell", pushed], [0.30, "shell", POUCH, "", Vector3(-0.03, -0.03, 0.02)], [0.36, "shell", POUCH], [0.52, "shell", low, "", Vector3(-0.02, -0.02, 0.0)], [0.60, "shell"], [0.72, "shell", pushed], [0.80, "shell", pushed], [1.0, "shell", pushed]]
+			mag = Transform3D(Basis.IDENTITY, _path(t, [[0.0, POUCH], [0.36, POUCH], [0.52, low], [0.60, Vector3.ZERO], [0.72, pushed], [0.80, pushed + ahead * 0.055]]))
+			mag_seen = t > 0.30 and t < 0.80
+			shift += -down * 0.006 * _there_and_back(t, 0.58, 0.70, 0.74, 0.88)
 		else:
-			hand.origin = port.lerp(Vector3.ZERO, smoothstep(0.0, 0.24, _finish))
+			t = _finish
+			left = [[0.0, "shell", pushed], [0.26, "fore", Vector3.ZERO, "bolt", Vector3(-0.04, -0.03, 0.0)], [1.0, "fore", Vector3.ZERO, "bolt"]]
 			bolt = travel * _there_and_back(_finish, 0.30, 0.44, 0.50, 0.64)
+			tilt += Vector3(0.05, 0.0, 0.04) * _there_and_back(_finish, 0.28, 0.42, 0.50, 0.72)
 	elif reloading > 0.0:
-		left_seen = true
-		var t: float = 1.0 - reloading / float(data["reload"])
-		var held: float = smoothstep(0.0, 0.10, t) * (1.0 - smoothstep(0.88, 1.0, t))
+		t = 1.0 - reloading / float(data["reload"])
+		var held: float = smoothstep(0.0, 0.11, t) * (1.0 - smoothstep(0.86, 1.0, t))
 		var well: float = held * (1.0 - smoothstep(0.62, 0.74, t))
 		var rest: float = held - well
-		tilt = RELOAD_TILT[current] * well + Vector3(0.10, -0.10, -0.22) * rest
-		shift = RELOAD_SHIFT[current] * well + Vector3(-0.03, 0.03, -0.02) * rest
-		var down: Vector3 = -_vec(_meta[current]["up"]).normalized()
-		var grab: Vector3 = _vec(_meta[current]["mag"]) - palm + down * float(GRAB[current]) + Vector3(-0.022, 0.0, 0.0)
-		var gone: Vector3 = grab + down * 0.30 + Vector3(-0.16, 0.0, 0.10)
-		var out: Vector3 = down * 0.12
-		var under: Vector3 = grab * 0.5 + down * 0.075 + Vector3(-0.045, 0.0, 0.0)   # around the gun, never through it
-		var chamber: Vector3 = _vec(_meta[current]["bolt"]) - palm + Vector3(-0.030, 0.0, -0.010)
-		hand.basis = Basis(Vector3.RIGHT, 0.32 * well)
-		var rack: float = _there_and_back(t, 0.755, 0.815, 0.825, 0.865)
-		if HANDLING[current]["kind"] == "bolt":
-			hand.origin = _path(t, [[0.0, Vector3.ZERO], [0.055, under], [0.11, grab], [0.15, grab], [0.21, grab + out], [0.30, gone], [0.38, gone], [0.48, grab + out], [0.565, grab], [0.61, grab], [0.67, under], [0.74, Vector3.ZERO], [1.0, Vector3.ZERO]])
-			bolt = travel * _there_and_back(t, 0.79, 0.84, 0.86, 0.91)
-			lift = _there_and_back(t, 0.75, 0.79, 0.91, 0.94)
-			right = _path(t, [[0.0, Vector3.ZERO], [0.65, Vector3.ZERO], [0.70, BESIDE], [0.75, KNOB], [0.94, KNOB], [0.97, BESIDE], [1.0, Vector3.ZERO]]) + KNOB_UP * lift + _back() * bolt
-		elif HANDLING[current].has("right"):
-			# The left hand goes back to the handguard while the right hand pulls the handle on the right side.
-			hand.origin = _path(t, [[0.0, Vector3.ZERO], [0.055, under], [0.11, grab], [0.15, grab], [0.21, grab + out], [0.30, gone], [0.38, gone], [0.48, grab + out], [0.565, grab], [0.60, grab], [0.655, under], [0.72, Vector3.ZERO], [1.0, Vector3.ZERO]])
-			bolt = travel * rack
-			right = _path(t, [[0.0, Vector3.ZERO], [0.655, Vector3.ZERO], [0.70, BESIDE], [0.755, HANDLE], [0.875, HANDLE], [0.93, BESIDE], [0.98, Vector3.ZERO], [1.0, Vector3.ZERO]]) + _back() * bolt
-		else:
-			hand.origin = _path(t, [[0.0, Vector3.ZERO], [0.055, under], [0.11, grab], [0.15, grab], [0.21, grab + out], [0.30, gone], [0.38, gone], [0.48, grab + out], [0.565, grab], [0.60, grab], [0.71, chamber], [0.755, chamber], [0.815, chamber + _back() * (travel + 0.010)], [0.84, chamber + _back() * (travel + 0.020) + Vector3(-0.03, 0.0, 0.0)], [0.96, Vector3.ZERO], [1.0, Vector3.ZERO]])
-			bolt = travel * rack
-			if current == "tern":
-				if _from_empty and t < 0.80:
-					bolt = travel
-				# One hand holds the pistol; the other only comes up for the magazine and the slide.
-				hand.origin += Vector3(-0.20, -0.28, 0.12) * (1.0 - _there_and_back(t, 0.0, 0.10, 0.88, 0.99))
-		mag = _path(t, [[0.0, Vector3.ZERO], [0.15, Vector3.ZERO], [0.21, out], [0.30, gone - grab], [0.38, gone - grab], [0.48, out], [0.565, Vector3.ZERO], [1.0, Vector3.ZERO]])
-		mag_seen = t < 0.31 or t > 0.37
+		tilt = RELOAD_TILT[current] * well + Vector3(0.09, -0.06, -0.16) * rest
+		shift = RELOAD_SHIFT[current] * well + Vector3(-0.03, 0.035, -0.02) * rest
+		mag = _magazine(t, down, ahead)
+		mag_seen = t < 0.33 or t > 0.36
+		var around: Vector3 = Vector3(-0.055, -0.045, 0.02)
+		var pull: float = _there_and_back(t, 0.76, 0.82, 0.835, 0.85)
+		var home: Vector3 = _back() * travel
+		match HANDLING[current]["kind"]:
+			"bolt":
+				left = [[0.0, "fore"], [0.11, "mag", Vector3.ZERO, "mag", around], [0.60, "mag", Vector3.ZERO, "mag"], [0.73, "fore", Vector3.ZERO, "", around]]
+				lift = _there_and_back(t, 0.755, 0.79, 0.91, 0.94)
+				bolt = travel * _there_and_back(t, 0.79, 0.84, 0.86, 0.91)
+				right = [[0.0, "hold"], [0.655, "hold"], [0.75, "bolt", Vector3.ZERO, "bolt", Vector3(0.05, 0.03, 0.03)], [0.94, "bolt", Vector3.ZERO, "bolt"], [1.0, "hold", Vector3.ZERO, "", Vector3(0.05, 0.01, 0.03)]]
+			_:
+				if current == "ironhorn":
+					# The left hand goes back to the wood while the right hand pulls the handle and lets it fly.
+					left = [[0.0, "fore"], [0.11, "mag", Vector3.ZERO, "mag", around], [0.60, "mag", Vector3.ZERO, "mag"], [0.72, "fore", Vector3.ZERO, "", around]]
+					bolt = travel * pull
+					right = [[0.0, "hold"], [0.655, "hold"], [0.75, "handle", Vector3.ZERO, "bolt", Vector3(0.05, 0.02, 0.0)], [0.83, "handle", Vector3.ZERO, "bolt"], [0.831, "handle", home], [0.98, "hold", Vector3.ZERO, "", Vector3(0.05, 0.0, 0.02)]]
+				elif current == "swiftlet":
+					left = [[0.0, "fore"], [0.11, "mag", Vector3.ZERO, "mag", around], [0.60, "mag", Vector3.ZERO, "mag"], [0.735, "handle", Vector3.ZERO, "bolt", Vector3(-0.07, 0.0, 0.02)], [0.83, "handle", Vector3.ZERO, "bolt"], [0.831, "handle", home], [0.97, "fore", Vector3.ZERO, "", around]]
+					bolt = travel * pull
+				else:
+					# One hand holds the pistol; the empty magazine drops out by itself.
+					var reach: Vector3 = AWAY * 0.9
+					left = [[0.0, "mag", reach], [0.18, "mag", reach], [0.36, "mag", Vector3.ZERO, "mag"], [0.60, "mag", Vector3.ZERO, "mag"], [0.735, "slide", Vector3.ZERO, "bolt", Vector3(-0.07, 0.03, 0.02)], [0.83, "slide", Vector3.ZERO, "bolt"], [0.831, "slide", home], [0.99, "mag", reach, "", Vector3(-0.03, 0.03, 0.02)]]
+					bolt = travel * (pull if not _from_empty else (1.0 if t < 0.835 else 1.0 - smoothstep(0.835, 0.85, t)))
 		if t > 0.545 and t < 0.62:
-			shift += Vector3(0, 0.010, 0) * sin((t - 0.545) / 0.075 * PI)
-	elif ammo[current] > 0 and _chambering < 1.4:
+			shift += -down * 0.010 * sin((t - 0.545) / 0.075 * PI)
+		shift += _back() * 0.010 * pull
+	else:
+		if current == "tern":
+			left = [[0.0, "mag", AWAY]]
 		if current == "bulkhead":
-			bolt = travel * _there_and_back(_chambering, 0.20, 0.33, 0.38, 0.54)
-			tilt = Vector3(0.04, 0, 0.05) * _there_and_back(_chambering, 0.16, 0.30, 0.42, 0.62) * (1.0 - k * 0.6)
-		elif current == "heron":
-			lift = _there_and_back(_chambering, 0.36, 0.46, 0.92, 1.02)
-			bolt = travel * _there_and_back(_chambering, 0.46, 0.60, 0.76, 0.92)
-			right = _path(_chambering, [[0.0, Vector3.ZERO], [0.14, Vector3.ZERO], [0.25, BESIDE], [0.36, KNOB], [1.02, KNOB], [1.14, BESIDE], [1.28, Vector3.ZERO]]) + KNOB_UP * lift + _back() * bolt
-			tilt = Vector3(0.02, 0.0, -0.10) * _there_and_back(_chambering, 0.20, 0.42, 0.95, 1.20)
-	if current == "bulkhead" and not (reloading > 0.0 and _shell_left > 0):
-		hand.origin += _back() * bolt
-	if current == "tern" and ammo[current] <= 0 and reloading <= 0.0:
-		bolt = travel
+			left = [[0.0, "fore", Vector3.ZERO, "bolt"]]
+		if ammo[current] > 0 and _chambering < 1.4:
+			t = _chambering
+			if current == "bulkhead":
+				bolt = travel * _there_and_back(_chambering, 0.20, 0.33, 0.38, 0.54)
+				tilt = Vector3(0.05, 0, 0.05) * _there_and_back(_chambering, 0.16, 0.30, 0.42, 0.62) * (1.0 - k * 0.6)
+			elif current == "heron":
+				lift = _there_and_back(_chambering, 0.36, 0.46, 0.92, 1.02)
+				bolt = travel * _there_and_back(_chambering, 0.46, 0.60, 0.76, 0.92)
+				right = [[0.0, "hold"], [0.12, "hold"], [0.35, "bolt", Vector3.ZERO, "bolt", Vector3(0.05, 0.03, 0.03)], [1.03, "bolt", Vector3.ZERO, "bolt"], [1.30, "hold", Vector3.ZERO, "", Vector3(0.05, 0.01, 0.03)]]
+				tilt = Vector3(0.02, 0.0, -0.08) * _there_and_back(_chambering, 0.20, 0.42, 0.95, 1.20)
+		if current == "tern" and ammo[current] <= 0:
+			bolt = travel
+	# The bolt turns in its bed, so its handle swings up. Every part gets its whole place anew, so nothing is ever left behind in the air.
+	var axis: Vector3 = _vec(_meta[current]["axis"])
+	var swing: Basis = Basis(_back(), 0.96 * lift)
+	var bolt_at: Transform3D = Transform3D(swing, axis - swing * axis + _back() * bolt)
 	if _parts[current].has("mag"):
-		_move("mag", mag)
+		_put_part("mag", mag)
 		(_parts[current]["mag"] as MeshInstance3D).visible = mag_seen
-	(_parts[current]["arm_l"] as MeshInstance3D).visible = left_seen
 	if _parts[current].has("bolt"):
-		_move("bolt", _back() * bolt)
-		if lift > 0.0:
-			# The bolt turns in its bed, so the handle swings up.
-			var axis: Vector3 = _vec(_meta[current]["bolt"]) + Vector3(-0.056, 0.037, 0.0)
-			var swing: Basis = Basis(_back(), 0.96 * lift)
-			var around: Basis = Basis(Vector3.UP, PI)
-			(_parts[current]["bolt"] as Node3D).transform = Transform3D(around * swing * around, around * (axis - swing * axis + _back() * bolt))
-	_move("arm_r", right)
-	if _parts[current].has("finger"):
-		# The finger pulls the trigger, and stays off it while the hand is busy elsewhere.
-		var pulled: float = 1.0 if (trigger and reloading <= 0.0 and _swap <= 0.0 and Items.is_automatic(data)) or _since_shot < 0.07 else 0.0
-		_press = lerpf(_press, pulled, 1.0 - exp(-delta * (60.0 if pulled > 0.0 else 22.0)))
-		var knuckle: Vector3 = _vec(_meta[current]["finger"])
-		var bend: Basis = Basis(_vec(_meta[current]["up"]).normalized(), 0.15 * _press)
-		var half: Basis = Basis(Vector3.UP, PI)
-		(_parts[current]["finger"] as Node3D).transform = Transform3D(half * bend * half, half * (knuckle - bend * knuckle + right))
-	_turn_hand(hand)
+		_put_part("bolt", bolt_at)
 	var calm: float = 1.0 - exp(-delta * 26.0)
 	_calm_shift = _calm_shift.lerp(shift, calm)
 	_calm_tilt = _calm_tilt.lerp(tilt, calm)
@@ -764,53 +812,111 @@ func _place_view(delta: float) -> void:
 	place.origin += Vector3(0.0, 0.004, 0.026) * _kick * power + shift
 	# Turns around the grip, so the right hand stays where it is.
 	var twist: Basis = Basis(Vector3.RIGHT, 0.030 * _kick * power + tilt.x) * Basis(Vector3.UP, tilt.y) * Basis(Vector3.BACK, 0.022 * _kick * _roll * power - tilt.z)
-	var pivot: Vector3 = GRIP if is_gun() else ELBOW
+	var pivot: Vector3 = GRIP if is_gun() else _vec(_meta[current]["middle"])
 	place.origin += place.basis * (pivot - twist * pivot)
 	place.basis = place.basis * twist
 	view.transform = place
+	# The turned bolt takes the hand along by its knob; the wrist only follows a little.
+	var hold_at: Transform3D = bolt_at
+	if lift > 0.0:
+		var knob: Vector3 = _vec(_meta[current]["bolt"])
+		var some: Basis = Basis(_back(), 0.34 * lift)
+		hold_at = Transform3D(some, bolt_at * knob - some * knob)
+	var followed: Dictionary = {"": Transform3D.IDENTITY, "mag": mag, "bolt": hold_at}
+	# The finger pulls the trigger, and lies still while the hand is busy elsewhere.
+	var pulling: float = 1.0 if is_gun() and ((trigger and reloading <= 0.0 and _swap <= 0.0 and not locked and Items.is_automatic(data)) or _since_shot < 0.07) else 0.0
+	_press = lerpf(_press, pulling, 1.0 - exp(-delta * (60.0 if pulling > 0.0 else 22.0)))
+	_right_now = hands.squeezed(_hand_at(right, t, grips, followed), _press)
+	if loose > 0.0:
+		_right_now = hands.opened(_right_now, loose * 0.8)
+	hands.put("r", _right_now.moved(place))
+	if left[0][1] == "":
+		left = [[0.0, "ring", AWAY]]
+		grips = hands.grips["grenade"]
+	_left_now = _hand_at(left, t, grips, followed)
+	# A free left hand hangs beside the view and does not move with the other one.
+	var free: bool = left.size() == 1 and left[0].size() > 2 and left[0][2] == AWAY
+	hands.put("l", _left_now.moved(hip if free else place))
+
+## Which grip a hand has at this moment, on its way from one key to the next.
+func _hand_at(keys: Array, t: float, grips: Dictionary, followed: Dictionary) -> ViewHands.Pose:
+	var last: int = keys.size() - 1
+	for i: int in last:
+		if t < float(keys[i + 1][0]):
+			var a: ViewHands.Pose = _key(keys[i], grips, followed)
+			if t <= float(keys[i][0]):
+				return a
+			var b: ViewHands.Pose = _key(keys[i + 1], grips, followed)
+			var s: float = smoothstep(float(keys[i][0]), float(keys[i + 1][0]), t)
+			return hands.blend(a, b, s, keys[i + 1][4] if keys[i + 1].size() > 4 else Vector3.ZERO, 0.0 if keys[i][1] == keys[i + 1][1] else 1.0)
+	return _key(keys[last], grips, followed)
+
+func _key(key: Array, grips: Dictionary, followed: Dictionary) -> ViewHands.Pose:
+	var by: Transform3D = followed[key[3]] if key.size() > 3 else Transform3D.IDENTITY
+	if key.size() > 2:
+		by.origin += key[2]
+	return (grips[key[1]] as ViewHands.Pose).moved(by)
+
+## The magazine while it is changed: out, down to the belt, and a full one back in.
+func _magazine(t: float, down: Vector3, ahead: Vector3) -> Transform3D:
+	var pivot: Vector3 = _vec(_meta[current]["mag"])
+	var out: Vector3 = down * 0.13
+	var turn: float = 0.0
+	var at: Vector3
+	var side: float = 0.0
+	if current == "ironhorn":
+		# This one rocks: its front edge is the hinge.
+		pivot += ahead * 0.045 - down * 0.02
+		out = down * 0.12 + ahead * 0.05
+		turn = 0.42 * _there_and_back(t, 0.15, 0.20, 0.50, 0.565)
+	if current == "tern":
+		at = _path(t, [[0.0, Vector3.ZERO], [0.11, Vector3.ZERO], [0.17, down * 0.16], [0.26, down * 0.75], [0.33, down * 0.9]]) if t < 0.345 else _path(t, [[0.345, BELT * 0.9], [0.36, BELT * 0.9], [0.48, down * 0.125], [0.565, Vector3.ZERO]])
+		if t >= 0.345:
+			side = 0.5 * (1.0 - smoothstep(0.36, 0.47, t))
+	else:
+		at = _path(t, [[0.0, Vector3.ZERO], [0.15 if current != "ironhorn" else 0.18, Vector3.ZERO], [0.22, out], [0.31, BELT], [0.38, BELT], [0.49, out], [0.565, Vector3.ZERO]])
+		side = 0.45 * _there_and_back(t, 0.21, 0.31, 0.38, 0.48)
+	var b: Basis = Basis(ahead.cross(-down).normalized(), turn) * Basis(ahead, side)
+	return Transform3D(b, pivot - b * pivot + at)
 
 ## Where a knife or a grenade is held at this moment: shift and tilt.
 func _item_pose() -> Array:
 	var breath: Vector3 = Vector3(sin(_clock * 1.3) * 0.0015, sin(_clock * 1.9) * 0.0022, 0.0)
 	if HANDLING[current]["kind"] == "knife":
+		var at: Vector3 = Vector3(-0.020, 0.030, 0.0)      # a fist low on the right, the blade up and across
+		var turn: Vector3 = Vector3(0.85, 0.40, -0.10)
 		if _slash < 0.0:
-			return [breath, Vector3(sin(_clock * 1.9 + 0.6) * 0.008, sin(_clock * 1.3) * 0.010, 0.0)]
+			return [at + breath, turn + Vector3(sin(_clock * 1.9 + 0.6) * 0.008, sin(_clock * 1.3) * 0.010, 0.0)]
 		var s: float = _slash / (STAB if _stab else SLASH)
-		var zero: Array = [1.0, Vector3.ZERO]
 		if _stab:
-			# Back to the shoulder, straight out, held for a moment, and home.
-			return [_path(s, [[0.0, Vector3.ZERO], [0.20, Vector3(0.015, 0.010, 0.085)], [0.36, Vector3(-0.075, 0.030, -0.150)], [0.46, Vector3(-0.075, 0.030, -0.158)], [0.72, Vector3(-0.02, 0.0, -0.03)], zero]),
-				_path(s, [[0.0, Vector3.ZERO], [0.20, Vector3(-0.10, -0.10, 0.10)], [0.36, Vector3(0.10, 0.12, -0.32)], [0.46, Vector3(0.11, 0.13, -0.34)], [0.72, Vector3(0.0, 0.02, -0.05)], zero])]
+			# Back to the hip with the point forward, straight out, held for a moment, and home.
+			return [_path(s, [[0.0, at], [0.20, Vector3(0.030, 0.015, 0.075)], [0.36, Vector3(-0.115, 0.075, -0.225)], [0.46, Vector3(-0.118, 0.077, -0.235)], [0.74, Vector3(-0.030, 0.015, -0.03)], [1.0, at]]),
+				_path(s, [[0.0, turn], [0.20, Vector3(0.30, 0.22, -0.10)], [0.36, Vector3(0.12, 0.45, 0.30)], [0.46, Vector3(0.10, 0.45, 0.31)], [0.74, Vector3(0.45, 0.34, 0.0)], [1.0, turn]])]
 		if _slash_turn == 0:
 			# From right to left.
-			return [_path(s, [[0.0, Vector3.ZERO], [0.22, Vector3(0.035, 0.040, 0.010)], [0.44, Vector3(-0.055, 0.055, -0.095)], [0.58, Vector3(-0.105, 0.015, -0.070)], [0.80, Vector3(-0.03, -0.025, 0.0)], zero]),
-				_path(s, [[0.0, Vector3.ZERO], [0.22, Vector3(0.18, -0.34, 0.16)], [0.44, Vector3(0.06, 0.42, 0.02)], [0.58, Vector3(-0.08, 0.68, -0.08)], [0.80, Vector3(-0.08, 0.20, -0.04)], zero])]
+			return [_path(s, [[0.0, at], [0.22, Vector3(0.065, 0.055, 0.010)], [0.42, Vector3(-0.115, 0.050, -0.150)], [0.56, Vector3(-0.250, 0.0, -0.080)], [0.80, Vector3(-0.10, -0.03, 0.0)], [1.0, at]]),
+				_path(s, [[0.0, turn], [0.22, Vector3(0.75, -0.35, -0.35)], [0.42, Vector3(0.10, 0.50, 0.30)], [0.56, Vector3(0.10, 1.10, 0.55)], [0.80, Vector3(0.45, 0.80, 0.20)], [1.0, turn]])]
 		# And back from left to right, higher to lower.
-		return [_path(s, [[0.0, Vector3.ZERO], [0.22, Vector3(-0.045, 0.085, -0.030)], [0.44, Vector3(-0.015, 0.050, -0.110)], [0.58, Vector3(0.040, -0.010, -0.070)], [0.80, Vector3(0.02, -0.025, 0.0)], zero]),
-			_path(s, [[0.0, Vector3.ZERO], [0.22, Vector3(0.12, 0.38, -0.14)], [0.44, Vector3(0.02, 0.02, 0.10)], [0.58, Vector3(-0.12, -0.26, 0.20)], [0.80, Vector3(-0.06, -0.08, 0.06)], zero])]
+		return [_path(s, [[0.0, at], [0.22, Vector3(-0.200, 0.080, -0.030)], [0.42, Vector3(-0.060, 0.060, -0.150)], [0.56, Vector3(0.080, 0.005, -0.070)], [0.80, Vector3(0.020, 0.0, 0.0)], [1.0, at]]),
+			_path(s, [[0.0, turn], [0.22, Vector3(0.55, 1.15, 0.30)], [0.42, Vector3(0.10, 0.40, -0.10)], [0.56, Vector3(0.20, -0.40, -0.40)], [0.80, Vector3(0.60, 0.05, -0.20)], [1.0, turn]])]
 	var low: float = -0.75 if _lob else 1.0
-	var cocked: Vector3 = Vector3(0.02, 0.035 * low, 0.015)
-	var turned: Vector3 = Vector3(0.34 * low, -0.10, 0.0)
+	var cocked: Vector3 = Vector3(0.045, 0.085 * low, 0.095)
+	var turned: Vector3 = Vector3(0.55 * low, -0.15, -0.10)
 	if _throwing >= 0.0:
 		var s: float = _throwing / THROW
-		return [_path(s, [[0.0, cocked], [0.10, cocked + Vector3(0.0, 0.008 * low, 0.018)], [0.32, Vector3(-0.06, 0.05, -0.10)], [0.55, Vector3(-0.05, -0.16, -0.08)], [1.0, Vector3(0.0, -0.50, -0.02)]]),
-			_path(s, [[0.0, turned], [0.10, turned * 1.12], [0.32, Vector3(-0.12, 0.34, 0.0)], [0.55, Vector3(-0.42, 0.40, 0.0)], [1.0, Vector3(-0.60, 0.30, 0.0)]])]
+		return [_path(s, [[0.0, cocked], [0.08, cocked + Vector3(0.0, 0.008 * low, 0.018)], [0.28, Vector3(-0.070, 0.090, -0.200)], [0.50, Vector3(-0.140, -0.120, -0.140)], [1.0, Vector3(-0.06, -0.42, 0.02)]]),
+			_path(s, [[0.0, turned], [0.08, turned * 1.12], [0.28, Vector3(-0.70, 0.15, 0.05)], [0.50, Vector3(-1.10, 0.30, 0.10)], [1.0, Vector3(-0.90, 0.20, 0.0)]])]
 	if _pin >= 0.0:
 		var s: float = minf(1.6, _pin / PIN)
 		# Both hands meet in the middle, pull apart, and the throwing arm goes back.
-		return [breath * 0.5 + _path(s, [[0.0, Vector3.ZERO], [0.40, Vector3(-0.030, 0.026, 0.0)], [0.56, Vector3(-0.026, 0.026, 0.004)], [0.72, Vector3(0.004, 0.022, 0.012)], [1.45, cocked]]),
-			_path(s, [[0.0, Vector3.ZERO], [0.40, Vector3(0.0, 0.13, 0.0)], [0.56, Vector3(0.02, 0.12, 0.0)], [0.72, Vector3(0.05, 0.02, -0.04)], [1.45, turned]])]
+		return [breath * 0.5 + _path(s, [[0.0, Vector3.ZERO], [0.40, Vector3(-0.055, 0.035, 0.010)], [0.52, Vector3(-0.055, 0.035, 0.010)], [0.72, Vector3(-0.020, 0.030, 0.020)], [1.45, cocked]]),
+			_path(s, [[0.0, Vector3.ZERO], [0.40, Vector3(0.05, 0.16, 0.10)], [0.52, Vector3(0.05, 0.16, 0.10)], [0.72, Vector3(0.08, 0.02, -0.06)], [1.45, turned]])]
 	return [breath, Vector3.ZERO]
 
-## Models face backwards in the file, so a camera-space offset is turned around first.
-func _move(part: String, offset: Vector3) -> void:
-	(_parts[current][part] as Node3D).position = Vector3(-offset.x, offset.y, -offset.z)
-
-func _turn_hand(pose: Transform3D) -> void:
-	var half: Basis = Basis(Vector3.UP, PI)
-	var wrist: Vector3 = half * _vec(_meta[current]["wrist_l"])
-	var b: Basis = half * pose.basis * half
-	(_parts[current]["arm_l"] as Node3D).transform = Transform3D(b, half * pose.origin + wrist - b * wrist)
+## Models face backwards in the file, so a camera-space place is turned around first.
+func _put_part(part: String, at: Transform3D) -> void:
+	var half: Basis = ViewHands.HALF
+	(_parts[current][part] as Node3D).transform = Transform3D(half * at.basis * half, half * at.origin)
 
 func _back() -> Vector3:
 	return -_vec(_meta[current]["forward"]).normalized()

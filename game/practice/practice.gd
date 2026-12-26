@@ -31,7 +31,7 @@ var _pickups: Array[Pickup] = []
 var _tested: int = -1           # 1 when the browser test is watching
 var _turn: int = 0
 var _waited: Dictionary = {}    # time not yet given to someone out of sight
-var _full_told: float = 0.0
+var aimed: Pickup = null        # the gun in front of the crosshair
 var every_frame: bool = false   # tests measure feet in each frame
 const OWN_STEP: float = -19.0
 const OTHER_STEP: float = -4.0
@@ -87,6 +87,8 @@ func _ready() -> void:
 	weapons.fired.connect(_on_fired)
 	weapons.hit.connect(func(part: String, down: bool) -> void:
 		hud.show_hit(part, down)
+		if part == "helmet":
+			hud.show_word("HELMET")
 		if down:
 			sounds.own("confirm", -7.0))
 	weapons.impact.connect(func(hit: Dictionary, dir: Vector3, loud: bool) -> void:
@@ -94,9 +96,7 @@ func _ready() -> void:
 		if loud and randf() < 0.5:
 			effects.tracer(weapons.muzzle_place(), hit["position"]))
 	weapons.wounded.connect(effects.wound)
-	weapons.helmet_hit.connect(func(at: Vector3, dir: Vector3) -> void:
-		effects.glance(at, dir)
-		hud.show_word("HELMET"))
+	weapons.helmet_hit.connect(effects.glance)
 	weapons.friend_in_front.connect(func(who: PracticeTarget) -> void: hud.show_word(who.nickname + " is on your side"))
 	weapons.thrown.connect(_on_thrown)
 	weapons.dropped.connect(func(id: String, rounds: int, spare: int) -> void:
@@ -104,8 +104,7 @@ func _ready() -> void:
 		var from: Vector3 = camera.global_position - b.z * 0.35 - Vector3.UP * 0.30
 		if not get_world_3d().direct_space_state.intersect_ray(Ray.make(camera.global_position, from)).is_empty():
 			from = camera.global_position - Vector3.UP * 0.30
-		var p: Pickup = put_down(id, rounds, spare, Transform3D(b, from), -b.z * 3.2 + Vector3.UP * 1.0 + player.velocity * 0.7)
-		p.armed = false
+		put_down(id, rounds, spare, Transform3D(b, from), -b.z * 3.2 + Vector3.UP * 1.0 + player.velocity * 0.7)
 		sounds.own("throw", -12.0)
 		sounds.own(weapons.draw_sound(), -9.0))
 	weapons.slashed.connect(func(hit: Dictionary, _dir: Vector3) -> void:
@@ -187,30 +186,44 @@ func put_down(id: String, rounds: int, spare: int, place: Transform3D, speed: Ve
 		(_pickups.pop_front() as Pickup).queue_free()
 	return p
 
-## Walking over a gun takes it, if that slot is empty.
-func _pick_up(delta: float) -> void:
-	_full_told = maxf(0.0, _full_told - delta)
+## The gun on the ground the player looks at, close enough to reach.
+func _aimed_gun() -> Pickup:
+	var best: Pickup = null
+	var close: float = 0.34
+	var eye: Vector3 = camera.global_position
+	var ahead: Vector3 = -camera.global_basis.z
+	for p: Pickup in _pickups:
+		var to: Vector3 = p.global_position + Vector3.UP * 0.05 - eye
+		var along: float = to.dot(ahead)
+		if along < 0.2 or to.length() > Pickup.REACH or p.age < 0.25:
+			continue
+		var off: float = (to - ahead * along).length()
+		if off < close and _clear(eye, eye + to):
+			close = off
+			best = p
+	return best
+
+func _pick_up(_delta: float) -> void:
 	for p: Pickup in _pickups.duplicate():
 		if p.age > Pickup.KEEP:
 			_pickups.erase(p)
 			p.queue_free()
-			continue
-		var gap: Vector3 = p.global_position - player.global_position
-		var near: bool = Vector2(gap.x, gap.z).length() < Pickup.REACH and gap.y > -0.6 and gap.y < 1.6
-		if not near:
-			p.armed = p.armed or (p.resting and gap.length() > Pickup.REACH + 0.15)   # it may still bounce back from a wall
-			continue
-		if away >= 0.0 or not p.armed or p.age < 0.4:
-			continue
-		if weapons.can_take(p.id):
-			weapons.take(p.id, p.ammo, p.reserve)
-			sounds.own(Weapons.HANDLING[p.id]["draw"], -6.0)
-			hud.show_word("%s picked up" % Items.weapon(p.id)["name"])
-			_pickups.erase(p)
-			p.queue_free()
-		elif p.resting and _full_told <= 0.0:
-			_full_told = 12.0
-			hud.show_word("Press %s to drop yours and take this %s" % [Controls.label("drop"), Items.weapon(p.id)["name"]])
+	aimed = _aimed_gun() if playing or player.remote else null
+	if away >= 0.0:
+		aimed = null
+	hud.offer = "" if aimed == null else "%s   %s %s" % [Controls.label("take"), "Take" if weapons.carried[Weapons.slot_of(aimed.id)].is_empty() else "Swap for", Items.weapon(aimed.id)["name"]]
+
+## Takes the gun in front of the crosshair.
+func take_aimed() -> bool:
+	if aimed == null or away >= 0.0 or not weapons.can_take(aimed.id):
+		return false
+	var p: Pickup = aimed
+	aimed = null
+	_pickups.erase(p)
+	weapons.take(p.id, p.ammo, p.reserve)
+	sounds.own(Weapons.HANDLING[p.id]["draw"], -6.0)
+	p.queue_free()
+	return true
 
 ## on_helmet: a round was stopped by the player's own helmet. Only the wearer hears it ring.
 func hurt_player(amount: float, on_helmet: bool = false) -> void:
@@ -266,6 +279,7 @@ func _go_off(g: Thrown) -> void:
 			effects.explosion(at)
 			_shake = maxf(_shake, 1.4 * (1.0 - smoothstep(3.0, 26.0, at.distance_to(camera.global_position))))
 			for t: PracticeTarget in targets:
+				t.blow(at, clampf(1.2 - at.distance_to(t.global_position) / (float(w["radius"]) + 1.0), 0.0, 1.0))
 				var amount: float = _blast(at, t.global_position, w)
 				if amount > 0.0 and t.down < 0.0 and t.team != weapons.team:
 					var push: Vector3 = (t.global_position + Vector3.UP * 1.3 - at).normalized()
@@ -400,7 +414,7 @@ func _report() -> void:
 	if _tested < 0:
 		_tested = 1 if OS.has_feature("web") and str(JavaScriptBridge.eval("location.search")) == "?test" else 0
 	if _tested == 1:
-		JavaScriptBridge.eval("window.game=" + JSON.stringify({"x": player.position.x, "z": player.position.z, "heading": player.heading, "shots": weapons.shots, "weapon": weapons.current, "playing": playing, "crouched": player.want_crouch, "eye": player.eye, "ammo": weapons.ammo[weapons.current], "reserve": weapons.reserve[weapons.current], "inventory": inventory.visible, "health": health, "carried": weapons.carried, "guns": _pickups.size(), "y": player.position.y, "stab": weapons._stab}))
+		JavaScriptBridge.eval("window.game=" + JSON.stringify({"x": player.position.x, "z": player.position.z, "heading": player.heading, "shots": weapons.shots, "weapon": weapons.current, "playing": playing, "crouched": player.want_crouch, "eye": player.eye, "ammo": weapons.ammo[weapons.current], "reserve": weapons.reserve[weapons.current], "inventory": inventory.visible, "health": health, "carried": weapons.carried, "guns": _pickups.size(), "y": player.position.y, "stab": weapons._stab, "offer": hud.offer}))
 		# The browser test asks for a step at a place seen from the camera, and listens to which ear gets it.
 		var ask: String = str(JavaScriptBridge.eval("var p=window.probe||'';window.probe='';p"))
 		if ask.contains(","):
@@ -506,6 +520,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif Controls.matches(event, "last"):
 			weapons.previous()
 			sounds.own(weapons.draw_sound(), -7.0)
+		elif Controls.matches(event, "take"):
+			take_aimed()
 		elif Controls.matches(event, "drop"):
 			if not weapons.drop() and not weapons.is_gun():
 				hud.show_word("Only guns can be dropped")

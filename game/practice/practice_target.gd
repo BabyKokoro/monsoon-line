@@ -9,6 +9,8 @@ signal gun_dropped(place: Transform3D, speed: Vector3)
 signal helmet_landed(where: Vector3)
 
 const BACK_AFTER: float = 5.5
+## Rods of the lying body that stop a bullet: two points and a radius.
+const FLESH: Array[Array] = [[Ragdoll.PELVIS, Ragdoll.CHEST, 0.17], [Ragdoll.HEAD, Ragdoll.HEAD, 0.125], [Ragdoll.HIP_L, Ragdoll.KNEE_L, 0.095], [Ragdoll.HIP_R, Ragdoll.KNEE_R, 0.095], [Ragdoll.KNEE_L, Ragdoll.FOOT_L, 0.075], [Ragdoll.KNEE_R, Ragdoll.FOOT_R, 0.075], [Ragdoll.SHOULDER_L, Ragdoll.ELBOW_L, 0.065], [Ragdoll.SHOULDER_R, Ragdoll.ELBOW_R, 0.065], [Ragdoll.ELBOW_L, Ragdoll.HAND_L, 0.055], [Ragdoll.ELBOW_R, Ragdoll.HAND_R, 0.055]]
 
 var nickname: String = ""
 var health: float = 100.0
@@ -140,6 +142,54 @@ func trace(from: Vector3, dir: Vector3) -> Dictionary:
 				if part[0] == "head":
 					break
 	return best
+
+## A body on the ground can still be hit: a rod between two points of the falling body.
+func trace_down(from: Vector3, dir: Vector3) -> Dictionary:
+	var best: Dictionary = trace_loose(from, dir)
+	if _doll == null:
+		return best
+	var p: PackedVector3Array = _doll.at
+	if (p[0] - from - dir * (p[0] - from).dot(dir)).length() > 1.4:
+		return best
+	for rod: Array in FLESH:
+		var points: PackedVector3Array = Geometry3D.get_closest_points_between_segments(from, from + dir * 120.0, p[rod[0]], p[rod[1]] + Vector3.UP * 0.001)
+		if points[0].distance_to(points[1]) <= rod[2]:
+			var d: float = from.distance_to(points[0]) - float(rod[2]) * 0.5
+			if best.is_empty() or d < best["distance"]:
+				best = {"distance": d, "part": "corpse", "point": from + dir * d}
+	return best
+
+## The helmet that came off.
+func trace_loose(from: Vector3, dir: Vector3) -> Dictionary:
+	for i: int in _loose.size():
+		var n: MeshInstance3D = _loose[i]["node"]
+		var middle: Vector3 = n.global_transform * n.get_aabb().get_center()
+		var along: float = (middle - from).dot(dir)
+		if along > 0.0 and (from + dir * along).distance_to(middle) < 0.13:
+			return {"distance": along - 0.1, "part": "helmet_off", "point": from + dir * (along - 0.1), "which": i}
+	return {}
+
+func strike(found: Dictionary, push: Vector3) -> void:
+	if found["part"] == "corpse":
+		_doll.push(found["point"], push * 6.0)
+		return
+	var l: Dictionary = _loose[found["which"]]
+	var node: MeshInstance3D = l["node"]
+	var middle: Vector3 = node.global_transform * node.get_aabb().get_center()
+	l["v"] = push * randf_range(2.6, 3.8) + (middle - (found["point"] as Vector3)) * 9.0 + Vector3.UP * randf_range(1.4, 2.4)
+	l["spin"] = Vector3(randf_range(-9, 9), randf_range(-7, 7), randf_range(-9, 9))
+	l["bounced"] = 0
+
+## An explosion moves bodies and helmets that lie near it.
+func blow(at: Vector3, strength: float) -> void:
+	if down >= 0.0 and _doll:
+		var way: Vector3 = _doll.at[Ragdoll.CHEST] + Vector3.UP * 0.5 - at
+		_doll.push(_doll.at[Ragdoll.CHEST], way.normalized() * 5.0 * strength, 0.8)
+	for i: int in _loose.size():
+		var n: MeshInstance3D = _loose[i]["node"]
+		var way: Vector3 = n.global_transform * n.get_aabb().get_center() - at
+		if way.length() < 4.5:
+			strike({"part": "helmet_off", "which": i, "point": n.global_transform * n.get_aabb().get_center() - way.normalized() * 0.1}, way.normalized() * 1.6 * strength)
 
 func hurt(amount: float, head: bool, dir: Vector3 = Vector3.FORWARD, where: Vector3 = Vector3.INF, power: float = 1.0) -> void:
 	if down >= 0.0:

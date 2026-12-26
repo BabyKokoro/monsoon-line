@@ -32,6 +32,8 @@ func show_hit(_part: String, down: bool) -> void:
 	_hit = 1.0
 	_hit_down = down
 
+var offer: String = ""          # the gun on the ground that can be taken now
+
 func show_word(line: String) -> void:
 	_word = line
 	_word_left = 1.4
@@ -87,6 +89,11 @@ func _draw() -> void:
 	if _word_left > 0.0:
 		var wide: float = _text.get_string_size(_word, HORIZONTAL_ALIGNMENT_LEFT, -1, int(18 * u)).x
 		draw_string(_text, c + Vector2(-wide * 0.5, 62 * u), _word, HORIZONTAL_ALIGNMENT_LEFT, -1, int(18 * u), Color(INK, minf(1.0, _word_left * 2.5)))
+	if not offer.is_empty():
+		var fs: int = int(17 * u)
+		var w2: float = _text.get_string_size(offer, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_rect(Rect2(c + Vector2(-w2 * 0.5 - 12 * u, 84 * u), Vector2(w2 + 24 * u, 30 * u)), Color(0.03, 0.06, 0.07, 0.72))
+		draw_string(_text, c + Vector2(-w2 * 0.5, 105 * u), offer, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, INK)
 	if red > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.55, 0.02, 0.01, 0.30 * red))
 	if away > 0.0 and health <= 0.0:

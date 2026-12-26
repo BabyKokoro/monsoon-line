@@ -49,7 +49,7 @@ func _init() -> void:
 		var file: String = Items.VIEW[id]
 		var view: Node = (load("res://assets/view_%s.glb" % file) as PackedScene).instantiate()
 		check("%s view stays under 21,000 triangles" % id, _triangles(view) <= 21000)
-		var parts: Array[String] = ["body", "arm_l", "arm_r"]
+		var parts: Array[String] = ["body"]
 		if id != "kelp_knife":
 			parts.append("mag")
 		if Items.is_gun(Items.weapon(id)):
@@ -57,10 +57,31 @@ func _init() -> void:
 		var found: Array = view.find_children("*", "MeshInstance3D", true, false).map(func(n: Node) -> String: return String(n.name))
 		check("%s has every part that moves" % id, parts.all(func(q: String) -> bool: return found.has(q)))
 		view.free()
+	_hands()
 	_sounds()
 	_controls()
 	_loadout()
 	quit(1 if failed > 0 else 0)
+
+## The arms are one model for all weapons. Every grip has a place and a turn for each finger joint.
+func _hands() -> void:
+	var arms: Node = (load("res://assets/hands.glb") as PackedScene).instantiate()
+	check("the arms stay under 21,000 triangles", _triangles(arms) <= 21000)
+	arms.free()
+	var h: ViewHands = ViewHands.new()
+	h.setup(null)
+	var needed: Dictionary = {"ironhorn": ["hold", "fore", "mag", "handle"], "swiftlet": ["hold", "fore", "mag", "handle"], "bulkhead": ["hold", "fore", "shell"], "heron": ["hold", "fore", "mag", "bolt"],
+		"tern": ["hold", "mag", "slide"], "knife": ["hold"], "grenade": ["hold", "ring"], "smoke": ["hold", "ring"], "flash": ["hold", "ring"], "decoy": ["hold", "ring"]}
+	var whole: bool = true
+	var longest: float = 0.0
+	for id: String in needed:
+		for k: String in needed[id]:
+			var g: ViewHands.Pose = h.grips.get(id, {}).get(k)
+			whole = whole and g != null and g.fingers.size() == ViewHands.FINGERS.size()
+			if whole:
+				longest = maxf(longest, g.at.origin.length())
+	check("every weapon has its solved grips, and all are within reach (%.2f m)" % longest, whole and longest < 0.95)
+	h.free()
 
 func _triangles(root: Node) -> int:
 	var total: int = 0

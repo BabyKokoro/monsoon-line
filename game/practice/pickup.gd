@@ -5,13 +5,12 @@ extends Node3D
 signal landed(where: Vector3)
 
 const KEEP: float = 45.0        # seconds before it disappears
-const REACH: float = 1.05
+const REACH: float = 2.6         # metres from the eyes
 
 var id: String = ""
 var ammo: int = 0
 var reserve: int = 0
 var age: float = 0.0
-var armed: bool = true          # one's own drop must be left behind once before it can be taken again
 var resting: bool = false
 var speed: Vector3 = Vector3.ZERO
 var _spin: Vector3 = Vector3.ZERO
