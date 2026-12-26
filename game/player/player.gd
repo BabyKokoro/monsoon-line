@@ -31,11 +31,12 @@ var _capsule: CapsuleShape3D = CapsuleShape3D.new()
 var _shape: CollisionShape3D = CollisionShape3D.new()
 var _was_on_floor: bool = true
 var _tuck: float = 0.0
+var _pace: float = RUN
 const TUCK: float = 0.35      # crouching in the air pulls the feet up this far
 
 func _ready() -> void:
 	collision_layer = 4
-	collision_mask = 3   # the map and other people
+	collision_mask = 3 | Ray.EDGE   # the map, other people, and the edge of the map
 	_capsule.radius = 0.32
 	_capsule.height = 1.8
 	_shape.shape = _capsule
@@ -57,8 +58,11 @@ func _physics_process(delta: float) -> void:
 	_capsule.height = move_toward(_capsule.height, 1.25 if crouched else 1.8, delta * 5.0)
 	_shape.position.y = _capsule.height * 0.5
 	eye = _capsule.height - 0.11
-	var top: float = CROUCH if crouched else (WALK if want_walk else RUN)
-	top *= speed_factor * (0.62 if aiming and not crouched else 1.0)
+	# The pace is set on the ground: pulling the knees up in the air does not slow a running jump.
+	if is_on_floor():
+		_pace = CROUCH if crouched else (WALK if want_walk else RUN)
+	var top: float = _pace
+	top *= speed_factor * (0.62 if aiming and _pace > CROUCH else 1.0)
 	var wish: Vector3 = Basis(Vector3.UP, -deg_to_rad(heading)) * Vector3(move.x, 0, move.y) * top
 	var grip: float = 52.0 if is_on_floor() else 9.0
 	velocity.x = move_toward(velocity.x, wish.x, grip * delta)

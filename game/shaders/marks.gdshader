@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode unshaded, depth_draw_never, cull_back, shadows_disabled;
 #include "res://shaders/sky.gdshaderinc"
 uniform sampler2D atlas : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D scratches : source_color, filter_linear_mipmap_anisotropic;   // cells 16 to 23, 4 x 2
 varying flat vec4 pick;   // cell, strength, wet
 varying flat vec3 tint;
 varying vec3 world_pos;
@@ -15,7 +16,8 @@ void vertex() {
 }
 void fragment() {
 	vec2 cell = vec2(mod(pick.x, 4.0), floor(pick.x / 4.0));
-	vec4 c = texture(atlas, (cell + clamp(UV, 0.01, 0.99)) * 0.25);
+	vec2 at = clamp(UV, 0.01, 0.99);
+	vec4 c = pick.x < 15.5 ? texture(atlas, (cell + at) * 0.25) : texture(scratches, (cell - vec2(0.0, 4.0) + at) * vec2(0.25, 0.5));
 	vec3 seen = c.rgb * tint;
 	if (pick.z > 0.0) {
 		// Wet: thick places are dark and mirror the sky.

@@ -34,8 +34,9 @@ Tembakan berikutnya tidak otomatis kena. Arah peluru ditentukan oleh dua hal ter
 
 - Bekas peluru mengikuti bahan: batu, bata, kayu, logam, kaca, kain. Tembakan ketiga yang berdekatan pada tembok membuka retakan besar.
 - Darah menyemprot searah peluru. Noda di dinding memanjang bila pelurunya miring, sebagian menetes ke bawah, dan genangan basah melebar pelan di bawah tubuh. Dapat dimatikan di menu.
-- Kaca jendela berlubang saat ditembak. Tembakan kedua di dekatnya meruntuhkan sebagian besar kaca, dan pecahannya jatuh ke lantai.
+- Kaca jendela retak menjadi belahan runcing dari titik tembak. Tembakan pertama menjatuhkan bagian tengah, tembakan kedua di dekatnya meruntuhkan sebagian besar sisanya. Bilah besar dan serpihan jatuh ke lantai dengan suara rekaman kaca asli.
 - Yang tumbang jatuh dengan simulasi fisika: arah, tempat kena, dan tenaga peluru menentukan jatuhnya. Senjatanya terlepas dan bisa diambil.
+- Tubuh dan helm di lantai tetap menahan peluru: tubuh tersentak dan berdarah, helm terpental. Pisau dan ledakan juga menggerakkannya. Ini tidak dihitung sebagai kena.
 
 ### Isi ulang
 
@@ -53,7 +54,7 @@ Mengganti senjata membatalkan isi ulang. Magazen yang kosong diisi ulang sendiri
 |---|---|---|
 | 1 | Senjata utama | AKM 30/90, MP5 30/90, Remington 870 6/24, Remington 700 5/25 |
 | 2 | Senjata kedua | Glock 17 12/24 |
-| 3 | Pisau | KA-BAR. Tebasan 50, tusukan 100 lalu jeda 1 detik, dari belakang 130 |
+| 3 | Pisau | KA-BAR, lihat tabel Pisau |
 | 4 | Granat | M67, satu tiap hidup |
 | 5 | Utility | M18 smoke, M84 flash, atau decoy, satu tiap hidup |
 | 6 | C4 | Hanya mode Bomb |
@@ -68,22 +69,60 @@ T membuka inventory. Pilihan baru dipakai pada hidup berikutnya.
 - Helm selalu copot setelah terkena, jadi peluru kedua ke kepala pasti menumbangkan.
 - Butir shotgun ke kepala memakai pengali biasa, bukan langsung menumbangkan.
 
+### Pisau
+
+| Tombol | Dari depan | Dari belakang |
+|---|---|---|
+| Klik kiri, tebasan | 25 | 40 |
+| Klik kanan, tusukan lalu jeda 1 detik | 75 | 100 |
+
+Kepala tanpa helm selalu menumbangkan, dengan kedua tombol. Bila kepalanya berhelm, HP tidak berkurang sama sekali: tebasan menggores helm, tusukan melepasnya.
+
+Pisau meninggalkan goresan pada batu, bata, kayu, besi, kaca, dan kain, bukan lubang peluru, dan setiap bahan punya suaranya sendiri. Tusukan ke kaca memecahkannya. Luka di tubuh tetap di tempatnya selama karakter bergerak sampai hidup kembali.
+
+Angka pisau Shop berbeda dan ada di `data/build_items.py`.
+
+### Mengambil senjata
+
+Arahkan crosshair ke senjata di lantai dalam jarak 2,6 m, lalu tekan E. Bila slotnya terisi, senjata lama ditaruh sebagai gantinya bersama sisa pelurunya. Berjalan di atas senjata tidak mengambilnya. Senjata di lantai hilang setelah 45 detik.
+
+### Sniper menembus
+
+| Sniper | Orang pertama | Orang kedua | Orang ketiga |
+|---|---|---|---|
+| Remington 700, SV-98, SSG 3000 | 100% | 70% | Tidak kena |
+| AX308, CheyTac M200 | 100% | 100% | 100% |
+
+Dinding tetap menghentikan peluru. Senjata lain berhenti pada orang pertama. Angkanya ada pada `pierce` dan `pierce_most` di `data/build_items.py`.
+
+### Tepi map
+
+Tepi map menahan karakter, tubuh, dan helm. Peluru, granat, utility, dan senjata yang dibuang menembusnya, lalu jatuh ke laut dengan cipratan. Yang sudah tenggelam hilang, dan granatnya tidak meledak.
+
+### Mengenai teman
+
+Teman tersentak, dengan debu dan percikan kecil. Tidak ada darah dan HP tidak berkurang.
+
 ### Shotgun
 
-| Jarak | Rata-rata kerusakan satu tembakan ke dada | Langsung tumbang |
-|---|---|---|
-| 3 m | 108 | 100% |
-| 5 m | 94 | 28% |
-| 8 m | 44 | 0% |
-| 12 m | 16 | 0% |
-| 18 m | 3 | 0% |
+Sembilan butir, masing-masing 15.
+
+| Jarak | Kerusakan rata-rata ke dada, dibidik | Langsung tumbang | Tanpa bidik | Langsung tumbang |
+|---|---|---|---|---|
+| 3 m | 135 | 100% | 135 | 100% |
+| 5 m | 135 | 100% | 128 | 99% |
+| 6 m | 117 | 93% | 99 | 43% |
+| 8 m | 73 | 5% | 58 | 1% |
+| 12 m | 25 | 0% | 19 | 0% |
+| 18 m | 6 | 0% | 5 | 0% |
 
 ### Granat
 
 - Tahan tombol tembak untuk bersiap, lepas untuk melempar jauh. Tombol bidik melempar pelan dari bawah.
-- M67: 140 di pusat, turun sampai nol di 5 m. Dinding melindungi. Pelempar ikut terluka, teman tidak.
+- M67: meledak 1,8 detik setelah lepas dari tangan, 140 di pusat, turun sampai nol di 5 m. Dinding melindungi. Pelempar ikut terluka, teman tidak. Layar berguncang sampai sekitar 22 m, makin dekat makin kuat, lalu mereda dalam satu detik.
+- Granat dan utility memantul saat mengenai tubuh siapa pun dan tidak berhenti di atas kepala.
 - M18: asap 14 detik dengan radius 5 m, menutup pandangan pemain dan nanti bot.
-- M84: layar putih sesuai jarak dan arah pandang. Lawan yang terkena berhenti dan menunduk.
+- M84: layar putih sesuai jarak dan arah pandang. Pemain yang terkena hanya melihat layar putih. Dari luar, karakter yang terkena terlihat menutup mata dengan lengan, berhenti, dan menunduk.
 - Decoy: meniru suara senjata utama selama 12 detik.
 
 ### Langkah kaki

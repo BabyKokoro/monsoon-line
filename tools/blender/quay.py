@@ -46,7 +46,7 @@ def hull(n,L,B,D,sheer,m1,m2,deck,strakes=9,stern=.78):
     vs=[];fs=[]
     for i in range(st+1):
         t=-1+2*i/st*.985; x,y,z=pt(t,.80); vs+= [(x,-y*.985,deck),(x,y*.985,deck)]
-        if i: fs.append((2*i-2,2*i-1,2*i+1,2*i))
+        if i: fs.append((2*i-2,2*i,2*i+1,2*i-1))   # faces up
     me=bpy.data.meshes.new(n+'d'); me.from_pydata(vs,[],fs); kit._obj(n+'_deck',me,boards)
     for sg in(-1,1): line(n+'_rail',[V((x,sg*y,z+.015)) for x,y,z in (pt(-1+2*i/st,1) for i in range(st+1))],.040,dark)
     return pt

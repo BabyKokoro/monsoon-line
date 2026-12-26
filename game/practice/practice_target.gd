@@ -7,8 +7,11 @@ signal footstep(where: Vector3)
 signal hit_ground(where: Vector3)
 signal gun_dropped(place: Transform3D, speed: Vector3)
 signal helmet_landed(where: Vector3)
+signal groaned(target: PracticeTarget, fell: bool)
 
 const BACK_AFTER: float = 5.5
+## Rods of the lying body that stop a bullet: two points and a radius.
+const FLESH: Array[Array] = [[Ragdoll.PELVIS, Ragdoll.CHEST, 0.17], [Ragdoll.HEAD, Ragdoll.HEAD, 0.125], [Ragdoll.HIP_L, Ragdoll.KNEE_L, 0.095], [Ragdoll.HIP_R, Ragdoll.KNEE_R, 0.095], [Ragdoll.KNEE_L, Ragdoll.FOOT_L, 0.075], [Ragdoll.KNEE_R, Ragdoll.FOOT_R, 0.075], [Ragdoll.SHOULDER_L, Ragdoll.ELBOW_L, 0.065], [Ragdoll.SHOULDER_R, Ragdoll.ELBOW_R, 0.065], [Ragdoll.ELBOW_L, Ragdoll.HAND_L, 0.055], [Ragdoll.ELBOW_R, Ragdoll.HAND_R, 0.055]]
 
 var nickname: String = ""
 var health: float = 100.0
@@ -30,12 +33,22 @@ var _helmet_home: Node
 var _helmet_place: Transform3D
 ## Things flying off: node, speed, spin, kind.
 var _loose: Array[Dictionary] = []
+var voice: float = 1.0          # everyone groans a little higher or lower
+var _quiet: float = 0.0
+var _jolt: float = 0.0          # how hard the last hit still shakes the body
+var _jolt_dir: Vector3 = Vector3.FORWARD
+var _cover: float = 0.0         # how far the arm is before the eyes
+var _skin: Wounds
+var _shell: Wounds
 
 func prepare(which_team: String) -> void:
 	team = which_team
+	for m: MeshInstance3D in skeleton.find_children("char_*", "MeshInstance3D", true, false):
+		_skin = Wounds.new(m, skeleton)
 	if helmet:
 		_helmet_home = helmet.get_parent()
 		_helmet_place = helmet.transform
+		_shell = Wounds.new(helmet, null)
 	_solid = AnimatableBody3D.new()
 	_solid.sync_to_physics = false
 	_solid.collision_layer = 2
@@ -51,6 +64,7 @@ func prepare(which_team: String) -> void:
 
 func tick(delta: float) -> void:
 	_tumble(delta)
+	_quiet = maxf(0.0, _quiet - delta)
 	if down >= 0.0:
 		down += delta
 		_fall(delta)
@@ -68,6 +82,40 @@ func tick(delta: float) -> void:
 			pose("spine_02", Vector3.RIGHT, 0.32 * minf(1.0, stunned))
 	else:
 		step(delta)
+	_react(delta)
+
+## What the body does by itself: it jerks when it is hit, and an arm goes up when a flash blinds the eyes.
+func _react(delta: float) -> void:
+	if _jolt > 0.01:
+		var local: Vector3 = global_basis.inverse() * _jolt_dir
+		var axis: Vector3 = Vector3.UP.cross(local).normalized()
+		bend("spine_02", axis, 0.30 * _jolt)
+		bend("spine_01", axis, 0.10 * _jolt)
+		bend("head", axis, -0.20 * _jolt)
+		_jolt *= exp(-delta * 6.5)
+	var was: float = _cover
+	_cover = move_toward(_cover, 1.0 if stunned > 0.4 else 0.0, delta * (6.0 if stunned > 0.4 else 2.6))
+	if _cover > 0.0:
+		var k: float = smoothstep(0.0, 1.0, _cover)
+		aim_bone("upperarm_l", "lowerarm_l", Vector3(0.10, 0.34, 0.93), k)
+		aim_bone("lowerarm_l", "hand_l", Vector3(-0.92, 0.36, -0.10), k)
+	elif was > 0.0:
+		pose("upperarm_l", Vector3.RIGHT, 0.0)
+		pose("lowerarm_l", Vector3.RIGHT, 0.0)
+
+func flinch(dir: Vector3, power: float) -> void:
+	if down < 0.0:
+		_jolt = minf(1.3, _jolt * 0.5 + power)
+		_jolt_dir = Vector3(dir.x, 0.0, dir.z).normalized()
+
+## Leaves a wound on the body where the shot or the blade went in.
+func mark(from: Vector3, dir: Vector3, point: Vector3, across: Vector3, cut: bool) -> void:
+	if _skin:
+		_skin.on_body(from, dir, point, across * 0.055 if cut else Vector3.ZERO, 0.0135 if cut else 0.020, 1.0 if cut else 0.0)
+
+func scratch_helmet(from: Vector3, dir: Vector3, point: Vector3, across: Vector3) -> void:
+	if _shell:
+		_shell.on_shell(from, dir, point, across * 0.065, 0.0026)
 
 func _touch(_side: int) -> void:
 	footstep.emit(global_position)
@@ -78,7 +126,7 @@ func shove(by: Vector3) -> float:
 	if far < 0.0001:
 		return 0.0
 	var way: Vector3 = by / far
-	var wall: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.make(global_position + Vector3.UP * 0.8, global_position + Vector3.UP * 0.8 + way * (far + 0.34)))
+	var wall: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.inside(global_position + Vector3.UP * 0.8, global_position + Vector3.UP * 0.8 + way * (far + 0.34)))
 	if not wall.is_empty():
 		far = maxf(0.0, global_position.distance_to(Vector3(wall["position"].x, global_position.y, wall["position"].z)) - 0.34)
 	position += way * far
@@ -114,6 +162,12 @@ func _stand_up() -> void:
 	_doll = null
 	has_helmet = true
 	stunned = 0.0
+	_jolt = 0.0
+	_cover = 0.0
+	if _skin:
+		_skin.heal()
+	if _shell:
+		_shell.heal()
 	aside = Vector3.ZERO
 	(_solid.get_child(0) as CollisionShape3D).disabled = false
 	for s: MeshInstance3D in _soles:
@@ -141,14 +195,67 @@ func trace(from: Vector3, dir: Vector3) -> Dictionary:
 					break
 	return best
 
+## A body on the ground can still be hit: a rod between two points of the falling body.
+func trace_down(from: Vector3, dir: Vector3) -> Dictionary:
+	var best: Dictionary = trace_loose(from, dir)
+	if _doll == null:
+		return best
+	var p: PackedVector3Array = _doll.at
+	if (p[0] - from - dir * (p[0] - from).dot(dir)).length() > 1.4:
+		return best
+	for rod: Array in FLESH:
+		var points: PackedVector3Array = Geometry3D.get_closest_points_between_segments(from, from + dir * 120.0, p[rod[0]], p[rod[1]] + Vector3.UP * 0.001)
+		if points[0].distance_to(points[1]) <= rod[2]:
+			var d: float = from.distance_to(points[0]) - float(rod[2]) * 0.5
+			if best.is_empty() or d < best["distance"]:
+				best = {"distance": d, "part": "corpse", "point": from + dir * d}
+	return best
+
+## The helmet that came off.
+func trace_loose(from: Vector3, dir: Vector3) -> Dictionary:
+	for i: int in _loose.size():
+		var n: MeshInstance3D = _loose[i]["node"]
+		var middle: Vector3 = n.global_transform * n.get_aabb().get_center()
+		var along: float = (middle - from).dot(dir)
+		if along > 0.0 and (from + dir * along).distance_to(middle) < 0.13:
+			return {"distance": along - 0.1, "part": "helmet_off", "point": from + dir * (along - 0.1), "which": i}
+	return {}
+
+func strike(found: Dictionary, push: Vector3) -> void:
+	if found["part"] == "corpse":
+		_doll.push(found["point"], push * 6.0)
+		return
+	var l: Dictionary = _loose[found["which"]]
+	var node: MeshInstance3D = l["node"]
+	var middle: Vector3 = node.global_transform * node.get_aabb().get_center()
+	l["v"] = push * randf_range(2.6, 3.8) + (middle - (found["point"] as Vector3)) * 9.0 + Vector3.UP * randf_range(1.4, 2.4)
+	l["spin"] = Vector3(randf_range(-9, 9), randf_range(-7, 7), randf_range(-9, 9))
+	l["bounced"] = 0
+
+## An explosion moves bodies and helmets that lie near it.
+func blow(at: Vector3, strength: float) -> void:
+	if down >= 0.0 and _doll:
+		var way: Vector3 = _doll.at[Ragdoll.CHEST] + Vector3.UP * 0.5 - at
+		_doll.push(_doll.at[Ragdoll.CHEST], way.normalized() * 5.0 * strength, 0.8)
+	for i: int in _loose.size():
+		var n: MeshInstance3D = _loose[i]["node"]
+		var way: Vector3 = n.global_transform * n.get_aabb().get_center() - at
+		if way.length() < 4.5:
+			strike({"part": "helmet_off", "which": i, "point": n.global_transform * n.get_aabb().get_center() - way.normalized() * 0.1}, way.normalized() * 1.6 * strength)
+
 func hurt(amount: float, head: bool, dir: Vector3 = Vector3.FORWARD, where: Vector3 = Vector3.INF, power: float = 1.0) -> void:
 	if down >= 0.0:
 		return
 	health -= amount
 	last_dir = dir
+	flinch(dir, clampf(amount / 45.0, 0.35, 1.1))
 	if health <= 0.0:
+		groaned.emit(self, true)
 		_begin_fall(dir, where, power)
 		went_down.emit(self, head)
+	elif _quiet <= 0.0:
+		_quiet = 0.65
+		groaned.emit(self, false)
 
 func _begin_fall(dir: Vector3, where: Vector3, power: float) -> void:
 	down = 0.0
@@ -223,7 +330,7 @@ func _tumble(delta: float) -> void:
 		var pivot: Vector3 = n.global_transform * middle
 		var v: Vector3 = l["v"]
 		v.y -= 11.0 * delta
-		var wall: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.make(pivot, pivot + Vector3(v.x, 0, v.z) * delta + Vector3(v.x, 0, v.z).normalized() * 0.12))
+		var wall: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.inside(pivot, pivot + Vector3(v.x, 0, v.z) * delta + Vector3(v.x, 0, v.z).normalized() * 0.12))
 		if not wall.is_empty():
 			v = v.bounce(wall["normal"]) * 0.4
 		var spin: Vector3 = l["spin"]

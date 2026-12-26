@@ -34,10 +34,10 @@ Senjata di Shop tidak hanya lebih kuat, tetapi juga berbeda cara pakainya. Ada y
 |---|---|---|---|---|---|---|---|---|
 | AKM | Rifle | 1 | Dimiliki sejak awal | Gratis | 27 | 600 | 30 | Balanced starter |
 | MP5 | SMG | 1 | Dimiliki sejak awal | Gratis | 21 | 780 | 30 | Accurate on the move |
-| Remington 870 | Shotgun | 1 | Dimiliki sejak awal | Gratis | 9 x 12 | 68 | 6 | Pump action |
+| Remington 870 | Shotgun | 1 | Dimiliki sejak awal | Gratis | 9 x 15 | 68 | 6 | Pump action |
 | Remington 700 | Sniper | 1 | Dimiliki sejak awal | Gratis | 88 | 42 | 5 | Bolt action |
 | Glock 17 | Pistol | 1 | Dimiliki sejak awal | Gratis | 25 | 300 | 12 | Reliable sidearm |
-| KA-BAR | Knife | 1 | Dimiliki sejak awal | Gratis | 50 | - | - | Standard blade |
+| KA-BAR | Knife | 1 | Dimiliki sejak awal | Gratis | 25 | - | - | Standard blade |
 | M67 | Grenade | 1 | Dimiliki sejak awal | Gratis | 140 | - | - | Standard grenade |
 | M18 smoke | Smoke | 1 | Dimiliki sejak awal | Gratis | - | - | - | Standard smoke |
 <!-- /START -->
@@ -61,10 +61,10 @@ Senjata di Shop tidak hanya lebih kuat, tetapi juga berbeda cara pakainya. Ada y
 | UMP45 | SMG | 3 | Shop | 13.500 | 28 | 640 | 28 | Heavy rounds |
 | Vector | SMG | 3 | Shop | 16.000 | 24 | 860 | 36 | Fast and strong |
 | MP5SD | SMG | 4 | Shop | 38.000 | 26 | 840 | 36 | Quiet shots |
-| Coach Gun | Shotgun | 2 | Shop | 3.200 | 9 x 14 | 170 | 2 | Two barrels, long reload |
-| Mossberg 590 | Shotgun | 2 | Shop | 4.600 | 9 x 12 | 74 | 6 | Tighter pattern |
-| Benelli M4 | Shotgun | 3 | Shop | 17.000 | 9 x 12 | 130 | 7 | Semi-automatic |
-| Saiga-12 | Shotgun | 4 | Shop | 37.000 | 9 x 12 | 145 | 10 | Ten-shell magazine |
+| Coach Gun | Shotgun | 2 | Shop | 3.200 | 9 x 17 | 170 | 2 | Two barrels, long reload |
+| Mossberg 590 | Shotgun | 2 | Shop | 4.600 | 9 x 15 | 74 | 6 | Tighter pattern |
+| Benelli M4 | Shotgun | 3 | Shop | 17.000 | 9 x 15 | 130 | 7 | Semi-automatic |
+| Saiga-12 | Shotgun | 4 | Shop | 37.000 | 9 x 15 | 145 | 10 | Ten-shell magazine |
 | SV-98 | Sniper | 2 | Shop | 5.600 | 90 | 50 | 5 | Quicker bolt |
 | SSG 3000 | Sniper | 3 | Shop | 19.000 | 94 | 52 | 6 | Light and quick |
 | AX308 | Sniper | 4 | Shop | 44.000 | 98 | 56 | 10 | Ten rounds, least recoil |
@@ -77,10 +77,10 @@ Senjata di Shop tidak hanya lebih kuat, tetapi juga berbeda cara pakainya. Ada y
 | Desert Eagle | Pistol | 3 | Shop | 8.500 | 38 | 240 | 9 | Heavy pistol |
 | Micro Uzi | Machine pistol | 3 | Shop | 9.000 | 19 | 860 | 20 | Automatic sidearm |
 | vz. 61 Skorpion | Machine pistol | 4 | Shop | 22.000 | 21 | 900 | 28 | Automatic, bigger magazine |
-| Karambit | Knife | 2 | Shop | 2.500 | 42 | - | - | Short and quick |
-| Kukri | Knife | 2 | Shop | 3.600 | 50 | - | - | Hooked, longer reach |
-| Bowie knife | Knife | 3 | Shop | 8.000 | 65 | - | - | Heavy blade |
-| Tomahawk | Hatchet | 3 | Shop | 9.500 | 85 | - | - | Slow, one strong hit |
+| Karambit | Knife | 2 | Shop | 2.500 | 22 | - | - | Short and quick |
+| Kukri | Knife | 2 | Shop | 3.600 | 25 | - | - | Hooked, longer reach |
+| Bowie knife | Knife | 3 | Shop | 8.000 | 32 | - | - | Heavy blade |
+| Tomahawk | Hatchet | 3 | Shop | 9.500 | 40 | - | - | Slow, one strong hit |
 | V40 Mini | Grenade | 2 | Shop | 2.600 | 105 | - | - | Small, bounces far |
 | AN-M8 smoke | Smoke | 2 | Shop | 3.400 | - | - | - | Wide smoke, fades sooner |
 | Decoy grenade | Decoy | 2 | Shop | 3.000 | - | - | - | Imitates gunfire and footsteps |
@@ -97,12 +97,12 @@ Senjata di Shop tidak hanya lebih kuat, tetapi juga berbeda cara pakainya. Ada y
 | AK-103 | Rifle | 4 | Title | Gratis | 36 | 560 | 25 | Three shots to the body |
 | MPX | SMG | 2 | Title | Gratis | 24 | 740 | 30 | Calm and precise |
 | Scorpion EVO | SMG | 4 | Title | Gratis | 25 | 920 | 40 | Highest fire rate |
-| Ithaca 37 | Shotgun | 2 | Title | Gratis | 9 x 13 | 74 | 6 | Stronger pump action |
-| SPAS-12 | Shotgun | 4 | Title | Gratis | 9 x 13 | 150 | 8 | Best semi-automatic |
+| Ithaca 37 | Shotgun | 2 | Title | Gratis | 9 x 16 | 74 | 6 | Stronger pump action |
+| SPAS-12 | Shotgun | 4 | Title | Gratis | 9 x 16 | 150 | 8 | Best semi-automatic |
 | CheyTac M200 | Sniper | 4 | Title | Gratis | 115 | 46 | 5 | One shot to the body |
 | M14 EBR | Marksman rifle | 2 | Title | Gratis | 52 | 200 | 12 | Two shots to the body |
 | Colt Python | Revolver | 3 | Title | Gratis | 54 | 120 | 6 | Two shots to the body |
-| M9 bayonet | Knife | 2 | Title | Gratis | 55 | - | - | Sharper blade |
+| M9 bayonet | Knife | 2 | Title | Gratis | 28 | - | - | Sharper blade |
 | M84 flash | Flashbang | 2 | Title | Gratis | - | - | - | Blinds for a moment |
 | AN-M14 incendiary | Incendiary | 3 | Title | Gratis | - | - | - | Burns an area |
 <!-- /TITLE -->

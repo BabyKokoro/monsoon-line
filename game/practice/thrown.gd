@@ -4,6 +4,8 @@ extends Node3D
 
 signal went_off(thrown: Thrown)
 signal bounced(where: Vector3, hard: float)
+signal sank(thrown: Thrown)
+signal met(who: PracticeTarget, dir: Vector3, hard: float)
 
 var id: String = ""
 var data: Dictionary = {}
@@ -42,13 +44,25 @@ func _physics_process(delta: float) -> void:
 	var left: float = delta
 	for i: int in 3:
 		var to: Vector3 = global_position + speed * left
-		var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.make(global_position, to + speed.normalized() * RADIUS))
+		var q: PhysicsRayQueryParameters3D = Ray.make(global_position, to + speed.normalized() * RADIUS)
+		q.collision_mask = 3   # the map and everybody who stands in it
+		var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
 		if hit.is_empty():
 			global_position = to
 			break
 		var normal: Vector3 = hit["normal"]
 		var into: float = -speed.dot(normal)
 		global_position = (hit["position"] as Vector3) + normal * RADIUS
+		var who: PracticeTarget = (hit["collider"] as Node).get_parent() as PracticeTarget
+		if who:
+			# A body gives way: the grenade loses most of its speed and never stays on top of anyone.
+			met.emit(who, speed.normalized(), clampf(into / 9.0, 0.15, 1.0))
+			speed = (speed + normal * into) * 0.55 + normal * maxf(into * 0.26, 0.5)
+			if normal.y > 0.5:
+				speed += (Vector3(normal.x, 0.0, normal.z) + Vector3(speed.x, 0.0, speed.z).normalized() * 0.4 + Vector3(0.1, 0.0, 0.0)).normalized() * 1.2
+			_spin *= 0.7
+			left *= 0.3
+			continue
 		if into > 1.0:
 			bounced.emit(global_position, clampf(into / 9.0, 0.15, 1.0))
 		var along: Vector3 = speed + normal * into
@@ -59,4 +73,9 @@ func _physics_process(delta: float) -> void:
 			speed = Vector3.ZERO
 			break
 		left *= 0.3
+	if global_position.y < SpiceDepot.SEA:
+		global_position.y = SpiceDepot.SEA
+		set_physics_process(false)
+		sank.emit(self)
+		return
 	_model.basis = Basis(_spin.normalized(), _spin.length() * delta) * _model.basis

@@ -29,6 +29,7 @@ var _hold: PackedVector3Array = []   # the pose at the moment of the shot, seen 
 var _touch: PackedByteArray = []
 var _left: float = 0.0
 var _still: int = 0
+var _until: float = 4.0
 var _legs: float = 0.4          # seconds until the knees give way: some fall over stiffly, some fold up
 
 ## body_speed is how the person was moving; push goes to the points near the place that was hit.
@@ -48,6 +49,15 @@ func start(places: PackedVector3Array, body_speed: Vector3, where: Vector3, push
 	var f: Basis = hips()
 	for p: Vector3 in at:
 		_hold.append(f.inverse() * (p - at[PELVIS]))
+
+## A push while it falls or lies still. It wakes up for a moment.
+func push(where: Vector3, by: Vector3, wide: float = 0.22) -> void:
+	for i: int in at.size():
+		var near: float = exp(-pow(at[i].distance_to(where) / wide, 2.0))
+		_was[i] -= (by + Vector3.UP * by.length() * 0.35) * near * STEP
+	_still = 0
+	asleep = false
+	_until = age + 2.5
 
 ## Axes of the hips: x to the left side, y towards the chest, z to the front.
 func hips() -> Basis:
@@ -107,7 +117,7 @@ func _tick(space: PhysicsDirectSpaceState3D) -> void:
 	if not landed and at[PELVIS].y - RADIUS[PELVIS] < _floor + 0.05:
 		landed = true
 	_still = _still + 1 if fastest < 0.0035 else 0
-	if (_still > 14 and age > 0.8) or age > 4.0:
+	if (_still > 14 and age > 0.8) or age > _until:
 		asleep = true
 
 ## Knees only bend forward and elbows only backward.
@@ -136,7 +146,7 @@ func _collide(space: PhysicsDirectSpaceState3D) -> void:
 		var way: Vector3 = at[i] - _was[i]
 		var level: Vector3 = Vector3(way.x, 0, way.z)
 		if level.length_squared() > 0.000004:
-			var hit: Dictionary = space.intersect_ray(Ray.make(_was[i], at[i] + level.normalized() * r))
+			var hit: Dictionary = space.intersect_ray(Ray.inside(_was[i], at[i] + level.normalized() * r))
 			if not hit.is_empty() and absf((hit["normal"] as Vector3).y) < 0.7:
 				var n: Vector3 = hit["normal"]
 				at[i] += n * maxf(0.0, r - (at[i] - (hit["position"] as Vector3)).dot(n))

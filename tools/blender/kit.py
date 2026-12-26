@@ -54,7 +54,7 @@ def limb(n,a,b,ra,rb,ma,flat=1,X=None,seg=20):
 def tube(n,a,b,r,ma,X=None,r2=None):
     a,b=V(a),V(b)
     if X:a,b=X@a,X@b
-    d=b-a; vs=[];fs=[];s=24; r2=r2 or r
+    d=b-a; vs=[];fs=[];s=24 if r<.012 else 44; r2=r2 or r
     for z,rr in((0,r),(d.length,r2)):
         for k in range(s):u=2*math.pi*k/s; vs.append((rr*math.cos(u),rr*math.sin(u),z))
     for k in range(s): fs.append((k,(k+1)%s,s+(k+1)%s,s+k))

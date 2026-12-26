@@ -1,37 +1,6 @@
 """Builds every sound in game/assets/sounds. Sources are CC0 recordings (see docs/Assets.md), layered with synthesis.
 Usage: SOUNDS=/folder/with/the/three/repositories python3 tools/audio/build_sounds.py"""
-import os,subprocess,wave,pathlib,numpy as np
-from scipy.signal import butter,sosfilt,fftconvolve,resample
-SR=44100; S=pathlib.Path(os.environ.get('SOUNDS','/tmp/snd')); OUT=pathlib.Path(__file__).parents[2]/'game/assets/sounds'; OUT.mkdir(parents=True,exist_ok=True); R=np.random.default_rng(7)
-def find(n):
-    for d in('GunLib','kenney-impact-sounds-for-godot','kenney-rpg-audio-for-godot'):
-        for p in (S/d).rglob(n+'.ogg'): return p
-    raise SystemExit('missing '+n)
-def load(n): 
-    a=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',str(find(n)),'-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True).stdout,np.float32).astype(float).copy(); return a/(np.abs(a).max()+1e-9)
-def filt(a,k,f,o=2): return sosfilt(butter(o,np.array(f)/(SR/2),k,output='sos'),a)
-def cut(a,t0,t1,fi=.003,fo=.04):
-    a=a[int(t0*SR):int(t1*SR)].copy(); n,m=int(fi*SR),min(int(fo*SR),len(a)//2); a[:n]*=np.linspace(0,1,n); a[-m:]*=np.linspace(1,0,m); return a
-def pitch(a,f): return resample(a,max(8,int(len(a)/f)))
-def mix(*parts,length=None):
-    n=int((length or max(t+len(a)/SR for a,g,t in parts))*SR)+1; o=np.zeros(n)
-    for a,g,t in parts: i=int(t*SR); k=min(len(a),n-i); o[i:i+k]+=a[:k]*g
-    return o
-def onset(a,th=.18): i=np.argmax(np.abs(a)>th); return a[max(0,i-int(.002*SR)):]
-def noise(t): return R.standard_normal(int(t*SR))
-def env(t,d,a=.001): x=np.arange(int(t*SR))/SR; return np.minimum(1,x/a)*np.exp(-x*d)
-def thump(f0,f1,t,d): x=np.arange(int(t*SR))/SR; f=f1+(f0-f1)*np.exp(-x*28); return np.sin(2*np.pi*np.cumsum(f)/SR)*np.exp(-x*d)
-def yard_echo(seed,t=1.5):
-    """slap-backs from the brick wall and sheds, then an open-air tail"""
-    r=np.random.default_rng(seed); n=int(t*SR); h=r.standard_normal(n)*np.exp(-np.arange(n)/SR*4.6)*.030; h=filt(h,'lowpass',2600)
-    for d,g in((.047,.30),(.083,.22),(.139,.17),(.21,.11),(.33,.07)): i=int(d*SR); k=int(.012*SR); h[i:i+k]+=filt(r.standard_normal(k),'lowpass',3400)*np.exp(-np.arange(k)/SR*300)*g*.30
-    return h
-def finish(a,peak=.95,drive=1.):
-    a=filt(a,'highpass',32); a=np.tanh(a/np.abs(a).max()*drive)/np.tanh(drive); return a/np.abs(a).max()*peak
-def save(n,a,peak=.95,drive=1.,sr=SR):
-    a=finish(a,peak,drive); k=int(.012*SR); a[-k:]*=np.linspace(1,0,k)
-    with wave.open(str(OUT/(n+'.wav')),'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes((a*32000).astype('<i2').tobytes())
-    print(f'{n}: {len(a)/SR:.2f} s')
+from sound_kit import *
 # ---- shots: a real recording for the crack, a low thump for weight, the yard for the tail
 def shot(n,src,f=1.,crack=1.,low=(120,48,.30,17),lowg=.9,air=.5,tail=.9,length=1.1,drive=2.2,seed=1,t1=.5):
     a=cut(onset(pitch(load(src),f)),0,t1,.0005,.12); snap=filt(noise(.09),'highpass',2200)*env(.09,75); body=filt(noise(.35),'bandpass',(180,1500))*env(.35,20)
@@ -79,10 +48,6 @@ for i in range(5):
     p=R.uniform(.88,1.02); heel=thump(150,62,.09,48); scuff=filt(noise(.12),'bandpass',(1500,6500))*env(.12,34,.012); drip=filt(noise(.16),'bandpass',(2600,9000))*env(.16,26,.02)*(1+.8*np.sin(np.arange(int(.16*SR))/SR*2*np.pi*R.uniform(38,60)))
     save(f'step_stone_{i}',mix((cut(pitch(st,p),0,.24),1,0),(heel,.42,0),(scuff,.09,.015),(drip,.045,.02)),.85,1.6); save(f'step_wood_{i}',mix((cut(pitch(wd,p*.94),0,.26),1,0),(thump(120,70,.14,26),.55,0),(scuff,.05,.02)),.85,1.6)
 save('land',mix((cut(pitch(load('impact_soft_heavy_000') if list(S.rglob('impact_soft_heavy_000.ogg')) else load('impact_soft_heavy_0'),.85),0,.4),1,0),(thump(110,45,.18,22),.8,0),(cut(cl[2],0,.3),.35,.03)),.85,1.5)
-def k(n,i): 
-    for q in(f'{n}_00{i}',f'{n}_{i}'):
-        if list(S.rglob(q+'.ogg')): return onset(load(q),.08)
-    raise SystemExit(n)
 for i in range(3):
     dust=filt(noise(.35),'bandpass',(900,5200))*env(.35,13,.006)
     save(f'hit_stone_{i}',mix((cut(pitch(k('impact_mining',i),1.15),0,.3),1,0),(dust,.22,.01)),.8,1.6); save(f'hit_wood_{i}',mix((cut(pitch(k('impact_wood_medium',i),1.05),0,.3),1,0),(cut(pitch(k('impact_plank_medium',i),1.3),0,.22),.6,0),(dust,.08,.01)),.8,1.6); save(f'hit_metal_{i}',mix((cut(pitch(k('impact_metal_medium',i),1.25),0,.6),1,0),(filt(noise(.05),'highpass',4000)*env(.05,90),.4,0)),.75,1.4); save(f'hit_glass_{i}',cut(k('impact_glass_medium',i),0,.6),.7); save(f'hit_soft_{i}',mix((cut(k('impact_soft_medium',i),0,.25),1,0),(cut(cl[i],0,.2),.4,0)),.6,1.4)
@@ -92,8 +57,7 @@ save('gun_drop',mix((cut(k('impact_metal_heavy',1),0,.5),.8,0),(cut(k('impact_pl
 handle('knife_draw',mix((cut(onset(load('draw_knife_1')),0,.55),1,0),(cut(lea,0,.3),.5,.04)),1,.15,.6)
 def swish(t0,f0,f1,d):
     n=int(d*SR); x=np.arange(n)/n; a=noise(d); lo=filt(a,'bandpass',(f0*.5,f0*1.4)); hi=filt(a,'bandpass',(f1*.5,f1*1.4)); return (lo*(1-x)+hi*x)*np.sin(np.pi*x)**2.2
-for i in range(2): save(f'knife_swing_{i}',mix((swish(0,900,2400+500*i,.24),1,0),(cut(cl[i],0,.2),.18,.02)),.55,1.2); 
-save('knife_hit',mix((cut(k('impact_punch_medium',2),0,.22),1,.02),(cut(onset(load('knife_slice')),0,.3),.7,0)),.85,1.7); save('knife_wall',mix((cut(pitch(k('impact_plate_light',1),1.5),0,.25),.8,0),(cut(k('impact_mining',2),0,.2),.5,0)),.6,1.4)
+for i in range(2): save(f'knife_swing_{i}',mix((swish(0,900,2400+500*i,.24),1,0),(cut(cl[i],0,.2),.18,.02)),.55,1.2);
 handle('pin',mix((pitch(cut(latch,0,.22),1.7),.7,0),(pitch(cut(click,0,.1),1.4),1,.13),(pitch(cut(k('impact_metal_light',0),0,.12),2.2),.4,.20)),1,.12,.6); save('throw',mix((swish(0,420,1100,.30),1,0),(cut(cl[2],0,.3),.6,0)),.5,1.2)
 for i in range(3): save(f'bounce_{i}',mix((cut(pitch(k('impact_metal_light',i),1.15+.1*i),0,.30),1,0),(cut(k('impact_generic_light',i) if list(S.rglob('impact_generic_light*')) else k('impact_mining',i),0,.18),.5,0)),.7,1.4)
 ex=onset(load('explosion')); far=filt(noise(2.4),'lowpass',420)*env(2.4,1.7,.03); debris=sum(np.pad(cut(pitch(k('impact_mining',int(R.integers(0,3))),R.uniform(1.1,1.9)),0,.12)*R.uniform(.1,.35),(int(q*SR),0))[:int(2.0*SR)] if False else mix((cut(pitch(k('impact_mining',int(R.integers(0,3))),R.uniform(1.1,1.9)),0,.12),R.uniform(.1,.35),q),length=2.0) for q in R.uniform(.35,1.5,16))
@@ -106,9 +70,16 @@ for i in range(2):
     d_=.55; q=np.arange(int(d_*SR))/SR; whine=np.sin(2*np.pi*np.cumsum(3900-1700*q/d_+90*np.sin(2*np.pi*31*q))/SR)*env(d_,7.5,.004); save(f'helmet_{i}',mix((cut(pitch(k('impact_metal_heavy',i),1.55),0,.5),1,0),(cut(pitch(k('impact_plate_medium',i),1.35),0,.5),.8,0),(whine,.20,.012),(filt(noise(.03),'highpass',3000)*env(.03,120),.5,0)),.95,1.9)
 # heard by whoever shoots: a short knock on steel, no ringing. The long ring above is only for the one who wears the helmet.
 for i in range(2): save(f'helmet_hit_{i}',mix((cut(pitch(k('impact_plate_medium',i),1.55),0,.20),1,0),(cut(pitch(k('impact_metal_medium',i),1.2),0,.16),.7,0),(cut(k('impact_punch_medium',i),0,.15),.5,.004)),.8,1.6)
-def shards(d,n,lo=1.6,hi=3.2): return mix(*[(cut(pitch(k('impact_glass_light',int(R.integers(0,3))),R.uniform(lo,hi)),0,.16),R.uniform(.10,.42)*(1-q/d*.6),q) for q in np.sort(R.uniform(.08,d,n))],length=d+.3)
-for i in range(3): save(f'glass_break_{i}',mix((cut(k('impact_glass_heavy',i),0,.7),1,0),(cut(pitch(k('impact_glass_medium',i),1.3),0,.5),.6,.01),(shards(.95,22),.75,.05)),.9,1.7)
-save('glass_floor',shards(.5,14,2.0,3.6),.6,1.3); save('knife_stab',mix((swish(0,600,2100,.17),1,0),(cut(cl[2],0,.22),.35,0)),.55,1.2)
+GLASS=[load_file(S/f'mtg/mods/default/sounds/default_break_glass.{i}.ogg') for i in(1,2,3)]   # three real panes breaking
+def splinters(d,n,lo=1.0,hi=1.9):
+    """pieces of glass landing one after another: short bits cut from the recordings"""
+    out=[]
+    for q in np.sort(d*R.beta(1.1,2.2,n)): g=GLASS[int(R.integers(1,3))]; a=R.uniform(.05,len(g)/SR-.13); b=cut(pitch(g,R.uniform(lo,hi)),a*.5,a*.5+R.uniform(.03,.10),.0008,.03); out.append((b/(np.abs(b).max()+1e-6),R.uniform(.05,.34)*(1-.6*q/d),q))
+    return mix(*out,length=d+.2)
+for i in range(3):
+    a,b,c=(GLASS[(i+k)%3] for k in range(3)); crack=filt(noise(.05),'highpass',2200)*env(.05,120.)
+    save(f'glass_break_{i}',mix((crack,.35,0),(thump(260,110,.09,42.),.30,0),(a,1.,0),(pitch(b,.92),.75,.012),(pitch(c,1.12),.55,.03),(splinters(1.25,34),.8,.16)),.95,1.5)
+save('glass_floor',splinters(.8,16,1.1,2.1),.6,1.2); save('knife_stab',mix((swish(0,600,2100,.17),1,0),(cut(cl[2],0,.22),.35,0)),.55,1.2)
 save('helmet_drop',mix((cut(pitch(k('impact_plate_medium',2),1.05),0,.5),1,0),(cut(pitch(k('impact_plate_light',1),1.2),0,.35),.5,.19),(cut(pitch(k('impact_plate_light',2),1.35),0,.3),.28,.33)),.7,1.4); save('hurt',mix((cut(k('impact_punch_heavy',2),0,.3),1,0),(thump(80,40,.25,14),.8,0)),.8,1.6)
 # ---- harbour: 16 s that loops without a seam
 n=16*SR; m=n+2*SR; t=np.arange(m)/SR; sea=sum(filt(R.standard_normal(m),'bandpass',b)*(.35+.65*(.5+.5*np.sin(2*np.pi*t/p+q))**2)*g for b,p,q,g in(((120,700),8.,0,1.),((400,2200),5.33,1.7,.45),((60,220),16.,.6,.9))); wind=filt(R.standard_normal(m),'bandpass',(180,520))*(.4+.6*(.5+.5*np.sin(2*np.pi*t/16+2)))*.55; a=sea+wind
