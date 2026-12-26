@@ -18,7 +18,7 @@ func _init(node: MeshInstance3D, skeleton: Skeleton3D) -> void:
 	_skeleton = skeleton
 	var plain: StandardMaterial3D = node.material_override
 	_material = ShaderMaterial.new()
-	_material.shader = load("res://shaders/body.gdshader")
+	_material.shader = load("res://shaders/body.gdshader" if skeleton else "res://shaders/helmet.gdshader")
 	_material.set_shader_parameter("colour_map", plain.albedo_texture)
 	_material.set_shader_parameter("surface_map", plain.roughness_texture)
 	_material.set_shader_parameter("normal_map", plain.normal_texture)

@@ -22,7 +22,7 @@ Terakhir diperbarui: 26 Desember 2026
 
 - Masukan uji main keempat: satu model lengan bertulang dengan genggaman yang dihitung untuk sepuluh senjata dan perlengkapan, semua isi ulang dibuat ulang, tuas Remington 700 yang melayang diperbaiki, pisau dan tarikan pin baru, kerusakan pisau baru, ambil dan tukar senjata dengan E, kaca pecah baru dengan rekaman asli, dek kapal tertutup, shotgun lebih kuat dari dekat, sumbu M67 1,8 detik, jongkok di udara tanpa melambat, serta tubuh dan helm di lantai yang bisa ditembak.
 
-- Masukan uji main kelima, Bagian A: Glock dua tangan, batang tuas sniper yang tidak lepas, scope berlensa, goresan dan suara pisau per bahan, suara tusukan ke badan, helm tergores atau lepas, luka yang menempel di tubuh, suara kesakitan, sniper menembus, teman tersentak, karakter menutup mata saat flash, guncangan granat, granat memantul di tubuh, tepi map yang ditembus peluru dan benda lempar, dan Enter di inventory.
+- Masukan uji main kelima, Bagian A: Glock dua tangan dengan slide lebih tinggi dan gagang lebih pendek, helm lepas yang punya bagian dalam, batang tuas sniper yang tidak lepas, scope berlensa, goresan dan suara pisau per bahan, suara tusukan ke badan, helm tergores atau lepas, luka yang menempel di tubuh, suara kesakitan, sniper menembus, teman tersentak, karakter menutup mata saat flash, guncangan granat, granat memantul di tubuh, tepi map yang ditembus peluru dan benda lempar, dan Enter di inventory.
 
 ## Belum ada
 

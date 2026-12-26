@@ -2,7 +2,7 @@
 Usage: python3 export_viewmodels.py [-m] [names]"""
 from hands import *
 # name: height of the sight line
-SPEC=dict(ironhorn=.1025,swiftlet=.1130,bulkhead=.0875,heron=.128,tern=.0755,knife=0.,grenade=0.,smoke=0.,flash=0.,decoy=0.)
+SPEC=dict(ironhorn=.1025,swiftlet=.1130,bulkhead=.0875,heron=.128,tern=.0818,knife=0.,grenade=0.,smoke=0.,flash=0.,decoy=0.)
 THROWN=('grenade','smoke','flash','decoy')
 from export_viewmodels_bake import bake,bake_shape
 # which objects move on their own while reloading or cycling
@@ -16,7 +16,7 @@ for name,sz in SPEC.items():
         for o in list(bpy.data.objects):
             if o.name.startswith('Heron_gl') and not o.name.startswith('Heron_glr'): o.data.materials[0]=flat('#123a3e',.08,.5)
     c=lambda p:[round(-p.x,4),round(p.z,4),round(p.y,4)]
-    P_={**{k:dict(muzzle=(0,0,0),port=(0,0,0),mag=(.03,.014,.01),bolt=(0,0,0)) for k in('knife',*THROWN)},**dict(ironhorn=dict(muzzle=(0,-.553,.056),port=(-.02,-.070,.060),mag=(0,-.122,-.05),bolt=(-.041,-.107,.060)),swiftlet=dict(muzzle=(0,-.374,.056),port=(-.02,-.056,.076),mag=(0,-.110,-.05),bolt=(.035,-.2765,.098)),bulkhead=dict(muzzle=(0,-.562,.066),port=(-.02,-.055,.062),mag=(0,-.04,.004),bolt=(0,-.29,.030)),heron=dict(muzzle=(0,-.864,.066),port=(-.018,-.055,.072),mag=(0,-.112,-.01),bolt=(-.05,.067,.037)),tern=dict(muzzle=(0,-.154,.056),port=(-.014,-.045,.060),mag=(0,.040,-.09),bolt=(0,-.02,.055)))}[name]
+    P_={**{k:dict(muzzle=(0,0,0),port=(0,0,0),mag=(.03,.014,.01),bolt=(0,0,0)) for k in('knife',*THROWN)},**dict(ironhorn=dict(muzzle=(0,-.553,.056),port=(-.02,-.070,.060),mag=(0,-.122,-.05),bolt=(-.041,-.107,.060)),swiftlet=dict(muzzle=(0,-.374,.056),port=(-.02,-.056,.076),mag=(0,-.110,-.05),bolt=(.035,-.2765,.098)),bulkhead=dict(muzzle=(0,-.562,.066),port=(-.02,-.055,.062),mag=(0,-.04,.004),bolt=(0,-.29,.030)),heron=dict(muzzle=(0,-.864,.066),port=(-.018,-.055,.072),mag=(0,-.112,-.01),bolt=(-.05,.067,.037)),tern=dict(muzzle=(0,-.154,.0605),port=(-.014,-.045,.0665),mag=(0,.031,-.065),bolt=(0,-.02,.058)))}[name]
     meta=dict(sight=c(X@V((0,-.06,sz))-EYE),forward=c(r@V((0,-1,0))),up=c(r@V((0,0,1))),middle=c(X@V((0,0,0))-EYE),axis=c(X@V((0,0,.070))-EYE),**{k:c(X@V(v)-EYE) for k,v in P_.items()},**(dict(lens=c(X@V((0,.0690,.128))-EYE),lens_radius=.0166) if name=='heron' else {}))
     p=GAME+'viewmodels.json'; old=json.load(open(p)) if os.path.exists(p) else {}; old[name]=meta; json.dump(old,open(p,'w'),indent=1)
     if '-m' in sys.argv: print('META',name,flush=True); continue
