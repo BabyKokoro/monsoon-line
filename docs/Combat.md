@@ -95,6 +95,10 @@ Arahkan crosshair ke senjata di lantai dalam jarak 2,6 m, lalu tekan E. Bila slo
 
 Dinding tetap menghentikan peluru. Senjata lain berhenti pada orang pertama. Angkanya ada pada `pierce` dan `pierce_most` di `data/build_items.py`.
 
+### Tepi map
+
+Tepi map menahan karakter, tubuh, dan helm. Peluru, granat, utility, dan senjata yang dibuang menembusnya, lalu jatuh ke laut dengan cipratan. Yang sudah tenggelam hilang, dan granatnya tidak meledak.
+
 ### Mengenai teman
 
 Teman tersentak, dengan debu dan percikan kecil. Tidak ada darah dan HP tidak berkurang.
@@ -118,7 +122,7 @@ Sembilan butir, masing-masing 15.
 - M67: meledak 1,8 detik setelah lepas dari tangan, 140 di pusat, turun sampai nol di 5 m. Dinding melindungi. Pelempar ikut terluka, teman tidak. Layar berguncang sampai sekitar 22 m, makin dekat makin kuat, lalu mereda dalam satu detik.
 - Granat dan utility memantul saat mengenai tubuh siapa pun dan tidak berhenti di atas kepala.
 - M18: asap 14 detik dengan radius 5 m, menutup pandangan pemain dan nanti bot.
-- M84: layar putih sesuai jarak dan arah pandang. Yang terkena menutup mata dengan lengan. Lawan juga berhenti dan menunduk.
+- M84: layar putih sesuai jarak dan arah pandang. Pemain yang terkena hanya melihat layar putih. Dari luar, karakter yang terkena terlihat menutup mata dengan lengan, berhenti, dan menunduk.
 - Decoy: meniru suara senjata utama selama 12 detik.
 
 ### Langkah kaki

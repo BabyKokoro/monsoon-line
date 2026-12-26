@@ -36,7 +36,7 @@ const TUCK: float = 0.35      # crouching in the air pulls the feet up this far
 
 func _ready() -> void:
 	collision_layer = 4
-	collision_mask = 3   # the map and other people
+	collision_mask = 3 | Ray.EDGE   # the map, other people, and the edge of the map
 	_capsule.radius = 0.32
 	_capsule.height = 1.8
 	_shape.shape = _capsule

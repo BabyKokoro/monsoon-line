@@ -60,3 +60,5 @@
 | 56 | Dasar permainan disempurnakan dahulu dalam empat bagian: A senjata dan efek, B tampilan layar, C bangunan, D karakter dan training. Setiap bagian yang disetujui menjadi standar tertulis | Permintaan pemilik proyek, supaya senjata, map, dan animasi baru nanti punya contoh yang jelas |
 | 57 | Ghost mode punya kamera belakang dan kamera terbang bebas, hanya di training | Permintaan pemilik proyek |
 | 58 | Enter di inventory langsung memakai pilihan. Di pertandingan nanti berlaku pada hidup berikutnya | Permintaan pemilik proyek untuk training |
+| 59 | Tepi map hanya menahan karakter. Peluru, granat, utility, dan senjata yang dibuang menembusnya | Permintaan pemilik proyek |
+| 60 | Saat terkena flash, pemain hanya melihat layar putih. Lengan di depan mata terlihat oleh orang lain saja | Permintaan pemilik proyek |

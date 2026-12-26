@@ -2,6 +2,7 @@ class_name Pickup
 extends Node3D
 ## A gun on the ground: dropped by hand or by someone who went down. It keeps the rounds that were left in it.
 
+signal sank(where: Vector3)
 signal landed(where: Vector3)
 
 const KEEP: float = 45.0        # seconds before it disappears
@@ -80,8 +81,11 @@ func _physics_process(delta: float) -> void:
 	if hit.is_empty():
 		global_position = to
 		_model.basis = Basis(_spin.normalized(), _spin.length() * delta) * _model.basis
-		if global_position.y < -6.0:
-			age = KEEP
+		if global_position.y < SpiceDepot.SEA:
+			sank.emit(Vector3(global_position.x, SpiceDepot.SEA, global_position.z))
+			set_physics_process(false)
+			visible = false
+			age = KEEP + 1.0   # gone for good
 		return
 	var normal: Vector3 = hit["normal"]
 	var into: float = -speed.dot(normal)

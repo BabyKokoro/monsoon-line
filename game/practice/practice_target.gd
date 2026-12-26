@@ -126,7 +126,7 @@ func shove(by: Vector3) -> float:
 	if far < 0.0001:
 		return 0.0
 	var way: Vector3 = by / far
-	var wall: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.make(global_position + Vector3.UP * 0.8, global_position + Vector3.UP * 0.8 + way * (far + 0.34)))
+	var wall: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.inside(global_position + Vector3.UP * 0.8, global_position + Vector3.UP * 0.8 + way * (far + 0.34)))
 	if not wall.is_empty():
 		far = maxf(0.0, global_position.distance_to(Vector3(wall["position"].x, global_position.y, wall["position"].z)) - 0.34)
 	position += way * far
@@ -330,7 +330,7 @@ func _tumble(delta: float) -> void:
 		var pivot: Vector3 = n.global_transform * middle
 		var v: Vector3 = l["v"]
 		v.y -= 11.0 * delta
-		var wall: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.make(pivot, pivot + Vector3(v.x, 0, v.z) * delta + Vector3(v.x, 0, v.z).normalized() * 0.12))
+		var wall: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.inside(pivot, pivot + Vector3(v.x, 0, v.z) * delta + Vector3(v.x, 0, v.z).normalized() * 0.12))
 		if not wall.is_empty():
 			v = v.bounce(wall["normal"]) * 0.4
 		var spin: Vector3 = l["spin"]

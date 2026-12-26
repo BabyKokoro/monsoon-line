@@ -4,6 +4,7 @@ extends Node3D
 
 signal went_off(thrown: Thrown)
 signal bounced(where: Vector3, hard: float)
+signal sank(thrown: Thrown)
 signal met(who: PracticeTarget, dir: Vector3, hard: float)
 
 var id: String = ""
@@ -72,4 +73,9 @@ func _physics_process(delta: float) -> void:
 			speed = Vector3.ZERO
 			break
 		left *= 0.3
+	if global_position.y < SpiceDepot.SEA:
+		global_position.y = SpiceDepot.SEA
+		set_physics_process(false)
+		sank.emit(self)
+		return
 	_model.basis = Basis(_spin.normalized(), _spin.length() * delta) * _model.basis

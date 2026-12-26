@@ -275,6 +275,18 @@ func scrape(point: Vector3, dir: Vector3, across: Vector3, stab: bool) -> void:
 	for i: int in 14:
 		_emit(point, (across * randf_range(0.5, 5.5) if not stab else _random() * 3.0) - dir * randf_range(0.5, 2.0) + _random() * 0.9 + Vector3.UP * 0.6, randf_range(0.10, 0.30), randf_range(0.006, 0.013), 0.0, Color(1.0, randf_range(0.65, 0.9), 0.35), 9.0, true, 1.4)
 
+## Something falls into the sea: a column of drops, and a ring of foam that spreads.
+func splash(at: Vector3, size: float) -> void:
+	sounds.at("splash" if size > 0.8 else "splash_small", at, 2.0 if size > 0.8 else -2.0, 7.0, 60.0)
+	var foam: Color = Color(0.86, 0.80, 0.76, 0.75)
+	for i: int in int(10 + 10 * size):
+		_emit(at, (Vector3.UP * randf_range(1.6, 4.4) + _random() * 0.9) * sqrt(size), randf_range(0.45, 0.95), randf_range(0.02, 0.045) * size, 0.0, foam, 9.8, true, 0.4)
+	for i: int in 5:
+		_emit(at + Vector3.UP * 0.05, Vector3.UP * randf_range(0.6, 2.0) * size + _random() * 0.3, randf_range(0.35, 0.7), 0.10 * size, 0.45 * size, Color(foam, 0.5), 3.0, false, 2.0)
+	for i: int in 9:
+		var turn: float = TAU * i / 9.0
+		_emit(at + Vector3.UP * 0.03, Vector3(cos(turn), 0.0, sin(turn)) * 0.9 * size, 1.1, 0.10 * size, 0.30 * size, Color(foam, 0.32), 0.0, false, 1.6)
+
 ## Someone on the same side was hit: dust from the cloth and a small spark, no blood.
 func tap(point: Vector3, dir: Vector3) -> void:
 	sounds.at("hit_soft", point, -5.0, 5.0, 34.0)

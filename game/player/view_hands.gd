@@ -96,21 +96,6 @@ func opened(a: Pose, k: float) -> Pose:
 		p.fingers.append(a.fingers[i].slerp(_open[i], k))
 	return p
 
-## The left forearm held across the face, palm outwards.
-func before_eyes(drift: Vector3) -> Pose:
-	var known: Pose = grips["swiftlet"]["mag"]
-	var p: Pose = Pose.new()
-	var now: Basis = _hand_frame(Vector3(0.90, 0.30, -0.12), Vector3(0.10, -0.25, -1.0)) * _hand_frame(Vector3(0.22, -0.12, -0.95), Vector3(1.0, 0.05, 0.20)).inverse()
-	p.at = Transform3D(now * known.at.basis, Vector3(0.045, 0.005, -0.265) + drift)
-	for i: int in FINGERS.size():
-		p.fingers.append(known.fingers[i].slerp(_open[i], 0.72))
-	return p
-
-func _hand_frame(fingers: Vector3, palm: Vector3) -> Basis:
-	var f: Vector3 = fingers.normalized()
-	var n: Vector3 = (palm - f * palm.dot(f)).normalized()
-	return Basis(f, n, f.cross(n))
-
 ## The index finger squeezes the trigger.
 func squeezed(a: Pose, k: float) -> Pose:
 	if k < 0.01:

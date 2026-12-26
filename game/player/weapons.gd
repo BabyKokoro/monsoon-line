@@ -15,6 +15,7 @@ signal thrown(id: String, from: Vector3, speed: Vector3)
 signal slashed(hit: Dictionary, dir: Vector3, across: Vector3, stab: bool)
 signal cut(point: Vector3, dir: Vector3, across: Vector3, stab: bool, head: bool)
 signal scraped(point: Vector3, dir: Vector3, across: Vector3, stab: bool)
+signal into_sea(from: Vector3, dir: Vector3)
 signal tapped(point: Vector3, dir: Vector3)
 signal dropped(id: String, rounds: int, spare: int)
 
@@ -64,9 +65,7 @@ var _slash_done: bool = false
 var _slash_turn: int = 0
 var _stab: bool = false
 var _rest: float = 0.0          # seconds until the knife can be used again
-var blinded: bool = false       # an arm goes up before the eyes
 var shake: Vector3 = Vector3.ZERO   # an explosion near by: pitch, turn and roll of the view
-var _shield: float = 0.0
 var _press: float = 0.0         # how far the trigger finger is pulled
 var _calm_shift: Vector3 = Vector3.ZERO
 var _calm_tilt: Vector3 = Vector3.ZERO
@@ -360,7 +359,7 @@ func _process(delta: float) -> void:
 	elif ammo[current] <= 0 and reserve[current] > 0 and _swap <= 0.0 and _since_shot > 0.32:
 		reload()   # an empty weapon reloads itself
 	_work_the_action()
-	aim = move_toward(aim, 1.0 if want_aim and reloading <= 0.0 and _swap <= 0.0 and not blinded else 0.0, delta * (4.2 if data["class"] == "Sniper" else 6.5))
+	aim = move_toward(aim, 1.0 if want_aim and reloading <= 0.0 and _swap <= 0.0 else 0.0, delta * (4.2 if data["class"] == "Sniper" else 6.5))
 	player.aiming = aim > 0.4
 	var gap: float = 60.0 / data["rpm"]
 	if trigger and not locked and _swap <= 0.0 and _may_fire() and _since_shot >= gap and (Items.is_automatic(data) or not _pulled):
@@ -474,8 +473,12 @@ func _shoot() -> void:
 			if people >= most:
 				stopped = true
 				break
-		if not stopped and not wall.is_empty():
+		if stopped:
+			continue
+		if not wall.is_empty():
 			impact.emit(wall, dir, i < 2)
+		elif dir.y < -0.004:
+			into_sea.emit(from, dir)
 	for who: PracticeTarget in helmets:
 		who.lose_helmet(dir_now())
 	if friend and not landed:
@@ -868,9 +871,6 @@ func _place_view(delta: float) -> void:
 	var draw: float = smoothstep(0.0, DRAW, _swap)
 	place.origin += Vector3(0.05, -0.36, 0.06) * draw
 	tilt += Vector3(-0.55, 0.0, -0.45) * draw
-	# Blinded: the weapon sinks while the arm is before the eyes.
-	place.origin += Vector3(0.02, -0.055, 0.02) * smoothstep(0.0, 1.0, _shield)
-	tilt += Vector3(-0.22, 0.10, -0.10) * smoothstep(0.0, 1.0, _shield)
 	var power: float = (2.1 if heavy else 1.0) * lerpf(1.0, 0.45, k)
 	place.origin += Vector3(0.0, 0.004, 0.026) * _kick * power + shift
 	# Turns around the grip, so the right hand stays where it is.
@@ -899,12 +899,7 @@ func _place_view(delta: float) -> void:
 	_left_now = _hand_at(left, t, grips, followed)
 	# A free left hand hangs beside the view and does not move with the other one.
 	var free: bool = left.size() == 1 and left[0].size() > 2 and left[0][2] == AWAY
-	var there: ViewHands.Pose = _left_now.moved(hip if free else place)
-	var busy: bool = reloading > 0.0 or _pin >= 0.0 or _throwing >= 0.0
-	_shield = move_toward(_shield, 1.0 if blinded and not busy else 0.0, delta * (5.5 if blinded and not busy else 1.9))
-	if _shield > 0.0:
-		there = hands.blend(there, hands.before_eyes(Vector3(sin(_clock * 2.3) * 0.004, sin(_clock * 3.1) * 0.005, 0.0)), smoothstep(0.0, 1.0, _shield), Vector3(-0.05, 0.02, 0.03), 0.6)
-	hands.put("l", there)
+	hands.put("l", _left_now.moved(hip if free else place))
 
 ## Which grip a hand has at this moment, on its way from one key to the next.
 func _hand_at(keys: Array, t: float, grips: Dictionary, followed: Dictionary) -> ViewHands.Pose:

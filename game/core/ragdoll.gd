@@ -146,7 +146,7 @@ func _collide(space: PhysicsDirectSpaceState3D) -> void:
 		var way: Vector3 = at[i] - _was[i]
 		var level: Vector3 = Vector3(way.x, 0, way.z)
 		if level.length_squared() > 0.000004:
-			var hit: Dictionary = space.intersect_ray(Ray.make(_was[i], at[i] + level.normalized() * r))
+			var hit: Dictionary = space.intersect_ray(Ray.inside(_was[i], at[i] + level.normalized() * r))
 			if not hit.is_empty() and absf((hit["normal"] as Vector3).y) < 0.7:
 				var n: Vector3 = hit["normal"]
 				at[i] += n * maxf(0.0, r - (at[i] - (hit["position"] as Vector3)).dot(n))

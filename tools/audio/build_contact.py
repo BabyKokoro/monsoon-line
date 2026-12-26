@@ -37,3 +37,8 @@ def voice(n,src,f,lo=95,hi=6800):
     q=int(min(.14*SR,len(a)*.35)); a[-q:]*=np.linspace(1,0,q)**1.4; save(n,a,.80,1.1)
 for i,(s_,f) in enumerate((('3grunt4',1.),('3grunt5',.97),('3grunt3',.95),('3grunt1',1.02))): voice(f'grunt_hurt_{i}',s_,f)
 for i,(s_,f) in enumerate((('3grunt6',.95),('3grunt2',.92),('3grunt1',.90))): voice(f'grunt_fall_{i}',s_,f)
+def splash(n,d,low,seed):
+    """water thrown up, then drops coming back"""
+    global R; R=np.random.default_rng(seed); body=filt(noise_(d),'bandpass',(300,2600))*env(d,9./d*.6,.004); hiss=filt(noise_(d),'bandpass',(2200,8500))*env(d,6./d*.7,.02); save(n,mix((body,1.,0),(hiss,.38,.015),(thump(low,low*.45,.22,18),.9,0),(wet(d*.9,60),.55,.06)),.8,1.4)
+noise_=lambda t:R.standard_normal(int(t*SR))
+splash('splash',.95,150,5); splash('splash_small',.42,260,6)

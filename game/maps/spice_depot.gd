@@ -20,6 +20,7 @@ var _holes: PackedVector4Array = []
 var _afloat: Array[Array] = []
 var _clock: float = 0.0
 const HOLES: int = 24
+const SEA: float = -1.45     # height of the water
 
 func set_flash(at: Vector3, power: float) -> void:
 	for m: ShaderMaterial in world_materials:
@@ -181,7 +182,7 @@ func _ready() -> void:
 	var plane: PlaneMesh = PlaneMesh.new()
 	plane.size = Vector2(1400, 1400)
 	sea.mesh = plane
-	sea.position.y = -1.45
+	sea.position.y = SEA
 	var water: ShaderMaterial = ShaderMaterial.new()
 	water.shader = load("res://shaders/sea.gdshader")
 	water.set_shader_parameter("sky_map", sky_map)
@@ -221,18 +222,21 @@ func _ready() -> void:
 	_add_ramps()
 	_add_quay()
 
-## Smooth ramps over the loft stairs, and a wall that keeps players out of the sea.
+## Smooth ramps over the loft stairs, and a wall that keeps people out of the sea. Bullets, grenades and dropped guns fly through it.
 func _add_ramps() -> void:
 	for side: float in [-1.0, 1.0]:
 		var run: float = 5.0
 		var rise: float = 3.2
 		_block(Vector3(side * 7.92, 1.474, -20.7), Vector3(sqrt(run * run + rise * rise) + 0.05, 0.3, 1.8), Vector3(0, 0, -side * atan2(rise, run)))
-	_block(Vector3(0, 3, 22.3), Vector3(64, 8, 0.4), Vector3.ZERO)
+	_block(Vector3(0, 3, 22.3), Vector3(64, 8, 0.4), Vector3.ZERO, Ray.EDGE)
 	for side: float in [-1.0, 1.0]:
-		_block(Vector3(side * 30.4, 3, 0), Vector3(0.4, 8, 46), Vector3.ZERO)
+		_block(Vector3(side * 30.4, 3, 0), Vector3(0.4, 8, 46), Vector3.ZERO, Ray.EDGE)
 
-func _block(at: Vector3, size: Vector3, turn: Vector3) -> void:
+func _block(at: Vector3, size: Vector3, turn: Vector3, layer: int = Ray.MAP) -> void:
 	var body: StaticBody3D = StaticBody3D.new()
+	body.collision_layer = layer
+	if layer == Ray.MAP:
+		body.set_meta("kind", "wood")
 	var shape: CollisionShape3D = CollisionShape3D.new()
 	var box: BoxShape3D = BoxShape3D.new()
 	box.size = size

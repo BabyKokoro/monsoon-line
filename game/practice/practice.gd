@@ -115,6 +115,10 @@ func _ready() -> void:
 	weapons.cut.connect(effects.gash)
 	weapons.scraped.connect(effects.scrape)
 	weapons.tapped.connect(effects.tap)
+	weapons.into_sea.connect(func(from: Vector3, dir: Vector3) -> void:
+		var far: float = (SpiceDepot.SEA - from.y) / dir.y
+		if far < 120.0:
+			effects.splash(from + dir * far, 0.5))
 	weapons.sound.connect(func(id: String, db: float) -> void: sounds.own(id, db))
 	weapons.dry.connect(func() -> void: sounds.own("dry", -8.0))
 	player.stepped.connect(func(loudness: float) -> void: sounds.own("step_" + _ground(player.global_position), OWN_STEP + linear_to_db(loudness), 0.06))
@@ -185,6 +189,7 @@ func put_down(id: String, rounds: int, spare: int, place: Transform3D, speed: Ve
 	p.setup(id, weapons.lying_shape(id), (parts["body"] as MeshInstance3D).material_override, place, speed)
 	p.ammo = rounds
 	p.reserve = spare
+	p.sank.connect(func(where: Vector3) -> void: effects.splash(where, 1.3))
 	p.landed.connect(func(where: Vector3) -> void: sounds.at("gun_drop", where, -8.0, 4.0, 30.0))
 	_pickups.append(p)
 	if _pickups.size() > ON_GROUND:
@@ -286,6 +291,10 @@ func _on_thrown(id: String, from: Vector3, speed: Vector3) -> void:
 	g.met.connect(func(who: PracticeTarget, dir: Vector3, hard: float) -> void:
 		sounds.at("body_bounce", g.global_position, linear_to_db(hard) + 2.0, 4.0, 30.0)
 		who.flinch(dir, 0.35 * hard))
+	g.sank.connect(func(what: Thrown) -> void:
+		_air.erase(what)
+		effects.splash(what.global_position, 1.0)
+		what.queue_free())
 	g.went_off.connect(_go_off)
 	_air.append(g)
 
@@ -473,7 +482,6 @@ func _process(delta: float) -> void:
 	_run_decoys(delta)
 	_groan = maxf(0.0, _groan - delta)
 	_run_shake(delta)
-	weapons.blinded = hud.white > 0.28
 	if away >= 0.0:
 		away += delta
 		hud.away = 3.0 - away
