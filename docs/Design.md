@@ -102,10 +102,17 @@ Ukuran 60 x 44 meter, senja setelah hujan.
 | Loading yard | 30,4 m | 30,9 m | Menengah, tercepat, paling terbuka |
 | Pier | 36,1 m | 36,1 m | Jauh, dipecah derek dan muatan |
 
+Bangunan:
+
+- Jendela adalah bukaan sungguhan di tembok, dengan bingkai baja, palang, dan kaca tipis. Ruang di belakangnya nyata: gudang, dan tiga kantor pabean yang berisi rak, meja, dan peti.
+- Pintu kantor memakai kusen kayu, papan tegak bercat, penguat silang, engsel, gagang, dan gembok. Bukaan gudang punya pintu geser yang menggantung di rel.
+- Setiap lampu punya tudung dan dudukan: lengan di tembok, atau kabel dari atap.
+- Kusen, gagang, dan ambang jendela dilapisi dinding halus yang hanya dirasakan pemain, supaya tidak tersangkut saat menyusuri tembok.
+
 Hasil tes tata letak:
 
 - 33.282 garis pandang antar-spawn diuji pada tinggi mata 1,6 m dan 2,3 m. Tidak ada yang terbuka.
-- 8.111 dari 8.119 titik jalan saling terhubung. Delapan sisanya berada di dalam bangunan padat.
+- Semua titik jalan di luar bangunan tertutup saling terhubung.
 - Belum diuji: keseimbangan dengan bot, waktu tempuh saat berlari, dan performa di Godot.
 
 ## 8. Dari render ke game
@@ -124,7 +131,7 @@ Pratinjau dibuat dengan Blender Cycles, bukan tangkapan layar game. Cycles mengh
 | Senjata di map | 2.500 sampai 4.000 | 1K |
 | Properti map | 100 sampai 1.500 | Atlas bersama 1K |
 
-Keadaan sekarang: karakter 11.000 segitiga ditambah senjata 3.500, map 36.662 segitiga, enam tekstur 2K dan tujuh tekstur 1K, satu lightmap 2K.
+Keadaan sekarang: karakter 11.000 segitiga ditambah senjata 3.500, map 49.734 segitiga, enam tekstur 2K dan tujuh tekstur 1K, satu lightmap 2K.
 
 Angka ini sasaran awal dan akan disesuaikan setelah uji performa.
 

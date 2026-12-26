@@ -67,6 +67,7 @@ func _run() -> void:
 	await _people()
 	await _next_life()
 	await _screen()
+	await _going_down()
 	quit(1 if failed > 0 else 0)
 
 ## Crouching after the jump keeps the speed of the run. Only a jump out of a crouch is slow.
@@ -616,7 +617,7 @@ func _blades_on_walls() -> void:
 	var found: Dictionary = {}
 	for n: int in 4000:
 		var from: Vector3 = Vector3(randf_range(-27, 27), 1.5, randf_range(-20, 22))
-		var hit: Dictionary = space.intersect_ray(Ray.make(from, from + Ballistics.direction(randf_range(0, 360), 0.0) * 5.0))
+		var hit: Dictionary = space.intersect_ray(Ray.touch(from, from + Ballistics.direction(randf_range(0, 360), 0.0) * 5.0))
 		if not hit.is_empty() and (hit["collider"] as Object).has_meta("kind"):
 			found[scene.map.kind_of(hit)] = hit
 	var wrong: Array[String] = []
@@ -788,15 +789,17 @@ func _drop_and_take() -> void:
 func _glass() -> void:
 	var hit: Dictionary = {}
 	var is_glass: bool = false
-	for i: int in 9:   # frames and bars cover part of a window
-		var from: Vector3 = Vector3(-14.05 + i * 0.09, 1.55, 12.0)
-		if not is_glass:
-			hit = scene.get_world_3d().direct_space_state.intersect_ray(Ray.make(from, from + Vector3(0, 0, -6)))
+	# The windows moved into real openings, so the pane is taken from the list of the map and hit from the pier.
+	for p: Array in scene.map.panes:
+		if not is_glass and p[2] > 8.0:
+			var from: Vector3 = Vector3(p[0], p[1], 12.0)
+			hit = scene.get_world_3d().direct_space_state.intersect_ray(Ray.touch(from, from + Vector3(0, 0, -6)))
 			is_glass = not hit.is_empty() and scene.map.surface_of(hit) == "window"
 	if is_glass:
 		scene.effects.bullet(hit, Vector3(0, 0, -1), true)
 		await frames(2)
 		var one: float = scene.map._holes[0].w
+		hit["position"] += Vector3(0.13, 0.05, 0.0)   # beside the first hole; through the hole there is nothing to hit
 		scene.effects.bullet(hit, Vector3(0, 0, -1), true)
 		check("a shot breaks the pane (%.2f m), a second one opens it wide (%.2f m)" % [one, scene.map._holes[0].w], scene.map._holes.size() == 1 and scene.map._holes[0].w > one + 0.1)
 		await frames(120)
@@ -809,6 +812,125 @@ func _glass() -> void:
 		check("the pieces fall to the ground (%d of %d)" % [low, flying], flying > 10 and low == flying)
 	else:
 		check("found a window to shoot", false)
+	await _windows()
+
+## Windows are openings: eyes pass the glass, a round breaks it and flies on, grenades and blasts break it too.
+func _windows() -> void:
+	var w: Weapons = scene.weapons
+	var p: Player = scene.player
+	var space: PhysicsDirectSpaceState3D = scene.get_world_3d().direct_space_state
+	scene.respawn()
+	scene.effects.clear()
+	var foe: PracticeTarget = scene.targets[0]
+	for t: PracticeTarget in scene.targets:
+		t.frozen = true
+		t.position = Vector3(0, 60.0 + t.number * 4.0, 0)
+	if foe.down >= 0.0:
+		foe._stand_up()
+	# From the loft through a window of the warehouse to someone in the yard.
+	var line: Array[Vector3] = []
+	for pane: Array in scene.map.panes:
+		if pane[2] < 0.0 and line.is_empty():
+			for back: float in [14.45, 14.9]:   # near the rail; further back the sill is in the way
+				for x: float in [-4.4, -3.4, -2.6, -1.0, 1.0, 2.6, 3.4, 4.4]:
+					var eye: Vector3 = Vector3(x, 3.2 + 1.69, -back)
+					var middle: Vector3 = Vector3(pane[0], pane[1] - 0.17, pane[2])
+					var way: Vector3 = (middle - eye).normalized()
+					var end: Vector3 = eye + way * ((eye.y - 1.35) / -way.y) if way.y < -0.05 else eye
+					if line.is_empty() and end.z > -6.5 and end.z < 5.0 and space.intersect_ray(Ray.make(eye, end + way * 0.4)).is_empty() and space.intersect_ray(Ray.make(end, end + Vector3.DOWN * 1.05)).is_empty():
+						line = [eye, end, middle]
+	check("the loft looks into the yard through a window", not line.is_empty())
+	if line.is_empty():
+		return
+	foe.position = Vector3(line[1].x, 0.0, line[1].z)
+	foe.has_helmet = false
+	foe.health = 100.0
+	p.global_position = line[0] - Vector3(0, 1.69, 0)
+	p.velocity = Vector3.ZERO
+	w.equip(["heron", "tern", "kelp_knife", "squall", "fogbank"] as Array[String])
+	await frames(90)
+	p.global_position = Vector3(line[0].x, p.global_position.y, line[0].z)
+	await frames(2)
+	var to: Vector3 = (foe.global_position + Vector3.UP * 1.35 - scene.camera.global_position).normalized()
+	p.heading = rad_to_deg(atan2(to.x, -to.z))
+	p.elevation = rad_to_deg(asin(to.y))
+	w.want_aim = true
+	await frames(50)
+	w.trigger = true
+	await frames(3)
+	w.trigger = false
+	w.want_aim = false
+	check("a round breaks the window and hits the person behind it (%d holes, health %.0f)" % [scene.map._holes.size(), foe.health], scene.map._holes.size() == 1 and foe.health < 100.0)
+	check("the broken place is open, the pane next to it is whole", scene.map.is_open(Vector3(scene.map._holes[0].x, scene.map._holes[0].y, scene.map._holes[0].z)) and not space.intersect_ray(Ray.glass(line[0], line[0] + (line[2] - line[0]) * 1.2)).is_empty())
+	# A grenade through a shed window, then one that goes off in front of the others.
+	scene.effects.clear()
+	var target: Array = scene.map.panes.filter(func(q: Array) -> bool: return q[2] > 8.0)[0]
+	var g: Thrown = Thrown.new()
+	g.map = scene.map
+	g.smashed.connect(scene.effects.smash)
+	scene.add_child(g)
+	g.setup("squall", w.item_look("squall"), Vector3(target[0], target[1] + 0.05, 10.0), Vector3(0, 1.0, -13.0))
+	for i: int in 24:
+		await physics_frame
+	check("a grenade flies through a window into the shed (z %.2f)" % g.global_position.z, scene.map._holes.size() >= 1 and g.global_position.z < 8.3)
+	g.queue_free()
+	scene.effects.clear()
+	scene.effects.explosion(Vector3(target[0], 0.3, 10.4))
+	check("a blast breaks the windows around it (%d)" % scene.map._holes.size(), scene.map._holes.size() >= 4)
+	scene.effects.clear()
+	check("glass comes back whole", scene.map._holes.is_empty())
+	foe._stand_up()
+	scene.respawn()
+
+## Going down: the camera leaves the head, the body falls away from the harm, and the panel says who did it.
+func _going_down() -> void:
+	var p: Player = scene.player
+	var w: Weapons = scene.weapons
+	var hud: Hud = scene.hud
+	var foe: PracticeTarget = scene.targets[1]
+	var falls: Array[String] = []
+	var ways: Array[bool] = []
+	var free: bool = true
+	var seen: bool = true
+	for c: Array in [["ironhorn", Vector3(9, 1.5, 0), false], ["heron", Vector3(-12, 1.6, 0), true], ["squall", Vector3(0, 0.1, 1.2), false], ["kelp_knife", Vector3(0, 1.3, -0.9), false]]:
+		scene.respawn()
+		p.global_position = Vector3(-17.0, 0.05, -4.6)
+		await frames(20)
+		var start: Vector3 = p.global_position
+		scene.hurt_player(30.0, false, start + Vector3(5, 1, 5), scene.targets[2].number, "swiftlet")
+		scene.hurt_player(150.0, false, start + c[1], scene.me if c[0] == "squall" else foe.number, c[0], c[2])
+		for i: int in 110:
+			await process_frame
+			var eye: Vector3 = scene.camera.global_position
+			free = free and scene.get_world_3d().direct_space_state.intersect_ray(Ray.make(scene.death._focus + Vector3.UP * 0.35, eye)).is_empty()
+		var chest: Vector3 = scene.death.body._doll.at[Ragdoll.CHEST]
+		seen = seen and scene.camera.is_position_in_frustum(chest) and scene.camera.global_position.distance_to(chest) > 1.2
+		var moved: Vector3 = chest - start
+		var from: Vector3 = c[1]
+		ways.append(Vector3(moved.x, 0, moved.z).dot(Vector3(from.x, 0, from.z).normalized()) < 0.05 and moved.y < 0.7)
+		falls.append("%s %.2f m" % [c[0], Vector2(moved.x, moved.z).length()])
+	check("the body falls away from what hit it (%s)" % ", ".join(falls), ways == [true, true, true, true])
+	check("the camera sees the body and is never inside a wall", seen and free and not w.visible)
+	check("the panel names the killer, the weapon and all damage", hud.fallen["by"] == foe.number and hud.fallen["with"] == "kelp_knife" and scene.taken.size() == 2 and scene.taken[0]["amount"] == 70.0 and scene.taken[1]["amount"] == 30.0 and scene.taken[1]["with"] == "swiftlet")
+	# T while waiting: only what was confirmed is in the hands after five seconds.
+	var before: String = Loadout.chosen["main"]
+	scene.open_inventory()
+	Loadout.step(0, 1)
+	var picked: String = Loadout.chosen["main"]
+	scene.inventory.accept()
+	check("a choice while down waits for the new life", scene.away >= 0.0 and w.locked and not scene.inventory.visible)
+	scene.open_inventory()
+	Loadout.step(0, 1)
+	var waited: float = scene.away
+	for i: int in 400:
+		if scene.away >= 0.0:
+			waited = scene.away
+			await process_frame
+	check("the next life comes after five seconds (%.2f), closes the inventory and keeps only what was confirmed" % waited, absf(waited - 5.0) < 0.05 and not scene.inventory.visible and Loadout.chosen["main"] == picked and w.carried[0] == picked)
+	check("the view is back in the head", not scene.death.on and w.visible and scene.taken.is_empty() and hud.fallen.is_empty() and scene.camera.global_position.distance_to(p.global_position + Vector3.UP * p.eye) < 0.2)
+	while Loadout.chosen["main"] != before:
+		Loadout.step(0, 1)
+	Loadout.store()
 
 ## Nobody overlaps, and planted feet do not slide.
 func _people() -> void:
@@ -863,7 +985,7 @@ func _next_life() -> void:
 	scene.hurt_player(500.0)
 	await frames(30)
 	check("the player can go down", scene.away >= 0.0)
-	await frames(180)
+	await frames(300)   # five seconds since the seventh play test, three before
 	check("and comes back with the new weapon and full health", scene.away < 0.0 and scene.health == 100.0 and w.carried[0] == Loadout.chosen["main"] and w.carried[0] != before)
 	scene.swap_when = "now"
 	# In training Enter puts the choice into the hands at once, where the player stands.

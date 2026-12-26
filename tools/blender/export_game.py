@@ -126,6 +126,7 @@ def map_():
     for o in objs: bake_modifiers(o); o.data.transform(o.matrix_world); o.matrix_world=M()
     mats={}
     for o in objs:
+        a_=o.data.attributes.new('turned','BOOLEAN','FACE'); a_.data.foreach_set('value',[o.name.startswith('Doorv_')]*len(o.data.polygons))   # boards that stand upright
         k=classify(o.data.materials[0]); o['k']=k; mats.setdefault(k,o.data.materials[0]); o.data.materials[0]=mats[k]
     bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in objs]; bpy.context.view_layer.objects.active=objs[0]; bpy.ops.object.join(); o=objs[0]; o.name='Map'; me=o.data
     # faces nobody can see: undersides on the ground
@@ -133,21 +134,25 @@ def map_():
     names={i:classify(m) for i,m in enumerate(me.materials)}
     while me.uv_layers: me.uv_layers.remove(me.uv_layers[0])
     u1=me.uv_layers.new(name='UVMap'); u2=me.uv_layers.new(name='Light')
+    turned=me.attributes['turned'].data
     for p in me.polygons:
         k=SIZE.get(names[p.material_index],4.); n=p.normal; a=max(range(3),key=lambda i:abs(n[i]))
         for l in p.loop_indices:
             c=me.vertices[me.loops[l].vertex_index].co; u1.data[l].uv=((c.x,c.y) if a==2 else (c.x if n.y<0 else -c.x,c.z) if a==1 else (c.y if n.x>0 else -c.y,c.z)); u1.data[l].uv/=k
+            if turned[p.index].value: u1.data[l].uv=(u1.data[l].uv[1],u1.data[l].uv[0])
     me.uv_layers.active=u2; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(60),island_margin=.0008,area_weight=0.); bpy.ops.object.mode_set(mode='OBJECT')
     print('MAP triangles',sum(len(p.vertices)-2 for p in me.polygons),'materials',list(names.values()),flush=True)
     N_=2048; im=bpy.data.images.new('light',N_,N_,alpha=False,float_buffer=True)
     for m in me.materials: t=m.node_tree; q=t.nodes.new('ShaderNodeTexImage'); q.image=im; uvn=t.nodes.new('ShaderNodeUVMap'); uvn.uv_map='Light'; t.links.new(uvn.outputs[0],q.inputs[0]); t.nodes.active=q
     s.render.bake.use_pass_direct=True; s.render.bake.use_pass_indirect=True; s.render.bake.use_pass_color=False; s.render.bake.margin=6; s.cycles.samples=20 if '-q' in sys.argv else 40; s.cycles.max_bounces=3; s.cycles.use_denoising=False
     for x in s.objects: x.select_set(x is o)
-    bpy.context.view_layer.objects.active=o; bpy.ops.object.bake(type='DIFFUSE'); px=np.empty(N_*N_*4,np.float32); im.pixels.foreach_get(px); a=px.reshape(N_,N_,4)[::-1,:,:3].copy(); np.save('/tmp/light.npy',a); print('LIGHT mean',a.mean(),'p99',np.percentile(a,99),flush=True)
+    bpy.context.view_layer.objects.active=o; reuse='-r' in sys.argv   # only materials or texture directions changed: keep the light of the last bake
+    if not reuse: bpy.ops.object.bake(type='DIFFUSE'); px=np.empty(N_*N_*4,np.float32); im.pixels.foreach_get(px); np.save('/tmp/light.npy',px.reshape(N_,N_,4)[::-1,:,:3].copy())
+    a=np.load('/tmp/light.npy'); print('LIGHT mean',a.mean(),'p99',np.percentile(a,99),flush=True)
     import cv2
     e=np.sqrt(np.clip(a/6.,0,1)).astype(np.float32); e=cv2.medianBlur(e,3); e=cv2.bilateralFilter(e,7,.06,2.2); save_img('map_light.png',np.clip(e,0,1))
     # plain named materials for export
     for i,k in names.items(): x=bpy.data.materials.new(k); me.materials[i]=x
     for x in s.objects: x.select_set(x is o)
-    bpy.ops.export_scene.gltf(filepath=GAME+'map_spice_depot.glb',use_selection=True,export_format='GLB',export_yup=True,export_materials='EXPORT'); json.dump([[l[0],l[2],-l[1]] for l in g['LAMPS']],open(GAME+'lamps.json','w')); print('OK map',flush=True)
+    bpy.ops.export_scene.gltf(filepath=GAME+'map_spice_depot.glb',use_selection=True,export_format='GLB',export_yup=True,export_materials='EXPORT'); json.dump([[l[0],l[2],-l[1]] for l in g['LAMPS']],open(GAME+'lamps.json','w')); json.dump([[l[0],l[2],-l[1]] for l in g['LAMPS']+g['INDOOR']+g['SHED_LAMPS']],open(GAME+'bulbs.json','w')); json.dump([[round(v,4) for v in(x,z,-y,w,h)] for x,y,z,w,h in g['PANES']],open(GAME+'panes.json','w')); print('OK map',flush=True)
 if 'map' in sys.argv: map_()

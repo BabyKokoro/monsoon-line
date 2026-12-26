@@ -5,6 +5,7 @@ extends Node3D
 signal went_off(thrown: Thrown)
 signal bounced(where: Vector3, hard: float)
 signal sank(thrown: Thrown)
+signal smashed(pane: Dictionary, dir: Vector3)
 signal met(who: PracticeTarget, dir: Vector3, hard: float)
 
 var id: String = ""
@@ -13,6 +14,7 @@ var speed: Vector3 = Vector3.ZERO
 var fuse: float = 2.0
 var life: float = 0.0
 var resting: bool = false
+var map: SpiceDepot
 var _spin: Vector3 = Vector3.ZERO
 var _model: Node3D = Node3D.new()
 const RADIUS: float = 0.05
@@ -41,6 +43,12 @@ func _physics_process(delta: float) -> void:
 	if resting:
 		return
 	speed.y -= 13.0 * delta
+	# A pane does not stop it, but takes some of its speed.
+	if speed.length() > 3.0 and map:
+		var pane: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.glass(global_position, global_position + speed * delta))
+		if not pane.is_empty() and not map.is_open(pane["position"]):
+			smashed.emit(pane, speed.normalized())
+			speed *= 0.72
 	var left: float = delta
 	for i: int in 3:
 		var to: Vector3 = global_position + speed * left

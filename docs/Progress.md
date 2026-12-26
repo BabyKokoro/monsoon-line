@@ -26,6 +26,8 @@ Terakhir diperbarui: 26 Desember 2026
 
 - Masukan uji main keenam dan Bagian B: telapak kiri Glock menekan dasar magazen, gambar scope tegak, dua tebasan melepas helm, suara tusukan kepala baru, satu tombol Confirm di inventory, minimap, skor dan waktu di tengah atas, daftar kill dengan siluet senjata, panel HP, helm, dan peluru di kanan bawah, papan skor Tab, tanda arah tembakan, dan panel training.
 
+- Masukan uji main ketujuh dan Bagian C: jendela dengan bukaan asli dan kaca tembus pandang yang bisa ditembus peluru, isi kantor pabean, pintu dan pintu geser baru, lampu bertudung dengan dudukan, tubuh pemain yang terlihat jatuh, panel pembunuh dan kerusakan, hidup lagi setelah 5 detik, angka fps, serta suara tusukan yang kering.
+
 ## Belum ada
 
 - Lawan yang menembak balik, sehingga tanda arah tembakan dan helm hilang baru terlihat dari granat sendiri dan tes otomatis.
@@ -35,9 +37,9 @@ Terakhir diperbarui: 26 Desember 2026
 ## Berikutnya
 
 1. Pemilik proyek mencoba versi baru.
-2. Bagian C: bangunan. Lalu D karakter dan training.
+2. Bagian D: karakter dan training.
 
-Patokan fps mulai sekarang adalah pengaturan Ultra, karena itu yang dipakai pemilik proyek.
+Patokan fps mulai sekarang adalah pengaturan Ultra. Pemilik proyek mencatat 50 sampai 57 fps di Ultra pada versi a3be3296666b.
 
 ## Uji performa laptop acuan, 26 Desember 2026
 

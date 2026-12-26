@@ -4,10 +4,12 @@ extends Node3D
 
 signal sank(where: Vector3)
 signal landed(where: Vector3)
+signal smashed(pane: Dictionary, dir: Vector3)
 
 const KEEP: float = 45.0        # seconds before it disappears
 const REACH: float = 2.6         # metres from the eyes
 
+var map: SpiceDepot
 var id: String = ""
 var ammo: int = 0
 var reserve: int = 0
@@ -76,6 +78,11 @@ func _physics_process(delta: float) -> void:
 				_bounces = -1
 		return
 	speed.y -= 12.5 * delta
+	if map and speed.length() > 1.5:
+		var pane: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.glass(global_position, global_position + speed * delta))
+		if not pane.is_empty() and not map.is_open(pane["position"]):
+			smashed.emit(pane, speed.normalized())
+			speed *= 0.6
 	var to: Vector3 = global_position + speed * delta
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.make(global_position, to + speed.normalized() * 0.05))
 	if hit.is_empty():
