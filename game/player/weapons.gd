@@ -13,6 +13,7 @@ signal helmet_hit(point: Vector3, dir: Vector3)
 signal friend_in_front(who: PracticeTarget)
 signal thrown(id: String, from: Vector3, speed: Vector3)
 signal slashed(hit: Dictionary, dir: Vector3)
+signal dropped(id: String, rounds: int, spare: int)
 
 const ALL: Array[String] = ["ironhorn", "swiftlet", "bulkhead", "heron", "tern", "kelp_knife", "squall", "fogbank", "whiteout", "parrot"]
 ## How each weapon is handled: sounds, and what the left hand has to do.
@@ -29,7 +30,8 @@ const HANDLING: Dictionary = {
 	"parrot": {"kind": "throw", "draw": "draw_pistol"},
 }
 const SLASH: float = 0.52       # seconds for one cut
-const PIN: float = 0.42         # seconds to pull the pin
+const STAB: float = 0.62        # seconds for a stab, before the arm rests
+const PIN: float = 0.62         # seconds to pull the pin
 const THROW: float = 0.50       # seconds for the arm to follow through
 const DRAW: float = 0.46
 const GRIP: Vector3 = Vector3(0.10, -0.19, -0.37)
@@ -37,7 +39,14 @@ const ELBOW: Vector3 = Vector3(0.33, -0.42, -0.08)   # a knife or a grenade swin
 ## How far the weapon turns while the magazine is changed: up, sideways, around its barrel.
 const RELOAD_TILT: Dictionary = {"ironhorn": Vector3(0.30, -0.38, 0.42), "swiftlet": Vector3(0.30, -0.38, 0.42), "heron": Vector3(0.28, -0.34, 0.45), "tern": Vector3(0.45, -0.30, 0.35)}
 const RELOAD_SHIFT: Dictionary = {"ironhorn": Vector3(-0.03, 0.09, -0.06), "swiftlet": Vector3(-0.03, 0.09, -0.06), "heron": Vector3(-0.03, 0.08, -0.06), "tern": Vector3(-0.02, 0.09, 0.0)}
+## The right hand leaves the grip to the side first, then takes the bolt or the charging handle.
+const BESIDE: Vector3 = Vector3(0.080, 0.022, 0.030)
+const KNOB: Vector3 = Vector3(0.072, 0.078, 0.036)
+const KNOB_UP: Vector3 = Vector3(0.006, 0.066, 0.0)
+const HANDLE: Vector3 = Vector3(0.050, 0.078, -0.115)
 const GRAB: Dictionary = {"ironhorn": 0.085, "swiftlet": 0.10, "heron": 0.03, "tern": 0.03}
+## How hard a round pushes the one it brings down. Each shotgun pellet counts, but only the last one shows.
+const PUSH: Dictionary = {"Rifle": 1.0, "SMG": 0.75, "Pistol": 0.75, "Shotgun": 1.7, "Sniper": 1.6}
 const VIEW_SCALE: float = 0.4   # drawn small and close, so it does not poke through walls
 
 var player: Player
@@ -53,6 +62,11 @@ var locked: bool = false        # no shooting while the inventory is open
 var _slash: float = -1.0
 var _slash_done: bool = false
 var _slash_turn: int = 0
+var _stab: bool = false
+var _rest: float = 0.0          # seconds until the knife can be used again
+var _press: float = 0.0         # how far the trigger finger is pulled
+var _calm_shift: Vector3 = Vector3.ZERO
+var _calm_tilt: Vector3 = Vector3.ZERO
 var _pin: float = -1.0
 var _throwing: float = -1.0
 var _let_go: bool = false
@@ -153,7 +167,7 @@ func _ready() -> void:
 
 ## A new life: full magazines, all spare rounds, one grenade and one utility item.
 func equip(ids: Array[String]) -> void:
-	carried = ids
+	carried = ids.duplicate()
 	refill(ids)
 	_let_everything_go()
 	select(ids[0], true)
@@ -170,11 +184,47 @@ func is_gun() -> bool:
 
 func _let_everything_go() -> void:
 	_slash = -1.0
+	_stab = false
 	_pin = -1.0
 	_throwing = -1.0
 	_let_go = false
 
+## Main weapon 0, secondary weapon 1. Only these two can be dropped.
+static func slot_of(id: String) -> int:
+	return {"Main": 0, "Second": 1}.get(Items.weapon(id).get("slot", ""), -1)
+
+## Lets go of the gun in the hands. The slot stays empty until another gun is picked up.
+func drop() -> bool:
+	if not is_gun() or locked or not carried.has(current):
+		return false
+	var id: String = current
+	carried[slot_of(id)] = ""
+	dropped.emit(id, int(ammo[id]), int(reserve[id]))
+	ammo[id] = 0
+	reserve[id] = 0
+	reloading = 0.0
+	# The next best thing in the bag: the other gun, else the knife.
+	for other: String in carried:
+		if other != id and has(other):
+			select(other)
+			break
+	return true
+
+func can_take(id: String) -> bool:
+	var slot: int = slot_of(id)
+	return slot >= 0 and carried.size() > slot and carried[slot].is_empty()
+
+## Picks a gun up into its empty slot. It comes into the hands unless another gun is there.
+func take(id: String, rounds: int, spare: int) -> void:
+	carried[slot_of(id)] = id
+	ammo[id] = rounds
+	reserve[id] = spare
+	if not is_gun() and _pin < 0.0 and _throwing < 0.0:
+		select(id, true)
+
 func has(id: String) -> bool:
+	if id.is_empty():
+		return false
 	return HANDLING[id]["kind"] != "throw" or int(ammo.get(id, 0)) > 0
 
 func select(id: String, again: bool = false) -> void:
@@ -207,7 +257,12 @@ func draw_sound() -> String:
 	return HANDLING[current]["draw"]
 
 func previous() -> void:
-	select(_last_slot if has(_last_slot) and _last_slot != current else (carried[1] if current == carried[0] else carried[0]))
+	var order: Array[String] = [_last_slot]
+	order.append_array(carried)
+	for id: String in order:
+		if id != current and carried.has(id) and has(id):
+			select(id)
+			return
 
 func reload() -> void:
 	if not is_gun() or reloading > 0.0 or ammo[current] >= int(data["magazine"]) or _swap > 0.0 or _since_shot < 0.12 or reserve[current] <= 0:
@@ -342,7 +397,7 @@ func _shoot() -> void:
 				amount = maxf(amount, who.health)   # nothing stops a clean hit to the head
 			if best_part != "head":
 				best_part = "head" if head else ("helmet" if helmets.get(who, false) else found["part"])
-			who.hurt(amount, head, dir)
+			who.hurt(amount, head, dir, found["point"], PUSH.get(data["class"], 1.0))
 			if solid < 3 and not helmets.get(who, false):
 				wounded.emit(found["point"], dir, head)
 			solid += 1
@@ -383,18 +438,25 @@ func _hand_item(delta: float) -> void:
 	_since_shot += 0.0
 	recoil *= exp(-8.0 * delta)
 	shown_recoil = shown_recoil.lerp(recoil, 1.0 - exp(-delta * 34.0))
+	_rest = maxf(0.0, _rest - delta)
 	if HANDLING[current]["kind"] == "knife":
-		if _slash < 0.0 and trigger and not locked and _swap <= 0.0:
-			_slash = 0.0
-			_slash_done = false
-			_slash_turn = 1 - _slash_turn
-			sound.emit("knife_swing", -9.0)
-		elif _slash >= 0.0:
+		if _slash < 0.0:
+			if (trigger or want_aim) and not locked and _swap <= 0.0 and _rest <= 0.0:
+				_slash = 0.0
+				_slash_done = false
+				# Left button cuts from side to side, right button stabs straight ahead.
+				_stab = want_aim and not trigger
+				if _stab:
+					_rest = float(data.get("stab_delay", 1.0))
+				else:
+					_slash_turn = 1 - _slash_turn
+				sound.emit("knife_swing", -9.0)
+		else:
 			_slash += delta
-			if _slash > 0.15 and not _slash_done:
+			if _slash > (0.20 if _stab else 0.17) and not _slash_done:
 				_slash_done = true
 				_cut()
-			if _slash > SLASH:
+			if _slash > (STAB if _stab else SLASH):
 				_slash = -1.0
 		return
 	if _throwing >= 0.0:
@@ -415,9 +477,11 @@ func _hand_item(delta: float) -> void:
 		if trigger or want_aim:
 			_pin = 0.0
 			_lob = want_aim and not trigger
-			sound.emit("pin", -9.0)
+			_said.erase("pin")
 	else:
 		_pin += delta
+		if _pin > PIN * 0.48:
+			_say("pin", "pin", -9.0)
 		if _pin > PIN and not trigger and not want_aim:
 			_throwing = 0.0
 
@@ -442,9 +506,10 @@ func _cut() -> void:
 	if best:
 		var behind: bool = best.global_basis.z.dot(Vector3(dir.x, 0, dir.z).normalized()) > 0.45
 		hits += 1
-		best.hurt(data["from_behind"] if behind else data["damage"], false, dir)
+		var amount: float = data["stab"] if _stab else data["damage"]
+		best.hurt(maxf(amount, data["from_behind"]) if behind else amount, false, dir, from + dir * from.distance_to(best.global_position + Vector3.UP * 1.25), 0.8 if _stab else 0.55)
 		wounded.emit(best.global_position + Vector3.UP * 1.25 - dir * 0.2, dir, behind)
-		sound.emit("knife_hit", -5.0)
+		sound.emit("knife_stab" if _stab else "knife_hit", -5.0)
 		hit.emit("body", best.down >= 0.0)
 	elif not wall.is_empty():
 		slashed.emit(wall, dir)
@@ -502,9 +567,9 @@ func _reload_step(delta: float) -> void:
 		ammo[current] = int(ammo[current]) + take
 		reserve[current] = int(reserve[current]) - take
 	if h["kind"] == "bolt":
-		if t > 0.74:
+		if t > 0.77:
 			_say("open", "sniper_bolt_open")
-		if t > 0.86:
+		if t > 0.89:
 			_say("close", "sniper_bolt_close")
 	elif t > 0.755:
 		_say("bolt", h["bolt"], -5.0)
@@ -587,12 +652,13 @@ func _place_view(delta: float) -> void:
 		tilt = act[1]
 		if HANDLING[current]["kind"] == "throw":
 			_parts[current]["body"].visible = not _let_go
-			mag_seen = _pin < PIN * 0.45 and not _let_go
+			mag_seen = _pin < PIN * 0.56 and not _let_go
 			if _pin >= 0.0 and _throwing < 0.0 and _pin < PIN:
 				left_seen = true
 				var k_pin: float = _pin / PIN
-				hand.origin = _path(k_pin, [[0.0, Vector3(-0.22, -0.26, 0.10)], [0.42, Vector3.ZERO], [0.56, Vector3(-0.03, 0.0, 0.01)], [1.0, Vector3(-0.30, -0.24, 0.10)]])
-				if k_pin > 0.45:
+				hand.origin = _path(k_pin, [[0.0, Vector3(-0.20, -0.30, 0.14)], [0.22, Vector3(-0.07, -0.085, 0.045)], [0.42, Vector3.ZERO], [0.55, Vector3.ZERO], [0.70, Vector3(-0.075, 0.006, 0.020)], [1.0, Vector3(-0.30, -0.28, 0.14)]])
+				hand.basis = Basis(Vector3.BACK, 0.30 * _there_and_back(k_pin, 0.52, 0.66, 0.80, 1.0))
+				if k_pin > 0.55:
 					mag = hand.origin
 					mag_seen = true
 	elif reloading > 0.0 and HANDLING[current]["kind"] == "shells":
@@ -624,21 +690,22 @@ func _place_view(delta: float) -> void:
 		var grab: Vector3 = _vec(_meta[current]["mag"]) - palm + down * float(GRAB[current]) + Vector3(-0.022, 0.0, 0.0)
 		var gone: Vector3 = grab + down * 0.30 + Vector3(-0.16, 0.0, 0.10)
 		var out: Vector3 = down * 0.12
+		var under: Vector3 = grab * 0.5 + down * 0.075 + Vector3(-0.045, 0.0, 0.0)   # around the gun, never through it
 		var chamber: Vector3 = _vec(_meta[current]["bolt"]) - palm + Vector3(-0.030, 0.0, -0.010)
 		hand.basis = Basis(Vector3.RIGHT, 0.32 * well)
 		var rack: float = _there_and_back(t, 0.755, 0.815, 0.825, 0.865)
 		if HANDLING[current]["kind"] == "bolt":
-			hand.origin = _path(t, [[0.0, Vector3.ZERO], [0.11, grab], [0.15, grab], [0.21, grab + out], [0.30, gone], [0.38, gone], [0.48, grab + out], [0.565, grab], [0.62, grab], [0.74, Vector3.ZERO], [1.0, Vector3.ZERO]])
-			bolt = travel * _there_and_back(t, 0.76, 0.81, 0.87, 0.92)
-			lift = _there_and_back(t, 0.72, 0.76, 0.92, 0.96)
-			right = Vector3(0.018, 0.075, -0.018) * _there_and_back(t, 0.64, 0.72, 0.96, 1.0) + Vector3(0, 0, bolt)
+			hand.origin = _path(t, [[0.0, Vector3.ZERO], [0.055, under], [0.11, grab], [0.15, grab], [0.21, grab + out], [0.30, gone], [0.38, gone], [0.48, grab + out], [0.565, grab], [0.61, grab], [0.67, under], [0.74, Vector3.ZERO], [1.0, Vector3.ZERO]])
+			bolt = travel * _there_and_back(t, 0.79, 0.84, 0.86, 0.91)
+			lift = _there_and_back(t, 0.75, 0.79, 0.91, 0.94)
+			right = _path(t, [[0.0, Vector3.ZERO], [0.65, Vector3.ZERO], [0.70, BESIDE], [0.75, KNOB], [0.94, KNOB], [0.97, BESIDE], [1.0, Vector3.ZERO]]) + KNOB_UP * lift + _back() * bolt
 		elif HANDLING[current].has("right"):
 			# The left hand goes back to the handguard while the right hand pulls the handle on the right side.
-			hand.origin = _path(t, [[0.0, Vector3.ZERO], [0.11, grab], [0.15, grab], [0.21, grab + out], [0.30, gone], [0.38, gone], [0.48, grab + out], [0.565, grab], [0.60, grab], [0.71, Vector3.ZERO], [1.0, Vector3.ZERO]])
+			hand.origin = _path(t, [[0.0, Vector3.ZERO], [0.055, under], [0.11, grab], [0.15, grab], [0.21, grab + out], [0.30, gone], [0.38, gone], [0.48, grab + out], [0.565, grab], [0.60, grab], [0.655, under], [0.72, Vector3.ZERO], [1.0, Vector3.ZERO]])
 			bolt = travel * rack
-			right = Vector3(0.055, 0.075, -0.115) * _there_and_back(t, 0.66, 0.755, 0.875, 0.97) + _back() * bolt
+			right = _path(t, [[0.0, Vector3.ZERO], [0.655, Vector3.ZERO], [0.70, BESIDE], [0.755, HANDLE], [0.875, HANDLE], [0.93, BESIDE], [0.98, Vector3.ZERO], [1.0, Vector3.ZERO]]) + _back() * bolt
 		else:
-			hand.origin = _path(t, [[0.0, Vector3.ZERO], [0.11, grab], [0.15, grab], [0.21, grab + out], [0.30, gone], [0.38, gone], [0.48, grab + out], [0.565, grab], [0.60, grab], [0.71, chamber], [0.755, chamber], [0.815, chamber + _back() * (travel + 0.010)], [0.84, chamber + _back() * (travel + 0.020) + Vector3(-0.03, 0.0, 0.0)], [0.96, Vector3.ZERO], [1.0, Vector3.ZERO]])
+			hand.origin = _path(t, [[0.0, Vector3.ZERO], [0.055, under], [0.11, grab], [0.15, grab], [0.21, grab + out], [0.30, gone], [0.38, gone], [0.48, grab + out], [0.565, grab], [0.60, grab], [0.71, chamber], [0.755, chamber], [0.815, chamber + _back() * (travel + 0.010)], [0.84, chamber + _back() * (travel + 0.020) + Vector3(-0.03, 0.0, 0.0)], [0.96, Vector3.ZERO], [1.0, Vector3.ZERO]])
 			bolt = travel * rack
 			if current == "tern":
 				if _from_empty and t < 0.80:
@@ -654,9 +721,9 @@ func _place_view(delta: float) -> void:
 			bolt = travel * _there_and_back(_chambering, 0.20, 0.33, 0.38, 0.54)
 			tilt = Vector3(0.04, 0, 0.05) * _there_and_back(_chambering, 0.16, 0.30, 0.42, 0.62) * (1.0 - k * 0.6)
 		elif current == "heron":
-			lift = _there_and_back(_chambering, 0.34, 0.44, 0.98, 1.08)
+			lift = _there_and_back(_chambering, 0.36, 0.46, 0.92, 1.02)
 			bolt = travel * _there_and_back(_chambering, 0.46, 0.60, 0.76, 0.92)
-			right = Vector3(0.018, 0.075, -0.018) * _there_and_back(_chambering, 0.18, 0.34, 1.08, 1.26) + Vector3(0, 0, bolt)
+			right = _path(_chambering, [[0.0, Vector3.ZERO], [0.14, Vector3.ZERO], [0.25, BESIDE], [0.36, KNOB], [1.02, KNOB], [1.14, BESIDE], [1.28, Vector3.ZERO]]) + KNOB_UP * lift + _back() * bolt
 			tilt = Vector3(0.02, 0.0, -0.10) * _there_and_back(_chambering, 0.20, 0.42, 0.95, 1.20)
 	if current == "bulkhead" and not (reloading > 0.0 and _shell_left > 0):
 		hand.origin += _back() * bolt
@@ -667,9 +734,28 @@ func _place_view(delta: float) -> void:
 		(_parts[current]["mag"] as MeshInstance3D).visible = mag_seen
 	(_parts[current]["arm_l"] as MeshInstance3D).visible = left_seen
 	if _parts[current].has("bolt"):
-		_move("bolt", _back() * bolt + Vector3(0.012, 0.018, 0.0) * lift)
+		_move("bolt", _back() * bolt)
+		if lift > 0.0:
+			# The bolt turns in its bed, so the handle swings up.
+			var axis: Vector3 = _vec(_meta[current]["bolt"]) + Vector3(-0.056, 0.037, 0.0)
+			var swing: Basis = Basis(_back(), 0.96 * lift)
+			var around: Basis = Basis(Vector3.UP, PI)
+			(_parts[current]["bolt"] as Node3D).transform = Transform3D(around * swing * around, around * (axis - swing * axis + _back() * bolt))
 	_move("arm_r", right)
+	if _parts[current].has("finger"):
+		# The finger pulls the trigger, and stays off it while the hand is busy elsewhere.
+		var pulled: float = 1.0 if (trigger and reloading <= 0.0 and _swap <= 0.0 and Items.is_automatic(data)) or _since_shot < 0.07 else 0.0
+		_press = lerpf(_press, pulled, 1.0 - exp(-delta * (60.0 if pulled > 0.0 else 22.0)))
+		var knuckle: Vector3 = _vec(_meta[current]["finger"])
+		var bend: Basis = Basis(_vec(_meta[current]["up"]).normalized(), 0.15 * _press)
+		var half: Basis = Basis(Vector3.UP, PI)
+		(_parts[current]["finger"] as Node3D).transform = Transform3D(half * bend * half, half * (knuckle - bend * knuckle + right))
 	_turn_hand(hand)
+	var calm: float = 1.0 - exp(-delta * 26.0)
+	_calm_shift = _calm_shift.lerp(shift, calm)
+	_calm_tilt = _calm_tilt.lerp(tilt, calm)
+	shift = _calm_shift
+	tilt = _calm_tilt
 	# Drawing: up from below, with a turn of the wrist.
 	var draw: float = smoothstep(0.0, DRAW, _swap)
 	place.origin += Vector3(0.05, -0.36, 0.06) * draw
@@ -685,26 +771,36 @@ func _place_view(delta: float) -> void:
 
 ## Where a knife or a grenade is held at this moment: shift and tilt.
 func _item_pose() -> Array:
+	var breath: Vector3 = Vector3(sin(_clock * 1.3) * 0.0015, sin(_clock * 1.9) * 0.0022, 0.0)
 	if HANDLING[current]["kind"] == "knife":
 		if _slash < 0.0:
-			return [Vector3.ZERO, Vector3.ZERO]
-		var s: float = _slash / SLASH
-		var back: float = _there_and_back(s, 0.0, 0.20, 0.24, 0.42)
-		var cut: float = _there_and_back(s, 0.20, 0.44, 0.58, 1.0)
+			return [breath, Vector3(sin(_clock * 1.9 + 0.6) * 0.008, sin(_clock * 1.3) * 0.010, 0.0)]
+		var s: float = _slash / (STAB if _stab else SLASH)
+		var zero: Array = [1.0, Vector3.ZERO]
+		if _stab:
+			# Back to the shoulder, straight out, held for a moment, and home.
+			return [_path(s, [[0.0, Vector3.ZERO], [0.20, Vector3(0.015, 0.010, 0.085)], [0.36, Vector3(-0.075, 0.030, -0.150)], [0.46, Vector3(-0.075, 0.030, -0.158)], [0.72, Vector3(-0.02, 0.0, -0.03)], zero]),
+				_path(s, [[0.0, Vector3.ZERO], [0.20, Vector3(-0.10, -0.10, 0.10)], [0.36, Vector3(0.10, 0.12, -0.32)], [0.46, Vector3(0.11, 0.13, -0.34)], [0.72, Vector3(0.0, 0.02, -0.05)], zero])]
 		if _slash_turn == 0:
-			return [Vector3(0.02, 0.03, 0.0) * back + Vector3(-0.02, 0.05, -0.08) * cut, Vector3(0.22, -0.34, 0.0) * back + Vector3(0.02, 0.62, 0.10) * cut]
-		return [Vector3(0.0, 0.0, 0.07) * back + Vector3(-0.07, 0.09, -0.19) * cut, Vector3(0.12, 0.06, 0.0) * back + Vector3(-0.16, 0.22, -0.10) * cut]
+			# From right to left.
+			return [_path(s, [[0.0, Vector3.ZERO], [0.22, Vector3(0.035, 0.040, 0.010)], [0.44, Vector3(-0.055, 0.055, -0.095)], [0.58, Vector3(-0.105, 0.015, -0.070)], [0.80, Vector3(-0.03, -0.025, 0.0)], zero]),
+				_path(s, [[0.0, Vector3.ZERO], [0.22, Vector3(0.18, -0.34, 0.16)], [0.44, Vector3(0.06, 0.42, 0.02)], [0.58, Vector3(-0.08, 0.68, -0.08)], [0.80, Vector3(-0.08, 0.20, -0.04)], zero])]
+		# And back from left to right, higher to lower.
+		return [_path(s, [[0.0, Vector3.ZERO], [0.22, Vector3(-0.045, 0.085, -0.030)], [0.44, Vector3(-0.015, 0.050, -0.110)], [0.58, Vector3(0.040, -0.010, -0.070)], [0.80, Vector3(0.02, -0.025, 0.0)], zero]),
+			_path(s, [[0.0, Vector3.ZERO], [0.22, Vector3(0.12, 0.38, -0.14)], [0.44, Vector3(0.02, 0.02, 0.10)], [0.58, Vector3(-0.12, -0.26, 0.20)], [0.80, Vector3(-0.06, -0.08, 0.06)], zero])]
 	var low: float = -0.75 if _lob else 1.0
+	var cocked: Vector3 = Vector3(0.02, 0.035 * low, 0.015)
+	var turned: Vector3 = Vector3(0.34 * low, -0.10, 0.0)
 	if _throwing >= 0.0:
 		var s: float = _throwing / THROW
-		var swing: float = smoothstep(0.0, 0.30, s)
-		var gone: float = smoothstep(0.38, 0.95, s)
-		return [Vector3(0.02, 0.04 * low, 0.05).lerp(Vector3(-0.07, 0.07, -0.15), swing) + Vector3(0.05, -0.50, 0.05) * gone, Vector3(0.50 * low, -0.10, 0).lerp(Vector3(-0.12, 0.34, 0), swing)]
+		return [_path(s, [[0.0, cocked], [0.10, cocked + Vector3(0.0, 0.008 * low, 0.018)], [0.32, Vector3(-0.06, 0.05, -0.10)], [0.55, Vector3(-0.05, -0.16, -0.08)], [1.0, Vector3(0.0, -0.50, -0.02)]]),
+			_path(s, [[0.0, turned], [0.10, turned * 1.12], [0.32, Vector3(-0.12, 0.34, 0.0)], [0.55, Vector3(-0.42, 0.40, 0.0)], [1.0, Vector3(-0.60, 0.30, 0.0)]])]
 	if _pin >= 0.0:
-		var close: float = _there_and_back(_pin / PIN, 0.0, 0.35, 0.65, 1.0)
-		var ready_now: float = smoothstep(PIN * 0.8, PIN * 1.5, _pin)
-		return [Vector3(-0.03, 0.03, 0.0) * close + Vector3(0.02, 0.04 * low, 0.05) * ready_now, Vector3(0.50 * low * ready_now, 0.14 * close - 0.10 * ready_now, 0.0)]
-	return [Vector3.ZERO, Vector3.ZERO]
+		var s: float = minf(1.6, _pin / PIN)
+		# Both hands meet in the middle, pull apart, and the throwing arm goes back.
+		return [breath * 0.5 + _path(s, [[0.0, Vector3.ZERO], [0.40, Vector3(-0.030, 0.026, 0.0)], [0.56, Vector3(-0.026, 0.026, 0.004)], [0.72, Vector3(0.004, 0.022, 0.012)], [1.45, cocked]]),
+			_path(s, [[0.0, Vector3.ZERO], [0.40, Vector3(0.0, 0.13, 0.0)], [0.56, Vector3(0.02, 0.12, 0.0)], [0.72, Vector3(0.05, 0.02, -0.04)], [1.45, turned]])]
+	return [breath, Vector3.ZERO]
 
 ## Models face backwards in the file, so a camera-space offset is turned around first.
 func _move(part: String, offset: Vector3) -> void:
@@ -722,11 +818,30 @@ func _back() -> Vector3:
 func _there_and_back(t: float, a: float, b: float, c: float, d: float) -> float:
 	return smoothstep(a, b, t) * (1.0 - smoothstep(c, d, t))
 
+## A smooth line through the keys. The speed never jumps, and between two keys it never goes past either of them.
 func _path(t: float, keys: Array) -> Vector3:
-	for i: int in keys.size() - 1:
-		if t <= keys[i + 1][0]:
-			return (keys[i][1] as Vector3).lerp(keys[i + 1][1], smoothstep(keys[i][0], keys[i + 1][0], t))
-	return keys[-1][1]
+	var last: int = keys.size() - 1
+	if t <= keys[0][0]:
+		return keys[0][1]
+	for i: int in last:
+		if t > keys[i + 1][0]:
+			continue
+		var a: Vector3 = keys[i][1]
+		var b: Vector3 = keys[i + 1][1]
+		var wide: float = keys[i + 1][0] - keys[i][0]
+		var now: Vector3 = (b - a) / wide
+		var before: Vector3 = (a - (keys[i - 1][1] as Vector3)) / (keys[i][0] - keys[i - 1][0]) if i > 0 else Vector3.ZERO
+		var after: Vector3 = ((keys[i + 2][1] as Vector3) - b) / (keys[i + 2][0] - keys[i + 1][0]) if i + 2 <= last else Vector3.ZERO
+		var m0: Vector3 = Vector3(_even(before.x, now.x), _even(before.y, now.y), _even(before.z, now.z)) * wide
+		var m1: Vector3 = Vector3(_even(now.x, after.x), _even(now.y, after.y), _even(now.z, after.z)) * wide
+		var s: float = (t - keys[i][0]) / wide
+		var s2: float = s * s
+		var s3: float = s2 * s
+		return a * (2.0 * s3 - 3.0 * s2 + 1.0) + m0 * (s3 - 2.0 * s2 + s) + b * (3.0 * s2 - 2.0 * s3) + m1 * (s3 - s2)
+	return keys[last][1]
+
+func _even(a: float, b: float) -> float:
+	return 2.0 * a * b / (a + b) if a * b > 0.0 else 0.0
 
 func _vec(a: Array) -> Vector3:
 	return Vector3(a[0], a[1], a[2])
@@ -734,6 +849,12 @@ func _vec(a: Array) -> Vector3:
 func show_all(on: bool) -> void:
 	for id: String in _views:
 		(_views[id] as Node3D).visible = on or id == current
+
+func parts_of(id: String) -> Dictionary:
+	return _parts[id]
+
+func lying_shape(id: String) -> ArrayMesh:
+	return Pickup.shape_of(id, _parts[id], _vec(_meta[id]["forward"]), _vec(_meta[id]["up"]))
 
 ## The model of an item in the hand, for the copy that flies away.
 func item_look(id: String) -> MeshInstance3D:

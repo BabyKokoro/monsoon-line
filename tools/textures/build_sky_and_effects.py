@@ -1,6 +1,6 @@
 """Paints the dusk panorama, the sea's wave map, and the bullet, glass and blood marks. No outside images.
 Usage: python3 tools/textures/build_sky_and_effects.py"""
-import numpy as np,cv2,pathlib
+import numpy as np,cv2,pathlib,math
 A=pathlib.Path(__file__).parents[2]/'game/assets'; R=np.random.default_rng(11)
 def field(n,slope,seed,lo=1,hi=1e9):
     r=np.random.default_rng(seed); f=np.fft.fft2(r.standard_normal((n,n))); k=np.hypot(*np.meshgrid(np.fft.fftfreq(n)*n,np.fft.fftfreq(n)*n)); k[0,0]=1; g=k**-slope*(k>=lo)*(k<=hi); g[0,0]=0; a=np.real(np.fft.ifft2(f*g)); return ((a-a.mean())/a.std()).astype(np.float32)
@@ -89,13 +89,40 @@ dent(6,61); dent(7,67)
 g1=cracks(71,13,.95,.55,.35); rg=np.zeros((C,C),np.float32)
 for q in(.22,.40,.62): rg=np.maximum(rg,np.exp(-((rr-q*(1+ring(int(q*100),.10)))/.010)**2)*(ring(int(q*100)+5,1.)>-.3))
 hole=ss(.11,.07,rr*(1+ring(73,.2))); put(8,np.ones((C,C,3))*np.where(hole>.5,.03,.96)[...,None],np.maximum(np.maximum(g1,rg*.8)*.95,np.maximum(hole,ss(.5,0,rr)*.22))); soft=ss(.42,.05,rr*(1+ring(77,.25)))*(.6+.4*(field(C,1.1,78)>-.2)); put(9,np.ones((C,C,3))*G([.12,.10,.085]),soft*.75)
-def blood(i,seed,spread,streak):
-    r=np.random.default_rng(seed); m=np.zeros((C*4,C*4),np.float32); c=C*2
-    for _ in range(13): a=r.uniform(0,6.28); d=abs(r.normal(0,.20))*c; cv2.circle(m,(int(c+np.cos(a)*d),int(c+np.sin(a)*d)),int(r.uniform(.05,.16)*c),1.,-1,cv2.LINE_AA)
-    for _ in range(95):
-        a=r.uniform(0,6.28); d=r.uniform(.22,spread)*c; q=(int(c+np.cos(a)*d),int(c+np.sin(a)*d)); s=max(1,int(abs(r.normal(0,.020))*c*(1.2-d/c))+2); cv2.ellipse(m,q,(int(s*r.uniform(1.4,3.6 if streak else 1.8)),s),np.degrees(a),0,360,1.,-1,cv2.LINE_AA)
-    m=cv2.GaussianBlur(m,(0,0),5); m=ss(.42,.58,m+field(C*4,1.4,seed+3)*.07*(m>.05)); m=cv2.resize(m.astype(np.float32),(C,C),interpolation=cv2.INTER_AREA); th_=cv2.GaussianBlur(m,(0,0),9); gx=cv2.Sobel(th_,cv2.CV_32F,1,1,ksize=5); rgb=G([.24,.012,.012])*(1.15-.55*th_)[...,None]+np.clip(-gx*.05,0,.16)[...,None]; put(i,rgb,m*.93)
-for i,(s,sp,st) in enumerate(((81,.92,True),(83,.95,True),(87,.80,False),(89,.72,False))): blood(12+i,s,sp,st)
+# blood is painted as thickness: thin film is bright and clear, thick film is almost black
+K=4
+def stain(i,h):
+    h=cv2.resize(h,(C,C),interpolation=cv2.INTER_AREA); n=field(C*2,1.4,300+i,4)[:C,:C]*.5; h=np.clip(h,0,1.6); d=np.clip(h*(1+n*.18),0,1.6)[...,None]
+    thin,mid,deep=np.array([.40,.030,.022]),np.array([.245,.010,.010]),np.array([.085,.004,.005]); q=ss(.05,.55,d); w=ss(.5,1.25,d); put(i,(thin*(1-q)+mid*q)*(1-w)+deep*w,(ss(.03,.42,h)*.97))
+def drops(r,n,where,smin,smax,power=2.4):
+    """droplets with many small ones and few large ones; where(r) gives place, direction and stretch"""
+    m=np.zeros((C*K,C*K),np.float32)
+    for _ in range(n):
+        x,y,th,st=where(r); s=smin*(1-r.random()*(1-(smin/smax)**power))**(-1/power); L=s*st; c=(int((x*.5+.5)*C*K*16),int((y*.5+.5)*C*K*16)); q=np.zeros_like(m) if s>.03 else None
+        ax=(max(1,int(L*C*K*.5*16)),max(1,int(s*C*K*.5*16)))
+        cv2.ellipse(m,c,ax,np.degrees(th),0,360,float(min(1.3,.35+s*22)),-1,cv2.LINE_AA,4)
+        if st>1.7 and s>.008: # a tail with a small bead: the drop hit at a slant
+            e=(x+math.cos(th)*(L*.8+s*1.3),y+math.sin(th)*(L*.8+s*1.3)); cv2.circle(m,(int((e[0]*.5+.5)*C*K*16),int((e[1]*.5+.5)*C*K*16)),max(1,int(s*.22*C*K*.5*16)),.5,-1,cv2.LINE_AA,4)
+    return m
+def blot(seed,r0,rough,fine=.16,slope=1.75):
+    yy_,xx_=np.mgrid[0:C*K,0:C*K]; X_,Y_=xx_/(C*K/2)-1,yy_/(C*K/2)-1; f=cv2.resize(field(C,slope,seed,2,40),(C*K,C*K),interpolation=cv2.INTER_CUBIC); g=cv2.resize(field(C,1.0,seed+1,8,90),(C*K,C*K),interpolation=cv2.INTER_CUBIC); d=r0-np.hypot(X_,Y_)+f*rough+g*rough*fine; return d
+def spatter(i,seed,core):
+    r=np.random.default_rng(seed)
+    def ring_(r): a=r.random()*2*np.pi; q=min(.93,.10+abs(r.normal(0,.34))); return q*np.cos(a),q*np.sin(a),a+r.normal(0,.08),1+q*2.6*r.random()
+    m=drops(r,900,ring_,.0045,.060); d=blot(seed,core,.075); m=np.maximum(m,ss(0,.05,d)*(.55+ss(.03,.20,d)*.8)); stain(i,m)
+def spray(i,seed):
+    r=np.random.default_rng(seed)
+    def cone(r): q=r.random()**.7*1.82; a=r.normal(0,.20+.10*(1-q/1.8)); return -.93+q*np.cos(a),q*np.sin(a),a+r.normal(0,.03),1.4+q*2.4*r.random()
+    stain(i,drops(r,1100,cone,.0045,.050))
+def runs(i,seed):
+    r=np.random.default_rng(seed); m=np.zeros((C*K,C*K),np.float32); S_=C*K
+    for _ in range(9):
+        x=r.normal(0,.26); y=-.86+r.random()*.16; w=r.uniform(.010,.026); L=r.uniform(.35,1.65)*(1-abs(x)); 
+        for k in range(int(L*220)): x+=r.normal(0,.0009); q=k/(L*220); cv2.circle(m,(int((x*.5+.5)*S_*16),int(((y+L*q)*.5+.5)*S_*16)),int(w*(1-.45*q)*S_*.5*16),float(.42+.25*q),-1,cv2.LINE_AA,4)
+        cv2.ellipse(m,(int((x*.5+.5)*S_*16),int(((y+L)*.5+.5)*S_*16)),(int(w*1.05*S_*.5*16),int(w*1.9*S_*.5*16)),0,0,360,1.15,-1,cv2.LINE_AA,4)
+    d=blot(seed,.0,.05); yy_=np.linspace(-1,1,S_)[:,None]; xx_=np.linspace(-1,1,S_)[None]; top=.30-np.hypot(xx_*.9,(yy_+.80)*2.4)+(d+np.hypot(*np.meshgrid(np.linspace(-1,1,S_),np.linspace(-1,1,S_))))*.8; stain(i,np.maximum(m,ss(0,.06,top)*(.5+ss(.03,.2,top)*.6)))
+def puddle(i,seed): d=blot(seed,.68,.105,.012,2.3); r=np.random.default_rng(seed); few=drops(r,26,lambda r:((lambda a,q:(q*np.cos(a),q*np.sin(a),a,1.1))(r.random()*2*np.pi,r.uniform(.72,.93))),.006,.030); stain(i,np.maximum(few,ss(0,.035,d)*(.75+ss(.02,.16,d)*.7)))
+spray(10,201); runs(11,203); spatter(12,211,.20); spatter(13,217,.13); puddle(14,223); puddle(15,229)
 rgb=atlas[...,:3]; w=atlas[...,3:]; b=cv2.GaussianBlur(rgb*w,(0,0),4)/(cv2.GaussianBlur(w,(0,0),4)[...,None]+1e-3); rgb=np.where(w>.02,rgb,np.clip(b,0,1))
 cv2.imwrite(str(A/'marks.png'),(np.concatenate([rgb[...,::-1],w],-1)*255).clip(0,255).astype(np.uint8)); bg=np.full((C*4,C*4,3),.42,np.float32); pv=(bg*(1-w)+rgb*w); cv2.imwrite('/tmp/marks.png',(pv[...,::-1]*255).clip(0,255).astype(np.uint8))
 # round soft puff for dust, mist and flashes

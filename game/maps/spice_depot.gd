@@ -15,6 +15,11 @@ var paths: Dictionary = {}
 
 var _faces: Dictionary = {}
 var _light: Image
+var _glass: ShaderMaterial
+var _holes: PackedVector4Array = []
+var _afloat: Array[Array] = []
+var _clock: float = 0.0
+const HOLES: int = 24
 
 func set_flash(at: Vector3, power: float) -> void:
 	for m: ShaderMaterial in world_materials:
@@ -69,6 +74,61 @@ func _add_surface(mesh: ArrayMesh, index: int, key: String, place: Transform3D) 
 	body.set_meta("kind", KIND.get(key, "stone"))
 	add_child(body)
 
+## A shot breaks a hole in the pane. A second one close by makes most of the pane fall out. Returns the size of the hole.
+func break_glass(point: Vector3) -> float:
+	var size: float = randf_range(0.10, 0.16)
+	var i: int = -1
+	for k: int in _holes.size():
+		if Vector3(_holes[k].x, _holes[k].y, _holes[k].z).distance_to(point) < _holes[k].w + 0.22:
+			i = k
+	if i >= 0:
+		size = minf(0.62, _holes[i].w + randf_range(0.16, 0.30))
+		_holes[i].w = size
+	else:
+		if _holes.size() >= HOLES:
+			_holes.remove_at(0)
+		_holes.append(Vector4(point.x, point.y, point.z, size))
+	_show_holes()
+	return size
+
+func mend_glass() -> void:
+	_holes.clear()
+	_show_holes()
+
+func _show_holes() -> void:
+	if _glass == null:
+		return
+	var full: PackedVector4Array = _holes.duplicate()
+	full.resize(HOLES)
+	_glass.set_shader_parameter("holes", full)
+	_glass.set_shader_parameter("hole_count", _holes.size())
+
+func surface_of(hit: Dictionary) -> String:
+	var body: Object = hit.get("collider")
+	return body.get_meta("surface", "") if body else ""
+
+## The quay under the pier and the moored boats. Their light is baked into their own pictures.
+func _add_quay() -> void:
+	var scene: Node3D = (load("res://assets/quay.glb") as PackedScene).instantiate()
+	add_child(scene)
+	for m: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		var key: String = String(m.name)
+		var mat: StandardMaterial3D = StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_texture = load("res://assets/%s_colour.png" % key)
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		m.material_override = mat
+		if key != "quay":
+			_afloat.append([m, m.transform, 1.0 if key == "boat" else 1.9])
+
+## Boats rise and roll a little on the water.
+func _process(delta: float) -> void:
+	_clock += delta
+	for b: Array in _afloat:
+		var t: float = _clock * (0.75 + 0.2 * b[2])
+		var roll: Basis = Basis(Vector3.RIGHT, 0.014 * b[2] * sin(t * 0.9)) * Basis(Vector3.BACK, 0.007 * b[2] * sin(t * 0.63 + 1.0))
+		(b[0] as Node3D).transform = (b[1] as Transform3D) * Transform3D(roll, Vector3(0, 0.030 * b[2] * sin(t), 0))
+
 func set_shine(amount: float) -> void:
 	for m: ShaderMaterial in world_materials:
 		m.set_shader_parameter("shine", amount)
@@ -109,6 +169,8 @@ func _ready() -> void:
 				glass.shader = load("res://shaders/window.gdshader")
 				glass.set_shader_parameter("sky_map", sky_map)
 				glass.set_shader_parameter("smudge", load("res://assets/tex_plaster_colour.png"))
+				glass.set_shader_parameter("hole_count", 0)
+				_glass = glass
 				mesh_node.set_surface_override_material(i, glass)
 			else:
 				var plain: StandardMaterial3D = StandardMaterial3D.new()
@@ -157,6 +219,7 @@ func _ready() -> void:
 			line.append(Vector3(p[0], p[1], p[2]))
 		paths[key] = line
 	_add_ramps()
+	_add_quay()
 
 ## Smooth ramps over the loft stairs, and a wall that keeps players out of the sea.
 func _add_ramps() -> void:

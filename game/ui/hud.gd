@@ -127,7 +127,7 @@ func _ammo(u: float) -> void:
 	for i: int in weapons.carried.size():
 		var item: String = weapons.carried[i]
 		var on: bool = item == id
-		var label: String = "%s  %s" % [Controls.label("slot%d" % (i + 1)), Items.weapon(item)["name"]]
+		var label: String = "%s  %s" % [Controls.label("slot%d" % (i + 1)), Items.weapon(item)["name"] if not item.is_empty() else "Empty"]
 		_right(_text, Vector2(size.x - 28 * u, size.y - (122 + (weapons.carried.size() - 1 - i) * 22) * u), label, int(14 * u), YELLOW if on else Color(INK, 0.65 if weapons.has(item) else 0.25))
 
 func _health(u: float) -> void:

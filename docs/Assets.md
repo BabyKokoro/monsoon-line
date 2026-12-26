@@ -5,7 +5,9 @@
 | Tubuh dasar, rangka tulang, bobot | MakeHuman, lewat repositori MPFB2 | CC0 |
 | Pakaian, senjata, map, logo, lambang, UI | Dibuat untuk proyek ini | Milik proyek |
 | Suara benturan, langkah, kain, logam | Kenney: Impact Sounds dan RPG Audio, lewat repositori Boyquotes | CC0 |
-| Rekaman tembakan dan isi ulang | Kumpulan Freesound di repositori Deases/GunLib, hanya yang tercatat CC0 | CC0 |
+| Rekaman isi ulang | Kumpulan Freesound di repositori Deases/GunLib, hanya yang tercatat CC0 | CC0 |
+| Rekaman tembakan kelima senjata: AK-47, Carl Gustav M45, Benelli Nova, Tikka, Walther PPQ | The Free Firearm Sound Library, OpenGameArt | CC0 |
+| Dermaga, kapal, dan perahu | Dibuat untuk proyek ini di `tools/blender/quay.py` | Milik proyek |
 | Langit, laut, bekas peluru, darah, terpal, suara akhir | Dibuat untuk proyek ini di `tools/textures` dan `tools/audio` | Milik proyek |
 | Engine Godot 4.8 | godotengine.org | MIT |
 | Saira, Saira Extra Condensed | Fontsource dan Google Fonts | OFL 1.1 |

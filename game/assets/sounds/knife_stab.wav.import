@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://cuw5totm6uxmr"
-path="res://.godot/imported/shot_tern.wav-f5671319d50c1d73964b31d296583730.sample"
+uid="uid://u26pl68a4i8j"
+path="res://.godot/imported/knife_stab.wav-e1f551ee96ea52d027b95bb4ce17f153.sample"
 
 [deps]
 
-source_file="res://assets/sounds/shot_tern.wav"
-dest_files=["res://.godot/imported/shot_tern.wav-f5671319d50c1d73964b31d296583730.sample"]
+source_file="res://assets/sounds/knife_stab.wav"
+dest_files=["res://.godot/imported/knife_stab.wav-e1f551ee96ea52d027b95bb4ce17f153.sample"]
 
 [params]
 

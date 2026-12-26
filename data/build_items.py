@@ -69,7 +69,7 @@ def rating(w):
     return dict(damage=sc(shot**.5,1.5,10.8),accuracy=sc(-math.log(steady+.03),-1.45,3.1),fire_rate=sc(w['rpm']**.5,5.5,30.5),range=sc(math.log(w['range_near']+w['range_far']*w['damage_far']),1.9,5.05),control=sc(-math.log(w['recoil_up']+w['recoil_side']),-1.15,1.75),mobility=sc(w['move_speed'],.74,1.06))
 def rating_other(w):
     sc=lambda v,b:int(round(max(1,min(100,100*v/b)))); c=w['class']
-    if c in('Knife','Hatchet'): return dict(damage=sc(w['damage'],100),from_behind=sc(w['from_behind'],150),reach=sc(w['reach'],2.0))
+    if c in('Knife','Hatchet'): return dict(damage=sc(w['damage'],100),from_behind=sc(w['from_behind'],150),stab=sc(w['stab'],150),reach=sc(w['reach'],2.0))
     r={}
     if 'damage' in w: r['damage']=sc(w['damage'],165)
     if 'damage_per_second' in w: r['damage']=sc(w['damage_per_second'],40)
@@ -101,6 +101,9 @@ O=[
 ('deluge','F-1','Grenade','Utility',3,'shop',8000,'Larger blast',dict(damage=165,radius=5.8,fuse=2.6)),
 ('cinder','AN-M14 incendiary','Incendiary','Utility',3,'title',0,'Burns an area',dict(damage_per_second=22,radius=3.2,seconds=7)),
 ('c4','C4','Mission charge','Mission',1,'mode',0,'Bomb mode only',dict(fuse=45))]
+# Right click with a blade: a stab straight ahead does twice the damage of a cut, then the arm needs a second.
+for o in O:
+    if o[2] in('Knife','Hatchet'): o[8].update(stab=min(150,o[8]['damage']*2),stab_delay=1.0)
 for i,n,c,s,t,src,pr,note,x in O: weapons.append(dict(id=i,name=n,**{'class':c},slot=s,tier=t,source=src,release='Bomb' if i=='c4' else REL[t],price=pr,note=note,**x)); weapons[-1].update({} if i=='c4' else dict(rating=rating_other(weapons[-1])))
 gear=[dict(zip(('id','name','slot','rank','price','effect','release'),g)) for g in[
 ('dock_vest','Dock vest','Body',6,3500,'Body damage -4%','R2'),('harbor_plate','Harbor plate','Body',16,12000,'Body damage -8%, movement -1%','R3'),('storm_plate','Storm plate','Body',28,30000,'Body damage -12%, movement -3%','R3'),

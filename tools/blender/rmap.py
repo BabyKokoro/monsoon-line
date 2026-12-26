@@ -123,11 +123,8 @@ for x0,x1 in((-20,-10),(-6,6),(10,20)):
         x=x0+.7+k*3.3; b('Shed_door',x,x+1.5,-8.68,-8.58,0,2.3,P['wood'],bev=.02); b('Shed_win',x+1.9,x+2.7,-8.66,-8.58,1.3,2.2,flat('#ff9c3e',.4,0.,2.2),bev=0); b('Shed_winb',x+2.27,x+2.33,-8.7,-8.6,1.3,2.2,P['dark'],bev=0); b('Shed_winh',x+1.9,x+2.7,-8.7,-8.6,1.72,1.78,P['dark'],bev=0)
     b('Shed_awning',x0+.2,x1-.2,-9.9,-8.6,2.65,2.72,tarp,bev=.02,rot=(.28,0,0)); tube('Pipe',(x0+.25,-8.72,0),(x0+.25,-8.72,3.4),.05,P['metal'])
 sacks(-18.6,-9.6,0,5,1,3); sacks(11.0,-9.6,0,4,1,3); sacks(-4.6,-9.5,0,4,1,2); sacks(2.1,-9.5,0,4,1,3)
-for i in range(16): x=-29+i*3.9; tube('Pile',(x,-22.25,-1.6),(x,-22.25,.55+.25*(i%3)),.19,shelf); 
-for i in range(9): tube('Tyre',(-26+i*6.5,-22.5,-.35),(-26+i*6.5,-22.28,-.35),.42,flat('#0d0d0d',.9))
+# piles, tyres and boats are in quay.py
 for i in range(6): barrel(-16+i*.62,-20.9,0,P['teal'] if i in(1,4) else None)
-# moored boat
-prof('Boat_hull',[(-3.4,-.2),(3.1,-.3),(3.6,.75),(-4.3,1.0)],2.0,P['teal'],M.Translation((12,-25.2,-1.35))@M.Rotation(math.radians(90),4,'Z'),.12); b('Boat_cabin',12.4,14.4,-25.9,-24.5,-.7,1.0,wall); b('Boat_roof',12.2,14.6,-26.1,-24.3,1.0,1.1,roof); b('Boat_win',12.36,12.42,-25.6,-24.8,.1,.7,flat('#ff9c3e',.4,0.,4.),bev=0); tube('Boat_mast',(11.4,-25.2,-.4),(11.4,-25.2,3.6),.05,P['wood'])
 bpy.ops.wm.save_as_mainfile(filepath=OUT+'map_spice_depot.blend')
 # plan view
 world((.75,.8,.82),.9); L=light((-30,-30,60),(0,0,0),26000,14,(1,.95,.88)); cam((0,0,80),(0,0,0),50,64)

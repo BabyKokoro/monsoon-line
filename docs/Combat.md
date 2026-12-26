@@ -33,8 +33,9 @@ Tembakan berikutnya tidak otomatis kena. Arah peluru ditentukan oleh dua hal ter
 - Gerak visual senjata terpisah dari arah peluru. Efek boleh ramai, tetapi peluru selalu mengikuti model.
 
 - Bekas peluru mengikuti bahan: batu, bata, kayu, logam, kaca, kain. Tembakan ketiga yang berdekatan pada tembok membuka retakan besar.
-- Darah menyemprot searah peluru, memercik di dinding atau lantai di belakang target, dan menggenang di bawah tubuh. Dapat dimatikan di menu.
-- Yang tumbang menekuk lutut, jatuh searah peluru ke tempat kosong, dan senjatanya terlepas.
+- Darah menyemprot searah peluru. Noda di dinding memanjang bila pelurunya miring, sebagian menetes ke bawah, dan genangan basah melebar pelan di bawah tubuh. Dapat dimatikan di menu.
+- Kaca jendela berlubang saat ditembak. Tembakan kedua di dekatnya meruntuhkan sebagian besar kaca, dan pecahannya jatuh ke lantai.
+- Yang tumbang jatuh dengan simulasi fisika: arah, tempat kena, dan tenaga peluru menentukan jatuhnya. Senjatanya terlepas dan bisa diambil.
 
 ### Isi ulang
 
@@ -52,7 +53,7 @@ Mengganti senjata membatalkan isi ulang. Magazen yang kosong diisi ulang sendiri
 |---|---|---|
 | 1 | Senjata utama | AKM 30/90, MP5 30/90, Remington 870 6/24, Remington 700 5/25 |
 | 2 | Senjata kedua | Glock 17 12/24 |
-| 3 | Pisau | KA-BAR. Dari depan 50, dari belakang 130 |
+| 3 | Pisau | KA-BAR. Tebasan 50, tusukan 100 lalu jeda 1 detik, dari belakang 130 |
 | 4 | Granat | M67, satu tiap hidup |
 | 5 | Utility | M18 smoke, M84 flash, atau decoy, satu tiap hidup |
 | 6 | C4 | Hanya mode Bomb |
@@ -63,7 +64,7 @@ T membuka inventory. Pilihan baru dipakai pada hidup berikutnya.
 
 - Peluru yang mengenai kepala tanpa helm langsung menumbangkan, dari jarak berapa pun.
 - Helm punya peluang menahan peluru pertama: rifle 35%, SMG 50%, pistol 50%, shotgun 60%, sniper 0%.
-- Saat helm menahan, terdengar denting logam dan target hanya menerima separuh kerusakan badan.
+- Saat helm menahan, target hanya menerima separuh kerusakan badan. Penembak mendengar benturan tumpul, dan hanya pemakai helm yang mendengar dengingnya.
 - Helm selalu copot setelah terkena, jadi peluru kedua ke kepala pasti menumbangkan.
 - Butir shotgun ke kepala memakai pengali biasa, bukan langsung menumbangkan.
 

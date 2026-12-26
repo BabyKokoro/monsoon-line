@@ -1754,9 +1754,12 @@
    "damage": 50,
    "from_behind": 130,
    "reach": 1.6,
+   "stab": 100,
+   "stab_delay": 1.0,
    "rating": {
     "damage": 50,
     "from_behind": 87,
+    "stab": 67,
     "reach": 80
    }
   },
@@ -1773,9 +1776,12 @@
    "damage": 42,
    "from_behind": 130,
    "reach": 1.4,
+   "stab": 84,
+   "stab_delay": 1.0,
    "rating": {
     "damage": 42,
     "from_behind": 87,
+    "stab": 56,
     "reach": 70
    }
   },
@@ -1792,9 +1798,12 @@
    "damage": 50,
    "from_behind": 130,
    "reach": 1.9,
+   "stab": 100,
+   "stab_delay": 1.0,
    "rating": {
     "damage": 50,
     "from_behind": 87,
+    "stab": 67,
     "reach": 95
    }
   },
@@ -1811,9 +1820,12 @@
    "damage": 55,
    "from_behind": 140,
    "reach": 1.7,
+   "stab": 110,
+   "stab_delay": 1.0,
    "rating": {
     "damage": 55,
     "from_behind": 93,
+    "stab": 73,
     "reach": 85
    }
   },
@@ -1830,9 +1842,12 @@
    "damage": 65,
    "from_behind": 150,
    "reach": 1.7,
+   "stab": 130,
+   "stab_delay": 1.0,
    "rating": {
     "damage": 65,
     "from_behind": 100,
+    "stab": 87,
     "reach": 85
    }
   },
@@ -1849,9 +1864,12 @@
    "damage": 85,
    "from_behind": 150,
    "reach": 1.7,
+   "stab": 150,
+   "stab_delay": 1.0,
    "rating": {
     "damage": 85,
     "from_behind": 100,
+    "stab": 100,
     "reach": 85
    }
   },

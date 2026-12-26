@@ -37,3 +37,10 @@
 | 33 | Lima slot tetap, slot 6 hanya untuk C4 | Permintaan pemilik proyek |
 | 34 | Nilai n/100 dihitung dari data senjata, tidak ditulis tangan | Kartu senjata tidak pernah berbeda dari kenyataan |
 | 35 | Tidak ada friendly fire, tetapi teman tetap menghentikan peluru | Permintaan pemilik proyek. Pemain tetap perlu memilih posisi |
+| 36 | Suara tembakan memakai Free Firearm Sound Library (CC0), bukan aset dari game lain | Rekaman asli dari lima senjata yang dekat, dan lisensinya bebas dipakai di repositori publik |
+| 37 | Helm yang menahan peluru berdenging hanya di telinga pemakainya | Permintaan pemilik proyek. Penembak mendengar benturan tumpul biasa |
+| 38 | Klik kanan pisau adalah tusukan lurus: dua kali kerusakan tebasan, lalu jeda 1 detik | Permintaan pemilik proyek. Dua kali lipat dipilih agar jeda panjangnya sepadan, dan angkanya ada di `data/build_items.py` |
+| 39 | Tubuh jatuh dengan simulasi 15 titik buatan sendiri, bukan ragdoll bawaan Godot | Lebih ringan untuk 2 inti CPU, dan selalu berhenti dalam 4 detik |
+| 40 | Hanya senjata utama dan sekunder yang bisa dibuang dengan G. Senjata di lantai terambil sendiri bila slotnya kosong | Permintaan pemilik proyek. Senjata di lantai menyimpan sisa pelurunya dan hilang setelah 45 detik. C4 ikut bisa dibuang saat mode Bomb dibuat |
+| 41 | Jongkok di udara mengangkat kaki 35 cm | Permintaan pemilik proyek: Ctrl dan lompat harus bisa bersamaan |
+| 42 | Karakter di luar layar diperbarui setiap tiga frame | Uji performa menunjukkan CPU yang membatasi fps |

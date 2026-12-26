@@ -5,32 +5,27 @@ extends PerfWalker
 signal went_down(target: PracticeTarget, head: bool)
 signal footstep(where: Vector3)
 signal hit_ground(where: Vector3)
-signal gun_landed(where: Vector3)
+signal gun_dropped(place: Transform3D, speed: Vector3)
 signal helmet_landed(where: Vector3)
 
 const BACK_AFTER: float = 5.5
-const HIP: float = 0.96
-const LYING: float = 0.15
 
 var nickname: String = ""
 var health: float = 100.0
 var down: float = -1.0
 var frozen: bool = false
 var last_dir: Vector3 = Vector3.FORWARD
-var _fall_dir: Vector3 = Vector3.FORWARD
-var _fall_from: Vector3 = Vector3.ZERO
-var _fall_yaw: float = 0.0
-var _yaw_to: float = 0.0
-var _on_back: bool = true
-var _side: float = 1.0
+var _doll: Ragdoll
+var _hips_rest: Transform3D
+var _chest_turn: Basis
 var _thud: bool = false
 var _ground: float = 0.0
+var _speed: Vector3 = Vector3.ZERO
+var _before: Vector3 = Vector3.ZERO
 var team: String = "ember"
 var stunned: float = 0.0
 var has_helmet: bool = true
 var _solid: AnimatableBody3D
-var _gun_home: Node
-var _gun_place: Transform3D
 var _helmet_home: Node
 var _helmet_place: Transform3D
 ## Things flying off: node, speed, spin, kind.
@@ -38,9 +33,6 @@ var _loose: Array[Dictionary] = []
 
 func prepare(which_team: String) -> void:
 	team = which_team
-	if gun:
-		_gun_home = gun.get_parent()
-		_gun_place = gun.transform
 	if helmet:
 		_helmet_home = helmet.get_parent()
 		_helmet_place = helmet.transform
@@ -61,10 +53,12 @@ func tick(delta: float) -> void:
 	_tumble(delta)
 	if down >= 0.0:
 		down += delta
-		_fall()
+		_fall(delta)
 		if down > BACK_AFTER:
 			_stand_up()
 		return
+	_speed = _speed.lerp((global_position - _before) / maxf(delta, 0.001), 0.3) if global_position.distance_to(_before) < 1.0 else Vector3.ZERO
+	_before = global_position
 	stunned = maxf(0.0, stunned - delta)
 	if frozen or stunned > 0.0:
 		stride(0.0, delta)
@@ -112,10 +106,12 @@ func _stand_up() -> void:
 	shadow.visible = true
 	relax()
 	_loose.clear()
-	for back: Array in [[gun, _gun_home, _gun_place], [helmet, _helmet_home, _helmet_place]]:
-		if back[0]:
-			(back[0] as Node3D).reparent(back[1], false)
-			(back[0] as Node3D).transform = back[2]
+	if helmet:
+		helmet.reparent(_helmet_home, false)
+		helmet.transform = _helmet_place
+	if gun:
+		gun.visible = true
+	_doll = null
 	has_helmet = true
 	stunned = 0.0
 	aside = Vector3.ZERO
@@ -145,88 +141,70 @@ func trace(from: Vector3, dir: Vector3) -> Dictionary:
 					break
 	return best
 
-func hurt(amount: float, head: bool, dir: Vector3 = Vector3.FORWARD) -> void:
+func hurt(amount: float, head: bool, dir: Vector3 = Vector3.FORWARD, where: Vector3 = Vector3.INF, power: float = 1.0) -> void:
 	if down >= 0.0:
 		return
 	health -= amount
 	last_dir = dir
 	if health <= 0.0:
-		_begin_fall(dir)
+		_begin_fall(dir, where, power)
 		went_down.emit(self, head)
 
-func _begin_fall(dir: Vector3) -> void:
+func _begin_fall(dir: Vector3, where: Vector3, power: float) -> void:
 	down = 0.0
 	_thud = false
-	_side = 1.0 if randf() < 0.5 else -1.0
-	_fall_from = global_position
-	_fall_yaw = rotation.y
 	shadow.visible = false
 	(_solid.get_child(0) as CollisionShape3D).set_deferred("disabled", true)
 	for s: MeshInstance3D in _soles:
 		s.visible = false
-	# Fall the way the bullet pushes, unless a wall is there; then take the nearest free direction.
-	var want: Vector3 = Vector3(dir.x, 0, dir.z).normalized()
-	if want.length_squared() < 0.5:
-		want = Vector3.FORWARD
-	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	_fall_dir = want
-	for turn: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.3, -2.3, PI]:
-		var way: Vector3 = want.rotated(Vector3.UP, turn)
-		var from: Vector3 = global_position + Vector3.UP * 0.35
-		if space.intersect_ray(Ray.make(from, from + way * 1.9)).is_empty():
-			_fall_dir = way
-			break
-	var ground: Dictionary = space.intersect_ray(Ray.make(global_position + _fall_dir * 0.7 + Vector3.UP * 0.5, global_position + _fall_dir * 0.7 + Vector3.DOWN * 2.0))
+	var places: PackedVector3Array = []
+	for b: String in Ragdoll.BONES:
+		places.append(skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone(b)).origin))
+	places[Ragdoll.HEAD] = skeleton.global_transform * (skeleton.get_bone_global_pose(_bones["head"][0]) * Vector3(0, 0.085, 0))
+	# How the hips and the chest sit in the model while it stands, to turn points back into bones.
+	var rest: PackedVector3Array = []
+	for b: String in Ragdoll.BONES:
+		rest.append(skeleton.get_bone_global_rest(skeleton.find_bone(b)).origin)
+	var h: Basis = Ragdoll._frame(rest[Ragdoll.HIP_L] - rest[Ragdoll.HIP_R], rest[Ragdoll.CHEST] - rest[Ragdoll.PELVIS])
+	_hips_rest = Transform3D(h, (rest[Ragdoll.HIP_L] + rest[Ragdoll.HIP_R]) * 0.5)
+	_chest_turn = Ragdoll._frame(rest[Ragdoll.SHOULDER_L] - rest[Ragdoll.SHOULDER_R], rest[Ragdoll.CHEST] - rest[Ragdoll.PELVIS])
+	if not where.is_finite():
+		where = global_position + Vector3.UP * 1.25
+	var flat: Vector3 = Vector3(dir.x, dir.y * 0.35, dir.z)
+	# The push grows with the weapon. A shot off the middle spins the body.
+	var side: float = (where - global_position).cross(flat).y
+	_doll = Ragdoll.new()
+	_doll.start(places, _speed, where, flat * 3.0 * power, clampf(side * 5.0, -2.2, 2.2) + randf_range(-0.5, 0.5))
+	var ground: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.make(global_position + Vector3.UP * 0.5, global_position + Vector3.DOWN * 2.0))
 	_ground = ground["position"].y if not ground.is_empty() else global_position.y
-	var facing: Vector3 = global_basis.z
-	_on_back = facing.dot(_fall_dir) < 0.25
-	var end: Vector3 = -_fall_dir if _on_back else _fall_dir
-	_yaw_to = atan2(end.x, end.z)
 	if gun:
-		_throw_off(gun, _fall_dir * 1.1 + Vector3(randf_range(-0.8, 0.8), 1.4, randf_range(-0.8, 0.8)), "gun")
+		gun.visible = false
+		gun_dropped.emit(gun.global_transform, _speed * 0.7 + flat * 0.9 + Vector3(randf_range(-0.6, 0.6), 1.3, randf_range(-0.6, 0.6)))
 
-## Knees give way, the body tips over the hips, lands, and the limbs settle on the ground.
-func _fall() -> void:
-	var t: float = down
-	var buckle: float = smoothstep(0.0, 0.26, t)
-	var tip: float = clampf((t - 0.10) / 0.56, 0.0, 1.0)
-	tip = tip * tip * (1.6 - 0.6 * tip)
-	var settle: float = smoothstep(0.55, 1.05, t)
-	var bounce: float = sin(clampf((t - 0.66) / 0.30, 0.0, 1.0) * PI) * 0.035
-	rotation.y = lerp_angle(_fall_yaw, _yaw_to, smoothstep(0.0, 0.45, t))
-	var angle: float = tip * PI * 0.5 * (-1.0 if _on_back else 1.0)
-	var lean: float = _side * 0.16 * settle
-	var turn: Basis = Basis(Vector3.RIGHT, angle) * Basis(Vector3.UP, lean)
-	var height: float = lerpf(HIP - 0.30 * buckle * (1.0 - tip), LYING, tip) + bounce
-	var hips: Vector3 = Vector3(0, height, 0)
-	body.transform = Transform3D(turn, hips - turn * Vector3(0, HIP, 0))
-	var here: Vector3 = _fall_from + _fall_dir * (0.22 * buckle + 0.38 * tip)
-	here.y = lerpf(_fall_from.y, _ground, tip)
-	global_position = here
-	var k: float = 1.0 - settle
-	var bend: float = buckle * k
-	var s: float = _side
-	if _on_back:
-		pose("thigh_l", Vector3.RIGHT, -0.75 * bend - (0.62 if s > 0.0 else 0.06) * settle)
-		pose("calf_l", Vector3.RIGHT, 1.35 * bend + (1.12 if s > 0.0 else 0.10) * settle)
-		pose("thigh_r", Vector3.RIGHT, -0.60 * bend - (0.62 if s < 0.0 else 0.04) * settle)
-		pose("calf_r", Vector3.RIGHT, 1.20 * bend + (1.12 if s < 0.0 else 0.08) * settle)
-		pose("spine_02", Vector3.RIGHT, 0.28 * buckle * (1.0 - tip))
-		pose("head", Vector3.UP, 0.75 * s * settle)
-	else:
-		pose("thigh_l", Vector3.RIGHT, -0.55 * bend + 0.03 * settle)
-		pose("calf_l", Vector3.RIGHT, 1.25 * bend + (0.55 if s > 0.0 else 0.05) * settle)
-		pose("thigh_r", Vector3.RIGHT, -0.70 * bend + 0.03 * settle)
-		pose("calf_r", Vector3.RIGHT, 1.30 * bend + (0.55 if s < 0.0 else 0.05) * settle)
-		pose("spine_02", Vector3.RIGHT, 0.20 * buckle * (1.0 - tip) - 0.08 * settle)
-		pose("head", Vector3.UP, 1.05 * s * settle)
-	aim_bone("upperarm_r", "lowerarm_r", Vector3(-0.92, 0.18 if s > 0.0 else -0.55, -0.10 if _on_back else 0.10), smoothstep(0.05, 0.55, t))
-	aim_bone("upperarm_l", "lowerarm_l", Vector3(0.90, -0.45 if s > 0.0 else 0.35, -0.10 if _on_back else 0.10), smoothstep(0.05, 0.55, t))
-	aim_bone("lowerarm_r", "hand_r", Vector3(-0.70, 0.62 if s > 0.0 else -0.75, 0.0), smoothstep(0.10, 0.70, t))
-	aim_bone("lowerarm_l", "hand_l", Vector3(0.72, -0.72 if s > 0.0 else 0.60, 0.0), smoothstep(0.10, 0.70, t))
-	if not _thud and t > 0.62:
+## The points fall; the model follows them, bone by bone.
+func _fall(delta: float) -> void:
+	if _doll == null or _doll.asleep:
+		return
+	_doll.advance(delta, get_world_3d().direct_space_state)
+	var p: PackedVector3Array = _doll.at
+	var h: Basis = _doll.hips()
+	var turn: Basis = h * _hips_rest.basis.inverse()
+	var hips_at: Vector3 = (p[Ragdoll.HIP_L] + p[Ragdoll.HIP_R]) * 0.5
+	body.global_transform = Transform3D(turn, hips_at - turn * _hips_rest.origin)
+	var back: Basis = turn.inverse()
+	turn_bone("spine_01", Basis.IDENTITY)
+	turn_bone("spine_02", (back * _doll.shoulders() * _chest_turn.inverse()).orthonormalized())
+	aim_bone("neck_01", "head", back * (p[Ragdoll.HEAD] - p[Ragdoll.CHEST]), 1.0)
+	turn_bone("head", Basis.IDENTITY)
+	# Each joint is aimed from where the model really has it, so hands and feet end up where the points are.
+	var into: Transform3D = body.global_transform.affine_inverse()
+	for s: Array in [["_l", Ragdoll.SHOULDER_L, Ragdoll.ELBOW_L, Ragdoll.HAND_L, Ragdoll.HIP_L, Ragdoll.KNEE_L, Ragdoll.FOOT_L], ["_r", Ragdoll.SHOULDER_R, Ragdoll.ELBOW_R, Ragdoll.HAND_R, Ragdoll.HIP_R, Ragdoll.KNEE_R, Ragdoll.FOOT_R]]:
+		for limb: Array in [["upperarm", "lowerarm", 2], ["lowerarm", "hand", 3], ["thigh", "calf", 5], ["calf", "foot", 6]]:
+			var from: Vector3 = skeleton.get_bone_global_pose(_bones[limb[0] + s[0]][0]).origin
+			aim_bone(limb[0] + s[0], limb[1] + s[0], into * p[s[limb[2]]] - from, 1.0)
+	if _doll.landed and not _thud:
 		_thud = true
-		hit_ground.emit(global_position)
+		hit_ground.emit(hips_at)
 
 func _throw_off(thing: MeshInstance3D, speed_now: Vector3, kind: String) -> void:
 	var place: Transform3D = thing.global_transform
@@ -251,22 +229,12 @@ func _tumble(delta: float) -> void:
 		var spin: Vector3 = l["spin"]
 		n.global_basis = Basis(spin.normalized(), spin.length() * delta) * n.global_basis
 		pivot += v * delta
-		var rest: float = 0.05 if l["kind"] == "gun" else 0.11
+		var rest: float = 0.11
 		if pivot.y < l["floor"] + rest and v.y < 0.0:
 			pivot.y = l["floor"] + rest
 			l["bounced"] += 1
 			if l["bounced"] == 1:
-				if l["kind"] == "gun":
-					gun_landed.emit(pivot)
-				else:
-					helmet_landed.emit(pivot)
-			if l["kind"] == "gun":
-				l["bounced"] = 9
-				var along: Vector3 = n.global_basis.z
-				along.y = 0.0
-				if along.length_squared() < 0.01:
-					along = Vector3.FORWARD
-				n.global_basis = Basis.looking_at(-along.normalized(), Vector3.UP) * Basis(Vector3.BACK, PI * 0.5 * _side)
+				helmet_landed.emit(pivot)
 			v = Vector3(v.x * 0.55, -v.y * 0.42, v.z * 0.55)
 			l["spin"] = spin * 0.55
 		l["v"] = v
