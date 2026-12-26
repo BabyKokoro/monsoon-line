@@ -25,7 +25,7 @@ Semua teks di dalam game memakai bahasa Inggris. Dokumen proyek memakai bahasa I
 | Gerak | Jalan, lari, jongkok, lompat |
 | Tembakan | Hitscan, recoil yang dapat dipelajari, peluru menyebar saat bergerak. Rincian di Combat.md |
 | Daya tahan | Rendah. Headshot langsung menumbangkan, kecuali ditahan helm |
-| Muncul kembali | Jeda 3 detik, lalu kebal 2 detik atau sampai menembak. Titik muncul di markas sendiri |
+| Muncul kembali | Jeda 5 detik dengan tampilan tubuh yang jatuh, lalu kebal 2 detik atau sampai menembak. Titik muncul di markas sendiri |
 | Umpan balik | Penanda kena, suara kena, daftar eliminasi, skor tim |
 
 ## 4. Scope versi pertama (MVP)

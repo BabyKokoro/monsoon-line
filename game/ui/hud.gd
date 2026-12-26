@@ -10,7 +10,11 @@ var effects: Effects
 var health: float = 100.0
 var white: float = 0.0
 var red: float = 0.0
-var away: float = 0.0
+var away: float = 0.0           # seconds until the next life, 0 while alive
+var fallen: Dictionary = {}     # after going down: by, with, head, and the list of all damage taken
+var fps: int = 0
+var _frames: int = 0
+var _since: int = 0
 var _word: String = ""
 var _word_left: float = 0.0
 var _seen: Dictionary = {}
@@ -92,6 +96,13 @@ func _process(delta: float) -> void:
 	minimap.position = Vector2(20, 18) * u
 	minimap.size = Vector2(168, 190) * u
 	board.visible = show_board or (not player.remote and Controls.held("scores"))
+	# Counted twice a second from real time, so it says what the laptop really draws.
+	_frames += 1
+	var now: int = Time.get_ticks_usec()
+	if now - _since > 500000:
+		fps = roundi(_frames * 1000000.0 / (now - _since))
+		_since = now
+		_frames = 0
 	queue_redraw()
 	_veil.queue_redraw()
 
@@ -108,7 +119,9 @@ func _draw() -> void:
 	var fog: float = effects.smoke_between(here, here - weapons.camera.global_basis.z * 0.3)
 	if fog > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.55, 0.52, 0.51, 0.93 * fog))
-	if weapons.scoped():
+	if not fallen.is_empty():
+		pass   # no crosshair without hands
+	elif weapons.scoped():
 		_scope(c)
 	elif not weapons.is_gun():
 		draw_circle(c, 2.6 * u, Color(0, 0, 0, 0.5))
@@ -122,12 +135,16 @@ func _draw() -> void:
 		for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
 			draw_line(c + d * gap, c + d * (gap + 9.0 * u), Color(0, 0, 0, 0.55 * alpha), 4.0 * u)
 			draw_line(c + d * gap, c + d * (gap + 9.0 * u), Color(1, 1, 1, alpha), 2.0 * u)
-	if _hit > 0.0:
+	if _hit > 0.0 and fallen.is_empty():
 		var hc: Color = Color("ff6a3a") if _hit_down else Color.WHITE
 		hc.a = _hit
 		for d: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 			draw_line(c + d * 7.0 * u, c + d * 15.0 * u, hc, 2.6 * u)
-	_state(u)
+	if fallen.is_empty():
+		_state(u)
+	else:
+		_farewell(u)
+	draw_string(_text, Vector2(20 * u, size.y - 20 * u), "%d FPS" % fps, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12.5 * u), Color(INK, 0.8))
 	_scores(u)
 	_kills(u)
 	_directions(c, u)
@@ -141,17 +158,64 @@ func _draw() -> void:
 		draw_string(_text, c + Vector2(-w2 * 0.5, 105 * u), offer, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, INK)
 
 func _draw_veil() -> void:
-	var c: Vector2 = size * 0.5
-	var u: float = _unit()
 	if red > 0.0:
 		_veil.draw_rect(Rect2(Vector2.ZERO, size), Color(0.55, 0.02, 0.01, 0.30 * red))
-	if away > 0.0 and health <= 0.0:
-		_veil.draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.04, 0.60))
-		var line: String = "BACK IN %d" % ceili(away)
-		var w: float = _title.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(54 * u)).x
-		_veil.draw_string(_title, c - Vector2(w * 0.5, 0), line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(54 * u), INK)
 	if white > 0.0:
 		_veil.draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.99, 0.96, clampf(white * 1.1, 0.0, 1.0)))
+
+## After going down: who did it and with what, all damage of this life, and the wait.
+func _farewell(u: float) -> void:
+	var lines: Array = (fallen["taken"] as Array).slice(0, 4)
+	var wide: float = 430.0 * u
+	var tall: float = (64.0 + 30.0 + lines.size() * 21.0 + 54.0) * u
+	var x: float = (size.x - wide) * 0.5
+	var y: float = size.y - tall - 34.0 * u
+	var by: int = fallen["by"]
+	var own: bool = by < 0 or score.people[by]["me"]
+	var gun: String = fallen["with"]
+	draw_rect(Rect2(x, y, wide, tall), Color(0.03, 0.06, 0.07, 0.80))
+	draw_rect(Rect2(x, y, wide, 3 * u), TEAM["reef" if own else score.people[by]["team"]])
+	# The killer on the left, the weapon as a black silhouette on a light plate on the right.
+	draw_string(_text, Vector2(x + 16 * u, y + 22 * u), "Brought down by", HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * u), Color(INK, 0.7))
+	draw_string(_title, Vector2(x + 16 * u, y + 52 * u), "YOUR OWN " + (Items.weapon(gun)["name"] as String).to_upper() if own else (score.people[by]["name"] as String).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(32 * u), INK if own else TEAM[score.people[by]["team"]])
+	var t: Texture2D = _icons[gun]
+	var high: float = minf(26.0 * u, 92.0 * u * t.get_height() / t.get_width())
+	var long: float = high * t.get_width() / t.get_height()
+	var chip: float = long + 20 * u + (32 * u if fallen["head"] else 0.0)
+	var left: float = x + wide - 16 * u - chip
+	draw_rect(Rect2(left, y + 13 * u, chip, 34 * u), Color(0.90, 0.87, 0.79, 0.95))
+	var black: Color = Color(0.03, 0.035, 0.04)
+	draw_texture_rect(t, Rect2(left + 10 * u, y + 30 * u - high * 0.5, long, high), false, black)
+	if fallen["head"]:
+		_icon("head", Vector2(left + long + 14 * u, y + 17 * u), 26 * u, black)
+	_right(_text, Vector2(x + wide - 16 * u, y + 60 * u), Items.weapon(gun)["name"] + (", headshot" if fallen["head"] else ""), int(11.5 * u), Color(INK, 0.75))
+	# Everything that hurt in this life.
+	y += 70 * u
+	var fs: int = int(13 * u)
+	draw_string(_text, Vector2(x + 16 * u, y + 14 * u), "Damage taken", HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * u), Color(INK, 0.7))
+	var all: float = 0.0
+	for l: Dictionary in fallen["taken"]:
+		all += l["amount"]
+	_right(_text, Vector2(x + wide - 16 * u, y + 14 * u), str(roundi(all)), int(12 * u), Color(INK, 0.7))
+	for l: Dictionary in lines:
+		y += 21 * u
+		var mine: bool = l["by"] < 0 or score.people[l["by"]]["me"]
+		draw_string(_text, Vector2(x + 16 * u, y + 15 * u), "You" if mine else score.people[l["by"]]["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, TEAM["reef" if mine else score.people[l["by"]]["team"]])
+		draw_string(_text, Vector2(x + 160 * u, y + 15 * u), Items.weapon(l["with"])["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, INK)
+		_right(_text, Vector2(x + wide - 78 * u, y + 15 * u), "%d hit%s" % [l["hits"], "" if l["hits"] == 1 else "s"], fs, Color(INK, 0.75))
+		_right(_text, Vector2(x + wide - 16 * u, y + 15 * u), str(roundi(l["amount"])), fs, YELLOW)
+	# The wait, and the way to other weapons.
+	y += 30 * u
+	draw_rect(Rect2(x + 16 * u, y, wide - 32 * u, 1.5 * u), Color(INK, 0.16))
+	draw_rect(Rect2(x + 16 * u, y, (wide - 32 * u) * clampf(1.0 - away / 5.0, 0.0, 1.0), 1.5 * u), YELLOW)
+	draw_string(_title, Vector2(x + 16 * u, y + 34 * u), "BACK IN %d" % ceili(away), HORIZONTAL_ALIGNMENT_LEFT, -1, int(27 * u), YELLOW)
+	var tip: String = "Change weapons"
+	var w: float = _text.get_string_size(tip, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var key: String = Controls.label("inventory")
+	var kw: float = maxf(24 * u, _text.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 14 * u)
+	_right(_text, Vector2(x + wide - 16 * u, y + 30 * u), tip, fs, INK)
+	draw_rect(Rect2(x + wide - 24 * u - w - kw, y + 13 * u, kw, 24 * u), Color(0.90, 0.87, 0.79, 0.95))
+	_middle(_text, Vector2(x + wide - 24 * u - w - kw * 0.5, y + 30 * u), key, fs, black)
 
 ## A silhouette of this height, tinted. Returns how wide it is.
 func _icon(id: String, at: Vector2, high: float, colour: Color) -> float:

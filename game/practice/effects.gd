@@ -172,7 +172,8 @@ func bullet(hit: Dictionary, dir: Vector3, loud: bool = true) -> void:
 		turn += PI * 0.5
 	var tint: Color = Color(0.9, 0.95, 1.0) if kind == "glass" else light
 	if kind == "glass":
-		_shatter(hit, dir, loud)
+		if map.surface_of(hit) != "window" or not map.is_open(point):
+			_shatter(hit, dir, loud)
 		return
 	_stamp(cells[randi() % 2], point, normal, _fit(point, normal, SIZES[kind] * randf_range(0.85, 1.2)), turn, tint)
 	# A third hit close together breaks the surface open.
@@ -228,7 +229,7 @@ func blade(hit: Dictionary, dir: Vector3, across: Vector3, stab: bool) -> void:
 		tint = light * Color(1.0, 0.70, 0.58)
 	elif kind == "glass":
 		tint = Color(0.95, 0.98, 1.0)
-	_stamp(16 + row + (4 if stab else 0), point, normal, _fit(point, normal, size), turn, tint, 0.6 if kind == "glass" else 1.0)
+	_stamp(16 + row + (4 if stab else 0), point, normal, size * 0.8 if kind == "glass" else _fit(point, normal, size), turn, tint, 0.6 if kind == "glass" else 1.0)
 	var away: Vector3 = (normal + along.normalized() * (0.0 if stab else 0.9)).normalized()
 	match kind:
 		"metal":
@@ -296,23 +297,27 @@ func tap(point: Vector3, dir: Vector3) -> void:
 	_burst(point, -dir, 3, "spark", Color.WHITE)
 
 # ---------- glass ----------
+## Something heavy goes through a pane: most of it falls out.
+func smash(hit: Dictionary, dir: Vector3, loud: bool = true) -> void:
+	_shatter(hit, dir, loud, randf_range(0.40, 0.55))
+
 ## A pane breaks: a hole, pieces that fall, and the sound of them on the ground.
-func _shatter(hit: Dictionary, dir: Vector3, loud: bool) -> void:
+func _shatter(hit: Dictionary, dir: Vector3, loud: bool, wide: float = 0.0) -> void:
 	var point: Vector3 = hit["position"]
 	var normal: Vector3 = hit["normal"]
 	var pane: bool = map.surface_of(hit) == "window" and absf(normal.y) < 0.5
-	var size: float = map.break_glass(point) if pane else 0.09
+	var size: float = map.break_glass(point, wide) if pane else 0.09
 	var ground: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.make(point + normal * 0.25, point + normal * 0.25 + Vector3.DOWN * 9.0))
 	var level: float = ground["position"].y + 0.012 if not ground.is_empty() else -50.0
 	var side: Vector3 = normal.cross(Vector3.UP).normalized() if pane else Vector3.RIGHT
-	for i: int in (int(clampf(16.0 + size * 40.0, 18.0, 34.0)) if pane else 7):
+	for i: int in (int(clampf(16.0 + size * 40.0, 18.0, 34.0) * (1.0 if loud else 0.3)) if pane else 7):
 		var turn: float = randf() * TAU
 		var from: Vector3 = point + (side * cos(turn) + Vector3.UP * sin(turn)) * size * sqrt(randf()) + normal * 0.02
 		var s: Dictionary = _shard[_next_shard]
 		_next_shard = (_next_shard + 1) % SHARDS
 		s["at"] = from
 		# Some pieces jump out towards the shooter, most of them simply drop.
-		s["v"] = normal * randf_range(0.2, 2.0) + _random() * 0.7 + Vector3.UP * randf_range(-0.3, 0.8)
+		s["v"] = (normal if i % 3 > 0 else dir) * randf_range(0.2, 2.0) + _random() * 0.7 + Vector3.UP * randf_range(-0.3, 0.8)
 		s["life"] = randf_range(9.0, 13.0)
 		# Many crumbs, a few long blades.
 		s["size"] = randf_range(0.10, 0.19) if pane and i % 6 == 0 else randf_range(0.018, 0.070)
@@ -598,6 +603,13 @@ func clear() -> void:
 func explosion(at: Vector3) -> void:
 	sounds.at("explosion", at, 7.0, 16.0, 110.0)
 	_light_up(at + Vector3.UP * 0.6, 42.0)
+	# The blast takes the windows around it.
+	var broken: int = 0
+	for i: int in map.panes.size():
+		var pane: Dictionary = map.pane_near(i, at + Vector3.UP * 0.3, 6.5)
+		if not pane.is_empty() and broken < 14:
+			smash(pane, ((pane["position"] as Vector3) - at).normalized(), broken == 0)
+			broken += 1
 	for i: int in 9:
 		_emit(at + _random() * 0.25 + Vector3.UP * 0.25, _random() * randf_range(1.5, 4.5) + Vector3.UP * 1.5, randf_range(0.14, 0.32), 0.9, 3.2, Color(1.0, randf_range(0.50, 0.8), 0.22, 0.95), 0.0, false, 5.0)
 	for i: int in 22:

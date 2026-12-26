@@ -43,6 +43,9 @@ var aimed: Pickup = null        # the gun in front of the crosshair
 var every_frame: bool = false   # tests measure feet in each frame
 const OWN_STEP: float = -19.0
 const OTHER_STEP: float = -4.0
+const RESPAWN: float = 5.0      # seconds between going down and the next life
+var death: DeathView = DeathView.new()
+var taken: Array[Dictionary] = []   # who hurt the player in this life: by, with, amount, hits
 const ON_GROUND: int = 10       # guns lying around at most
 
 func _ready() -> void:
@@ -104,6 +107,7 @@ func _ready() -> void:
 		effects.bullet(hit, dir, loud)
 		if loud and randf() < 0.5:
 			effects.tracer(weapons.muzzle_place(), hit["position"]))
+	weapons.glass_hit.connect(effects.bullet)
 	weapons.wounded.connect(effects.wound)
 	weapons.helmet_hit.connect(effects.glance)
 	weapons.friend_in_front.connect(func(who: PracticeTarget) -> void: hud.show_word(who.nickname + " is on your side"))
@@ -128,6 +132,12 @@ func _ready() -> void:
 	weapons.dry.connect(func() -> void: sounds.own("dry", -8.0))
 	player.stepped.connect(func(loudness: float) -> void: sounds.own("step_" + _ground(player.global_position), OWN_STEP + linear_to_db(loudness), 0.06))
 	player.landed.connect(func() -> void: sounds.own("land", -8.0))
+	add_child(death)
+	death.setup(load("res://assets/char_reef.glb"), weapons.team, camera)
+	_hear(death.body)
+	death.body.gun_dropped.connect(func(place: Transform3D, speed: Vector3) -> void:
+		var id: String = weapons.current if weapons.is_gun() else _best_gun()
+		put_down(id, weapons.ammo[id], weapons.reserve[id], Transform3D(Basis.looking_at(death.body.global_basis.z, Vector3.UP), place * death.body.gun.get_aabb().get_center()), speed))
 	respawn()
 	hud.visible = false
 	_apply_settings()
@@ -174,8 +184,17 @@ func _swap(id: String) -> void:
 
 ## A new life at the home side, with what was chosen in the inventory.
 func respawn() -> void:
+	if inventory.visible:
+		inventory.cancel()   # only what was confirmed counts
+	if death.on:
+		death.finish()
+	weapons.apart = false
+	weapons.visible = true
+	taken.clear()
+	hud.fallen = {}
 	health = 100.0
 	away = -1.0
+	hud.away = 0.0
 	hud.health = health
 	hud.helmet = true
 	hud.hits_from.clear()
@@ -191,6 +210,8 @@ func respawn() -> void:
 ## A gun on the ground that anyone can pick up. Bots will use the same list.
 func put_down(id: String, rounds: int, spare: int, place: Transform3D, speed: Vector3) -> Pickup:
 	var p: Pickup = Pickup.new()
+	p.map = map
+	p.smashed.connect(effects.smash)
 	add_child(p)
 	var parts: Dictionary = weapons.parts_of(id)
 	p.setup(id, weapons.lying_shape(id), (parts["body"] as MeshInstance3D).material_override, place, speed)
@@ -244,7 +265,7 @@ func take_aimed() -> bool:
 
 ## on_helmet: a round was stopped by the player's own helmet. Only the wearer hears it ring.
 ## from: where it came from, for the mark on the screen. by and with: for the score and the list of kills.
-func hurt_player(amount: float, on_helmet: bool = false, from: Vector3 = Vector3.INF, by: int = -1, with: String = "squall") -> void:
+func hurt_player(amount: float, on_helmet: bool = false, from: Vector3 = Vector3.INF, by: int = -1, with: String = "squall", head: bool = false) -> void:
 	if on_helmet and away < 0.0:
 		sounds.own("helmet", -3.0)
 		hud.helmet = false   # it saved a life and is gone
@@ -253,6 +274,7 @@ func hurt_player(amount: float, on_helmet: bool = false, from: Vector3 = Vector3
 	if away >= 0.0 or amount <= 0.0:
 		return
 	score.harm(by, me, minf(amount, health))
+	_remember(by, with, minf(amount, health))
 	health -= amount
 	hud.health = maxf(0.0, health)
 	hud.red = 1.0
@@ -264,10 +286,30 @@ func hurt_player(amount: float, on_helmet: bool = false, from: Vector3 = Vector3
 		away = 0.0
 		player.enabled = false
 		weapons.locked = true
-		sounds.own("fall", -4.0)
-		sounds.own("grunt_fall", -7.0)
-		score.down(by, me, false)
-		hud.add_feed(by if by != me else -1, with, false, me)
+		weapons.trigger = false
+		weapons.want_aim = false
+		weapons.aim = 0.0
+		weapons.apart = true
+		weapons.visible = false
+		aimed = null
+		hud.offer = ""
+		hud.away = RESPAWN
+		hud.hits_from.clear()
+		score.down(by, me, head)
+		hud.add_feed(by if by != me else -1, with, head, me)
+		hud.fallen = {"by": by, "with": with, "head": head, "taken": taken}
+		death.begin(player, hud.helmet, from, with, head, amount)
+
+## One line for each person and weapon, the last one first.
+func _remember(by: int, with: String, amount: float) -> void:
+	for i: int in taken.size():
+		if taken[i]["by"] == by and taken[i]["with"] == with:
+			var line: Dictionary = taken.pop_at(i)
+			line["amount"] += amount
+			line["hits"] += 1
+			taken.push_front(line)
+			return
+	taken.push_front({"by": by, "with": with, "amount": amount, "hits": 1})
 
 func open_inventory() -> void:
 	inventory.open(swap_when)
@@ -288,7 +330,9 @@ func close_inventory() -> void:
 ## Enter in the inventory keeps the choice. In training it is in the hands at once; in a match it waits.
 func accept_inventory() -> void:
 	close_inventory()
-	if swap_when != "now":
+	if away >= 0.0 and swap_when != "round":
+		hud.show_word("Used when you are back")
+	elif swap_when != "now":
 		hud.show_word("Used from the next round" if swap_when == "round" else "Used from your next life")
 	elif away < 0.0:
 		weapons.equip(Loadout.carried())
@@ -297,6 +341,8 @@ func accept_inventory() -> void:
 # ---------- grenades ----------
 func _on_thrown(id: String, from: Vector3, speed: Vector3) -> void:
 	var g: Thrown = Thrown.new()
+	g.map = map
+	g.smashed.connect(effects.smash)
 	add_child(g)
 	# Never start inside a wall.
 	var eye: Vector3 = camera.global_position
@@ -463,7 +509,7 @@ func _report() -> void:
 	if _tested < 0:
 		_tested = 1 if OS.has_feature("web") and str(JavaScriptBridge.eval("location.search")) == "?test" else 0
 	if _tested == 1:
-		JavaScriptBridge.eval("window.game=" + JSON.stringify({"x": player.position.x, "z": player.position.z, "heading": player.heading, "shots": weapons.shots, "weapon": weapons.current, "playing": playing, "crouched": player.want_crouch, "eye": player.eye, "ammo": weapons.ammo[weapons.current], "reserve": weapons.reserve[weapons.current], "inventory": inventory.visible, "health": health, "carried": weapons.carried, "guns": _pickups.size(), "y": player.position.y, "stab": weapons._stab, "offer": hud.offer, "board": hud.board.visible, "zoom": hud.minimap.zoom, "main": Loadout.chosen["main"], "seconds": score.seconds, "kills": score.people[me]["kills"]}))
+		JavaScriptBridge.eval("window.game=" + JSON.stringify({"x": player.position.x, "z": player.position.z, "heading": player.heading, "shots": weapons.shots, "weapon": weapons.current, "playing": playing, "crouched": player.want_crouch, "eye": player.eye, "ammo": weapons.ammo[weapons.current], "reserve": weapons.reserve[weapons.current], "inventory": inventory.visible, "health": health, "carried": weapons.carried, "guns": _pickups.size(), "y": player.position.y, "stab": weapons._stab, "offer": hud.offer, "board": hud.board.visible, "zoom": hud.minimap.zoom, "main": Loadout.chosen["main"], "seconds": score.seconds, "kills": score.people[me]["kills"], "away": away, "fps": hud.fps, "cam": [camera.global_position.x, camera.global_position.y, camera.global_position.z]}))
 		# The browser test asks for a step at a place seen from the camera, and listens to which ear gets it.
 		var ask: String = str(JavaScriptBridge.eval("var p=window.probe||'';window.probe='';p"))
 		if ask.contains(","):
@@ -499,12 +545,14 @@ func _process(delta: float) -> void:
 	_pick_up(delta)
 	_run_decoys(delta)
 	_watch()
+	death.tick(delta)
 	_groan = maxf(0.0, _groan - delta)
 	_run_shake(delta)
 	if away >= 0.0:
 		away += delta
-		hud.away = 3.0 - away
-		if away > 3.0:
+		hud.away = maxf(0.01, RESPAWN - away)
+		inventory.countdown = hud.away
+		if away > RESPAWN:
 			respawn()
 	if _flash_shown:
 		_flash_left -= delta
@@ -618,23 +666,27 @@ func _add_targets() -> void:
 		t.position = t.point_at(t.progress)
 		t.prepare("ember" if i < 5 else "reef")
 		t.voice = 0.92 + 0.035 * (i % 5)
-		t.footstep.connect(_heard_step)
-		t.groaned.connect(func(who: PracticeTarget, fell: bool) -> void: sounds.at("grunt_fall" if fell else "grunt_hurt", who.global_position + Vector3.UP * 1.6, -1.0 if fell else -3.0, 5.0, 38.0, who.voice))
-		t.hit_ground.connect(func(where: Vector3) -> void:
-			sounds.at("fall", where, -3.0, 5.0, 36.0)
-			effects.pool(t.skeleton.to_global(t.skeleton.get_bone_global_pose(t.skeleton.find_bone("spine_02")).origin)))
+		_hear(t)
 		t.gun_dropped.connect(func(place: Transform3D, speed: Vector3) -> void:
 			var id: String = "ironhorn" if t.team == "ember" else "swiftlet"
 			var full: int = int(Items.weapon(id)["magazine"])
 			# The model of the character points its gun along the arm; on the ground only the place matters.
 			put_down(id, randi_range(full / 3, full), full, Transform3D(Basis.looking_at(t.global_basis.z, Vector3.UP), place * t.gun.get_aabb().get_center()), speed))
-		t.helmet_landed.connect(func(where: Vector3) -> void: sounds.at("helmet_drop", where, -3.0, 5.0, 34.0))
 		t.number = score.add(t.nickname, t.team)
 		t.harmed.connect(func(who: PracticeTarget, amount: float) -> void: score.harm(who.last_by, who.number, amount))
 		t.went_down.connect(func(who: PracticeTarget, head: bool) -> void:
 			score.down(who.last_by, who.number, head)
 			hud.add_feed(who.last_by, who.last_with, head, who.number))
 		targets.append(t)
+
+## The sounds and the blood of one body.
+func _hear(t: PracticeTarget) -> void:
+	t.footstep.connect(_heard_step)
+	t.groaned.connect(func(who: PracticeTarget, fell: bool) -> void: sounds.at("grunt_fall" if fell else "grunt_hurt", who.global_position + Vector3.UP * 1.6, -1.0 if fell else -3.0, 5.0, 38.0, who.voice))
+	t.hit_ground.connect(func(where: Vector3) -> void:
+		sounds.at("fall", where, -3.0, 5.0, 36.0)
+		effects.pool(t.skeleton.to_global(t.skeleton.get_bone_global_pose(t.skeleton.find_bone("spine_02")).origin)))
+	t.helmet_landed.connect(func(where: Vector3) -> void: sounds.at("helmet_drop", where, -3.0, 5.0, 34.0))
 
 ## Other people's footsteps come from where they are. Walls between make them quieter.
 func _heard_step(where: Vector3) -> void:

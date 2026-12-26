@@ -7,8 +7,10 @@ const FLOORS: Array[String] = ["concrete", "cobble", "planks"]
 
 ## Which texture gives a surface its fine grain up close, how small, and how strong.
 const GRAIN: Dictionary = {"brick": ["plaster", 2.9, 0.42], "plaster": ["plaster", 4.6, 0.55], "concrete": ["concrete", 5.3, 0.6], "cobble": ["concrete", 6.1, 0.35], "planks": ["concrete", 5.2, 0.3], "wood": ["plaster", 3.4, 0.25], "metal": ["metal", 4.1, 0.5], "roof": ["metal", 3.6, 0.4], "rust_teal": ["rust_teal", 4.1, 0.45], "rust_red": ["rust_red", 4.1, 0.45], "rust_yellow": ["rust_yellow", 4.1, 0.45], "sack": ["sack", 2.7, 0.4], "tarp": ["tarp", 2.7, 0.4]}
+## Average brightness of each grain texture, so the shader does not have to look it up for every pixel.
+const GRAIN_MEAN: Dictionary = {"concrete": 0.0378, "metal": 0.0388, "plaster": 0.1337, "rust_red": 0.0342, "rust_teal": 0.0402, "rust_yellow": 0.1182, "sack": 0.1191, "tarp": 0.0935}
 ## What a bullet or a boot finds there.
-const KIND: Dictionary = {"brick": "brick", "plaster": "stone", "concrete": "stone", "cobble": "stone", "planks": "wood", "wood": "wood", "metal": "metal", "roof": "metal", "rust_teal": "metal", "rust_red": "metal", "rust_yellow": "metal", "sack": "soft", "tarp": "soft", "window": "glass", "lamp": "glass", "dark": "metal"}
+const KIND: Dictionary = {"brick": "brick", "plaster": "stone", "concrete": "stone", "cobble": "stone", "planks": "wood", "wood": "wood", "metal": "metal", "roof": "metal", "rust_teal": "metal", "rust_red": "metal", "rust_yellow": "metal", "sack": "soft", "tarp": "soft", "lamp": "glass", "dark": "metal"}
 
 var world_materials: Array[ShaderMaterial] = []
 var paths: Dictionary = {}
@@ -19,7 +21,9 @@ var _glass: ShaderMaterial
 var _holes: PackedVector4Array = []
 var _afloat: Array[Array] = []
 var _clock: float = 0.0
-const HOLES: int = 24
+const HOLES: int = 40
+var panes: Array = []        # each pane of glass: middle x, y, z, width, height
+var _pane_body: StaticBody3D
 const SEA: float = -1.45     # height of the water
 
 func set_flash(at: Vector3, power: float) -> void:
@@ -89,15 +93,114 @@ func _add_surface(mesh: ArrayMesh, index: int, key: String, place: Transform3D) 
 	body.set_meta("kind", KIND.get(key, "stone"))
 	add_child(body)
 
+## A soft glow around every bulb. The shade hides it from above.
+func _add_halos() -> void:
+	var fade: Gradient = Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.12, 0.4, 1.0])
+	fade.colors = PackedColorArray([Color(1.0, 0.80, 0.50), Color(0.62, 0.38, 0.17), Color(0.16, 0.085, 0.032), Color.BLACK])
+	var round_glow: GradientTexture2D = GradientTexture2D.new()
+	round_glow.gradient = fade
+	round_glow.fill = GradientTexture2D.FILL_RADIAL
+	round_glow.fill_from = Vector2(0.5, 0.5)
+	round_glow.fill_to = Vector2(0.5, 0.0)
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.albedo_texture = round_glow
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = Vector2(0.95, 0.95)
+	quad.material = m
+	var bulbs: Array = JSON.parse_string(FileAccess.get_file_as_string("res://assets/bulbs.json"))
+	var all: MultiMesh = MultiMesh.new()
+	all.transform_format = MultiMesh.TRANSFORM_3D
+	all.mesh = quad
+	all.instance_count = bulbs.size()
+	for i: int in bulbs.size():
+		all.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(bulbs[i][0], bulbs[i][1] - 0.02, bulbs[i][2])))
+	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	node.multimesh = all
+	add_child(node)
+
+## All panes as one thin mesh, and a flat box for each, so that shots and blades can find them. Looking through is free.
+func _add_glass(sky_map: Texture2D) -> void:
+	panes = JSON.parse_string(FileAccess.get_file_as_string("res://assets/panes.json"))
+	_pane_body = StaticBody3D.new()
+	_pane_body.collision_layer = Ray.GLASS
+	_pane_body.collision_mask = 0
+	_pane_body.set_meta("kind", "glass")
+	_pane_body.set_meta("surface", "window")
+	add_child(_pane_body)
+	var points: PackedVector3Array = []
+	var sizes: PackedVector2Array = []
+	var middles: PackedVector2Array = []
+	for p: Array in panes:
+		var c: Vector3 = Vector3(p[0], p[1], p[2])
+		for k: Vector2 in [Vector2(-1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(1, -1)]:
+			points.append(c + Vector3(k.x * p[3] * 0.5, k.y * p[4] * 0.5, 0.0))
+			sizes.append(Vector2(p[3], p[4]))
+			middles.append(Vector2(c.x, c.y))
+		var shape: CollisionShape3D = CollisionShape3D.new()
+		var box: BoxShape3D = BoxShape3D.new()
+		box.size = Vector3(p[3], p[4], 0.012)
+		shape.shape = box
+		shape.position = c
+		_pane_body.add_child(shape)
+	var a: Array = []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = points
+	a[Mesh.ARRAY_TEX_UV] = sizes
+	a[Mesh.ARRAY_TEX_UV2] = middles
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	_glass = ShaderMaterial.new()
+	_glass.shader = load("res://shaders/window.gdshader")
+	_glass.set_shader_parameter("sky_map", sky_map)
+	_glass.set_shader_parameter("smudge", load("res://assets/tex_plaster_colour.png"))
+	_glass.set_shader_parameter("hole_count", 0)
+	var node: MeshInstance3D = MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = _glass
+	add_child(node)
+
+## The pane this place lies in. A crack never runs on into the next one.
+func pane_at(point: Vector3) -> int:
+	for i: int in panes.size():
+		var p: Array = panes[i]
+		if absf(point.z - p[2]) < 0.05 and absf(point.x - p[0]) < p[3] * 0.5 + 0.004 and absf(point.y - p[1]) < p[4] * 0.5 + 0.004:
+			return i
+	return -1
+
+## Where a pane is already broken away, nothing is left to hit.
+func is_open(point: Vector3) -> bool:
+	for h: Vector4 in _holes:
+		var at: Vector3 = Vector3(h.x, h.y, h.z)
+		if at.distance_to(point) < h.w * 0.6 and pane_at(at) == pane_at(point):
+			return true
+	return false
+
+## A pane near this place, as if a ray had met it. Empty when it is out of reach, behind a wall, or already gone.
+func pane_near(i: int, from: Vector3, reach: float) -> Dictionary:
+	var p: Array = panes[i]
+	var c: Vector3 = Vector3(p[0], p[1], p[2])
+	if c.distance_to(from) > reach or is_open(c):
+		return {}
+	var side: float = signf(from.z - c.z)
+	if not get_world_3d().direct_space_state.intersect_ray(Ray.make(from, c + Vector3(0, 0, side * 0.05))).is_empty():
+		return {}
+	return {"position": c + Vector3(randf_range(-0.2, 0.2) * p[3], randf_range(-0.2, 0.2) * p[4], 0.0), "normal": Vector3(0, 0, side), "collider": _pane_body}
+
 ## A shot breaks a hole in the pane. A second one close by makes most of the pane fall out. Returns the size of the hole.
-func break_glass(point: Vector3) -> float:
-	var size: float = randf_range(0.10, 0.16)
+func break_glass(point: Vector3, size: float = 0.0) -> float:
+	if size <= 0.0:
+		size = randf_range(0.10, 0.16)
 	var i: int = -1
 	for k: int in _holes.size():
-		if Vector3(_holes[k].x, _holes[k].y, _holes[k].z).distance_to(point) < _holes[k].w + 0.22:
+		if Vector3(_holes[k].x, _holes[k].y, _holes[k].z).distance_to(point) < _holes[k].w + 0.22 and pane_at(Vector3(_holes[k].x, _holes[k].y, _holes[k].z)) == pane_at(point):
 			i = k
 	if i >= 0:
-		size = minf(0.62, _holes[i].w + randf_range(0.16, 0.30))
+		size = minf(0.62, _holes[i].w + maxf(size, randf_range(0.16, 0.30)))
 		_holes[i].w = size
 	else:
 		if _holes.size() >= HOLES:
@@ -173,24 +276,17 @@ func _ready() -> void:
 				m.set_shader_parameter("light_map", light_map)
 				m.set_shader_parameter("sky_map", sky_map)
 				m.set_shader_parameter("grain_map", load("res://assets/tex_%s_colour.png" % GRAIN[key][0]))
+				m.set_shader_parameter("grain_mean", GRAIN_MEAN[GRAIN[key][0]])
 				m.set_shader_parameter("grain_scale", GRAIN[key][1])
 				m.set_shader_parameter("grain_amount", GRAIN[key][2])
 				m.set_shader_parameter("floor_surface", FLOORS.has(key))
 				m.set_shader_parameter("lamps", lamp_points)
 				world_materials.append(m)
 				mesh_node.set_surface_override_material(i, m)
-			elif key == "window":
-				var glass: ShaderMaterial = ShaderMaterial.new()
-				glass.shader = load("res://shaders/window.gdshader")
-				glass.set_shader_parameter("sky_map", sky_map)
-				glass.set_shader_parameter("smudge", load("res://assets/tex_plaster_colour.png"))
-				glass.set_shader_parameter("hole_count", 0)
-				_glass = glass
-				mesh_node.set_surface_override_material(i, glass)
 			else:
 				var plain: StandardMaterial3D = StandardMaterial3D.new()
 				plain.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-				plain.albedo_color = {"lamp": Color(1.0, 0.86, 0.6), "window": Color(1.0, 0.68, 0.36)}.get(key, Color(0.02, 0.02, 0.02))
+				plain.albedo_color = {"lamp": Color(1.0, 0.90, 0.68)}.get(key, Color(0.02, 0.02, 0.02))
 				mesh_node.set_surface_override_material(i, plain)
 	var sea: MeshInstance3D = MeshInstance3D.new()
 	var plane: PlaneMesh = PlaneMesh.new()
@@ -233,6 +329,8 @@ func _ready() -> void:
 		for p: Array in data[key]:
 			line.append(Vector3(p[0], p[1], p[2]))
 		paths[key] = line
+	_add_glass(sky_map)
+	_add_halos()
 	_add_ramps()
 	_add_quay()
 
@@ -243,6 +341,15 @@ func _add_ramps() -> void:
 		var rise: float = 3.2
 		_block(Vector3(side * 7.92, 1.474, -20.7), Vector3(sqrt(run * run + rise * rise) + 0.05, 0.3, 1.8), Vector3(0, 0, -side * atan2(rise, run)))
 	_block(Vector3(0, 3, 22.3), Vector3(64, 8, 0.4), Vector3.ZERO, Ray.EDGE)
+	# Door frames, handles and window sills stick out a little. A flat skin over them lets people slide along the wall
+	# without being caught. Rounds go through it and meet the real wood and steel.
+	for shed: Vector2 in [Vector2(-15, 10), Vector2(0, 12), Vector2(15, 10)]:
+		_block(Vector3(shed.x, 1.5, 8.635), Vector3(shed.y, 3.0, 0.07), Vector3.ZERO, Ray.EDGE)
+	for leaf: Vector2 in [Vector2(-5.65, 3.6), Vector2(5.65, 3.6), Vector2(-2.5, 1.8), Vector2(2.5, 1.8)]:
+		_block(Vector3(leaf.x, 1.5, -8.38), Vector3(leaf.y, 3.0, 0.16), Vector3.ZERO, Ray.EDGE)
+	for side: float in [-1.0, 1.0]:
+		_block(Vector3(side * 2.28, 1.2, -0.1), Vector3(0.18, 2.4, 1.45), Vector3.ZERO, Ray.EDGE)
+	_block(Vector3(0, 1.2, 18.42), Vector3(1.45, 2.4, 0.18), Vector3.ZERO, Ray.EDGE)
 	for side: float in [-1.0, 1.0]:
 		_block(Vector3(side * 30.4, 3, 0), Vector3(0.4, 8, 46), Vector3.ZERO, Ray.EDGE)
 
