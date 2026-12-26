@@ -4,7 +4,16 @@ Status: draf 0.1. Dikerjakan pada Tahap 4 dan Tahap 6.
 
 ## 1. Tujuan
 
-Pemain merasa melawan orang: bisa ditebak dari kebiasaannya, bisa dikejutkan, dan bisa salah.
+Pemain merasa melawan orang: bisa ditebak dari kebiasaannya, bisa dikejutkan, dan bisa salah. Yang terpenting, bot terasa hidup.
+
+Keahlian naik bersama pangkat, tetapi tidak ada bot yang bodoh:
+
+| Naik bersama pangkat | Dimiliki semua bot |
+|---|---|
+| Waktu reaksi dan ketepatan bidikan | Berlindung saat tertembak atau mengisi peluru |
+| Kontrol recoil | Mendengar langkah dan memeriksa sumbernya |
+| Ketepatan lemparan granat dan utility | Tidak mengulang jalur yang baru gagal |
+| Kerja sama dan pembacaan kebiasaan lawan | Memilih memutar, menahan, atau mundur sesuai keadaan |
 
 ## 2. Indra
 

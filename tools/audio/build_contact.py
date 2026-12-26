@@ -42,3 +42,8 @@ def splash(n,d,low,seed):
     global R; R=np.random.default_rng(seed); body=filt(noise_(d),'bandpass',(300,2600))*env(d,9./d*.6,.004); hiss=filt(noise_(d),'bandpass',(2200,8500))*env(d,6./d*.7,.02); save(n,mix((body,1.,0),(hiss,.38,.015),(thump(low,low*.45,.22,18),.9,0),(wet(d*.9,60),.55,.06)),.8,1.4)
 noise_=lambda t:R.standard_normal(int(t*SR))
 splash('splash',.95,150,5); splash('splash_small',.42,260,6)
+# ---- a blade in a bare head: short and dense, bone under it, nothing wet
+R=np.random.default_rng(77)
+for i in range(2):
+    s=sl[i]; h=k('impact_punch_heavy',i+1); w=k('impact_wood_heavy',i)
+    save(f'knife_head_{i}',mix((cut(pitch(h,.98+.05*i),0,.20),1.,0),(cut(pitch(chop,1.12),0,.16),.75,.002),(filt(cut(pitch(w,1.35),0,.09),'highpass',500),.42,.003),(cut(pitch(s,.92),.01,.20,.002,.08),.70,.012),(thump(165,60,.10,38),.55,0)),.95,2.0)

@@ -11,6 +11,8 @@ var volume: float = 0.7
 var quality: int = 2
 var blood: bool = true
 var full_screen: bool = true
+var enemies_walk: bool = true   # training: who is moving
+var friends_walk: bool = true
 var controls: ControlsPanel
 var play_button: Button
 var _heading: Label
@@ -80,6 +82,29 @@ func _ready() -> void:
 	test.size_flags_horizontal = SIZE_SHRINK_BEGIN
 	test.pressed.connect(func() -> void: performance_test.emit())
 	column.add_child(test)
+	# What the others do in training.
+	var side: PanelContainer = PanelContainer.new()
+	side.anchor_left = 1.0
+	side.anchor_right = 1.0
+	side.anchor_top = 0.5
+	side.anchor_bottom = 0.5
+	side.offset_left = -372
+	side.offset_right = -72
+	side.offset_top = -96
+	side.offset_bottom = 60
+	var plate: StyleBoxFlat = StyleBoxFlat.new()
+	plate.bg_color = Color(0.07, 0.13, 0.15, 0.85)
+	plate.border_width_top = 3
+	plate.border_color = Color("f2a81d")
+	plate.set_content_margin_all(18)
+	side.add_theme_stylebox_override("panel", plate)
+	var lines: VBoxContainer = VBoxContainer.new()
+	lines.add_theme_constant_override("separation", 8)
+	side.add_child(lines)
+	lines.add_child(_label("TRAINING", title_font, 28))
+	lines.add_child(_tick("Enemies walk", enemies_walk, text_font, func(v: bool) -> void: enemies_walk = v))
+	lines.add_child(_tick("Friends walk", friends_walk, text_font, func(v: bool) -> void: friends_walk = v))
+	add_child(side)
 	var keys: Button = Button.new()
 	keys.tooltip_text = "Controls"
 	keys.custom_minimum_size = Vector2(74, 52)
@@ -157,6 +182,8 @@ func _load() -> void:
 		volume = clampf(file.get_value("play", "volume", 0.7), 0.0, 1.0)
 		blood = file.get_value("play", "blood", true)
 		full_screen = file.get_value("play", "full_screen", true)
+		enemies_walk = file.get_value("training", "enemies_walk", true)
+		friends_walk = file.get_value("training", "friends_walk", true)
 		quality = clampi(file.get_value("play", "quality", 2), 0, 3)
 
 func _store() -> void:
@@ -166,5 +193,7 @@ func _store() -> void:
 	file.set_value("play", "quality", quality)
 	file.set_value("play", "blood", blood)
 	file.set_value("play", "full_screen", full_screen)
+	file.set_value("training", "enemies_walk", enemies_walk)
+	file.set_value("training", "friends_walk", friends_walk)
 	file.save(FILE)
 	changed.emit()

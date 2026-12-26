@@ -9,7 +9,7 @@ varying flat mat3 to_world;
 void vertex() {
 	mat4 all = PROJECTION_MATRIX * MODELVIEW_MATRIX;
 	vec4 far = all * vec4(0.0, 0.0, -400.0, 1.0);
-	ahead = far.w > 0.0 ? far.xy / far.w * 0.5 + 0.5 : vec2(0.5);
+	ahead = far.w > 0.0 ? far.xy / far.w * 0.5 + 0.5 : vec2(0.5);   // y counts downwards on the screen texture
 	look_from = normalize((inverse(MODELVIEW_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xyz);
 	to_world = mat3(MODEL_MATRIX);
 }
@@ -23,7 +23,7 @@ void fragment() {
 	vec2 q = p + off * 0.62;
 	float disc = 1.0 - smoothstep(0.66, 0.80, length(q));
 	float aspect = VIEWPORT_SIZE.x / VIEWPORT_SIZE.y;
-	vec3 seen = texture(screen, clamp(ahead + q * vec2(0.075 / aspect, 0.075), 0.002, 0.998)).rgb;
+	vec3 seen = texture(screen, clamp(ahead + vec2(q.x, -q.y) * vec2(0.075 / aspect, 0.075), 0.002, 0.998)).rgb;
 	float wire = min(abs(q.x), abs(q.y));
 	seen = mix(seen, vec3(0.01), (1.0 - smoothstep(0.012, 0.030, wire)) * 0.85);
 	vec3 c = mix(vec3(0.006, 0.009, 0.012), seen * 0.92, disc);

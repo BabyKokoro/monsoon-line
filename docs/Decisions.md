@@ -62,3 +62,11 @@
 | 58 | Enter di inventory langsung memakai pilihan. Di pertandingan nanti berlaku pada hidup berikutnya | Permintaan pemilik proyek untuk training |
 | 59 | Tepi map hanya menahan karakter. Peluru, granat, utility, dan senjata yang dibuang menembusnya | Permintaan pemilik proyek |
 | 60 | Saat terkena flash, pemain hanya melihat layar putih. Lengan di depan mata terlihat oleh orang lain saja | Permintaan pemilik proyek |
+| 61 | Tebasan pertama menggores helm, tebasan kedua melepasnya. Tusukan langsung melepas. HP tetap utuh | Permintaan pemilik proyek. Melengkapi keputusan 53 |
+| 62 | Inventory punya satu tombol: Enter untuk konfirmasi. Menutup tanpa Enter membatalkan pilihan | Permintaan pemilik proyek. Menggantikan tiga tombol lama |
+| 63 | Pilihan inventory berlaku langsung di training, pada hidup berikutnya di Team Deathmatch, Deathmatch, dan mode lain, dan pada ronde berikutnya di Bomb | Permintaan pemilik proyek. Mengubah keputusan 58 |
+| 64 | Musuh tampil di minimap hanya saat dilihat teman atau sesaat setelah menembak | Disetujui pemilik proyek. Mata pemain sendiri tidak dihitung, jadi minimap tetap memberi kabar baru |
+| 65 | Assist dihitung mulai 35 kerusakan pada hidup yang sama | Goresan kecil tidak seharusnya dihitung sebagai bantuan |
+| 66 | Daftar kill memakai siluet hitam di atas pelat terang. Baris milik pemain diberi bingkai | Permintaan pemilik proyek, disesuaikan supaya terbaca di latar gelap |
+| 67 | Keahlian bot naik bersama pangkat, tetapi bot pangkat rendah tetap cerdik. Yang utama, bot terasa hidup | Permintaan pemilik proyek |
+| 68 | Pengaturan Ultra menjadi patokan fps | Pemilik proyek selalu bermain di Ultra |

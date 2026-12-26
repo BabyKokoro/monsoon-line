@@ -249,7 +249,7 @@ func blade(hit: Dictionary, dir: Vector3, across: Vector3, stab: bool) -> void:
 
 ## A blade in a body. A cut throws a thin line of drops along its way; a stab bleeds straight down when the blade comes out.
 func gash(point: Vector3, dir: Vector3, across: Vector3, stab: bool, head: bool) -> void:
-	sounds.at("knife_flesh_stab" if stab else "knife_flesh", point, 0.0, 6.0, 34.0)
+	sounds.at("knife_head" if head else ("knife_flesh_stab" if stab else "knife_flesh"), point, 1.0 if head else 0.0, 6.0, 34.0)
 	if not blood:
 		_puff(point, -dir, Color(0.5, 0.48, 0.45, 0.4), 0.10, 0.35)
 		return

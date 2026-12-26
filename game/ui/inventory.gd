@@ -1,9 +1,8 @@
 class_name Inventory
 extends Control
-## Choose what to carry, slot by slot, with arrows. The choice counts from the next life.
+## Choose what to carry, slot by slot, with arrows. Only Enter keeps the choice; closing the window drops it.
 
 signal closed
-signal respawn_now
 signal accepted
 signal clicked
 
@@ -13,6 +12,8 @@ const YELLOW: Color = Color("f2a81d")
 const TEAL: Color = Color("2fb5a8")
 
 var row: int = 0
+var _before: Dictionary = {}    # the choice as it was when the window opened
+var _note: Label
 var _title: Font = load("res://ui/fonts/saira-extra-condensed-latin-800-normal.woff2")
 var _text: Font = load("res://ui/fonts/saira-latin-600-normal.woff2")
 var _rows: Array[Dictionary] = []
@@ -32,7 +33,8 @@ func _ready() -> void:
 	var head: HBoxContainer = HBoxContainer.new()
 	column.add_child(head)
 	head.add_child(_label("INVENTORY", _title, 38))
-	var note: Label = _label("Enter takes these at once. Closing keeps them for your next life.", _text, 15)
+	_note = _label("", _text, 15)
+	var note: Label = _note
 	note.size_flags_horizontal = SIZE_EXPAND_FILL
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	note.size_flags_vertical = SIZE_SHRINK_END
@@ -42,10 +44,24 @@ func _ready() -> void:
 	var foot: HBoxContainer = HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 12)
 	column.add_child(foot)
-	foot.add_child(_button("Enter   Use now", true, func() -> void: accepted.emit()))
-	foot.add_child(_button("Next life", false, func() -> void: closed.emit()))
-	foot.add_child(_button("Respawn now", false, func() -> void: respawn_now.emit()))
+	foot.add_child(_button("Enter   Confirm", true, func() -> void: accept()))
 	refresh()
+
+## when: "now", "life" or "round", see Practice.swap_when.
+func open(when: String) -> void:
+	_before = Loadout.chosen.duplicate()
+	_note.text = {"now": "Enter puts these into your hands at once.", "life": "Enter keeps these for your next life.", "round": "Enter keeps these for the next round."}[when]
+	refresh()
+	visible = true
+
+func accept() -> void:
+	Loadout.store()
+	accepted.emit()
+
+## Closed without Enter: nothing has changed.
+func cancel() -> void:
+	Loadout.chosen = _before.duplicate()
+	closed.emit()
 
 func _make_row(i: int) -> Control:
 	var panel: PanelContainer = PanelContainer.new()
@@ -129,9 +145,9 @@ func _input(event: InputEvent) -> void:
 	elif code in [KEY_LEFT, KEY_RIGHT]:
 		change(row, 1 if code == KEY_RIGHT else -1)
 	elif not event.is_echo() and code in [KEY_ENTER, KEY_KP_ENTER]:
-		accepted.emit()
+		accept()
 	elif not event.is_echo() and (code == KEY_ESCAPE or Controls.matches(event, "inventory")):
-		closed.emit()
+		cancel()
 	else:
 		return
 	get_viewport().set_input_as_handled()

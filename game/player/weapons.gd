@@ -59,6 +59,7 @@ var ammo: Dictionary = {}       # rounds in the weapon, or grenades in hand
 var reserve: Dictionary = {}    # rounds carried besides
 var carried: Array[String] = []
 var team: String = "reef"
+var number: int = -1            # the line of the holder in the score book
 var locked: bool = false        # no shooting while the inventory is open
 var _slash: float = -1.0
 var _slash_done: bool = false
@@ -467,6 +468,7 @@ func _shoot() -> void:
 				if solid < 3 * people and not helmets.get(who, false):
 					who.mark(from, dir, found["point"], Vector3.ZERO, false)
 					wounded.emit(found["point"], dir, head)
+				who.blame(number, current)
 				who.hurt(amount, head, dir, found["point"], PUSH.get(data["class"], 1.0) * share)
 				solid += 1
 				downed = downed or who.down >= 0.0
@@ -597,13 +599,13 @@ func _cut() -> void:
 		hits += 1
 		var head: bool = not aimed.is_empty() and aimed["part"] == "head" and float(aimed["distance"]) < reach + 0.35
 		if head and best.has_helmet:
-			# Steel takes all of it. A cut scratches the helmet, a stab knocks it off the head.
+			# Steel takes all of it. A first cut scratches the helmet; a second one, or a stab, takes it off the head.
 			scraped.emit(at, dir, across, _stab)
 			best.flinch(dir, 0.9 if _stab else 0.6)
-			if _stab:
-				best.lose_helmet(dir)
-			else:
+			if not _stab:
 				best.scratch_helmet(from, dir, at, across)
+			if _stab or best.dents >= 2:
+				best.lose_helmet(dir)
 			hit.emit("helmet", false)
 			return
 		var behind: bool = best.global_basis.z.dot(Vector3(dir.x, 0, dir.z).normalized()) > 0.45
@@ -613,6 +615,7 @@ func _cut() -> void:
 			headshots += 1
 		best.mark(from, dir, at, across * (0.5 if _stab else 1.0), true)
 		cut.emit(at - dir * 0.05, dir, across, _stab, head)
+		best.blame(number, current)
 		best.hurt(amount, head, dir, at, 0.8 if _stab else 0.55)
 		hit.emit("head" if head else "body", best.down >= 0.0)
 		return
