@@ -5,7 +5,7 @@ extends Control
 signal closed
 
 ## Where a piece goes when everything is taken apart: metres to the left of the body, up, and forward.
-const APART: Dictionary = {"Head": Vector3(0, 0.16, 0), "Helmet": Vector3(0, 0.50, 0), "Headset": Vector3(0.42, 0.26, 0), "Goggles": Vector3(-0.40, 0.22, 0.15), "Mask": Vector3(-0.42, 0.14, 0.10), "Scarf": Vector3(0.52, 0.16, 0.05), "Uniform": Vector3(0, 0, 0), "Vest": Vector3(0.86, 0.02, 0), "Badges": Vector3(-0.62, 0.10, 0), "Rank band": Vector3(-0.30, 0.10, 0), "Gloves": Vector3(-0.10, -0.12, 0.42), "Belt": Vector3(0.62, -0.10, 0), "Holster": Vector3(-0.34, -0.04, 0), "Trousers": Vector3(0, -0.12, 0), "Knee pads": Vector3(0, -0.10, 0.36), "Boots": Vector3(0, -0.24, 0), "gun": Vector3(0, -0.02, 0.62)}
+const APART: Dictionary = {"Head": Vector3(0, 0.16, 0), "Helmet": Vector3(0, 0.50, 0), "Headset": Vector3(0.42, 0.26, 0), "Goggles": Vector3(-0.40, 0.22, 0.15), "Mask": Vector3(-0.42, 0.14, 0.10), "Scarf": Vector3(0.52, 0.16, 0.05), "Uniform": Vector3(0, 0, 0), "Vest": Vector3(0.86, 0.02, 0), "Badges": Vector3(-0.62, 0.22, 0), "Rank band": Vector3(-0.34, -0.10, 0), "Gloves": Vector3(-0.10, -0.12, 0.42), "Belt": Vector3(0.62, -0.10, 0), "Holster": Vector3(-0.34, -0.04, 0), "Trousers": Vector3(0, -0.12, 0), "Knee pads": Vector3(0, -0.10, 0.36), "Boots": Vector3(0, -0.24, 0), "gun": Vector3(0.60, -0.52, 0.10)}
 const INK: Color = Color("ece7da")
 const YELLOW: Color = Color("f2a81d")
 const PLATE: Color = Color(0.05, 0.09, 0.105, 0.86)
@@ -51,8 +51,8 @@ func _ready() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("2b3438")
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.25
-	env.tonemap_white = 1.6
+	env.tonemap_exposure = 1.75   # a little brighter than the map, to see every piece
+	env.tonemap_white = 2.6
 	var world: WorldEnvironment = WorldEnvironment.new()
 	world.environment = env
 	_view.add_child(world)

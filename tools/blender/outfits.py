@@ -146,7 +146,7 @@ class Dress(Outfit):
     def chin(s):
         ez,ey=s.ez,s.ey; b=s.facebv(); we=web('#2a2c28' if not s.E else '#3b3022')
         for e in(1,-1):
-            for q in([(e*.092,ey+.066,ez+.050),(e*.084,ey+.066,ez-.030),(e*.066,ey+.050,ez-.082),(e*.030,ey+.010,ez-.124),(0,ey+.004,ez-.128)],[(e*.092,ey+.118,ez+.020),(e*.082,ey+.108,ez-.045),(e*.066,ey+.052,ez-.082)]): s.on('Helmet',ribbon('Chin_strap',b,q,.015,we,t=.0026,gap=.0015,steps=40,cling=.022,rows=5,hint=None),44,'head',True)
+            for q in([(e*.092,ey+.066,ez+.050),(e*.084,ey+.066,ez-.030),(e*.066,ey+.050,ez-.082),(e*.030,ey+.010,ez-.124),(-e*.008,ey+.004,ez-.128)],[(e*.092,ey+.118,ez+.020),(e*.082,ey+.108,ez-.045),(e*.066,ey+.052,ez-.082)]): s.on('Helmet',ribbon('Chin_strap',b,q,.015,we,t=.0026,gap=.0015,steps=40,cling=.022,rows=5,hint=None),44,'head',True)
         s.on('Helmet',lay('Chin_buckle',b,(.066,ey-.05,ez-.100),(.8,.6,0),(0,.25,1),(.022,.020),polymer('#101112'),t=.007,edge=.003,stiff=.004,away=.06),20,'head',True)
     def facebv(s):
         if not hasattr(s,'_f'):

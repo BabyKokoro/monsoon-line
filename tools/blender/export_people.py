@@ -8,7 +8,7 @@ PARTS=['Head','Uniform','Trousers','Boots','Gloves','Belt','Holster','Knee_pads'
 TEXEL=dict(Head=2.9,Mask=1.8,Badge=2.0,Rank_band=1.35,Goggles=1.2,Boots=.85,Trousers=.80,Belt=.9,Holster=.8)
 LIMIT=dict(char=15400,helm=1500)   # triangles of the close model and of the helmet
 REACH=dict(Head=.0085,Uniform=.009,Trousers=.009,Scarf=.013,Boots=.007,Gloves=.0045,Vest=.007)
-CONTACT=dict(Uniform=.38,Trousers=.38,Vest=.38,Belt=.38,Boots=.38,Gloves=.38)   # how much of the shadow of the neighbours stays, because parts can be taken off
+CONTACT=dict(Uniform=.20,Trousers=.20,Vest=.20,Belt=.20,Boots=.20,Gloves=.20)   # how much of the shadow of the neighbours stays, because parts can be taken off
 def light_copy(o):
     n=int(o['tri']); c=o.copy(); c.data=o.data.copy(); bpy.context.scene.collection.objects.link(c); me=c.data
     for a in [a.name for a in me.attributes if not a.is_internal and a.name not in('position','material_index','sharp_face','sharp_edge') and a.domain in('POINT','CORNER')]: 

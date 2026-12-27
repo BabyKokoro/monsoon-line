@@ -168,8 +168,11 @@ def head(p,look):
     """the face with its skin, brows, lashes, beard shadow and short hair"""
     v=p.v; ez=p.eye['l'][2]; ey=p.eye['l'][1]; ex=abs(p.eye['l'][0]); A=lambda *n:np.max([amount(both(q) if '*' in q else target(q)) for q in n],0)
     lips=A('mouth/mouth-lowerlip-volume-incr','mouth/mouth-upperlip-volume-incr'); nose=A('nose/nose-point-width-incr','nose/nose-flaring-incr'); cheek=A('cheek/*-cheek-volume-incr'); ear=A('ears/*-ear-scale-incr'); bag=A('eyes/*-eye-bag-incr'); lid=np.clip(p.w[:,p.bones.index('lid_l')]+p.w[:,p.bones.index('lid_r')],0,1)
-    o=p.shell('Head_face',p.body,lambda c:c[2]>1.44*p.sc/1.07 and abs(c[0])<.135,None,lips=lips,nose=nose,cheek=cheek,ear=ear,bag=bag,lid=lid)
-    W=p.w[sorted({i for f in p.body if p.v[f].mean(0)[2]>1.44*p.sc/1.07 and abs(p.v[f].mean(0)[0])<.135 for i in f})]
+    wrap=tree(q_:=p.shell('all',p.body,lambda c:c[2]>1.44*p.sc/1.07 and abs(c[0])<.135)); bpy.data.objects.remove(q_)
+    hides=lambda c:abs(c[0])<.045 and ez-.095<c[2]<ez-.045 and c[1]<ey+.075 and (lambda h:h[0] is not None and h[3]<c[1]-(ey-.10)-.0045)(BVHTree.ray_cast(wrap,V((c[0],ey-.10,c[2])),V((0,1,0)),.3))
+    body_=[f for f in p.body if not hides(p.v[f].mean(0))]
+    o=p.shell('Head_face',body_,lambda c:c[2]>1.44*p.sc/1.07 and abs(c[0])<.135,None,lips=lips,nose=nose,cheek=cheek,ear=ear,bag=bag,lid=lid)
+    W=p.w[sorted({i for f in body_ if p.v[f].mean(0)[2]>1.44*p.sc/1.07 and abs(p.v[f].mean(0)[0])<.135 for i in f})]
     for b in np.nonzero(W.sum(0)>1e-4)[0]: attr(o,'w%d'%b,W[:,b])
     put(o,attr(o,'rest',vec=True)); finer(o,look.get('fine',3)); r=verts(o); attr(o,'rest',r,vec=True); g=lambda n:np.clip(attr(o,n),0,1)[:,None]; x,y,z=r.T; rg=np.random.default_rng(2)
     big=lambda s,k:sum(np.sin(r@q*s+ph) for q,ph in zip(rg.normal(size=(k,3)),rg.random(k)*6))[:,None]/k**.5
