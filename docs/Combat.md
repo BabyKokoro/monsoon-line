@@ -101,6 +101,10 @@ Mata melihat menembus kaca, jadi teman dan bot juga bisa melihat lewat jendela. 
 
 Bagian depan Loft dan Yard bisa saling menembak lewat jendela gudang.
 
+### Lampu
+
+Peluru yang mengenai bohlam atau tudungnya memecahkan bohlam. Cahayanya di dinding dan lantai ikut hilang. Ledakan dalam 5 m juga memadamkannya. Lampu menyala lagi pada ronde baru, atau setelah 60 detik di training.
+
 ### Saat pemain tumbang
 
 - Kamera keluar dari kepala, ke belakang atas tubuh pemain, dan tidak pernah masuk ke tembok. Kamera tidak menoleh ke pembunuh, supaya posisinya tidak bocor.
@@ -132,7 +136,7 @@ Sembilan butir, masing-masing 15.
 ### Granat
 
 - Tahan tombol tembak untuk bersiap, lepas untuk melempar jauh. Tombol bidik melempar pelan dari bawah.
-- M67: meledak 1,8 detik setelah lepas dari tangan, 140 di pusat, turun sampai nol di 5 m. Dinding melindungi. Pelempar ikut terluka, teman tidak. Layar berguncang sampai sekitar 22 m, makin dekat makin kuat, lalu mereda dalam satu detik.
+- M67: meledak 1,8 detik setelah lepas dari tangan, 140 di pusat, turun sampai nol di 5 m. Dinding melindungi. Pelempar ikut terluka. Teman tidak kehilangan HP, tetapi terguncang sampai sekitar 14 m. Flashbang, smoke, dan decoy memengaruhi teman sama seperti lawan. Layar berguncang sampai sekitar 22 m, makin dekat makin kuat, lalu mereda dalam satu detik.
 - Granat dan utility memantul saat mengenai tubuh siapa pun dan tidak berhenti di atas kepala.
 - M18: asap 14 detik dengan radius 5 m, menutup pandangan pemain dan nanti bot.
 - M84: layar putih sesuai jarak dan arah pandang. Pemain yang terkena hanya melihat layar putih. Dari luar, karakter yang terkena terlihat menutup mata dengan lengan, berhenti, dan menunduk.

@@ -41,7 +41,7 @@ const FEED_STAYS: float = 5.0
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
-	for id: String in Items.VIEW.keys() + ["head", "helmet_on", "helmet_off"]:
+	for id: String in Items.VIEW.keys() + ["head", "helmet_on", "helmet_off", "arrow", "dot"]:
 		_icons[id] = load("res://assets/icons/%s.png" % id)
 	minimap.weapons = weapons
 	minimap.player = player
@@ -124,10 +124,10 @@ func _draw() -> void:
 	elif weapons.scoped():
 		_scope(c)
 	elif not weapons.is_gun():
-		draw_circle(c, 2.6 * u, Color(0, 0, 0, 0.5))
-		draw_circle(c, 1.7 * u, Color.WHITE)
+		_dot(c, 2.6 * u, Color(0, 0, 0, 0.5))
+		_dot(c, 1.7 * u, Color.WHITE)
 	elif weapons.aim > 0.6:
-		draw_circle(c, 2.4 * u, Color("ff5a2a"))
+		_dot(c, 2.4 * u, Color("ff5a2a"))
 	else:
 		var pixels: float = size.y * 0.5 / tan(deg_to_rad(weapons.camera.fov * 0.5))
 		var gap: float = maxf(4.0, tan(deg_to_rad(weapons.spread_now())) * pixels)
@@ -144,7 +144,7 @@ func _draw() -> void:
 		_state(u)
 	else:
 		_farewell(u)
-	draw_string(_text, Vector2(20 * u, size.y - 20 * u), "%d FPS" % fps, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12.5 * u), Color(INK, 0.8))
+	draw_string(_text, Vector2(20 * u, size.y - 20 * u), _speed(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(12.5 * u), Color(INK, 0.8))
 	_scores(u)
 	_kills(u)
 	_directions(c, u)
@@ -156,6 +156,14 @@ func _draw() -> void:
 		var w2: float = _text.get_string_size(offer, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		draw_rect(Rect2(c + Vector2(-w2 * 0.5 - 12 * u, 84 * u), Vector2(w2 + 24 * u, 30 * u)), Color(0.03, 0.06, 0.07, 0.72))
 		draw_string(_text, c + Vector2(-w2 * 0.5, 105 * u), offer, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, INK)
+
+func _dot(at: Vector2, r: float, colour: Color) -> void:
+	draw_texture_rect(_icons["dot"], Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0), false, colour)
+
+## When the laptop is too slow the picture gets smaller by itself. The number says so.
+func _speed() -> String:
+	var part: int = roundi(get_viewport().scaling_3d_scale * 100.0)
+	return "%d FPS" % fps if part >= 100 else "%d FPS   picture %d%%" % [fps, part]
 
 func _draw_veil() -> void:
 	if red > 0.0:
@@ -359,7 +367,9 @@ func _names(u: float) -> void:
 		var wide: float = _text.get_string_size(t.nickname, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		draw_string(_text, at + Vector2(-wide * 0.5, 1), t.nickname, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.7))
 		draw_string(_text, at + Vector2(-wide * 0.5, 0), t.nickname, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("5fe0d3"))
-		draw_colored_polygon(PackedVector2Array([at + Vector2(-5, 5) * u, at + Vector2(5, 5) * u, at + Vector2(0, 11) * u]), Color("5fe0d3"))
+		draw_set_transform(at + Vector2(0, 8) * u, PI * 0.5)
+		draw_texture_rect(_icons["arrow"], Rect2(-5 * u, -5 * u, 10 * u, 10 * u), false, Color("5fe0d3"))
+		draw_set_transform(Vector2.ZERO)
 
 func _scope(c: Vector2) -> void:
 	var r: float = minf(size.x, size.y) * 0.45

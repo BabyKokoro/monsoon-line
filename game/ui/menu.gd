@@ -185,6 +185,9 @@ func _load() -> void:
 		enemies_walk = file.get_value("training", "enemies_walk", true)
 		friends_walk = file.get_value("training", "friends_walk", true)
 		quality = clampi(file.get_value("play", "quality", 2), 0, 3)
+	# The start page has to know it before the game is there, so the page keeps it.
+	if OS.has_feature("web"):
+		full_screen = str(JavaScriptBridge.eval("window.monsoon?window.monsoon.full():'yes'")) != "no"
 
 func _store() -> void:
 	var file: ConfigFile = ConfigFile.new()

@@ -12,6 +12,9 @@ var body: Node3D
 var shadow: MeshInstance3D
 var hold_back: float = 1.0
 var aside: Vector3 = Vector3.ZERO
+var map: SpiceDepot             # given: this one has a solid body and never enters a thing
+var _girth: PhysicsShapeQueryParameters3D
+var _blocked: float = 0.0
 var gun: MeshInstance3D
 var helmet: MeshInstance3D
 var _phase: float = 0.0
@@ -66,6 +69,34 @@ func setup(model: PackedScene, path: PackedVector3Array, start: float, direction
 		add_child(sole)
 		_soles.append(sole)
 
+## The light copy for the distance hangs on the same bones.
+var _close: MeshInstance3D
+var _distant: MeshInstance3D
+func add_distant(model: PackedScene) -> void:
+	for m: MeshInstance3D in skeleton.find_children("char_*", "MeshInstance3D", true, false):
+		_close = m
+	var copy: Node = model.instantiate()
+	for m: MeshInstance3D in copy.find_children("*", "MeshInstance3D", true, false):
+		_distant = m
+	_distant.owner = null
+	_distant.get_parent().remove_child(_distant)
+	copy.free()
+	_close.get_parent().add_child(_distant)
+	_distant.transform = _close.transform
+	_distant.skin = _close.skin   # the same bones in the same order: they are sent to the graphics card once for both
+	_distant.skeleton = _close.skeleton
+	_distant.material_override = _close.material_override
+	_distant.visible = false
+
+## far: metres to the eye, already divided by the zoom of a scope.
+func show_for(far: float) -> void:
+	if _distant == null:
+		return
+	var light: bool = far > (11.0 if _distant.visible else 13.0)
+	if light != _distant.visible:
+		_distant.visible = light
+		_close.visible = not light
+
 static var _blob_texture: GradientTexture2D
 static func _blob() -> GradientTexture2D:
 	if _blob_texture == null:
@@ -98,12 +129,83 @@ func step(delta: float) -> void:
 	var ahead: Vector3 = point_at(clampf(progress + going, 0.0, route.size() - 1.0))
 	aside *= exp(-delta * 0.9)
 	var before: Vector3 = position
-	position = position.lerp(here + aside, minf(1.0, delta * 9.0))
+	var to: Vector3 = position.lerp(here + aside, minf(1.0, delta * 9.0))
+	if map:
+		glide(to - position)
+		_wait_if_blocked(here, delta)
+	else:
+		position = to
 	var dir: Vector3 = ahead - here
 	if dir.length_squared() > 0.001:
 		rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), minf(1.0, delta * 7.0))
 	var moved: float = Vector2(position.x - before.x, position.z - before.z).length()
 	stride(minf(moved, speed * delta * 1.6), delta)
+
+const GIRTH: float = 0.29
+## Moves like a solid body: up to the first thing in the way, then along it. Where the route is wide nothing has to be asked.
+func glide(by: Vector3) -> float:
+	if by.length_squared() < 0.0000001:
+		return 0.0
+	# The body trails a little behind the place on the route it follows.
+	var after: Vector3 = position + by
+	var lead: Vector3 = point_at(progress)
+	var half: float = roundf((progress - going * minf(1.0, Vector2(lead.x - after.x, lead.z - after.z).length())) * 2.0) * 0.5
+	var near: Vector3 = point_at(clampf(half, 0.0, route.size() - 1.0))
+	if Vector2(after.x - near.x, after.z - near.z).length() + GIRTH < map.room_at(near):
+		position += by
+		return by.length()
+	if _girth == null:
+		var shape: CapsuleShape3D = CapsuleShape3D.new()
+		shape.radius = GIRTH
+		shape.height = 1.35
+		_girth = PhysicsShapeQueryParameters3D.new()
+		_girth.shape = shape
+		_girth.collision_mask = Ray.MAP | Ray.EDGE
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var before: Vector3 = position
+	for turn: int in 3:
+		# From the knee up, so that steps and sills do not stop anyone.
+		_girth.transform = Transform3D(Basis.IDENTITY, position + Vector3.UP * 1.1)
+		_girth.margin = 0.0
+		_girth.motion = Vector3.ZERO
+		var touching: Dictionary = space.get_rest_info(_girth)
+		if not touching.is_empty():
+			# Already in something: out of it first.
+			var out: Vector3 = Vector3(touching["normal"].x, 0.0, touching["normal"].z)
+			var away: Vector3 = _girth.transform.origin - (touching["point"] as Vector3)
+			away.y = 0.0
+			if out.length() > 0.2:
+				position += out.normalized() * maxf(0.01, GIRTH - away.length() + 0.004)
+				continue
+		_girth.motion = by
+		var free: float = space.cast_motion(_girth)[0]
+		position += by * free
+		by *= 1.0 - free
+		if free > 0.999 or by.length() < 0.0005:
+			break
+		_girth.transform = Transform3D(Basis.IDENTITY, position + Vector3.UP * 1.1)
+		_girth.motion = Vector3.ZERO
+		_girth.margin = 0.03
+		var wall: Dictionary = space.get_rest_info(_girth)
+		if wall.is_empty():
+			break
+		var n: Vector3 = Vector3(wall["normal"].x, 0.0, wall["normal"].z).normalized()
+		by -= n * minf(0.0, by.dot(n))
+	return position.distance_to(before)
+
+## The route does not run on without its walker.
+func _wait_if_blocked(here: Vector3, delta: float) -> void:
+	var off: float = Vector2(position.x - here.x, position.z - here.z).length()
+	if off > 1.3:
+		hold_back = 0.0
+		_blocked += delta
+		aside *= 0.9
+		if _blocked > 2.5:
+			# Shut in: turn round and go back the way that is known to be free.
+			going = -going
+			_blocked = 0.0
+	else:
+		_blocked = 0.0
 
 ## Legs follow the ground that was really covered, so a planted foot stays where it is.
 func stride(moved: float, delta: float) -> void:

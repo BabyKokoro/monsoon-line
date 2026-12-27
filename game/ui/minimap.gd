@@ -15,6 +15,8 @@ var player: Player
 var targets: Array[PracticeTarget] = []
 var zoom: int = 1
 var _shown: float = 20.0
+var _tip: Texture2D = load("res://assets/icons/arrow.png")
+var _spot: Texture2D = load("res://assets/icons/dot.png")
 var _picture: Texture2D = load("res://assets/minimap.png")
 var _text: Font = load("res://ui/fonts/saira-latin-600-normal.woff2")
 
@@ -65,11 +67,11 @@ func _draw() -> void:
 			if inside:
 				_arrow(at, way, 5.6 * u, FRIEND)
 			else:
-				draw_circle(at, 2.4 * u, Color(FRIEND, 0.75))
+				_dot(at, 2.4 * u, Color(FRIEND, 0.75))
 		else:
 			var a: float = minf(1.0, t.seen * 2.5)
-			draw_circle(at, 5.2 * u, Color(0.1, 0.0, 0.0, 0.55 * a))
-			draw_circle(at, 3.7 * u, Color(FOE, a))
+			_dot(at, 5.2 * u, Color(0.1, 0.0, 0.0, 0.55 * a))
+			_dot(at, 3.7 * u, Color(FOE, a))
 	_arrow(middle, Vector2.from_angle(ahead), 7.6 * u, Color("f2a81d"))
 	draw_rect(box, Color(INK, 0.35), false, 1.5 * u)
 	# Where this is, and the keys that zoom.
@@ -88,9 +90,13 @@ func size_ratio() -> float:
 	return clampf(v.x / maxf(1.0, v.y), 1.0, 2.2)
 
 func _arrow(at: Vector2, way: Vector2, s: float, colour: Color) -> void:
-	var side: Vector2 = way.orthogonal()
-	for k: Array in [[1.45, Color(0.02, 0.04, 0.05, 0.85)], [1.0, colour]]:
-		var r: float = s * float(k[0])
-		var tip: Vector2 = at + way * (r + (s * 0.12 if k[0] == 1.0 else 0.0))
-		draw_colored_polygon(PackedVector2Array([tip, at - way * r * 0.75 + side * r * 0.72, at - way * r * 0.35]), k[1])
-		draw_colored_polygon(PackedVector2Array([tip, at - way * r * 0.35, at - way * r * 0.75 - side * r * 0.72]), k[1])
+	draw_set_transform(at, way.angle())
+	var r: float = s * 1.55
+	draw_texture_rect(_tip, Rect2(-r, -r, r * 2.0, r * 2.0), false, Color(0.02, 0.04, 0.05, 0.85))
+	r = s * 1.08
+	draw_texture_rect(_tip, Rect2(-r, -r, r * 2.0, r * 2.0), false, colour)
+	draw_set_transform(Vector2.ZERO)
+
+## Pictures instead of circles: a shape would be built and sent to the graphics card in every frame.
+func _dot(at: Vector2, r: float, colour: Color) -> void:
+	draw_texture_rect(_spot, Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0), false, colour)

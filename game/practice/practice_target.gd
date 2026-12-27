@@ -40,6 +40,7 @@ var _jolt: float = 0.0          # how hard the last hit still shakes the body
 var _jolt_dir: Vector3 = Vector3.FORWARD
 var _cover: float = 0.0         # how far the arm is before the eyes
 var number: int = -1            # the line in the score book
+var shaken: float = 0.0         # seconds until the aim is steady again after a blast
 var seen: float = 0.0           # seconds this one stays on the small map of the other side
 var last_by: int = -1           # who hurt them last, and with what
 var last_with: String = "ironhorn"
@@ -73,6 +74,7 @@ func tick(delta: float) -> void:
 	_tumble(delta)
 	_quiet = maxf(0.0, _quiet - delta)
 	seen = maxf(0.0, seen - delta)
+	shaken = maxf(0.0, shaken - delta)
 	if down >= 0.0:
 		down += delta
 		_fall(delta)
@@ -149,17 +151,23 @@ func shove(by: Vector3) -> float:
 	var far: float = by.length()
 	if far < 0.0001:
 		return 0.0
-	var way: Vector3 = by / far
-	var wall: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.inside(global_position + Vector3.UP * 0.8, global_position + Vector3.UP * 0.8 + way * (far + 0.34)))
-	if not wall.is_empty():
-		far = maxf(0.0, global_position.distance_to(Vector3(wall["position"].x, global_position.y, wall["position"].z)) - 0.34)
-	position += way * far
-	aside += way * far
-	return far
+	var before: Vector3 = position
+	if map:
+		glide(by)
+	else:
+		position += by
+	aside += position - before
+	return position.distance_to(before)
 
 func sidestep(way: Vector3, amount: float) -> void:
 	if aside.length() < 0.9:
 		shove(way * amount)
+
+## An explosion close by: no harm, but the body jerks and the hands need a moment.
+func shake(at: Vector3, strength: float) -> void:
+	if strength > 0.03 and down < 0.0:
+		flinch((global_position + Vector3.UP - at).normalized(), strength * 1.2)
+		shaken = maxf(shaken, strength * 1.6)
 
 func stun(seconds: float) -> void:
 	stunned = maxf(stunned, seconds)

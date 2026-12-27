@@ -1,6 +1,6 @@
 # Progress: Monsoon Line
 
-Terakhir diperbarui: 26 Desember 2026
+Terakhir diperbarui: 27 Desember 2026
 
 ## Selesai
 
@@ -28,6 +28,8 @@ Terakhir diperbarui: 26 Desember 2026
 
 - Masukan uji main ketujuh dan Bagian C: jendela dengan bukaan asli dan kaca tembus pandang yang bisa ditembus peluru, isi kantor pabean, pintu dan pintu geser baru, lampu bertudung dengan dudukan, tubuh pemain yang terlihat jatuh, panel pembunuh dan kerusakan, hidup lagi setelah 5 detik, angka fps, serta suara tusukan yang kering.
 
+- Masukan uji main kedelapan: penghematan untuk Ultra, celah tong di dermaga dilebarkan dan pemain yang terjepit dilepas otomatis, karakter bertubuh padat, serpihan kaca dan selongsong jatuh ke benda di bawahnya, lampu bisa dipecahkan beserta cahayanya, granat mengguncang rekan, flash mengenai rekan, layar penuh yang diingat, link uji coba, dan rilis otomatis setelah merge.
+
 ## Belum ada
 
 - Lawan yang menembak balik, sehingga tanda arah tembakan dan helm hilang baru terlihat dari granat sendiri dan tes otomatis.
@@ -37,9 +39,9 @@ Terakhir diperbarui: 26 Desember 2026
 ## Berikutnya
 
 1. Pemilik proyek mencoba versi baru.
-2. Bagian D: karakter dan training.
+2. Bagian D1: latar cerita, nama, dan bentuk karakter. Lalu D2 training dan bot.
 
-Patokan fps mulai sekarang adalah pengaturan Ultra. Pemilik proyek mencatat 50 sampai 57 fps di Ultra pada versi a3be3296666b.
+Patokan fps mulai sekarang adalah pengaturan Ultra. Pemilik proyek mencatat 50 sampai 57 fps di Ultra pada versi a3be3296666b, lalu 37 sampai 50 fps pada versi ac3907329c3c.
 
 ## Uji performa laptop acuan, 26 Desember 2026
 

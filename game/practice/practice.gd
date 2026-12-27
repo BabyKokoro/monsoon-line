@@ -14,6 +14,8 @@ var score: Score = Score.new()
 var me: int = -1                # the player's line in the score book
 ## When a choice from the inventory reaches the hands: "now" in training, "life" in Deathmatch and Team Deathmatch, "round" in Bomb.
 var swap_when: String = "now"
+var _easy: int = 0              # 1: Ultra draws its edges with half the samples, because the laptop was too slow
+var _tries: int = 0             # how often the full samples were tried again
 var _look: int = 0              # which friend looks for which enemy in this frame
 var menu: Menu
 var targets: Array[PracticeTarget] = []
@@ -373,6 +375,8 @@ func _go_off(g: Thrown) -> void:
 			if near < 7.0:
 				sounds.own("ringing", lerpf(-15.0, -34.0, near / 7.0), 0.0)
 			for t: PracticeTarget in targets:
+				# Friends take no harm from the player's grenade, but it shakes everybody.
+				t.shake(at, 1.0 - smoothstep(1.5, 14.0, at.distance_to(t.global_position)))
 				t.blow(at, clampf(1.2 - at.distance_to(t.global_position) / (float(w["radius"]) + 1.0), 0.0, 1.0))
 				var amount: float = _blast(at, t.global_position, w)
 				if amount > 0.0 and t.down < 0.0 and t.team != weapons.team:
@@ -389,7 +393,7 @@ func _go_off(g: Thrown) -> void:
 		"Flashbang":
 			effects.flash(at)
 			for t: PracticeTarget in targets:
-				if t.team != weapons.team and t.down < 0.0 and at.distance_to(t.global_position) < w["radius"] and _clear(at, t.global_position + Vector3.UP * 1.6):
+				if t.down < 0.0 and at.distance_to(t.global_position) < w["radius"] and _clear(at, t.global_position + Vector3.UP * 1.6):
 					t.stun(float(w["seconds"]) * 1.6)
 			var to: Vector3 = at - camera.global_position
 			if _clear(at, camera.global_position) and to.length() < float(w["radius"]) * 2.2:
@@ -517,6 +521,8 @@ func _report() -> void:
 			sounds.at("step_stone", camera.global_transform * Vector3(at[0].to_float(), 0.0, at[1].to_float()), 2.0, 5.5, 36.0)
 
 func _apply_settings() -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.monsoon&&window.monsoon.wants(%s)" % ("true" if menu.full_screen else "false"))
 	for t: PracticeTarget in targets:
 		t.frozen = not (menu.friends_walk if t.team == weapons.team else menu.enemies_walk)
 	player.sensitivity = menu.sensitivity
@@ -526,6 +532,7 @@ func _apply_settings() -> void:
 	view.scaling_3d_scale = [0.75, 1.0, 1.0, 1.0][menu.quality]
 	view.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][menu.quality]
 	_scale_top = view.scaling_3d_scale
+	_easy = 0
 	map.set_shine(0.0 if menu.quality == 0 else 1.0)
 
 func _process(delta: float) -> void:
@@ -541,6 +548,7 @@ func _process(delta: float) -> void:
 			continue
 		_waited[t] = 0.0
 		t.tick(passed)
+		t.show_for(t.global_position.distance_to(camera.global_position) * minf(1.0, camera.fov / 60.0))
 	_keep_apart(delta)
 	_pick_up(delta)
 	_run_decoys(delta)
@@ -599,10 +607,20 @@ func _keep_smooth(delta: float) -> void:
 	if _slow > 1.2:
 		_slow = 0.0
 		_quick = 0.0
-		view.scaling_3d_scale = maxf(0.6, view.scaling_3d_scale - 0.1)
+		# Smoother edges go first. They cost a lot, and nobody misses them as much as a sharp picture.
+		if menu.quality == 3 and _easy == 0:
+			_easy = 1
+			view.msaa_3d = Viewport.MSAA_2X
+		else:
+			view.scaling_3d_scale = maxf(0.6, view.scaling_3d_scale - 0.1)
 	elif _quick > 12.0:
 		_quick = 0.0
-		view.scaling_3d_scale = minf(_scale_top, view.scaling_3d_scale + 0.05)
+		if view.scaling_3d_scale < _scale_top - 0.001:
+			view.scaling_3d_scale = minf(_scale_top, view.scaling_3d_scale + 0.05)
+		elif _easy == 1 and _tries < 2:
+			_tries += 1
+			_easy = 0
+			view.msaa_3d = Viewport.MSAA_4X
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not playing or player.remote or inventory.visible:
@@ -658,6 +676,7 @@ func _add_targets() -> void:
 	# Five Terrorists against the player and four friends.
 	for i: int in 9:
 		var t: PracticeTarget = PracticeTarget.new()
+		t.map = map
 		add_child(t)
 		var line: PackedVector3Array = map.paths[lanes[i % 3]]
 		t.nickname = NAMES[i]
@@ -665,6 +684,7 @@ func _add_targets() -> void:
 		t.setup(ember if i < 5 else reef, line, (0.14 + 0.085 * i) * line.size(), 1.0 if i % 2 == 0 else -1.0)
 		t.position = t.point_at(t.progress)
 		t.prepare("ember" if i < 5 else "reef")
+		t.add_distant(load("res://assets/char_ember_far.glb" if i < 5 else "res://assets/char_reef_far.glb"))
 		t.voice = 0.92 + 0.035 * (i % 5)
 		_hear(t)
 		t.gun_dropped.connect(func(place: Transform3D, speed: Vector3) -> void:

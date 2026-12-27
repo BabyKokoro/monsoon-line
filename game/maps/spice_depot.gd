@@ -24,6 +24,18 @@ var _clock: float = 0.0
 const HOLES: int = 40
 var panes: Array = []        # each pane of glass: middle x, y, z, width, height
 var _pane_body: StaticBody3D
+var bulbs: PackedVector3Array = []          # every lamp; the first nine also shine in the wet floor
+var dark: Dictionary = {}                   # broken lamps and the seconds until they burn again
+const LAMP_BACK: float = 60.0               # in training; a new round mends them all at once
+var _halos: MultiMesh
+var _soot: MultiMesh                        # the dark inside of the shade of a broken lamp
+var _bulb_glass: ShaderMaterial
+var _light_map: Texture2D
+var _relight: SubViewport                   # draws the baked light once more without the broken lamps
+var _relight_look: ShaderMaterial
+var _room: Dictionary = {}                  # free space around the walking routes, measured when it is first needed
+## Rows of barrels: middle x and z, length and depth.
+const BARRELS: Array[Vector4] = [Vector4(-13.005, 19.62, 2.46, 0.64), Vector4(12.995, 15.62, 2.46, 0.64), Vector4(-6.505, 14.32, 2.46, 0.64), Vector4(6.495, 19.52, 2.46, 0.64), Vector4(-14.45, 21.25, 3.74, 0.64)]
 const SEA: float = -1.45     # height of the water
 
 func set_flash(at: Vector3, power: float) -> void:
@@ -112,16 +124,127 @@ func _add_halos() -> void:
 	var quad: QuadMesh = QuadMesh.new()
 	quad.size = Vector2(0.95, 0.95)
 	quad.material = m
-	var bulbs: Array = JSON.parse_string(FileAccess.get_file_as_string("res://assets/bulbs.json"))
+	for b: Array in JSON.parse_string(FileAccess.get_file_as_string("res://assets/bulbs.json")):
+		bulbs.append(Vector3(b[0], b[1], b[2]))
 	var all: MultiMesh = MultiMesh.new()
 	all.transform_format = MultiMesh.TRANSFORM_3D
 	all.mesh = quad
 	all.instance_count = bulbs.size()
 	for i: int in bulbs.size():
-		all.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(bulbs[i][0], bulbs[i][1] - 0.02, bulbs[i][2])))
+		all.set_instance_transform(i, Transform3D(Basis.IDENTITY, bulbs[i] + Vector3.DOWN * 0.02))
+	_halos = all
 	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	node.multimesh = all
 	add_child(node)
+	var cone: CylinderMesh = CylinderMesh.new()
+	cone.top_radius = 0.062
+	cone.bottom_radius = 0.186
+	cone.height = 0.104
+	cone.cap_top = false
+	cone.cap_bottom = false
+	cone.radial_segments = 14
+	cone.rings = 1
+	var black: StandardMaterial3D = StandardMaterial3D.new()
+	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	black.cull_mode = BaseMaterial3D.CULL_DISABLED
+	black.albedo_color = Color(0.13, 0.12, 0.11)
+	cone.material = black
+	_soot = MultiMesh.new()
+	_soot.transform_format = MultiMesh.TRANSFORM_3D
+	_soot.mesh = cone
+	_soot.instance_count = bulbs.size()
+	_soot.visible_instance_count = 0
+	var inner: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	inner.multimesh = _soot
+	add_child(inner)
+
+## The lamp whose bulb or shade is at this place, or -1. A broken one no longer counts.
+func bulb_at(point: Vector3) -> int:
+	for i: int in bulbs.size():
+		if not dark.has(i) and bulbs[i].distance_to(point) < 0.25:
+			return i
+	return -1
+
+func break_lamp(i: int) -> bool:
+	if dark.has(i):
+		return false
+	dark[i] = LAMP_BACK
+	_show_lamps()
+	return true
+
+func mend_lamps() -> void:
+	if not dark.is_empty():
+		dark.clear()
+		_show_lamps()
+
+## Takes the light of the broken lamps out of the baked picture. It is drawn once per change and costs nothing afterwards.
+func _show_lamps() -> void:
+	var points: PackedVector3Array = bulbs.slice(0, 9)
+	var out: PackedVector4Array = []
+	for i: int in bulbs.size():
+		var gone: bool = dark.has(i)
+		_halos.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * (0.0001 if gone else 1.0)), bulbs[i] + Vector3.DOWN * 0.02))
+		out.append(Vector4(bulbs[i].x, bulbs[i].y, bulbs[i].z, 1.0 if gone else 0.0))
+		if gone and i < 9:
+			points[i] = Vector3(0, -900, 0)
+	_bulb_glass.set_shader_parameter("bulbs", out)
+	var n: int = 0
+	for i: int in dark:
+		_soot.set_instance_transform(n, Transform3D(Basis.IDENTITY, bulbs[i] + Vector3.UP * 0.052))
+		n += 1
+	_soot.visible_instance_count = n
+	var light: Texture2D = _light_map
+	if not dark.is_empty():
+		if _relight == null:
+			_add_relight()
+		var off: PackedFloat32Array = []
+		for i: int in bulbs.size():
+			off.append(1.0 if dark.has(i) else 0.0)
+		_relight_look.set_shader_parameter("off", off)
+		_relight.render_target_update_mode = SubViewport.UPDATE_ONCE
+		light = _relight.get_texture()
+	for m: ShaderMaterial in world_materials:
+		m.set_shader_parameter("light_map", light)
+		m.set_shader_parameter("lamps", points)
+
+func _add_relight() -> void:
+	_relight = SubViewport.new()
+	_relight.size = Vector2i(_light_map.get_width(), _light_map.get_height())
+	_relight.disable_3d = true
+	_relight.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	var sheet: ColorRect = ColorRect.new()
+	sheet.size = Vector2(_relight.size)
+	_relight_look = ShaderMaterial.new()
+	_relight_look.shader = load("res://shaders/relight.gdshader")
+	_relight_look.set_shader_parameter("all", _light_map)
+	_relight_look.set_shader_parameter("rest", load("res://assets/map_light_rest.png"))
+	for i: int in 6:
+		_relight_look.set_shader_parameter("part%d" % i, load("res://assets/lamp_light_%d.png" % i))
+	var tint: PackedVector3Array = []
+	for t: Array in JSON.parse_string(FileAccess.get_file_as_string("res://assets/lamp_tint.json")):
+		tint.append(Vector3(t[0], t[1], t[2]))
+	_relight_look.set_shader_parameter("tint", tint)
+	sheet.material = _relight_look
+	_relight.add_child(sheet)
+	add_child(_relight)
+
+## Free space around a place on a walking route, up to 1.3 m. Bodies only have to feel their way where it is narrow.
+func room_at(key: Vector3) -> float:
+	if not _room.has(key):
+		var ball: CylinderShape3D = CylinderShape3D.new()
+		ball.height = 1.2
+		var q: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+		q.shape = ball
+		q.collision_mask = Ray.MAP | Ray.EDGE
+		q.transform.origin = key + Vector3.UP * 1.0
+		var free: float = 0.0
+		for r: float in [0.3, 0.45, 0.55, 0.65, 0.8, 1.0, 1.3]:
+			ball.radius = r
+			if not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+				break
+			free = r
+		_room[key] = free
+	return _room[key]
 
 ## All panes as one thin mesh, and a flat box for each, so that shots and blades can find them. Looking through is free.
 func _add_glass(sky_map: Texture2D) -> void:
@@ -242,6 +365,15 @@ func _add_quay() -> void:
 ## Boats rise and roll a little on the water.
 func _process(delta: float) -> void:
 	_clock += delta
+	if not dark.is_empty():
+		var back: bool = false
+		for i: int in dark.keys():
+			dark[i] -= delta
+			if dark[i] <= 0.0:
+				dark.erase(i)
+				back = true
+		if back:
+			_show_lamps()
 	for b: Array in _afloat:
 		var t: float = _clock * (0.75 + 0.2 * b[2])
 		var roll: Basis = Basis(Vector3.RIGHT, 0.014 * b[2] * sin(t * 0.9)) * Basis(Vector3.BACK, 0.007 * b[2] * sin(t * 0.63 + 1.0))
@@ -259,6 +391,7 @@ func _ready() -> void:
 	for l: Array in lamps:
 		lamp_points.append(Vector3(l[0], l[1], l[2]))
 	var light_map: Texture2D = load("res://assets/map_light.png")
+	_light_map = light_map
 	_light = light_map.get_image()
 	if _light.is_compressed():
 		_light.decompress()
@@ -280,13 +413,16 @@ func _ready() -> void:
 				m.set_shader_parameter("grain_scale", GRAIN[key][1])
 				m.set_shader_parameter("grain_amount", GRAIN[key][2])
 				m.set_shader_parameter("floor_surface", FLOORS.has(key))
+				m.set_shader_parameter("mirrors", FLOORS.has(key) or KIND[key] == "metal")
 				m.set_shader_parameter("lamps", lamp_points)
 				world_materials.append(m)
 				mesh_node.set_surface_override_material(i, m)
 			else:
-				var plain: StandardMaterial3D = StandardMaterial3D.new()
-				plain.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-				plain.albedo_color = {"lamp": Color(1.0, 0.90, 0.68)}.get(key, Color(0.02, 0.02, 0.02))
+				var plain: ShaderMaterial = ShaderMaterial.new()
+				plain.shader = load("res://shaders/bulb.gdshader")
+				plain.set_shader_parameter("tone", Color(1.0, 0.90, 0.68) if key == "lamp" else Color(0.02, 0.02, 0.02))
+				if key == "lamp":
+					_bulb_glass = plain
 				mesh_node.set_surface_override_material(i, plain)
 	var sea: MeshInstance3D = MeshInstance3D.new()
 	var plane: PlaneMesh = PlaneMesh.new()
@@ -349,6 +485,9 @@ func _add_ramps() -> void:
 		_block(Vector3(leaf.x, 1.5, -8.38), Vector3(leaf.y, 3.0, 0.16), Vector3.ZERO, Ray.EDGE)
 	for side: float in [-1.0, 1.0]:
 		_block(Vector3(side * 2.28, 1.2, -0.1), Vector3(0.18, 2.4, 1.45), Vector3.ZERO, Ray.EDGE)
+	# A row of barrels has notches and rims that can hold a foot. People feel a plain box around each row.
+	for row: Vector4 in BARRELS:
+		_block(Vector3(row.x, 0.446, row.y), Vector3(row.z, 0.892, row.w), Vector3.ZERO, Ray.EDGE)
 	_block(Vector3(0, 1.2, 18.42), Vector3(1.45, 2.4, 0.18), Vector3.ZERO, Ray.EDGE)
 	for side: float in [-1.0, 1.0]:
 		_block(Vector3(side * 30.4, 3, 0), Vector3(0.4, 8, 46), Vector3.ZERO, Ray.EDGE)

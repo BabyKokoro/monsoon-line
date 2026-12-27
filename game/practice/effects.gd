@@ -171,7 +171,13 @@ func bullet(hit: Dictionary, dir: Vector3, loud: bool = true) -> void:
 	if kind == "wood" and absf(normal.y) < 0.9:
 		turn += PI * 0.5
 	var tint: Color = Color(0.9, 0.95, 1.0) if kind == "glass" else light
+	# A round in the shade goes through the thin steel and finds the bulb.
+	var bulb: int = map.bulb_at(point)
+	if bulb >= 0:
+		break_lamp(bulb, loud)
 	if kind == "glass":
+		if map.surface_of(hit) == "lamp":
+			return
 		if map.surface_of(hit) != "window" or not map.is_open(point):
 			_shatter(hit, dir, loud)
 		return
@@ -296,6 +302,34 @@ func tap(point: Vector3, dir: Vector3) -> void:
 	_burst(point, -dir, 5, "chip", Color(1.0, 0.9, 0.75))
 	_burst(point, -dir, 3, "spark", Color.WHITE)
 
+# ---------- lamps ----------
+## The bulb bursts, and its light leaves the walls and the floor with it.
+func break_lamp(i: int, loud: bool = true) -> void:
+	if not map.break_lamp(i):
+		return
+	var at: Vector3 = map.bulbs[i]
+	for k: int in 12:
+		_emit(at, _random() * 1.6 + Vector3.DOWN * 0.4, randf_range(0.18, 0.5), randf_range(0.006, 0.012), 0.0, Color(1.0, randf_range(0.7, 0.95), 0.45), 8.0, true, 1.2)
+	_burst(at, Vector3.DOWN, 9, "glass", Color.WHITE)
+	_puff(at, Vector3.DOWN, Color(0.75, 0.72, 0.66, 0.30), 0.08, 0.4)
+	for k: int in 9:
+		var s: Dictionary = _shard[_next_shard]
+		_next_shard = (_next_shard + 1) % SHARDS
+		s["at"] = at + _random() * 0.03 + Vector3.DOWN * 0.05
+		s["v"] = _random() * 0.9 + Vector3.DOWN * 0.3
+		s["life"] = randf_range(9.0, 13.0)
+		s["size"] = randf_range(0.014, 0.034)
+		s["thin"] = randf_range(0.6, 1.0)
+		s["basis"] = Basis(_random(), randf() * TAU)
+		s["axis"] = _random()
+		s["turn"] = randf_range(4.0, 15.0)
+		s["lift"] = 0.006 + 0.0005 * k
+		s["down"] = 0
+		s["first"] = k == 0
+	_shards_busy = 13.0
+	if loud:
+		sounds.at("hit_glass", at, -4.0, 5.0, 40.0)
+
 # ---------- glass ----------
 ## Something heavy goes through a pane: most of it falls out.
 func smash(hit: Dictionary, dir: Vector3, loud: bool = true) -> void:
@@ -307,8 +341,6 @@ func _shatter(hit: Dictionary, dir: Vector3, loud: bool, wide: float = 0.0) -> v
 	var normal: Vector3 = hit["normal"]
 	var pane: bool = map.surface_of(hit) == "window" and absf(normal.y) < 0.5
 	var size: float = map.break_glass(point, wide) if pane else 0.09
-	var ground: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.make(point + normal * 0.25, point + normal * 0.25 + Vector3.DOWN * 9.0))
-	var level: float = ground["position"].y + 0.012 if not ground.is_empty() else -50.0
 	var side: Vector3 = normal.cross(Vector3.UP).normalized() if pane else Vector3.RIGHT
 	for i: int in (int(clampf(16.0 + size * 40.0, 18.0, 34.0) * (1.0 if loud else 0.3)) if pane else 7):
 		var turn: float = randf() * TAU
@@ -325,7 +357,7 @@ func _shatter(hit: Dictionary, dir: Vector3, loud: bool, wide: float = 0.0) -> v
 		s["basis"] = Basis(_random(), randf() * TAU)
 		s["axis"] = _random()
 		s["turn"] = randf_range(4.0, 15.0)
-		s["floor"] = level + 0.0006 * i
+		s["lift"] = 0.006 + 0.0005 * i
 		s["down"] = 0
 		s["first"] = i == 0
 	_shards_busy = 13.0
@@ -333,6 +365,16 @@ func _shatter(hit: Dictionary, dir: Vector3, loud: bool, wide: float = 0.0) -> v
 	_puff(point, normal, Color(0.8, 0.8, 0.78, 0.22), 0.07, 0.3)
 	if loud:
 		sounds.at("glass_break", point, 3.0, 7.0, 60.0)
+
+## Moves a small thing and stops it at the first surface. Returns the normal of that surface, or nothing.
+func _land(s: Dictionary, by: Vector3, lift: float) -> Vector3:
+	var at: Vector3 = s["at"]
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.make(at, at + by + by.normalized() * lift))
+	if hit.is_empty():
+		s["at"] = at + by
+		return Vector3.ZERO
+	s["at"] = (hit["position"] as Vector3) + (hit["normal"] as Vector3) * lift
+	return hit["normal"]
 
 func _run_shards(delta: float) -> void:
 	_shards_busy -= delta
@@ -347,10 +389,14 @@ func _run_shards(delta: float) -> void:
 		if s["down"] < 2:
 			var v: Vector3 = s["v"]
 			v.y -= 9.8 * delta
-			s["at"] += v * delta
+			# Each piece feels its own way down: the floor, a crate, a shelf. What it meets sideways turns it back.
+			var on: Vector3 = _land(s, v * delta, s["lift"])
+			if on.y < 0.6 and on != Vector3.ZERO:
+				v = v.bounce(on) * 0.35
 			s["basis"] = Basis(s["axis"], s["turn"] * delta) * (s["basis"] as Basis)
-			if s["at"].y < s["floor"] and v.y < 0.0:
-				s["at"].y = s["floor"]
+			if s["at"].y < -20.0:
+				s["life"] = 0.01
+			if on.y >= 0.6 and v.y < 0.0:
 				s["down"] += 1
 				if s["down"] == 1 and s["first"]:
 					sounds.at("glass_floor", s["at"], -5.0, 4.0, 30.0)
@@ -467,8 +513,7 @@ func casing(at: Vector3, velocity: Vector3, shell: bool) -> void:
 	c["life"] = 2.6
 	c["spin"] = _random() * randf_range(9.0, 22.0)
 	c["bounced"] = 0
-	var ground: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.make(at, at + Vector3.DOWN * 6.0))
-	c["floor"] = ground["position"].y + 0.008 if not ground.is_empty() else -50.0
+	c["at"] = at
 
 func tracer(from: Vector3, to: Vector3) -> void:
 	var length: float = from.distance_to(to)
@@ -545,10 +590,12 @@ func _run_cases(delta: float) -> void:
 			continue
 		if c["bounced"] < 3:
 			c["v"] += Vector3.DOWN * 9.8 * delta
-			n.global_position += c["v"] * delta
+			var on: Vector3 = _land(c, c["v"] * delta, 0.008)
+			n.global_position = c["at"]
+			if on.y < 0.6 and on != Vector3.ZERO:
+				c["v"] = (c["v"] as Vector3).bounce(on) * 0.4
 			n.basis = (Basis(c["spin"].normalized(), c["spin"].length() * delta) * n.basis.orthonormalized()).scaled_local(c["size"])
-			if n.global_position.y < c["floor"] and c["v"].y < 0.0:
-				n.global_position.y = c["floor"]
+			if on.y >= 0.6 and c["v"].y < 0.0:
 				if c["bounced"] == 0:
 					sounds.at("casing", n.global_position, -13.0, 2.0, 14.0)
 				c["bounced"] += 1
@@ -593,6 +640,7 @@ func clear() -> void:
 		_shard[i]["life"] = 0.0
 		_shards.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -50, 0)))
 	map.mend_glass()
+	map.mend_lamps()
 	_recent.clear()
 	for c: Dictionary in _clouds:
 		if c["age"] >= 0.0:
@@ -610,6 +658,9 @@ func explosion(at: Vector3) -> void:
 		if not pane.is_empty() and broken < 14:
 			smash(pane, ((pane["position"] as Vector3) - at).normalized(), broken == 0)
 			broken += 1
+	for i: int in map.bulbs.size():
+		if map.bulbs[i].distance_to(at) < 5.0 and get_world_3d().direct_space_state.intersect_ray(Ray.make(at + Vector3.UP * 0.3, map.bulbs[i] + Vector3.DOWN * 0.12)).is_empty():
+			break_lamp(i, broken == 0)
 	for i: int in 9:
 		_emit(at + _random() * 0.25 + Vector3.UP * 0.25, _random() * randf_range(1.5, 4.5) + Vector3.UP * 1.5, randf_range(0.14, 0.32), 0.9, 3.2, Color(1.0, randf_range(0.50, 0.8), 0.22, 0.95), 0.0, false, 5.0)
 	for i: int in 22:

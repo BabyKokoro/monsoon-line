@@ -71,7 +71,9 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor() and want_jump:
 		velocity.y = JUMP
 	_pull_up(crouched, delta)
+	var from: Vector3 = global_position
 	move_and_slide()
+	_free_myself(wish, from, delta)
 	var flat: float = Vector2(velocity.x, velocity.z).length()
 	if is_on_floor():
 		if not _was_on_floor:
@@ -87,6 +89,39 @@ func _physics_process(delta: float) -> void:
 	else:
 		stance = "air"
 	_was_on_floor = is_on_floor()
+
+## A body that wants to go somewhere and cannot move in any direction is wedged between things. Then it is set down
+## on the nearest free spot, at most a step away.
+var _wedged: float = 0.0
+var freed: int = 0
+func _free_myself(wish: Vector3, from: Vector3, delta: float) -> void:
+	if wish.length() < 0.5 or global_position.distance_to(from) > 0.15 * wish.length() * delta:
+		_wedged = 0.0
+		return
+	_wedged += delta
+	if _wedged < 0.35:
+		return
+	_wedged = 0.0
+	for i: int in 8:
+		var way: Vector3 = Vector3(cos(TAU * i / 8.0), 0.0, sin(TAU * i / 8.0)) * 0.12
+		if not test_move(global_transform, way):
+			return   # only a wall in front, or a corner with a way out
+	var q: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	q.shape = _capsule
+	q.collision_mask = collision_mask
+	q.exclude = [get_rid()]
+	for r: float in [0.08, 0.16, 0.26, 0.38, 0.52, 0.7, 0.9]:
+		for up: float in [0.03, 0.2, 0.45]:
+			for i: int in 12:
+				var at: Vector3 = global_position + Vector3(cos(TAU * i / 12.0) * r, up, sin(TAU * i / 12.0) * r)
+				q.transform = Transform3D(Basis.IDENTITY, at + Vector3.UP * _capsule.height * 0.5)
+				var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+				# Free, and on this side of any wall.
+				if space.intersect_shape(q, 1).is_empty() and space.intersect_ray(Ray.inside(global_position + Vector3.UP * 1.2, at + Vector3.UP * 1.2)).is_empty():
+					global_position = at
+					velocity = Vector3.ZERO
+					freed += 1
+					return
 
 ## In the air the feet come up to the body, so a crouched jump gets over higher things.
 func _pull_up(crouched: bool, delta: float) -> void:
