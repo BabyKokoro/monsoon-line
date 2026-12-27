@@ -14,6 +14,7 @@ Status: latihan bergerak dan menembak di Spice Depot. Lawan belum menembak balik
 |---|---|
 | `docs/` | Semua dokumen proyek |
 | `data/` | Pangkat, title, senjata, harga, model recoil, dan tesnya |
+| `characters/` | Pustaka karakter: semua karakter yang sudah jadi |
 | `design/` | Logo, layar UI, render |
 | `tools/blender/` | Skrip dan file model 3D |
 | `tools/range/` | Lapangan tembak untuk mencoba recoil. Buka `index.html` |

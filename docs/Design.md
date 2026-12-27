@@ -71,7 +71,8 @@ Aturan penambahan karakter:
 1. Semua karakter memakai rangka tulang yang sama, sehingga animasi cukup dibuat sekali.
 2. Setiap bagian adalah fungsi terpisah di `outfits.py`, dan nomor bagiannya ikut tersimpan di model supaya bisa dipisahkan lagi di model viewer.
 3. Karakter baru adalah kombinasi bagian baru, dicatat sebagai data, bukan kode baru.
-4. Siluet tim tidak boleh tertukar: Ember memakai helm baja bertepi lebar dan syal, Reef memakai helm potongan tinggi dan rompi pelat. Baret hanya mengganti penutup kepala.
+4. Karakter yang sudah jadi disimpan di pustaka `characters/` dan tidak ditimpa.
+5. Siluet tim tidak boleh tertukar: Ember memakai helm baja bertepi lebar dan syal, Reef memakai helm potongan tinggi dan rompi pelat. Baret hanya mengganti penutup kepala.
 
 ## 5. Pose tangan
 

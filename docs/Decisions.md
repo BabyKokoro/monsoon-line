@@ -99,3 +99,4 @@
 | 95 | Mata bot berkedip dan melihat ke arah yang benar-benar diperhatikan. Mata bergerak dulu, lalu kepala | Permintaan pemilik proyek |
 | 96 | Gambar hanya dikecilkan jika kartu grafis yang kewalahan. Waktu CPU dan GPU tampil di sebelah angka fps | Mengecilkan gambar tidak membantu saat prosesor yang lambat |
 | 97 | Bot yang buta tidak berdiri diam. Bot mengingat keadaan sebelum flash dan mencari tempat berlindung | Permintaan pemilik proyek. Rinciannya di AI_Behavior bagian 4b |
+| 98 | Semua karakter yang sudah jadi disimpan sebagai aset di `characters/` dan tidak pernah ditimpa. Dua karakter awal ikut disimpan supaya bisa dipakai lagi | Permintaan pemilik proyek |
