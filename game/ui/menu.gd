@@ -140,8 +140,11 @@ func open_viewer() -> void:
 	if viewer == null:
 		viewer = ModelViewer.new()
 		add_child(viewer)
-		viewer.closed.connect(func() -> void: viewer.visible = false)
+		viewer.closed.connect(func() -> void:
+			viewer.visible = false
+			get_viewport().disable_3d = false)
 	viewer.visible = true
+	get_viewport().disable_3d = true   # the map behind it would only cost time
 
 func _tick(text: String, on: bool, font: Font, apply: Callable) -> HBoxContainer:
 	var box: CheckButton = CheckButton.new()
