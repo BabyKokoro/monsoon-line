@@ -14,6 +14,12 @@ const TEAL: Color = Color("2fb5a8")
 var row: int = 0
 var _before: Dictionary = {}    # the choice as it was when the window opened
 var _note: Label
+## Seconds until the next life while the player is down; 0 when nobody is waiting.
+var countdown: float = 0.0:
+	set(v):
+		countdown = v
+		if visible and v > 0.0:
+			_note.text = "Back in %d. Enter takes these with you." % ceili(v)
 var _title: Font = load("res://ui/fonts/saira-extra-condensed-latin-800-normal.woff2")
 var _text: Font = load("res://ui/fonts/saira-latin-600-normal.woff2")
 var _rows: Array[Dictionary] = []

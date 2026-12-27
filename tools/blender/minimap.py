@@ -7,8 +7,9 @@ bpy.ops.wm.open_mainfile(filepath=str(H/'map_spice_depot.blend'))
 bgr=lambda c:tuple(int(c[i:i+2],16) for i in(5,3,1))
 im=np.zeros((D*K,W*K,3),np.uint8); al=np.zeros((D*K,W*K),np.uint8)
 px=lambda x,y:(int(round((x+31)*K)),int(round((23.5-y)*K)))      # blender +y is the game's -z, up on the picture
-SKIP=('Sea','Stair','Pilaster','Lamp','Boat','Pile','Bollard','Tyre','Crane_arm','Crane_cable','Crane_load','Lintel','Loft','Pipe','Win','Shed_awning','Shed_door','Shed_win','Shed_roof','Winch_roof','Scale_roof','Roof','Truss','Beam','Clerestory','Sack_','Cable','Puddle','Coping','Gutter')
+SKIP=('Sea','Stair','Pilaster','Lamp','Boat','Pile','Bollard','Tyre','Crane_arm','Crane_cable','Crane_load','Lintel','Loft','Pipe','Win','Shed_awning','Shed_door','Door','Shed_win','Shed_in','Shed_sill','Shed_roof','Winch_roof','Scale_roof','Roof','Truss','Beam','Clerestory','Sack_','Cable','Puddle','Coping','Gutter')
 tall,low,floors=[],[],[]
+for x0,x1 in((-20,-10),(-6,6),(10,20)): tall.append(('Shed',np.array([px(x0,-8.6),px(x1,-8.6),px(x1,-5.6),px(x0,-5.6)],np.int32),3.4))   # hollow, but nobody can go in
 for o in bpy.data.objects:
     if o.type!='MESH' or not o.data.vertices: continue
     P=np.array([o.matrix_world@v.co for v in o.data.vertices]); lo,hi=P.min(0),P.max(0)

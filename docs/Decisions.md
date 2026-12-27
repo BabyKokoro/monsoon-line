@@ -70,3 +70,11 @@
 | 66 | Daftar kill memakai siluet hitam di atas pelat terang. Baris milik pemain diberi bingkai | Permintaan pemilik proyek, disesuaikan supaya terbaca di latar gelap |
 | 67 | Keahlian bot naik bersama pangkat, tetapi bot pangkat rendah tetap cerdik. Yang utama, bot terasa hidup | Permintaan pemilik proyek |
 | 68 | Pengaturan Ultra menjadi patokan fps | Pemilik proyek selalu bermain di Ultra |
+| 69 | Hidup lagi setelah 5 detik, bukan 3. Selama menunggu, senjata bisa diganti dengan T | Permintaan pemilik proyek. Mengubah keputusan 49 |
+| 70 | Saat tumbang, pemain melihat tubuhnya sendiri jatuh dari luar, bersama panel pembunuh dan daftar kerusakan | Permintaan pemilik proyek |
+| 71 | Kamera saat tumbang tetap di tubuh pemain | Menoleh ke pembunuh akan membocorkan posisinya. Disetujui pemilik proyek |
+| 72 | Peluru menembus jendela dan memecahkan kacanya. Loft dan Yard boleh saling menembak lewat jendela | Disetujui pemilik proyek |
+| 73 | Semua tusukan ke tubuh terdengar kering, juga ke tubuh di lantai | Permintaan pemilik proyek |
+| 74 | Minimap selalu menghadap utara | Permintaan pemilik proyek |
+| 75 | Angka fps kecil tampil di kiri bawah selama bermain | Permintaan pemilik proyek |
+| 76 | Pintu dirinci seperti pintu sungguhan, tidak memakai papan yang sama dengan peti | Permintaan pemilik proyek |

@@ -95,6 +95,19 @@ Arahkan crosshair ke senjata di lantai dalam jarak 2,6 m, lalu tekan E. Bila slo
 
 Dinding tetap menghentikan peluru. Senjata lain berhenti pada orang pertama. Angkanya ada pada `pierce` dan `pierce_most` di `data/build_items.py`.
 
+### Kaca jendela
+
+Mata melihat menembus kaca, jadi teman dan bot juga bisa melihat lewat jendela. Peluru memecahkan kaca dan tetap terbang dengan kerusakan penuh. Granat dan senjata yang dilempar memecahkan kaca, lalu melambat. Ledakan memecahkan jendela di sekitarnya sampai 6,5 m, selama tidak terhalang tembok. Retakan berhenti di bingkai: setiap kaca kecil pecah sendiri.
+
+Bagian depan Loft dan Yard bisa saling menembak lewat jendela gudang.
+
+### Saat pemain tumbang
+
+- Kamera keluar dari kepala, ke belakang atas tubuh pemain, dan tidak pernah masuk ke tembok. Kamera tidak menoleh ke pembunuh, supaya posisinya tidak bocor.
+- Tubuh jatuh dengan simulasi yang sama seperti karakter lain. Arah dan dorongannya mengikuti senjata: peluru mendorong searah tembakan, headshot menyentak kepala, granat melempar, pisau merobohkan.
+- Panel menampilkan pembunuh, senjata, headshot, dan semua kerusakan yang diterima pada hidup itu per orang dan senjata.
+- Hidup lagi setelah 5 detik. T membuka inventory selama menunggu. Hanya pilihan yang dikonfirmasi yang dipakai, dan inventory yang masih terbuka ditutup sendiri.
+
 ### Tepi map
 
 Tepi map menahan karakter, tubuh, dan helm. Peluru, granat, utility, dan senjata yang dibuang menembusnya, lalu jatuh ke laut dengan cipratan. Yang sudah tenggelam hilang, dan granatnya tidak meledak.

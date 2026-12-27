@@ -10,7 +10,7 @@ signal helmet_landed(where: Vector3)
 signal harmed(target: PracticeTarget, amount: float)
 signal groaned(target: PracticeTarget, fell: bool)
 
-const BACK_AFTER: float = 5.5
+const BACK_AFTER: float = 5.0   # the same wait as the player
 ## Rods of the lying body that stop a bullet: two points and a radius.
 const FLESH: Array[Array] = [[Ragdoll.PELVIS, Ragdoll.CHEST, 0.17], [Ragdoll.HEAD, Ragdoll.HEAD, 0.125], [Ragdoll.HIP_L, Ragdoll.KNEE_L, 0.095], [Ragdoll.HIP_R, Ragdoll.KNEE_R, 0.095], [Ragdoll.KNEE_L, Ragdoll.FOOT_L, 0.075], [Ragdoll.KNEE_R, Ragdoll.FOOT_R, 0.075], [Ragdoll.SHOULDER_L, Ragdoll.ELBOW_L, 0.065], [Ragdoll.SHOULDER_R, Ragdoll.ELBOW_R, 0.065], [Ragdoll.ELBOW_L, Ragdoll.HAND_L, 0.055], [Ragdoll.ELBOW_R, Ragdoll.HAND_R, 0.055]]
 
@@ -44,6 +44,7 @@ var seen: float = 0.0           # seconds this one stays on the small map of the
 var last_by: int = -1           # who hurt them last, and with what
 var last_with: String = "ironhorn"
 var dents: int = 0              # cuts the helmet has taken
+var stays: bool = false         # lies there until someone else clears it away
 var _skin: Wounds
 var _shell: Wounds
 
@@ -75,7 +76,7 @@ func tick(delta: float) -> void:
 	if down >= 0.0:
 		down += delta
 		_fall(delta)
-		if down > BACK_AFTER:
+		if down > BACK_AFTER and not stays:
 			_stand_up()
 		return
 	_speed = _speed.lerp((global_position - _before) / maxf(delta, 0.001), 0.3) if global_position.distance_to(_before) < 1.0 else Vector3.ZERO
@@ -232,7 +233,7 @@ func trace_down(from: Vector3, dir: Vector3) -> Dictionary:
 		if points[0].distance_to(points[1]) <= rod[2]:
 			var d: float = from.distance_to(points[0]) - float(rod[2]) * 0.5
 			if best.is_empty() or d < best["distance"]:
-				best = {"distance": d, "part": "corpse", "point": from + dir * d}
+				best = {"distance": d, "part": "corpse", "head": rod[0] == Ragdoll.HEAD, "point": from + dir * d}
 	return best
 
 ## The helmet that came off.

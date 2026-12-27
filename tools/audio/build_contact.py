@@ -14,10 +14,12 @@ def wet(d,rate=70.):
 def ting(f,d,decay): x=np.arange(int(d*SR))/SR; return sum(np.sin(2*np.pi*f*m*x+p)*g*np.exp(-x*decay*q) for m,g,q,p in((1,1,1,0),(2.71,.5,1.6,1),(5.15,.28,2.6,2),(8.3,.12,4.,3)))
 sl=[onset(load(n)) for n in('knife_slice_1','knife_slice_2')] if list(S.rglob('knife_slice_1.ogg')) else [onset(load('knife_slice')),onset(load('knife_slice_2'))]
 chop=onset(load('chop')); lea=load('drop_leather')
+# The wet layer is silent since the seventh play test: on a body that no longer groans it sounded like water.
+# It is still drawn, so that the random numbers of all sounds after it stay the same.
 for i in range(2):
     s=sl[i]; p=k('impact_punch_medium',i+1); h=k('impact_punch_heavy',i)
-    save(f'knife_flesh_{i}',mix((cut(s,0,.32),.85,0),(cut(pitch(p,.95),0,.22),.8,.012),(rub(.16,500,3200,150),.35,.01),(wet(.20),.30,.04)),.85,1.8)          # a cut: cloth and skin
-    save(f'knife_flesh_stab_{i}',mix((cut(pitch(h,.86),0,.28),1.,0),(cut(pitch(chop,.92+.08*i),0,.26),.55,.004),(filt(cut(pitch(s,.72),0,.34),'lowpass',5200),.75,.018),(wet(.34,95),.55,.05),(cut(pitch(s,.60),.02,.26),.35,.22),(thump(130,48,.16,24),.6,0)),.95,2.1)   # a stab: a thud, the blade going in, and out again
+    save(f'knife_flesh_{i}',mix((cut(s,0,.32),.85,0),(cut(pitch(p,.95),0,.22),.8,.012),(rub(.16,500,3200,150),.35,.01),(wet(.20),0.,.04)),.85,1.8)          # a cut: cloth and skin
+    save(f'knife_flesh_stab_{i}',mix((cut(pitch(h,.86),0,.28),1.,0),(cut(pitch(chop,.92+.08*i),0,.26),.55,.004),(filt(cut(pitch(s,.72),0,.34),'lowpass',5200),.75,.018),(wet(.34,95),0.,.05),(cut(pitch(s,.60),.02,.26),.35,.22),(thump(130,48,.16,24),.6,0)),.95,2.1)   # a stab: a thud, the blade going in, and out again
     m=k('impact_mining',i); pl=k('impact_plate_light',i)
     save(f'knife_stone_{i}',mix((rub(.24,1700,8200,210,.75),1.,0),(cut(pitch(pl,1.9),0,.16),.45,0),(ting(3100+240*i,.30,17),.10,.004),(cut(pitch(m,1.4),0,.14),.35,0)),.75,1.5)
     save(f'knife_stone_stab_{i}',mix((cut(pitch(m,1.25),0,.22),1.,0),(cut(pitch(pl,1.7),0,.20),.7,0),(ting(3300+200*i,.40,12),.16,0),(rub(.10,2000,7500,260),.35,.02)),.85,1.6)

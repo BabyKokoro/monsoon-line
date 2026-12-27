@@ -5,6 +5,7 @@ render_mode unshaded, cull_back;
 uniform sampler2D colour_map : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D detail_map : filter_linear_mipmap_anisotropic, repeat_enable; // normal x, normal y, roughness
 uniform sampler2D grain_map : source_color, filter_linear_mipmap, repeat_enable;
+uniform float grain_mean = 0.2;
 uniform float grain_scale = 4.7;
 uniform float grain_amount = 0.4;
 uniform sampler2D light_map : filter_linear, repeat_disable;
@@ -27,8 +28,7 @@ void fragment() {
 	vec3 detail = texture(detail_map, UV).rgb;
 	if (near > 0.01) {
 		vec2 g = UV * grain_scale;
-		float mean = dot(textureLod(grain_map, g, 9.0).rgb, vec3(0.3333));
-		float fine = dot(texture(grain_map, g).rgb, vec3(0.3333)) / max(mean, 0.01);
+		float fine = dot(texture(grain_map, g).rgb, vec3(0.3333)) / max(grain_mean, 0.01);
 		base *= mix(1.0, clamp(fine, 0.45, 1.7), grain_amount * near);
 	}
 	// Open sky fills the shadows, so a character is never lost in black.
@@ -58,7 +58,10 @@ void fragment() {
 				vec3 to_lamp = lamps[i] - world_pos;
 				float d2 = dot(to_lamp, to_lamp);
 				float s = max(dot(r, to_lamp * inversesqrt(d2)), 0.0);
-				shone += vec3(1.0, 0.62, 0.26) * pow(s, sharp) * gloss * 9.0 / (4.0 + d2 * 0.12) * (0.25 + fresnel);
+				// Away from the mirror direction there is nothing to add, and the power is the costly part.
+				if (s > 0.72) {
+					shone += vec3(1.0, 0.62, 0.26) * pow(s, sharp) * gloss * 9.0 / (4.0 + d2 * 0.12) * (0.25 + fresnel);
+				}
 			}
 		}
 		lit += shone * shine;

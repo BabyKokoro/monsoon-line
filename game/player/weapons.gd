@@ -5,6 +5,7 @@ extends Node3D
 signal fired(id: String)
 signal hit(part: String, down: bool)
 signal impact(hit: Dictionary, dir: Vector3, loud: bool)
+signal glass_hit(pane: Dictionary, dir: Vector3, loud: bool)
 signal wounded(point: Vector3, dir: Vector3, head: bool)
 signal sound(id: String, db: float)
 signal reload_ended
@@ -51,6 +52,7 @@ const PUSH: Dictionary = {"Rifle": 1.0, "SMG": 0.75, "Pistol": 0.75, "Shotgun": 
 const VIEW_SCALE: float = 0.4   # drawn small and close, so it does not poke through walls
 
 var player: Player
+var apart: bool = false          # the camera is not in the head now: the player is down
 var camera: Camera3D
 var targets: Array[PracticeTarget] = []
 var current: String = "ironhorn"
@@ -389,10 +391,22 @@ func aim_elevation() -> float:
 	return clampf(player.elevation + shown_recoil.y, -89.0, 89.0)
 
 func _place_camera(delta: float) -> void:
+	if apart:
+		return
 	camera.global_position = player.global_position + Vector3.UP * player.eye
 	camera.global_basis = Basis(Vector3.UP, -deg_to_rad(aim_heading())) * Basis(Vector3.RIGHT, deg_to_rad(aim_elevation())) * Basis.from_euler(shake)
 	var closest: float = 13.0 if data["class"] == "Sniper" else 44.0
 	camera.fov = lerpf(60.0, closest, smoothstep(0.0, 1.0, aim))
+
+## A round breaks every pane on its way and flies on.
+func _through_glass(from: Vector3, dir: Vector3, far: float, loud: bool) -> void:
+	var at: Vector3 = from
+	for n: int in 3:
+		var pane: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.glass(at, from + dir * far))
+		if pane.is_empty():
+			return
+		glass_hit.emit(pane, dir, loud)
+		at = (pane["position"] as Vector3) + dir * 0.06
 
 func _shoot() -> void:
 	var cone: float = spread_now()
@@ -424,6 +438,7 @@ func _shoot() -> void:
 		var most: int = int(data.get("pierce_most", 1))   # how many people one round can go through
 		var people: int = 0
 		var stopped: bool = false
+		var end: float = limit
 		for s: Array in struck:
 			var who: PracticeTarget = s[1]
 			var found: Dictionary = s[2]
@@ -439,6 +454,7 @@ func _shoot() -> void:
 				if most > 1:
 					continue
 				stopped = true
+				end = s[0]
 				break
 			var share: float = pow(float(data.get("pierce", 1.0)), people)
 			people += 1
@@ -474,7 +490,9 @@ func _shoot() -> void:
 				downed = downed or who.down >= 0.0
 			if people >= most:
 				stopped = true
+				end = s[0]
 				break
+		_through_glass(from, dir, end, i < 2)
 		if stopped:
 			continue
 		if not wall.is_empty():
@@ -575,7 +593,7 @@ func _cut() -> void:
 	var dir: Vector3 = dir_now()
 	var across: Vector3 = _edge_way()
 	var reach: float = data["reach"]
-	var wall: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.make(from, from + dir * reach))
+	var wall: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.touch(from, from + dir * reach))
 	var best: PracticeTarget = null
 	var close: float = reach + 0.25
 	for t: PracticeTarget in targets:
@@ -628,7 +646,7 @@ func _cut() -> void:
 				scraped.emit(lying["point"], dir, across, _stab)
 			else:
 				t.mark(from, dir, lying["point"], across * (0.5 if _stab else 1.0), true)
-				cut.emit(lying["point"], dir, across, _stab, false)
+				cut.emit(lying["point"], dir, across, _stab, lying.get("head", false))
 			t.strike(lying, dir * 0.6)
 			return
 	if not wall.is_empty():
