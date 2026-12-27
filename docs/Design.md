@@ -40,24 +40,40 @@ Tidak dipakai: mata uang Cash, item sewaan, hadiah acak, dan password room, kare
 
 Pada versi awal semua pemain satu tim memakai karakter yang sama. Pembeda antarpemain adalah nickname dan senjata.
 
-| Bagian | Terrorist (Ember) | Counter-Terrorist (Reef) |
+| | Counter Terrorist | Terrorist |
 |---|---|---|
-| Head | Helm baja bertepi lebar dengan pita kuning, balaclava, syal | Helm, visor, alat komunikasi |
-| Torso | Jaket karat | Seragam hijau laut |
-| Arms | Lengan jaket, ban lengan | Lengan seragam, pelindung siku |
-| Hands | Sarung tangan kulit | Sarung tangan taktis |
-| Vest | Chest rig dan kantong | Plate carrier dan kantong |
-| Belt | Granat dan kantong utilitas | Granat dan kantong utilitas |
-| Holster | Pistol Glock 17 | Pistol Glock 17 |
-| Legs | Celana arang, pelindung lutut | Celana biru tua, pelindung lutut |
-| Boots | Sepatu bot kulit | Sepatu bot taktis |
+| Nama | Reid Hollis | Wei Zhentao |
+| Lahir di | Darwin, Australia | Kota pelabuhan pesisir Tiongkok |
+| Kesatuan | Reef Strike Regiment, pasukan antiteror laut | Ember Syndicate, jaringan penyelundup |
+| Lambang | Kepala buaya muara menganga | Tengkorak harimau dengan mata bara |
+
+Nama, cerita, dan kesatuan bersifat fiktif, tersimpan di `game/core/people.gd`, dan masih bisa diganti.
+
+| Bagian | Reef: Reid Hollis | Ember: Wei Zhentao |
+|---|---|---|
+| Head | Janggut tipis, rambut cepak, mata abu-abu | Bekas luka di alis dan pipi, rambut cepak hitam, mata cokelat |
+| Helmet | Helm potongan tinggi, rel samping, dudukan alat malam, velcro | Helm baja bertepi lebar, pita kuning, lambang tengkorak |
+| Goggles, Mask | Kacamata tempur, lensa dan rangka hitam semua | Masker setengah wajah bergambar taring |
+| Headset, Scarf | Pelindung telinga dan mikrofon | Syal kuning tua |
+| Uniform | Seragam loreng hijau laut | Jaket karat |
+| Rank band | Ban pangkat di lengan kanan | Ban pangkat di lengan kanan |
+| Badges | Lengan kiri dan punggung | Lengan kiri dan punggung |
+| Vest | Rompi pelat, tiga magazen, radio, tas air | Chest rig, empat magazen AKM, radio |
+| Gloves | Pelindung buku jari | Kulit cokelat |
+| Belt, Holster | Kantong, M67, KA-BAR, Glock 17 | Kantong, M67, KA-BAR, Glock 17 |
+| Trousers, Knee pads | Loreng, saku kargo, pelindung lutut | Arang, saku kargo, pelindung lutut kulit |
+| Boots | Bot gurun | Bot kulit gelap |
+
+Cara membuatnya: `tools/blender/people.py` (tubuh, kepala, kain dengan simulasi), `gear.py` (alat untuk benda yang menempel di tubuh), `outfits.py` (satu fungsi untuk satu bagian), `badges.py` (lambang), `export_people.py` (model game). Semua bagian bisa diperiksa di menu Training, tombol Fighters.
 
 Aturan penambahan karakter:
 
 1. Semua karakter memakai rangka tulang yang sama, sehingga animasi cukup dibuat sekali.
-2. Setiap bagian adalah objek terpisah dengan nama `Bagian_detail`, misalnya `Head_helmet`.
+2. Setiap bagian adalah fungsi terpisah di `outfits.py`, dan nomor bagiannya ikut tersimpan di model supaya bisa dipisahkan lagi di model viewer.
 3. Karakter baru adalah kombinasi bagian baru, dicatat sebagai data, bukan kode baru.
-4. Siluet tim tidak boleh tertukar: Ember memakai helm baja bertepi lebar dan syal, Reef memakai helm potongan tinggi dan rompi pelat. Baret hanya mengganti penutup kepala.
+4. Karakter yang sudah jadi disimpan di pustaka `characters/` dan tidak ditimpa.
+5. Setiap bagian menempel pada tubuh atau bagian lain. `export_people.py` menolak bagian yang mengawang.
+6. Siluet tim tidak boleh tertukar: Ember memakai helm baja bertepi lebar dan syal, Reef memakai helm potongan tinggi dan rompi pelat. Baret hanya mengganti penutup kepala.
 
 ## 5. Pose tangan
 

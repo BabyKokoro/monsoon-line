@@ -15,6 +15,7 @@ var player: Player
 var targets: Array[PracticeTarget] = []
 var zoom: int = 1
 var _shown: float = 20.0
+var _turn: bool = false
 var _tip: Texture2D = load("res://assets/icons/arrow.png")
 var _spot: Texture2D = load("res://assets/icons/dot.png")
 var _picture: Texture2D = load("res://assets/minimap.png")
@@ -28,7 +29,9 @@ func turn_zoom(by: int) -> void:
 
 func _process(delta: float) -> void:
 	_shown = lerpf(_shown, REACH[zoom], 1.0 - exp(-delta * 12.0))
-	queue_redraw()
+	_turn = not _turn
+	if _turn:
+		queue_redraw()   # every second frame: it is small, and nobody aims at it
 
 func _draw() -> void:
 	if player == null:

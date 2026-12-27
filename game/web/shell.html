@@ -13,6 +13,10 @@ body { background: #0b1518; color: #ece7da; overflow: hidden; touch-action: none
 #canvas { display: block; }
 #canvas:focus { outline: none; }
 #load { position: fixed; inset: 0; overflow: hidden; transition: opacity .35s; --u: min(1vw, 1.78vh); }
+#bye { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; background: #0b1416; color: #ece7da; font: 600 18px load_strong, sans-serif; }
+#bye[hidden] { display: none; }
+#bye img { width: min(420px, 70vw); }
+#bye button { font: inherit; padding: 13px 30px; border: 0; background: #f2a81d; color: #14100a; cursor: pointer; }
 #load.gone { opacity: 0; pointer-events: none; }
 #picture { position: absolute; inset: -2%; background: #14252b url(load_picture.jpg) center/cover; animation: drift 40s ease-in-out infinite alternate; }
 @keyframes drift { to { transform: scale(1.07) translateX(-1.2%); } }
@@ -56,6 +60,7 @@ $GODOT_HEAD_INCLUDE
 	<div id="enter"><button type="button"><span>Enter game</span></button></div>
 	<noscript>This game needs JavaScript.</noscript>
 </div>
+<div id="bye" hidden><img src="load_logo.svg" alt="Monsoon Line"><p>The game is closed. You can close this tab now.</p><button type="button" onclick="location.reload()">Play again</button></div>
 <script src="$GODOT_URL"></script>
 <script>
 const CONFIG = $GODOT_CONFIG;
@@ -116,7 +121,55 @@ function wants(yes) { try { localStorage.setItem('monsoon-line-full', yes ? 'yes
 for (const kind of ['pointerup', 'keydown']) {
 	addEventListener(kind, (e) => { if (!testing && wantFull() && !document.fullscreenElement && !(e.target.closest && e.target.closest('#full, #credits')) && e.key !== 'Escape') fullScreen(); }, true);
 }
+let engine = null;
+// How long one picture takes: the processor's work, and the graphics card's work where the browser can tell.
+// The game shows both next to the frame rate and only makes the picture smaller when the graphics card is the slow one.
+const work = { cpu: 0, gpu: -1 };
+const nextFrame = window.requestAnimationFrame.bind(window);
+let gl = null, timer = null, asked = null, turn = 0;
+// A limit for the pictures per second. Each picture has a time when it is due, and the screen's turns before that are passed over.
+// Turns never come exactly on time, so one that is a little early still counts.
+let most = 0, due = 0;
+function skip(now) {
+	if (!most) return false;
+	const step = 1000 / most;
+	if (now < due - 4) return true;
+	due = now - due > step ? now + step : due + step;   // after a slow stretch it starts afresh and does not hurry
+	return false;
+}
+window.requestAnimationFrame = (draw) => nextFrame((now) => {
+	if (skip(now)) { window.requestAnimationFrame(draw); return; }
+	const from = performance.now();
+	let open = null;
+	if (timer && !asked && ++turn % 6 === 0) { open = gl.createQuery(); gl.beginQuery(timer.TIME_ELAPSED_EXT, open); }
+	draw(now);
+	if (open) { gl.endQuery(timer.TIME_ELAPSED_EXT); asked = open; }
+	const ms = performance.now() - from;
+	if (ms < 200) work.cpu += (ms - work.cpu) * 0.08;
+	if (asked && !open && gl.getQueryParameter(asked, gl.QUERY_RESULT_AVAILABLE)) {
+		if (!gl.getParameter(timer.GPU_DISJOINT_EXT)) {
+			const took = gl.getQueryParameter(asked, gl.QUERY_RESULT) / 1e6;
+			if (took < 500) work.gpu = work.gpu < 0 ? took : work.gpu + (took - work.gpu) * 0.3;
+		}
+		gl.deleteQuery(asked);
+		asked = null;
+	}
+});
+function watchCard() {
+	gl = $('canvas').getContext('webgl2');
+	timer = gl && gl.getExtension('EXT_disjoint_timer_query_webgl2');
+}
+
 window.monsoon = {
+	limit(n) { most = n; },
+	fresh() { work.cpu = 0; work.gpu = -1; },
+	leave() {
+		playing = false;
+		if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+		window.close();   // works for the installed game; a browser tab may only be closed by the player
+		setTimeout(() => { if (engine) engine.requestQuit(); $('bye').hidden = false; }, 250);
+	},
+	work: () => work.cpu.toFixed(1) + ',' + work.gpu.toFixed(1),
 	full: () => wantFull() ? 'yes' : 'no',
 	wants(yes) { wants(yes); if (!yes && document.fullscreenElement) document.exitFullscreen(); },
 	play(full) { playing = true; if (full) fullScreen(); },
@@ -184,9 +237,10 @@ async function freshen() {
 	let first = await Promise.race([check, patience]);
 	if (first === 'late' && $('what').textContent.startsWith('Downloading')) first = await check;
 	if (first === true) return;
-	new Engine(CONFIG).startGame({
+	engine = new Engine(CONFIG);
+	engine.startGame({
 		onProgress(now, total) { if (total > 0) progress(now / total * 0.9, now < total ? 'Loading game files' : 'Preparing the map'); },
-	}).then(() => progress(0.95, 'Preparing the map'), failed);
+	}).then(() => { watchCard(); progress(0.95, 'Preparing the map'); }, failed);
 })();
 </script>
 </body>

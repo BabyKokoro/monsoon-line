@@ -5,7 +5,8 @@ set -e
 cd "$(dirname "$0")/../.."
 rm -rf build/web && mkdir -p build/web
 "${GODOT:-godot}" --headless --path game --import > /dev/null 2>&1
-"${GODOT:-godot}" --headless --path game --export-release Web ../build/web/index.html
+preset=Web; [ "$1" = test ] && preset="Web Trial"   # the trial has tools and characters that the real game does not contain
+"${GODOT:-godot}" --headless --path game --export-release "$preset" ../build/web/index.html
 python3 tools/web/patch_engine.py build/web/index.js $1
 gzip -9 build/web/index.pck build/web/index.wasm   # unpacked by the start page
 cp design/logo/monsoon_line_logo.svg build/web/load_logo.svg

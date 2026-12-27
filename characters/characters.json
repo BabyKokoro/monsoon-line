@@ -1,0 +1,136 @@
+{
+ "reef_balaclava": {
+  "team": "reef",
+  "name": "",
+  "unit": "",
+  "look": "Seragam hijau laut polos, balaclava, pelindung telinga, rompi pelat",
+  "made_by": "tools/blender/human.py dan export_game.py chars",
+  "licence": "Milik proyek. Tubuh dasar: MakeHuman, CC0",
+  "status": "Disimpan, belum dipakai",
+  "triangles": 11000,
+  "separate_parts": false,
+  "living_eyes": false,
+  "files": {
+   "char_reef.glb": "d13f5df98b407757",
+   "char_reef_far.glb": "7b751e1261799ef8",
+   "char_reef_colour.png": "bcff8a2a9121c18b",
+   "char_reef_normal.png": "db6d31a0a37a02e6",
+   "char_reef_surface.png": "5874365537d79841",
+   "helmet_reef_colour.png": "0708b7f2cb6ab2bc",
+   "helmet_reef_normal.png": "7946a14b75014fc9",
+   "helmet_reef_surface.png": "cb101daae474dc2f"
+  }
+ },
+ "ember_balaclava": {
+  "team": "ember",
+  "name": "",
+  "unit": "",
+  "look": "Jaket merah karat polos, balaclava, syal, helm baja berpita kuning",
+  "made_by": "tools/blender/human.py dan export_game.py chars",
+  "licence": "Milik proyek. Tubuh dasar: MakeHuman, CC0",
+  "status": "Disimpan, belum dipakai",
+  "triangles": 10999,
+  "separate_parts": false,
+  "living_eyes": false,
+  "files": {
+   "char_ember.glb": "9778145b0f0518ba",
+   "char_ember_far.glb": "f8c53201c049f64e",
+   "char_ember_colour.png": "a4577c83150ff805",
+   "char_ember_normal.png": "a6aca38634e173bf",
+   "char_ember_surface.png": "0887f9b23f37bbc1",
+   "helmet_ember_colour.png": "c312bc299ec287bc",
+   "helmet_ember_normal.png": "1b835d86f1d3d623",
+   "helmet_ember_surface.png": "f9259b1b4bc0b263"
+  }
+ },
+ "reid_hollis": {
+  "team": "reef",
+  "name": "Reid Hollis",
+  "unit": "Reef Strike Regiment",
+  "look": "Loreng, kacamata tempur hitam, helm potongan tinggi, rompi pelat",
+  "made_by": "tools/blender/outfits.py dan export_people.py",
+  "licence": "Milik proyek. Tubuh dasar: MakeHuman, CC0. Bentuk wajah: MakeHuman, CC0",
+  "status": "Diganti oleh reid_hollis_2",
+  "triangles": 15438,
+  "separate_parts": true,
+  "living_eyes": true,
+  "files": {
+   "char_reef.glb": "77d03d1fa1750699",
+   "char_reef_far.glb": "0792185601865435",
+   "char_reef_colour.png": "e19f0a95809d7b88",
+   "char_reef_normal.png": "fbd880cf05acb13f",
+   "char_reef_surface.png": "8a376d9f2f783df6",
+   "helmet_reef_colour.png": "cfa758cb1388191b",
+   "helmet_reef_normal.png": "cb581706c22304b9",
+   "helmet_reef_surface.png": "3ee837f2692f7847"
+  }
+ },
+ "wei_zhentao": {
+  "team": "ember",
+  "name": "Wei Zhentao",
+  "unit": "Ember Syndicate",
+  "look": "Jaket karat, masker taring, helm baja bertepi lebar, chest rig",
+  "made_by": "tools/blender/outfits.py dan export_people.py",
+  "licence": "Milik proyek. Tubuh dasar: MakeHuman, CC0. Bentuk wajah: MakeHuman, CC0",
+  "status": "Diganti oleh wei_zhentao_2",
+  "triangles": 15452,
+  "separate_parts": true,
+  "living_eyes": true,
+  "files": {
+   "char_ember.glb": "4f5945f7eded84b0",
+   "char_ember_far.glb": "9257a53fea7b5584",
+   "char_ember_colour.png": "bffec46956a4e58a",
+   "char_ember_normal.png": "6e5ee74b7790c1f8",
+   "char_ember_surface.png": "de023eee4eb12111",
+   "helmet_ember_colour.png": "bc29db2bdfff1316",
+   "helmet_ember_normal.png": "df4db65a9f2b8e92",
+   "helmet_ember_surface.png": "f8de9c3031fdb04c"
+  }
+ },
+ "reid_hollis_2": {
+  "team": "reef",
+  "name": "Reid Hollis",
+  "unit": "Reef Strike Regiment",
+  "look": "Loreng, kacamata tempur hitam, helm potongan tinggi, rompi pelat",
+  "made_by": "tools/blender/outfits.py dan export_people.py",
+  "licence": "Milik proyek. Tubuh dasar: MakeHuman, CC0. Bentuk wajah: MakeHuman, CC0",
+  "status": "Dipakai sebagai Counter Terrorist",
+  "changes": "Pisau, gagang ransel, mikrofon, granat, dan kantong menempel pada tubuh. Gesper dagu dihapus",
+  "triangles": 15444,
+  "separate_parts": true,
+  "living_eyes": true,
+  "files": {
+   "char_reef.glb": "e8fc1782e315485f",
+   "char_reef_far.glb": "04af280e3db86399",
+   "char_reef_colour.png": "93dac3a0e97ceff9",
+   "char_reef_normal.png": "1e92637b53f5a6c9",
+   "char_reef_surface.png": "0b3a5dcd0c0b9904",
+   "helmet_reef_colour.png": "c0103accef43cb73",
+   "helmet_reef_normal.png": "fbb98c0fa2da23b9",
+   "helmet_reef_surface.png": "b3f7a1ea4139b50d"
+  }
+ },
+ "wei_zhentao_2": {
+  "team": "ember",
+  "name": "Wei Zhentao",
+  "unit": "Ember Syndicate",
+  "look": "Jaket karat, masker taring, helm baja bertepi lebar, chest rig",
+  "made_by": "tools/blender/outfits.py dan export_people.py",
+  "licence": "Milik proyek. Tubuh dasar: MakeHuman, CC0. Bentuk wajah: MakeHuman, CC0",
+  "status": "Dipakai sebagai Terrorist",
+  "changes": "Pisau, gagang ransel, mikrofon, granat, dan kantong menempel pada tubuh. Gesper dagu dihapus",
+  "triangles": 15462,
+  "separate_parts": true,
+  "living_eyes": true,
+  "files": {
+   "char_ember.glb": "19752769803ade66",
+   "char_ember_far.glb": "3e5490d3f8c61470",
+   "char_ember_colour.png": "7009fe04a1014955",
+   "char_ember_normal.png": "4442b4a8ff99b928",
+   "char_ember_surface.png": "cfb49cdb24ce3056",
+   "helmet_ember_colour.png": "942a863946381699",
+   "helmet_ember_normal.png": "2a42ffad7d2fc8ab",
+   "helmet_ember_surface.png": "7e0ae500ee0208fd"
+  }
+ }
+}

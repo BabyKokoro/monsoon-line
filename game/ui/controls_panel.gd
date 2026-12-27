@@ -35,12 +35,12 @@ func _ready() -> void:
 	grid.add_theme_constant_override("v_separation", 5)
 	column.add_child(grid)
 	# Two columns of actions, read downwards.
-	var half: int = ceili(Controls.ACTIONS.size() / 2.0)
+	var half: int = ceili(Controls.shown().size() / 2.0)
 	for row: int in half:
 		for i: int in [row, row + half]:
-			if i >= Controls.ACTIONS.size():
+			if i >= Controls.shown().size():
 				continue
-			var a: Array = Controls.ACTIONS[i]
+			var a: Array = Controls.shown()[i]
 			var name_label: Label = _label(a[1], _text, 17)
 			name_label.custom_minimum_size = Vector2(150, 0)
 			grid.add_child(name_label)

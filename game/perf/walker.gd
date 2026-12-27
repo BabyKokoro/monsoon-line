@@ -11,20 +11,32 @@ var sees: int = 0
 var body: Node3D
 var shadow: MeshInstance3D
 var hold_back: float = 1.0
+var drift: Vector3 = Vector3.ZERO    # metres per second to the side, while going round someone
+var sink: float = 0.0            # metres the knees give way
 var aside: Vector3 = Vector3.ZERO
 var map: SpiceDepot             # given: this one has a solid body and never enters a thing
+static var easy_from: float = 17.0
+var easy: bool = false          # far from the eye
+var _owed: bool = false
+var _saved_way: float = 0.0
+var _saved_time: float = 0.0
 var _girth: PhysicsShapeQueryParameters3D
 var _blocked: float = 0.0
 var gun: MeshInstance3D
 var helmet: MeshInstance3D
+var eyes: MeshInstance3D
+var gaze: Gaze
 var _phase: float = 0.0
 var _v: float = 0.0
 var _rest: Dictionary = {}
 var _bone_length: Dictionary = {}
 var _soles: Array[MeshInstance3D] = []
-var _bones: Dictionary = {}
+var _bones: Dictionary = {}     # name -> index, axis to the right, rest turn, way from the body into the bone, place in the parent
+var _hips: Basis                 # the hips never turn, so both legs start from here
 
-func setup(model: PackedScene, path: PackedVector3Array, start: float, direction: float) -> void:
+var folder: String = "res://assets/"   # where the pictures of this character are
+func setup(model: PackedScene, path: PackedVector3Array, start: float, direction: float, pictures: String = "res://assets/") -> void:
+	folder = pictures
 	route = path
 	progress = start
 	going = direction
@@ -39,7 +51,8 @@ func setup(model: PackedScene, path: PackedVector3Array, start: float, direction
 			push_error("Missing bone " + bone_name)
 			continue
 		var axis: Vector3 = skeleton.get_bone_global_rest(index).basis.orthonormalized().inverse() * Vector3.RIGHT
-		_bones[bone_name] = [index, axis.normalized(), skeleton.get_bone_rest(index).basis.get_rotation_quaternion()]
+		_bones[bone_name] = [index, axis.normalized(), skeleton.get_bone_rest(index).basis.get_rotation_quaternion(), skeleton.get_bone_global_rest(index).basis.orthonormalized().inverse(), skeleton.get_bone_rest(index).origin]
+	_hips = skeleton.get_bone_global_rest(skeleton.get_bone_parent(skeleton.find_bone("thigh_l"))).basis.orthonormalized()
 	for n: String in ["thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r", "ball_l", "ball_r"]:
 		_rest[n] = skeleton.get_bone_global_rest(skeleton.find_bone(n)).origin
 	for s: String in ["_l", "_r"]:
@@ -47,7 +60,15 @@ func setup(model: PackedScene, path: PackedVector3Array, start: float, direction
 		_bone_length["calf" + s] = (_rest["foot" + s] as Vector3).distance_to(_rest["calf" + s])
 	_phase = fposmod(start * 0.37, 1.0)
 	gun = attach("gun_", "hand_r")
+	if gun:
+		var key: String = "lit_" + String(gun.name)
+		if not _cloth.has(key):
+			_cloth[key] = Wounds.look(gun.material_override, false, true)
+		gun.material_override = _cloth[key]
 	helmet = attach("helmet_", "head")
+	gaze = Gaze.new(skeleton)
+	if eyes and String(eyes.name) == "eyes_reef":
+		eyes.visible = false   # behind black goggles nobody sees them
 	shadow = MeshInstance3D.new()
 	var quad: PlaneMesh = PlaneMesh.new()
 	quad.size = Vector2(1.1, 1.1)
@@ -90,10 +111,13 @@ func add_distant(model: PackedScene) -> void:
 
 ## far: metres to the eye, already divided by the zoom of a scope.
 func show_for(far: float) -> void:
+	easy = far > easy_from
 	if _distant == null:
 		return
-	var light: bool = far > (11.0 if _distant.visible else 13.0)
+	var light: bool = far > (9.5 if _distant.visible else 11.0)
 	if light != _distant.visible:
+		if eyes and String(eyes.name) != "eyes_reef":
+			eyes.visible = not light
 		_distant.visible = light
 		_close.visible = not light
 
@@ -135,7 +159,7 @@ func step(delta: float) -> void:
 		_wait_if_blocked(here, delta)
 	else:
 		position = to
-	var dir: Vector3 = ahead - here
+	var dir: Vector3 = ahead - here + drift / maxf(speed, 0.1)
 	if dir.length_squared() > 0.001:
 		rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), minf(1.0, delta * 7.0))
 	var moved: float = Vector2(position.x - before.x, position.z - before.z).length()
@@ -209,6 +233,18 @@ func _wait_if_blocked(here: Vector3, delta: float) -> void:
 
 ## Legs follow the ground that was really covered, so a planted foot stays where it is.
 func stride(moved: float, delta: float) -> void:
+	# Far away the legs are worked out in every second frame. The body itself still glides in every frame.
+	if easy and may_skip():
+		_owed = not _owed
+		if _owed:
+			_saved_way = moved
+			_saved_time = delta
+			return
+	moved += _saved_way
+	delta += _saved_time
+	_owed = false
+	_saved_way = 0.0
+	_saved_time = 0.0
 	var v: float = moved / maxf(delta, 0.0001)
 	_v = lerpf(_v, v, minf(1.0, delta * 8.0))
 	var length: float = cycle_length(_v)
@@ -217,7 +253,7 @@ func stride(moved: float, delta: float) -> void:
 	var go: float = smoothstep(0.15, 1.1, _v)
 	var reach: float = PLANTED * length * 0.5
 	# The hips sink a little and rise twice in each cycle.
-	var dip: float = go * (0.058 + 0.020 * cos(_phase * TAU * 2.0 - 0.9))
+	var dip: float = go * (0.058 + 0.020 * cos(_phase * TAU * 2.0 - 0.9)) + sink
 	body.position.y = -dip
 	pose("spine_02", Vector3.RIGHT, 0.10 * go)
 	pose("spine_01", Vector3.UP, 0.10 * sin(_phase * TAU) * go)
@@ -242,7 +278,32 @@ func stride(moved: float, delta: float) -> void:
 			lift = 0.16 * sin(k * PI) * (1.0 - 0.35 * k)
 			tip = lerpf(0.72, -0.26, smoothstep(0.0, 0.85, k))
 		var roll: Vector3 = _roll(side, tip * go)
-		_leg(side, Vector3(0.0, lift * go + dip + roll.y, z * go + roll.z), tip * go, go)
+		var shift: Vector3 = _hold_foot(side, u, z * go, go)
+		_leg(side, Vector3(shift.x, lift * go + dip + roll.y, z * go + roll.z + shift.z), tip * go, go)
+
+## A foot on the ground stays on its spot in the world, also while the body turns or steps aside. In the air it finds its way back.
+const LEASH: float = 0.15       # metres a foot may be away from where the walk wants it
+var _spot: Array[Vector3] = [Vector3.INF, Vector3.INF]
+var _pull: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+func _hold_foot(side: int, u: float, z: float, go: float) -> Vector3:
+	if easy or go < 0.3:
+		_spot[side] = Vector3.INF
+		_pull[side] = Vector3.ZERO
+		return Vector3.ZERO
+	var s: String = "_l" if side == 0 else "_r"
+	var turned: Basis = Basis(Vector3.UP, rotation.y)
+	if u < PLANTED:
+		var wanted: Vector3 = position + turned * Vector3((_rest["foot" + s] as Vector3).x * lerpf(1.0, 0.55, go), 0.0, (_rest["foot" + s] as Vector3).z + z)
+		if not _spot[side].is_finite():
+			_spot[side] = wanted + _pull[side]
+		var off: Vector3 = (_spot[side] - wanted) * Vector3(1, 0, 1)
+		if off.length() > LEASH:
+			off = off.limit_length(LEASH)
+			_spot[side] = wanted + off
+		_pull[side] = off
+		return turned.inverse() * off
+	_spot[side] = Vector3.INF
+	return turned.inverse() * (_pull[side] * (1.0 - smoothstep(PLANTED, 0.92, u)))
 
 ## A foot rolls over its heel when it lands and over its toes when it leaves: how far the ankle moves then.
 func _roll(side: int, tip: float) -> Vector3:
@@ -250,6 +311,10 @@ func _roll(side: int, tip: float) -> Vector3:
 	var ankle: Vector3 = _rest["foot" + s]
 	var pivot: Vector3 = (_rest["ball" + s] as Vector3) - ankle if tip > 0.0 else Vector3(0, -ankle.y, -0.07)
 	return pivot - Basis(Vector3.RIGHT, tip) * pivot
+
+## Nothing else moves this body right now, so a frame may be left out.
+func may_skip() -> bool:
+	return true
 
 ## Places one ankle, bends the knee forward to suit, and tips the foot.
 func _leg(side: int, offset: Vector3, tip: float, go: float) -> void:
@@ -265,9 +330,9 @@ func _leg(side: int, offset: Vector3, tip: float, go: float) -> void:
 	var bend: float = acos(clampf((a * a + far * far - b * b) / (2.0 * a * far), -1.0, 1.0))
 	var knee_side: Vector3 = (Vector3.BACK - along * along.z).normalized()
 	var knee: Vector3 = hip + (along * cos(bend) + knee_side * sin(bend)) * a
-	aim_bone("thigh" + s, "calf" + s, knee - hip, 1.0)
-	aim_bone("calf" + s, "foot" + s, hip + along * far - knee, 1.0)
-	aim_bone("foot" + s, "ball" + s, Basis(Vector3.RIGHT, tip) * (_rest["ball" + s] - rest), 1.0)
+	var thigh: Basis = _swing("thigh" + s, "calf" + s, knee - hip, _hips)
+	var calf: Basis = _swing("calf" + s, "foot" + s, hip + along * far - knee, thigh)
+	_swing("foot" + s, "ball" + s, Basis(Vector3.RIGHT, tip) * (_rest["ball" + s] - rest), calf)
 	var shade: MeshInstance3D = _soles[side]
 	shade.position = Vector3(ankle.x, 0.012, ankle.z + 0.06)
 	shade.transparency = clampf((offset.y - 0.05) * 5.0, 0.0, 1.0)
@@ -304,16 +369,28 @@ func look(space: PhysicsDirectSpaceState3D, others: Array[PerfWalker]) -> void:
 static var _cloth: Dictionary = {}
 func _dress() -> void:
 	for m: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		var from: String = folder if not String(m.name).begins_with("gun_") else "res://assets/"
 		var key: String = String(m.name)
+		if key.begins_with("eyes_"):
+			eyes = m
+			if not _cloth.has(key):
+				var look: ShaderMaterial = ShaderMaterial.new()
+				look.shader = load("res://shaders/eye.gdshader")
+				look.set_shader_parameter("iris", Color("55686b") if key == "eyes_reef" else Color("35200f"))
+				look.set_shader_parameter("inner", Color("7d7048") if key == "eyes_reef" else Color("5a3516"))
+				_cloth[key] = look
+			m.material_override = _cloth[key]
+			continue
+		key = from + key
 		if not _cloth.has(key):
 			var mat: StandardMaterial3D = StandardMaterial3D.new()
-			mat.albedo_texture = load("res://assets/%s_colour.png" % key)
-			var surface: Texture2D = load("res://assets/%s_surface.png" % key)
+			mat.albedo_texture = load("%s_colour.png" % key)
+			var surface: Texture2D = load("%s_surface.png" % key)
 			mat.roughness_texture = surface
 			mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
 			mat.metallic_specular = 0.4
 			mat.normal_enabled = true
-			mat.normal_texture = load("res://assets/%s_normal.png" % key)
+			mat.normal_texture = load("%s_normal.png" % key)
 			mat.ao_enabled = true
 			mat.ao_texture = surface
 			mat.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
@@ -325,14 +402,14 @@ func _dress() -> void:
 ## Turns a bone around an axis of the whole body.
 func pose(bone_name: String, around: Vector3, angle: float) -> void:
 	var b: Array = _bones.get(bone_name, [])
-	if b.size() == 3:
-		var axis: Vector3 = (skeleton.get_bone_global_rest(b[0]).basis.orthonormalized().inverse() * around).normalized()
+	if b.size() == 5:
+		var axis: Vector3 = ((b[3] as Basis) * around).normalized()
 		skeleton.set_bone_pose_rotation(b[0], (b[2] as Quaternion) * Quaternion(axis, angle))
 
 ## Turns a bone a little further than it already is.
 func bend(bone_name: String, around: Vector3, angle: float) -> void:
 	var b: Array = _bones[bone_name]
-	var axis: Vector3 = (skeleton.get_bone_global_rest(b[0]).basis.orthonormalized().inverse() * around).normalized()
+	var axis: Vector3 = ((b[3] as Basis) * around).normalized()
 	skeleton.set_bone_pose_rotation(b[0], skeleton.get_bone_pose_rotation(b[0]) * Quaternion(axis, angle))
 
 ## Swings a bone until it points along a direction of the body: x left, y up, z forward.
@@ -343,6 +420,15 @@ func aim_bone(bone_name: String, child: String, along: Vector3, amount: float) -
 	var now: Vector3 = (rest * skeleton.get_bone_rest(_bones[child][0]).origin).normalized()
 	var swing: Quaternion = Quaternion.IDENTITY.slerp(Quaternion(now, along.normalized()), amount)
 	skeleton.set_bone_pose_rotation(b[0], (parent.inverse() * Basis(swing) * rest).orthonormalized().get_rotation_quaternion())
+
+## The same for a chain that starts at the hips. Asking the skeleton where the parent is would work out every bone again.
+func _swing(bone_name: String, child: String, along: Vector3, parent: Basis) -> Basis:
+	var b: Array = _bones[bone_name]
+	var rest: Basis = parent * Basis(b[2] as Quaternion)
+	var now: Vector3 = (rest * (_bones[child][4] as Vector3)).normalized()
+	var turned: Basis = Basis(Quaternion(now, along.normalized())) * rest
+	skeleton.set_bone_pose_rotation(b[0], (parent.transposed() * turned).orthonormalized().get_rotation_quaternion())
+	return turned
 
 ## Turns a bone, and all that hangs on it, by a rotation given in the space of the body.
 func turn_bone(bone_name: String, by: Basis) -> void:

@@ -91,3 +91,24 @@
 | 87 | Layar penuh diingat. Aplikasi terpasang langsung penuh, tab browser mulai penuh pada klik pertama | Permintaan pemilik proyek, dibatasi aturan browser |
 | 88 | Tetap memakai Godot, bukan Three.js | Tabrakan, animasi, suara, input, dan ekspor Windows sudah tersedia, dan pindah berarti menulis ulang |
 | 89 | Karakter yang jauh digambar dari salinan ringan. Saat laptop kewalahan, Ultra mengurangi kehalusan tepi dulu, baru ukuran gambar | Menjaga fps Ultra tanpa membuat gambar buram |
+| 90 | Usulan latar cerita: Reid Hollis, lahir di Darwin, Australia, dari Reef Strike Regiment, dan Wei Zhentao, lahir di kota pelabuhan pesisir Tiongkok, dari Ember Syndicate. Kedua kesatuan fiktif dan tidak terkait negara mana pun | Pemilik proyek: fiktif tetapi terinspirasi dunia nyata, CT bukan dari Indonesia, Terrorist dari Tiongkok. Nama masih bisa diganti |
+| 91 | Kesatuan Indonesia dibuat sendiri nanti, terinspirasi pasukan khusus Indonesia, dan dibahas dulu | Permintaan pemilik proyek |
+| 92 | Lambang dipahat dan dirender dalam bentuk 3D, bukan gambar kartun, dan seluruh isinya berada di dalam bingkai perisai | Permintaan pemilik proyek |
+| 93 | Kedua karakter memakai tubuh dengan ukuran yang sama. Hanya kepala yang mengikuti orangnya | Tidak ada pihak yang lebih mudah ditembak |
+| 94 | Batas model dekat naik dari 12.000 menjadi 16.000 segitiga (mata, senjata, dan helm dihitung sendiri), dan salinan ringan dipakai mulai 11 m, bukan 13 m | Bagian terpisah yang rinci membutuhkan lebih banyak bentuk. Jumlah titik yang digerakkan dalam permainan tetap turun |
+| 95 | Mata bot berkedip dan melihat ke arah yang benar-benar diperhatikan. Mata bergerak dulu, lalu kepala | Permintaan pemilik proyek |
+| 96 | Gambar hanya dikecilkan jika kartu grafis yang kewalahan. Waktu CPU dan GPU tampil di sebelah angka fps | Mengecilkan gambar tidak membantu saat prosesor yang lambat |
+| 97 | Bot yang buta tidak berdiri diam. Bot mengingat keadaan sebelum flash dan mencari tempat berlindung | Permintaan pemilik proyek. Rinciannya di AI_Behavior bagian 4b |
+| 98 | Semua karakter yang sudah jadi disimpan sebagai aset di `characters/` dan tidak pernah ditimpa. Dua karakter awal ikut disimpan supaya bisa dipakai lagi | Permintaan pemilik proyek |
+| 99 | Nama, cerita, dan kesatuan Reid Hollis dan Wei Zhentao ditetapkan. Masker taring dipertahankan | Disetujui pemilik proyek |
+| 100 | Granat hanya membuat rekan goyah sekitar setengah detik, tanpa merunduk, menutup wajah, atau terhuyung | Pemilik proyek menilai reaksi sebelumnya berlebihan |
+| 101 | Istilahnya Character: orang yang berbeda, punya nama dan cerita. Skin berarti orang atau senjata yang sama dengan warna atau pakaian lain | Dibahas dengan pemilik proyek |
+| 102 | Pemain dan bot baru mulai dengan dua karakter awal, senjata default, M67, smoke, flash, dan decoy. Reid, Wei, dan karakter lain dijual di Shop | Permintaan pemilik proyek |
+| 103 | Karakter hanya berbeda penampilan, tanpa tambahan HP atau kecepatan | Disetujui pemilik proyek |
+| 104 | Versi trial adalah mode pengembang: semua terbuka, ada Fighters, ghost mode, dan Graphics check. Semua itu tidak ikut masuk ke versi utama, yang hanya berisi hal yang siap dimainkan | Permintaan pemilik proyek |
+| 105 | Batas fps 30, 60, 120, atau Off di menu | Permintaan pemilik proyek |
+| 106 | Menu Esc punya Exit Game dengan konfirmasi. Tab browser hanya bisa ditutup oleh pemain, jadi di sana tampil layar penutup | Permintaan pemilik proyek, dibatasi aturan browser |
+| 107 | Bot memutari orang yang menghalangi. Jika tidak ada ruang, bot mencoba sisi lain, lalu berbalik | Permintaan pemilik proyek |
+| 108 | Setiap bagian karakter harus menempel. Ekspor berhenti jika ada bagian yang mengawang | Laporan pemilik proyek: pisau, gagang ransel, dan mikrofon |
+| 109 | Inspect senjata dengan tombol Alt, dibuat bersama bagian Body dan pilihan senjata di Fighters | Permintaan pemilik proyek |
+| 110 | Cahaya map dan langit tetap tidak dikompres. Kompresi BC7 dicoba lalu dibatalkan | Satu gambar menjadi 2776 ms, dari 538 ms, pada penggambar perangkat lunak. Manfaatnya di GPU asli belum terbukti |
