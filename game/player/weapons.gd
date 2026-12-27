@@ -39,6 +39,7 @@ const STAB: float = 0.62        # seconds for a stab, before the arm rests
 const PIN: float = 0.62         # seconds to pull the pin
 const THROW: float = 0.50       # seconds for the arm to follow through
 const DRAW: float = 0.46
+const INSPECT: float = 3.6      # seconds to look at both sides of what is in the hands
 const GRIP: Vector3 = Vector3(0.10, -0.19, -0.37)
 ## How far the weapon turns while the magazine is changed: up, sideways, around its barrel.
 const RELOAD_TILT: Dictionary = {"ironhorn": Vector3(0.24, -0.26, 0.34), "swiftlet": Vector3(0.26, -0.30, 0.36), "heron": Vector3(0.24, -0.26, 0.38), "tern": Vector3(0.34, -0.16, 0.30)}
@@ -108,6 +109,7 @@ var _left_now: ViewHands.Pose
 var _right_now: ViewHands.Pose
 var _said: Dictionary = {}
 var _bolt_kick: float = 0.0
+var inspecting: float = -1.0    # seconds since the look began, or below zero
 var _shell_time: float = 0.0
 var _shell_left: int = 0
 var _finish: float = 0.0
@@ -125,7 +127,7 @@ func _ready() -> void:
 		var holder: Node3D = Node3D.new()
 		var model: Node3D = (load("res://assets/view_%s.glb" % file) as PackedScene).instantiate()
 		model.rotation.y = PI
-		var mat: ShaderMaterial = _look("view_" + file, 0.12)
+		var mat: ShaderMaterial = look_of("view_" + file, 0.12)
 		_parts[id] = {}
 		for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 			m.material_override = mat
@@ -139,7 +141,7 @@ func _ready() -> void:
 		if _meta[id].has("lens"):
 			holder.add_child(_lens(_meta[id]))
 	add_child(hands)
-	var arms: ShaderMaterial = _look("hands", 0.0)
+	var arms: ShaderMaterial = look_of("hands", 0.0)
 	arms.set_shader_parameter("colour_map", load(People.sleeves(People.mine)))
 	hands.setup(arms)
 	scale = Vector3.ONE * VIEW_SCALE
@@ -165,7 +167,7 @@ func _ready() -> void:
 	carried = Loadout.carried() if not Loadout.chosen.is_empty() else ALL.slice(0, 5)
 	select(current)
 
-func _look(file: String, metal: float) -> ShaderMaterial:
+static func look_of(file: String, metal: float) -> ShaderMaterial:
 	var m: ShaderMaterial = ShaderMaterial.new()
 	m.shader = load("res://shaders/view.gdshader")
 	for key: String in ["colour", "surface", "normal"]:
@@ -282,6 +284,25 @@ func select(id: String, again: bool = false) -> void:
 	if player:
 		player.speed_factor = data.get("move_speed", 1.06 if HANDLING[id]["kind"] == "knife" else 1.02)
 
+## Turns what is in the hands to one side and to the other. Anything else that the hands have to do ends it at once.
+func inspect() -> void:
+	if inspecting < 0.0 and not _busy():
+		inspecting = 0.0
+		sound.emit(draw_sound(), -17.0)
+
+func _busy() -> bool:
+	return trigger or want_aim or locked or apart or reloading > 0.0 or _swap > 0.0 or aim > 0.05 or _slash >= 0.0 or _pin >= 0.0 or _throwing >= 0.0 or _since_shot < 0.25 or (_chambering < 1.4 and current in ["heron", "bulkhead"])
+
+func _look_over(delta: float) -> void:
+	if inspecting < 0.0:
+		return
+	var before: float = inspecting
+	inspecting += delta
+	if _busy() or inspecting >= INSPECT:
+		inspecting = -1.0
+	elif before < 1.55 and inspecting >= 1.55:
+		sound.emit(draw_sound(), -19.0)   # the grip changes
+
 func draw_sound() -> String:
 	return HANDLING[current]["draw"]
 
@@ -335,6 +356,7 @@ func _process(delta: float) -> void:
 	_since_shot += delta
 	_swap = maxf(0.0, _swap - delta)
 	_chambering += delta
+	_look_over(delta)
 	if not is_gun():
 		_hand_item(delta)
 		_place_camera(delta)
@@ -866,6 +888,10 @@ func _place_view(delta: float) -> void:
 		(_parts[current]["mag"] as MeshInstance3D).visible = mag_seen
 	if _parts[current].has("bolt"):
 		_put_part("bolt", bolt_at)
+	if inspecting >= 0.0:
+		var seen: Array = _inspect_pose()
+		shift += seen[0]
+		tilt += seen[1]
 	var calm: float = 1.0 - exp(-delta * 26.0)
 	_calm_shift = _calm_shift.lerp(shift, calm)
 	_calm_tilt = _calm_tilt.lerp(tilt, calm)
@@ -979,6 +1005,25 @@ func _item_pose() -> Array:
 		return [breath * 0.5 + _path(s, [[0.0, Vector3.ZERO], [0.40, Vector3(-0.055, 0.035, 0.010)], [0.52, Vector3(-0.055, 0.035, 0.010)], [0.72, Vector3(-0.020, 0.030, 0.020)], [1.45, cocked]]),
 			_path(s, [[0.0, Vector3.ZERO], [0.40, Vector3(0.05, 0.16, 0.10)], [0.52, Vector3(0.05, 0.16, 0.10)], [0.72, Vector3(0.08, 0.02, -0.06)], [1.45, turned]])]
 	return [breath, Vector3.ZERO]
+
+## First the left side with the muzzle to the right, then over to the other side.
+func _inspect_pose() -> Array:
+	var s: float = inspecting
+	var near: Vector3 = Vector3(-0.055, 0.070, -0.070)
+	var left_side: Vector3 = Vector3(0.10, -0.88, 0.30)
+	var right_side: Vector3 = Vector3(0.22, 0.78, -0.62)
+	match HANDLING[current]["kind"]:
+		"knife":
+			near = Vector3(-0.060, 0.045, -0.040)
+			left_side = Vector3(0.10, -0.95, 0.25)
+			right_side = Vector3(0.05, 0.75, -1.30)
+		"throw":
+			near = Vector3(-0.050, 0.055, 0.010)
+			left_side = Vector3(0.15, -0.80, 0.20)
+			right_side = Vector3(0.10, 0.85, -0.45)
+	var slow: Vector3 = Vector3(0.03, 0.10, 0.05)   # it never stands quite still
+	return [_path(s, [[0.0, Vector3.ZERO], [0.50, near], [1.45, near * 1.06], [2.00, near + Vector3(0.015, 0.010, 0.0)], [3.00, near * 1.04], [INSPECT, Vector3.ZERO]]),
+		_path(s, [[0.0, Vector3.ZERO], [0.50, left_side], [1.45, left_side + slow], [2.05, right_side], [3.00, right_side - slow], [INSPECT, Vector3.ZERO]])]
 
 ## Models face backwards in the file, so a camera-space place is turned around first.
 func _put_part(part: String, at: Transform3D) -> void:

@@ -1,5 +1,6 @@
 """What the two people wear, from the skin outwards. Every function makes one part, so it can be looked at and changed alone.
-reef: Reid Hollis, Counter Terrorist. ember: Wei Zhentao, Terrorist."""
+reef: Reid Hollis, Counter Terrorist. ember: Wei Zhentao, Terrorist.
+marlow and luo: the two that everybody owns from the start, one on each side, both in a balaclava."""
 from gear import *
 import cv2,tempfile,subprocess
 ART_=tempfile.mkdtemp()+'/'; subprocess.run([sys.executable,str(HERE/'bands.py'),ART_],check=True)
@@ -17,8 +18,10 @@ def meet(bv,at,way,far=.4):
     n=np.array(h[1]); return np.array(h[0]),n if n@L_(way)<0 else -n
 class Dress(Outfit):
     def __init__(s,p,team):
-        super().__init__(p,team); s.E=team=='ember'; s.pb={b.name:np.array(b.head) for b in p.arm.pose.bones}; s.rb={b.name:np.array(b.head_local) for b in p.arm.data.bones}; s.ez,s.ey=p.eye['l'][2],p.eye['l'][1]
+        super().__init__(p,SIDE[team]); s.who=team; s.first=team in('marlow','luo'); s.E=s.team=='ember'; s.wide=s.E and not s.first; s.pb={b.name:np.array(b.head) for b in p.arm.pose.bones}; s.rb={b.name:np.array(b.head_local) for b in p.arm.data.bones}; s.ez,s.ey=p.eye['l'][2],p.eye['l'][1]
         s.pal=dict(main=['#552417','#401a11'],legs=['#262422','#1b1917'],gear='#6b5a3e',webc='#574a33',dark='#1a1816',acc='#b9812a') if s.E else dict(main=['#4a5648','#1c3433','#131f20','#6e6d57'],legs=['#4a5648','#1c3433','#131f20','#6e6d57'],gear='#6c6955',webc='#565443',dark='#171b1c',acc='#c9a34a')
+        if team=='luo': s.pal=dict(main=['#3b1714','#28100e'],legs=['#202326','#171a1c'],gear='#40362b',webc='#352d24',dark='#141414',acc='#a8741f')
+        if team=='marlow': s.pal=dict(main=['#1f4d48','#173a37'],legs=['#25303a','#1b242c'],gear='#87836f',webc='#6b6857',dark='#171b1c',acc='#c9a34a')
     def tri(s,o,n): o['tri']=n; return o
     def on(s,part,o,tri,bone=None,rest=False):
         o['tri']=tri
@@ -36,17 +39,17 @@ class Dress(Outfit):
         for k in 'lr': a=s.rb['hand_'+k]-s.rb['lowerarm_'+k]; l=np.linalg.norm(a); a=a/l; q=l-back-(r-s.rb['lowerarm_'+k])@a; d=np.where(r[:,0]*(1 if k=='l' else -1)>.25,np.minimum(d,q),d)
         return d
     def shirt(s):
-        low=lambda r:np.where(np.abs(r[:,0])<.235,r[:,2]-(W-.050 if not s.E else W-.075),9.); neck=lambda r:1.560+.10*r[:,1].clip(-.12,.05)-r[:,2]
+        low=lambda r:np.where(np.abs(r[:,0])<.235,r[:,2]-(W-.050 if not s.wide else W-.075),9.); neck=lambda r:1.560+.10*r[:,1].clip(-.12,.05)-r[:,2]
         cut=lambda r:np.minimum(np.minimum(s.cuff(r),low(r)),neck(r)); arm=lambda r:smooth01(.19,.24,np.abs(r[:,0]))
-        pin=lambda r:np.maximum.reduce([1-smooth01(0,.030,s.cuff(r)),(1-smooth01(0,.045,low(r)))*(0 if s.E else 1),smooth01(1.47,1.50,r[:,2])*(1-arm(r)),.0*r[:,0]])
-        o=s.garment('Shirt',lambda c:(c[2]>W-.16 and abs(c[0])<.235) or (abs(c[0])>=.2 and c[2]>.95),cut,lambda r:(.010 if not s.E else .016)+(.009 if not s.E else .013)*arm(r)+.006*smooth01(1.2,1.0,r[:,2]),cloth(tuple(s.pal['main'])),pin=pin,grow=.085 if not s.E else .10,stiff=6 if not s.E else 9)
+        pin=lambda r:np.maximum.reduce([1-smooth01(0,.030,s.cuff(r)),(1-smooth01(0,.045,low(r)))*(0 if s.wide else 1),smooth01(1.47,1.50,r[:,2])*(1-arm(r)),.0*r[:,0]])
+        o=s.garment('Shirt',lambda c:(c[2]>W-.16 and abs(c[0])<.235) or (abs(c[0])>=.2 and c[2]>.95),cut,lambda r:(.010 if not s.wide else .016)+(.009 if not s.wide else .013)*arm(r)+.006*smooth01(1.2,1.0,r[:,2]),cloth(tuple(s.pal['main']),pattern=.35 if s.first else 1.),pin=pin,grow=.085 if not s.wide else .10,stiff=6 if not s.wide else 9)
         r=attr(o,'rest',vec=True); x,y,z=r.T; ab=np.abs(x); seam=np.minimum(np.abs(ab-.188-.10*(z-1.30).clip(0,.2))+(z<1.1)*1.,np.abs(y-.005)+(ab<.19)*0.+(z>1.42)*1.)
         for k in 'lr': a=s.rb['lowerarm_'+k]-s.rb['upperarm_'+k]; a/=np.linalg.norm(a); t=(r-s.rb['upperarm_'+k])@a; seam=np.minimum(seam,np.where(x*(1 if k=='l' else -1)>.2,np.abs(t-.33),9.))
         attr(o,'seam',seam); s.sh=o; s.on('Uniform',o,3000); s.torso=lambda r:np.abs(r[:,0])<.215; b=s.bv(o,s.solid,keep=lambda r:np.abs(r[:,0])<.12)
-        m=cloth(tuple(s.pal['main'])); s.on('Uniform',ring('Collar',b,(0,-.012,1.560),(0,-.22,1),.052 if s.E else .044,m,t=.0045,radius=.16,gap=.006,rows=9,tilt=lambda g:-.010*math.cos(g)),220)
+        m=cloth(tuple(s.pal['main']),pattern=.35 if s.first else 1.); s.on('Uniform',ring('Collar',b,(0,-.012,1.560),(0,-.22,1),.052 if s.wide else .044,m,t=.0045,radius=.16,gap=.006,rows=9,tilt=lambda g:-.010*math.cos(g)),220)
         for k in 'lr':
             a=s.pb['hand_'+k]-s.pb['lowerarm_'+k]; l=np.linalg.norm(a); b2=s.bv(o,keep=lambda r,q=(1 if k=='l' else -1):r[:,0]*q>.33); s.on('Uniform',ring('Cuff',b2,s.pb['lowerarm_'+k]+a*(1-.052/l),a,.042,m,t=.004,radius=.12,gap=.001),120)
-        bt=s.bv(o,keep=s.torso); fly=ribbon('Placket',bt,[(0,-.16,1.545),(0,-.18,1.40),(0,-.18,1.20),(0,-.17,W-.02)],.034 if s.E else .016,m if s.E else polymer(s.pal['dark']),t=.003,cling=.2,steps=70); s.on('Uniform',fly,90)
+        bt=s.bv(o,keep=s.torso); fly=ribbon('Placket',bt,[(0,-.16,1.545),(0,-.18,1.40),(0,-.18,1.20),(0,-.17,W-.02)],.034 if s.wide else .016,m if s.wide else polymer(s.pal['dark']),t=.003,cling=.2,steps=70); s.on('Uniform',fly,90)
         for k,sd in(('l',1),('r',-1)): # pockets on the upper arm
             if k=='r': continue
             c,u,up=s.arm_frame(k,.30); s.on('Uniform',lay('Arm_pocket',s.sleeve(k),c,u,up,(.085,.120),m,t=.006,edge=.006,stiff=.006),130)
@@ -56,8 +59,8 @@ class Dress(Outfit):
         a,b=s.pb['upperarm_'+k],s.pb['lowerarm_'+k]; d=L_(b-a); out=np.array([1. if k=='l' else -1.,-.15,.25]); out=L_(out-d*(out@d)); return a+(b-a)*t+out*.05,L_(np.cross(-d,out)),-d
     def trousers(s):
         cut=lambda r:np.minimum(r[:,2]-.185,W+.014-r[:,2]); hz=.52
-        o=s.garment('Trousers',lambda c:.13<c[2]<W+.08 and abs(c[0])<.36 and not(abs(c[0])>.2 and c[2]>.93),cut,lambda r:.013+.012*smooth01(.62,.50,r[:,2])+.006*smooth01(.95,.8,r[:,2])+.008*smooth01(.30,.20,r[:,2]),cloth(tuple(s.pal['legs'])),pin=lambda r:np.maximum(1-smooth01(.185,.225,r[:,2]),smooth01(W-.05,W-.01,r[:,2])),grow=.095,stiff=8)
-        x,y,z=attr(o,'rest',vec=True).T; attr(o,'seam',np.minimum(np.abs(y-.006)+(np.abs(x)<.06)*(z<.80)*0,np.abs(x)+(z<.84)*1.)); s.tr=o; s.on('Trousers',o,2600); m=cloth(tuple(s.pal['legs']))
+        o=s.garment('Trousers',lambda c:.13<c[2]<W+.08 and abs(c[0])<.36 and not(abs(c[0])>.2 and c[2]>.93),cut,lambda r:.013+.012*smooth01(.62,.50,r[:,2])+.006*smooth01(.95,.8,r[:,2])+.008*smooth01(.30,.20,r[:,2]),cloth(tuple(s.pal['legs']),pattern=.35 if s.first else 1.),pin=lambda r:np.maximum(1-smooth01(.185,.225,r[:,2]),smooth01(W-.05,W-.01,r[:,2])),grow=.095,stiff=8)
+        x,y,z=attr(o,'rest',vec=True).T; attr(o,'seam',np.minimum(np.abs(y-.006)+(np.abs(x)<.06)*(z<.80)*0,np.abs(x)+(z<.84)*1.)); s.tr=o; s.on('Trousers',o,2600); m=cloth(tuple(s.pal['legs']),pattern=.35 if s.first else 1.)
         for q in(1,-1):
             b=s.bv(o,keep=lambda r:r[:,0]*q>.0); c=(q*.30,.010,.690); u=(0,q,0); up=(q*.10,0,1); s.on('Trousers',lay('Cargo_pocket',b,c,u,up,(.150,.185),m,t=.020,edge=.012,stiff=.012,bump=lambda A,B,f:-.004*np.exp(-(A/.006)**2)),190); b=s.bv(s.parts['Trousers'][-1],o,keep=lambda r:r[:,0]*q>.0); s.on('Trousers',lay('Cargo_flap',b,(q*.31,.010,.772),u,up,(.158,.058),m,t=.005,edge=.004,stiff=.006),90)
         b=s.bv(o)
@@ -121,7 +124,7 @@ class Dress(Outfit):
     def pads(s):
         for k,q in(('l',1),('r',-1)):
             b=s.bv(s.tr,keep=lambda r:r[:,0]*q>.0); kn=s.rb['calf_'+k]; c=(kn[0]+q*.002,-.25,kn[2]-.006); a=lay('Knee_pad',b,c,(1,0,0),(0,0,1),(.128,.178),nylon(s.pal['gear']) if not s.E else hide('#2c241c','#43372a'),t=.020,edge=.014,stiff=.022,round_=.040); s.on('Knee_pads',a,130,'calf_'+k); rid=lambda A,B,f:.0022*np.sign(np.sin(B*190))*(np.abs(A)<.030)
-            s.on('Knee_pads',lay('Knee_shell',tree(a),(c[0],-.30,c[2]+.004),(1,0,0),(0,0,1),(.092,.118),paint('#59594b' if not s.E else '#4a3a26','#2a2c26'),t=.014,edge=.016,stiff=.012,round_=.034,bump=rid),110,'calf_'+k)
+            s.on('Knee_pads',lay('Knee_shell',tree(a),(c[0],-.30,c[2]+.004),(1,0,0),(0,0,1),(.092,.118),paint('#a29d88' if s.who=='marlow' else '#59594b' if not s.E else '#4a3a26','#6e6a5a' if s.who=='marlow' else '#2a2c26'),t=.014,edge=.016,stiff=.012,round_=.034,bump=rid),110,'calf_'+k)
             for z,w in((.062,.026),(-.070,.026)): s.on('Knee_pads',ring('Knee_strap',b,(kn[0],kn[1]+.03,kn[2]+z),(0,.05,1),w,web(s.pal['webc']),t=.0035,radius=.16,even=4),84,'calf_'+k if z<0 else 'thigh_'+k)
     def band(s):
         """the rank on the right arm, and the badge of the unit on the left"""
@@ -139,8 +142,8 @@ class Dress(Outfit):
         if n: bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-5); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(o.data); bm.free()
         v=verts(o); f=v[:,2]-edge(v[:,0],v[:,1]); clip(o,f); return o,(cy,rx,ry,zc,rz)
     def helmet_reef(s):
-        ez,ey=s.ez,s.ey; co=P_('helmcoat'); r=co.rest(); base='#55614f'
-        c=co.mix(co.ramp(co.noise(7,3,.5,vec=r,dist=1.),(.55,0.),(.57,1.)),base,'#24403d'); c=co.mix(co.ramp(co.noise(9,3,.5,vec=r,dist=1.3),(.60,0.),(.62,1.)),c,'#1a2a2b'); c=co.mix(co.ramp(co.noise(70,7,.72,vec=r),(.62,0.),(.70,.7)),c,'#8d8a78'); rimm=co.near(co.attr('hem'),.0055); c=co.mix(rimm,c,'#111314'); ma=co.out(c,co.ramp(co.noise(30,6,vec=r),(.3,.62),(.7,.82)),0.,co.bump(co.noise(420,4,.7,vec=r),.42,.0009))
+        ez,ey=s.ez,s.ey; co=P_('helmcoat'); r=co.rest(); base='#3b544f' if s.first else '#55614f'; cam=0. if s.first else 1.
+        c=co.mix(co.ramp(co.noise(7,3,.5,vec=r,dist=1.),(.55,0.),(.57,cam)),base,'#24403d'); c=co.mix(co.ramp(co.noise(9,3,.5,vec=r,dist=1.3),(.60,0.),(.62,cam)),c,'#1a2a2b'); c=co.mix(co.ramp(co.noise(70,7,.72,vec=r),(.62,0.),(.70,.7)),c,'#8d8a78'); rimm=co.near(co.attr('hem'),.0055); c=co.mix(rimm,c,'#111314'); ma=co.out(c,co.ramp(co.noise(30,6,vec=r),(.3,.62),(.7,.82)),0.,co.bump(co.noise(420,4,.7,vec=r),.42,.0009))
         def edge(x,y): d=y-ey; return ez+.046-.020*smooth01(.02,.055,d)*(1-smooth01(.055,.075,d))*0+.012*smooth01(.035,.075,d)-.088*smooth01(.122,.158,d)
         o,(cy,rx,ry,zc,rz)=s.dome('Helmet_shell',edge,ma,grow=.027); attr(o,'hem',rim(o)); H1=lambda *a,**k:lay(*a,step=.0030,away=.10,**k); b=tree(o); K=lambda q,n:s.on('Helmet',q,n,'head',True); po=polymer('#15181a'); st=gunmetal('#2c3033'); ve=cloth(('#3d463c',),seams=True,thread='#6c6a5a')
         K(o,700); top=zc+rz
@@ -176,13 +179,45 @@ class Dress(Outfit):
         for e in(1,-1): s.on('Goggles',lay('Strap_joint',b,(e*.16,ey+.020,ez+.004),(-.45*0,e,0) if False else (e*.35,.9,0) if e>0 else (.35,-.9,0),(0,0,1),(.034,.030),k,t=.016,edge=.005,stiff=.010,away=.10),30,'head',True)
         for e in(1,-1): s.on('Goggles',ribbon('Goggle_strap',hb,[(e*.082,ey+.022,ez+.012),(e*.098,ey+.052,ez+.036),(e*.108,ey+.095,ez+.056)],.022,strapm,t=.003,gap=.001,steps=26,rows=7,cling=.030,even=1.5,hint=(e,-.25,0)),40,'head',True)
         rx,y0,y1,top=s.scalp(); s.on('Goggles',ring('Goggle_strap_back',hb,(0,(y0+y1)/2,ez+.056),(0,-.10,1),.022,strapm,t=.0028,radius=.20,start=(1,0,0),arc=(-.05,math.pi+.05),even=2,steps=60),90,'head',True)
+    def goggles_up(s):
+        """pushed up on the helmet, so the eyes stay free"""
+        ez,ey=s.ez,s.ey; b=s.helm; n=P_('goggle'); h=n.attr('hem'); len_=n.ramp(h,(.0085,0.),(.0095,1.)); ma=n.out(n.mix(len_,'#0b0c0d','#020303'),n.ramp(h,(.0085,.55),(.0095,.05)),0.,n.bump(n.noise(500,3,vec=n.rest()),.10,.0004)); w,hh=.158,.066
+        shape=lambda A,B:np.minimum(rounded(w,hh,.028)(A,B),np.hypot(A,B+hh/2+.008)-.022); pro=lambda A,B,f:np.where(f<.009,.0035*np.sin(np.pi*(f/.009).clip(0,1)),-.0012)
+        s.on('Goggles',lay('Goggle',b,(0,ey-.12,ez+.094),(1,0,0),(0,.36,1),(w,hh),ma,t=.026,edge=.006,shape=shape,stiff=.016,step=.0020,away=.12,bump=pro,power=2.6),400,'head',True)
+        rx,y0,y1,top=s.scalp(); s.on('Goggles',ring('Goggle_strap',b,(0,(y0+y1)/2,ez+.088),(0,.12,1),.022,web('#0f1112'),t=.0032,radius=.20,start=(1,0,0),arc=(-.62,math.pi+.62),even=2,steps=80),110,'head',True)
+    def balaclava(s):
+        """knitted cloth over the whole head with one opening for the eyes. Everything that comes later lies on it."""
+        s.facebv(); fv,ff=s._fo; q_=mesh('t',fv,ff); skin=tree(q_); bpy.data.objects.remove(q_); ez,ey=s.ez,s.ey; o=mesh('Balaclava',fv,ff); attr(o,'rest',fv,vec=True); finer(o,1); v=verts(o); f=polys(o); x,y,z=v.T
+        ear=smooth01(.052,.066,np.abs(x))*smooth01(ey+.030,ey+.055,y)*smooth01(ey+.150,ey+.120,y)*smooth01(ez-.075,ez-.050,z); lips=smooth01(ez-.050,ez-.062,z)*smooth01(ez-.125,ez-.105,z)*smooth01(ey+.02,ey-.01,y); soft=np.clip(.35+.65*np.maximum(ear,lips),0,1)
+        def out(v,gap):
+            w=v.copy()
+            for i,q in enumerate(v):
+                h=skin.find_nearest(V(q)); n=np.array(h[1]); d=(q-np.array(h[0]))@n
+                if d<gap: w[i]=q+n*(gap-d)
+            return w
+        for k in range(5): v=relax(v,f,16,.5,mask=soft); v=out(v,.0032)
+        v=relax(v,f,3,.5); v=out(v,.0026); put(o,v); attr(o,'rest',v,vec=True)
+        eye=lambda x,z:rounded(.122,.046,.021)(x,z-ez-.0035-.004*(np.abs(x)/.06)**2); front=lambda y:y<ey+.055
+        for _ in range(1): finer(o,1)
+        v=verts(o); clip(o,np.minimum(np.where(front(v[:,1]),-eye(v[:,0],v[:,2]),9.),v[:,2]-1.505)); v=verts(o); attr(o,'rest',v,vec=True); h=rim(o); attr(o,'hem',h); lip=.0016*np.exp(-((h-.0045)/.0030)**2)*(v[:,2]>ez-.05); n=norms(o); v=v+n*lip[:,None]; put(o,v); attr(o,'rest',v,vec=True)
+        m=P_('knit'); r=m.rest(); nm=m.bump(m.noise(900,2,vec=r),.55,.0007); nm=m.bump(m.noise(26,5,.6,vec=r,dist=.6),.30,.0040,nm); nm,th=stitched(m,nm,at=(.0060,.0085)); c1,c2=('#191615','#0e0c0c') if s.E else ('#16191a','#0c0e0f'); m.out(m.mix(m.math('MULTIPLY',th,.5),m.mix(m.ramp(m.noise(30,6,.7,vec=r),(.35,0.),(.75,1.)),c1,c2),'#3b3733'),.95,0.,nm); o.data.materials.clear(); o.data.materials.append(m.m)
+        s._f=tree(o); p=s.p; ids=sorted({i for q in p.body for i in q if p.v[i][2]>1.44}); kd=KDTree(len(ids)); [kd.insert(V(p.v[i]),i) for i in ids]; kd.balance(); W_=np.zeros((len(v),len(p.bones)))   # the neck bends, the rest follows the head
+        for a,q in enumerate(v):
+            for _,i,d in kd.find_n(V(q),5): W_[a]+=p.w[i]/(d+.004)**2
+        for k in 'lr': W_[:,p.bones.index('head')]+=W_[:,p.bones.index('lid_'+k)]; W_[:,p.bones.index('lid_'+k)]=0
+        W_/=W_.sum(1,keepdims=True); T=np.stack([p.T[b] for b in p.bones]); put(o,np.einsum('vb,bij,vj->vi',W_,T,np.c_[v,np.ones(len(v))])[:,:3]); p.give(o,W_); o['tri']=820; s.add('Mask',o)
+    def elbows(s):
+        for k,q in(('l',1),('r',-1)):
+            a,e,h=s.pb['upperarm_'+k],s.pb['lowerarm_'+k],s.pb['hand_'+k]; out=L_(L_(e-a)-L_(h-e)); up=L_(L_(a-e)*.5-L_(h-e)*.5); up=L_(up-out*(up@out)); r_=np.cross(up,out); b=s.sleeve(k); p1=lay('Elbow_pad',b,e+out*.10,r_,up,(.092,.120),nylon(s.pal['gear']),t=.016,edge=.012,stiff=.020,round_=.030,away=.16); s.on('Knee_pads',p1,90,'lowerarm_'+k); s.on('Knee_pads',lay('Elbow_shell',tree(p1),e+out*.13,r_,up,(.064,.082),paint('#a29d88','#6e6a5a'),t=.011,edge=.012,stiff=.012,round_=.026,away=.16),70,'lowerarm_'+k)
+            d=h-e; s.on('Knee_pads',ring('Elbow_strap',b,e+d*.20,d,.022,web(s.pal['webc']),t=.0032,radius=.13,gap=.001),60,'lowerarm_'+k)
     def helmet_ember(s):
-        ez,ey=s.ez,s.ey; co=P_('steel'); r=co.rest(); c=co.mix(co.ramp(co.noise(6,6,.7,vec=r),(.35,0.),(.72,1.)),'#4c4a34','#2e2c20'); ch=co.ramp(co.noise(46,8,.76,vec=r),(.600,0.),(.625,1.)); ed=co.near(co.attr('hem'),.0032); chip=co.math('MAXIMUM',ch,co.math('MULTIPLY',ed,.8)); c=co.mix(chip,c,'#7a7468'); c=co.mix(co.ramp(co.noise(17,8,.75,vec=r),(.60,0.),(.74,.75)),c,'#5b2c17'); nm=co.bump(co.noise(8,3,vec=r),.35,.010); nm=co.bump(chip,-.5 if False else .4,.0008,nm); ma=co.out(c,co.ramp(chip,(0.,.66),(1.,.40)),co.math('MULTIPLY',chip,.75),nm)
+        ez,ey=s.ez,s.ey; co=P_('steel'); r=co.rest(); c=co.mix(co.ramp(co.noise(6,6,.7,vec=r),(.35,0.),(.72,1.)),*(('#34332c','#201f1b') if s.first else ('#4c4a34','#2e2c20'))); ch=co.ramp(co.noise(46,8,.76,vec=r),(.600,0.),(.625,1.)); ed=co.near(co.attr('hem'),.0032); chip=co.math('MAXIMUM',ch,co.math('MULTIPLY',ed,.8)); c=co.mix(chip,c,'#7a7468'); c=co.mix(co.ramp(co.noise(17,8,.75,vec=r),(.60,0.),(.74,.75)),c,'#5b2c17'); nm=co.bump(co.noise(8,3,vec=r),.35,.010); nm=co.bump(chip,-.5 if False else .4,.0008,nm); ma=co.out(c,co.ramp(chip,(0.,.66),(1.,.40)),co.math('MULTIPLY',chip,.75),nm)
         rx,y0,y1,top=s.scalp(); g=.027; cy=(y0+y1)/2+.002; rx+=g; ry=(y1-y0)/2+g+.002; A=144; a=np.linspace(0,2*np.pi,A,endpoint=False); front=np.cos(a)*.5+.5   # 1 in front
-        low=ez+.050-.056*(1-front)**1.4; zt=top+g+.002; prof=[]; e=np.linspace(0,1,34)
+        low=ez+(.046-.064*(1-front)**1.2 if s.first else .050-.056*(1-front)**1.4); fl_=.16 if s.first else 1.   # the plain steel helmet has no brim
+        zt=top+g+.002; prof=[]; e=np.linspace(0,1,34)
         rows=[]
         for t in e: ph=t*np.pi/2; rows.append((np.sin(ph)**.94,np.cos(ph)**.98,0.,0.))
-        for t in np.linspace(.12,1,12): rows.append((1+.018*t,0.,.024*t**1.5*(1.0),-.030*t**.85))
+        for t in np.linspace(.12,1,12): rows.append((1+.018*t*(.5 if s.first else 1.),0.,.024*t**1.5*fl_,-.030*t**.85*(.45 if s.first else 1.)))
         v=[]
         for R,h,fl,dz in rows: rr=R; v.append(np.stack([(rx*rr+fl)*np.sin(a),cy-(ry*rr+fl*(1.+.35*front))*np.cos(a),low+(zt-low)*h+dz*(1-.25*front)],-1))
         v=np.array(v).reshape(-1,3); o=mesh('Helm_pot',v,[x[::-1] for x in grid_faces(len(rows),A,True)],ma); bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-5); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(o.data); bm.free(); attr(o,'rest',verts(o),vec=True); attr(o,'hem',rim(o)); K=lambda q,n:s.on('Helmet',q,n,'head',True); K(o,760); b=tree(o); s.helm=b
@@ -200,8 +235,10 @@ class Dress(Outfit):
     def scarf(s):
         b=s.bv(s.sh,keep=s.torso); ac=cloth((s.pal['acc'],'#8f6118','#5d3a12'),seams=True,thread='#6b4a16',pattern=.22); nz=1.545
         for i,(z,w,t,gp,tl,ph) in enumerate(((1.545,.066,.016,.012,.016,0.),(1.520,.070,.018,.024,.022,1.7),(1.560,.050,.014,.020,-.008,3.1))):
+            if s.first and i!=0: continue
             fv=lambda B,S_,ph=ph:.0045*np.sin(S_*62+B*70+ph)+.0050*np.sin(B*150+S_*17+ph)+.003*np.sin(S_*131-B*50)
             s.on('Scarf',ring('Scarf_fold',s.nb(),(0,-.022,z),(.05*math.sin(ph),-.30,1),w,ac,t=t,radius=.20,gap=gp,even=6,steps=120,rows=17,bump=fv,tilt=lambda g,a=tl:-a*math.cos(g)),420,'neck_01' if i==2 else 'spine_03')
+        if s.first: return
         sh=outline([(-.115,.075),(.115,.075),(.050,-.035),(.012,-.105),(-.012,-.105),(-.050,-.035)],.006); s.on('Scarf',lay('Scarf_front',b,(0,-.36,1.475),(1,0,0),(0,.32,1),(.25,.22),ac,t=.014,edge=.010,stiff=.018,shape=sh,bump=lambda A,B,f:.0045*np.sin(A*95*(1+1.4*(.08-B)))+.003*np.sin(B*120+A*40)),260,'spine_03')
     def nb(s):
         if not hasattr(s,'_n'): p=s.p; o=p.shell('t',p.body,lambda c:1.40<c[2]<1.66 and abs(c[0])<.13); s._n=tree(o,*[x for x in s.parts['Uniform'] if x.name.startswith('Collar')]); bpy.data.objects.remove(o)
@@ -247,8 +284,9 @@ class Dress(Outfit):
         s.on('Badge',lay('Badge_back',tree(pn),(0,.46,1.345),(-1,0,0),(0,0,1),(.128,.128),picture(BADGE+'badge_ember.png',.128,.128),t=.0035,edge=.002,stiff=.020,shape=cutout(BADGE+'badge_ember.png',.128,.128),step=.0020),160,'spine_03')
     def all(s):
         s.shirt(); s.trousers(); s.boots(); s.gloves(); s.belt(); s.knife(); s.pads()
-        if s.E: s.rig_(); s.scarf(); s.mask(); s.helmet_ember()
-        else: s.carrier(); s.helmet_reef(); s.headset(); s.goggles()
+        if s.first: s.balaclava()
+        if s.E: s.rig_(); s.scarf(); s.first or s.mask(); s.helmet_ember()
+        else: s.carrier(); s.helmet_reef(); s.headset(); s.goggles_up() if s.first else s.goggles(); s.first and s.elbows()
         s.band()
 def loose(d,limit=.0025):
     """pieces that hang in the air: they touch nothing, or only other pieces that touch nothing"""
@@ -276,7 +314,7 @@ def mesh_ball(n,c,r,ma): o=ball(n,c,r,ma); return apply(o)
 WEAPON=dict(ember=('ironhorn',.27),reef=('swiftlet',.165))
 def person(team,dress=True):
     """everything of one character, in the pose the game starts from"""
-    L=LOOKS[team]; p=Person(L['race'],L['shape']); w,fore=WEAPON[team]; pre=set(bpy.data.objects); hold(p,w,(-.075,-.315,1.235),(.30,-.93,-.16),fore=fore,hd=(3,0,-4)); gun=[o for o in set(bpy.data.objects)-pre if o.type=='MESH' and not o.hide_render]; p.posed(); d=Dress(p,team); d.gun=gun; hs=head(p,L['look']); clipneck(hs[0]); clipneck(bpy.data.objects[hs[0]['low']]); [d.add('Head',o) for o in hs]
+    L=LOOKS[team]; p=Person(L['race'],L['shape']); w,fore=WEAPON[SIDE[team]]; pre=set(bpy.data.objects); hold(p,w,(-.075,-.315,1.235),(.30,-.93,-.16),fore=fore,hd=(3,0,-4)); gun=[o for o in set(bpy.data.objects)-pre if o.type=='MESH' and not o.hide_render]; p.posed(); d=Dress(p,team); d.gun=gun; hs=head(p,L['look']); clipneck(hs[0]); clipneck(bpy.data.objects[hs[0]['low']]); [d.add('Head',o) for o in hs]
     for o,n in zip(hs,[6200]+[0]*9): o['tri']=n
     if dress: d.all()
     return p,d

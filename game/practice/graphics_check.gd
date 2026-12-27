@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Trial version only: takes one thing after the other out of the picture and writes down how long the processor and the
 ## graphics card need. The slowest thing is what has to be made lighter next.
 
+const ROUNDS: int = 2
 const STEPS: Array[Array] = [["Everything (Ultra)", "all"], ["Edges 2x", "msaa2"], ["Edges off", "msaa0"], ["Picture 70%", "small"], ["Without people", "people"], ["Without weapon", "weapon"], ["Without map", "map"], ["Without screen info", "hud"], ["Only the sky", "sky"]]
 var scene: Practice
 var running: bool = false
@@ -29,7 +30,7 @@ func _work() -> Vector2:
 	var two: PackedStringArray = str(JavaScriptBridge.eval("window.monsoon.work()")).split(",")
 	return Vector2(two[0].to_float(), two[1].to_float())
 
-func run(seconds: float = 2.0) -> void:
+func run(seconds: float = 1.3) -> void:
 	if running:
 		return
 	running = true
@@ -43,7 +44,9 @@ func run(seconds: float = 2.0) -> void:
 	scene.player.global_position = Vector3(-12.0, 0.05, 1.0)
 	scene.player.heading = 80.0
 	scene.player.elevation = -3.0
-	for step: Array in STEPS:
+	for n: int in STEPS.size() * ROUNDS:
+		var i: int = n % STEPS.size()
+		var step: Array = STEPS[i]
 		var what: String = step[1]
 		view.msaa_3d = Viewport.MSAA_2X if what == "msaa2" else (Viewport.MSAA_DISABLED if what == "msaa0" else Viewport.MSAA_4X)
 		view.scaling_3d_scale = 0.7 if what == "small" else 1.0
@@ -55,7 +58,13 @@ func run(seconds: float = 2.0) -> void:
 		var frames: int = Engine.get_process_frames()
 		await get_tree().create_timer(seconds).timeout
 		var w: Vector2 = _work()
-		results.append(Vector3(w.x, w.y, (Engine.get_process_frames() - frames) / seconds))
+		var now: Vector3 = Vector3(w.x, w.y, (Engine.get_process_frames() - frames) / seconds)
+		if n < STEPS.size():
+			results.append(now)
+		else:
+			# A laptop slows its graphics card down when there is little to do, so one reading can be too high. The lower one counts.
+			var was: Vector3 = results[i]
+			results[i] = Vector3(minf(was.x, now.x), now.y if was.y < 0.0 else (was.y if now.y < 0.0 else minf(was.y, now.y)), maxf(was.z, now.z))
 	_show("all")
 	view.msaa_3d = before[0]
 	view.scaling_3d_scale = before[1]

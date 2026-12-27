@@ -81,7 +81,7 @@ LID=.80   # radians the lid bone turns until the eye is shut; the same number is
 class Person(Man):
     """a body with its own face, already in the pose that the game uses as its rest pose"""
     def __init__(s,race,shape,scale=1.07):
-        v,s.f=load0(); half=[target(f'macrodetails/{q}-male-young') for q in('asian','caucasian')]; mid=(half[0]+half[1])/2; own=half[0 if race=='asian' else 1]-mid; v0=v+mid
+        v,s.f=load0(); half=[target(f'macrodetails/{q}-male-young') for q in('asian','caucasian')]; mid=(half[0]+half[1])/2; own=target(f'macrodetails/{race}-male-young')-mid; v0=v+mid
         # Both people have the same body, so nobody is easier to hit. Only the head takes the shape of its own family.
         nz=v0[13000:].shape and np.array([v0[i][2] for a,b in json.load(open(D+'mesh_metadata/basemesh_vertex_groups.json'))['joint-neck'] for i in range(a,b+1)]).mean(); ring=(np.abs(v0[:,2]-nz-.02)<.012)&(np.abs(v0[:,0])<.09)&(np.arange(len(v0))<13380); own=own-own[ring].mean(0); v=v0+own*(smooth01(nz-.01,nz+.06,v0[:,2])*(np.abs(v0[:,0])<.14))[:,None]
         v=v+sum(w*(both(n) if '*' in n else target(n)) for n,w in shape); g=json.load(open(D+'mesh_metadata/basemesh_vertex_groups.json')); ib=[i for a,b in g['body'] for i in range(a,b+1)]
@@ -244,7 +244,13 @@ REID=dict(race='caucasian',shape=[('macrodetails/universal-male-young-averagemus
     look=dict(skin='#c08a6c',red='#a85c45',lips='#93503f',hair='#1d1813',hair2='#3b3127',iris='#5c6e70',brow_z=.0160,beard=1.,shave=(.0014,.0034),stubble=9000))
 WEI=dict(race='asian',shape=[('macrodetails/universal-male-young-averagemuscle-averageweight',.45),('macrodetails/universal-male-young-maxmuscle-averageweight',.55),('head/head-diamond',.30),('head/head-rectangular',.30),('head/head-age-incr',.55),('mouth/mouth-scale-horiz-incr',.55),('mouth/mouth-upperlip-volume-decr',.5),('mouth/mouth-lowerlip-volume-decr',.4),('eyebrows/eyebrows-trans-forward',.35),('cheek/*-cheek-bones-incr',.60),('cheek/*-cheek-volume-decr',.35),('chin/chin-width-incr',.15),('chin/chin-prominent-incr',.30),('eyebrows/eyebrows-angle-down',.45),('eyebrows/eyebrows-trans-down',.15),('eyes/*-eye-epicanthus-in',.35),('eyes/*-eye-height2-decr',.25),('nose/nose-scale-depth-incr',.20),('mouth/mouth-angles-down',.35)],
     look=dict(skin='#bd8d66',red='#a3573d',lips='#8d5242',hair='#0d0b0a',hair2='#1d1815',iris='#2e180c',beard=.55,shave=(.0008,.0018),stubble=2600,brow=340,arch=.0050,scars=[[(.0195,.030),(.0265,.013)],[(.0300,-.014),(.0345,-.034),(.0330,-.046)]]))
-LOOKS=dict(reef=REID,ember=WEI)
+# The two that everybody owns from the start. Both wear a balaclava, so most of the face is only seen when it is taken off.
+MARLOW=dict(race='african',shape=[('macrodetails/universal-male-young-averagemuscle-averageweight',.40),('macrodetails/universal-male-young-maxmuscle-averageweight',.60),('head/head-oval',.40),('head/head-age-incr',.20),('chin/chin-width-incr',.30),('chin/chin-prominent-incr',.15),('cheek/*-cheek-bones-incr',.45),('eyebrows/eyebrows-trans-forward',.25),('eyebrows/eyebrows-trans-down',.15),('eyes/*-eye-height2-decr',.15),('mouth/mouth-scale-horiz-incr',.25),('neck/neck-scale-horiz-incr',.25)],
+    look=dict(skin='#74492f',red='#6d3526',lips='#6a3a30',hair='#0c0a09',hair2='#171310',iris='#2a1609',brow_z=.0170,beard=.5,brow=330,cut=(.0010,.0024),hairs=7000))
+LUO=dict(race='asian',shape=[('macrodetails/universal-male-young-averagemuscle-averageweight',.35),('macrodetails/universal-male-young-maxmuscle-averageweight',.65),('head/head-square',.45),('head/head-age-incr',.75),('chin/chin-width-incr',.45),('cheek/*-cheek-volume-incr',.20),('eyebrows/eyebrows-trans-forward',.45),('eyebrows/eyebrows-angle-down',.25),('eyes/*-eye-epicanthus-in',.30),('eyes/*-eye-height2-decr',.30),('eyes/*-eye-bag-incr',.45),('nose/nose-scale-horiz-incr',.30),('neck/neck-scale-horiz-incr',.40)],
+    look=dict(skin='#b07e58',red='#96503a',lips='#85493c',hair='#0f0d0c',hair2='#3a3430',iris='#24140c',beard=.8,brow=420,arch=.0030,cut=(.0010,.0024),hairs=7000,scars=[[(-.0420,.016),(-.0340,.006),(-.0390,-.004)]]))
+LOOKS=dict(reef=REID,ember=WEI,marlow=MARLOW,luo=LUO)
+SIDE=dict(reef='reef',ember='ember',marlow='reef',luo='ember')
 
 # ---------- cloth ----------
 class Outfit:

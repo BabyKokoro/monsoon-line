@@ -726,6 +726,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.show_word("C4 is only for Bomb mode")
 		elif Controls.matches(event, "reload"):
 			weapons.reload()
+		elif Controls.matches(event, "inspect"):
+			weapons.inspect()
 		elif Controls.matches(event, "last"):
 			weapons.previous()
 			sounds.own(weapons.draw_sound(), -7.0)

@@ -1,9 +1,9 @@
 #include "res://shaders/daylight.gdshaderinc"
 // Cloth, skin and helmets of a character, with the wounds of this one person.
 // A wound is a short line in the resting pose, so it stays on its spot while the body moves.
-uniform sampler2D colour_map : source_color, filter_linear_mipmap_anisotropic;
-uniform sampler2D surface_map : filter_linear_mipmap_anisotropic;
-uniform sampler2D normal_map : hint_normal, filter_linear_mipmap_anisotropic;
+uniform sampler2D colour_map : source_color, filter_linear_mipmap;
+uniform sampler2D surface_map : filter_linear_mipmap;
+uniform sampler2D normal_map : hint_normal, filter_linear_mipmap;
 uniform float skinned = 1.0;
 uniform int count = 0;
 uniform vec4 from_radius[16];   // start of the line, and its radius

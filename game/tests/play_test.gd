@@ -1350,7 +1350,8 @@ func _living_people() -> void:
 		await frames(3)
 		var total: int = 0
 		for n: String in v.pieces:
-			total += (v.pieces[n] as MeshInstance3D).mesh.surface_get_array_index_len(0)
+			if v.pieces[n] != null:   # the body is not one node
+				total += (v.pieces[n] as MeshInstance3D).mesh.surface_get_array_index_len(0)
 		v._slider.value = 1.0
 		await frames(90)
 		var spots: Dictionary = {}
@@ -1360,12 +1361,41 @@ func _living_people() -> void:
 		v.show_piece("Boots")
 		var seen: int = 0
 		for n: String in v.pieces:
-			seen += 1 if (v.pieces[n] as Node3D).visible else 0
+			seen += 1 if v.pieces[n] != null and (v.pieces[n] as Node3D).visible else 0
 		check("%s can show one piece alone" % team, seen == 1)
 		v.whole()
 	v.taken_off["Goggles"] = true
 	v._refresh()
 	check("without goggles the eyes of the Counter Terrorist can be seen", v.who.eyes.visible)
+	# Every weapon in the hands of every character, and the body under the clothes.
+	v.whole()
+	await frames(120)   # the pieces are still on their way back
+	var wrong: Array[String] = []
+	for person: String in People.open():
+		v.show_person(person)
+		for item: String in Weapons.ALL + [Hold.NOTHING]:
+			v.hold(item)
+			for i: int in 6:
+				await process_frame
+			var bones: Skeleton3D = v.who.skeleton
+			if item == Hold.NOTHING:
+				var wrist: float = bones.get_bone_global_pose(bones.find_bone("hand_l")).origin.y
+				if v.held != null or wrist > 1.0:
+					wrong.append("%s empty %.2f" % [person, wrist])
+				continue
+			var spot: Transform3D = Hold.frame(item)
+			var is_at: Transform3D = v.held.global_transform
+			var off: float = (v.who.global_transform * spot).origin.distance_to(is_at.origin)
+			if off > 0.03:
+				wrong.append("%s %s %.2f m" % [person, item, off])
+	check("all characters hold all weapons where they belong %s" % [wrong], wrong.is_empty())
+	v.show_person("reid_hollis")
+	check("the body stays hidden under the clothes", v._under.size() == 4 and not v._under.values().any(func(n: Node3D) -> bool: return n.visible))
+	v.taken_off["Uniform"] = true
+	v._refresh()
+	check("without the uniform the shirt and the arms are seen", v._under["Uniform"].visible and not v._under["Trousers"].visible and not v.pieces["Uniform"].visible)
+	v.show_piece("Body")
+	check("the body alone, with its head", v._under["Boots"].visible and v.pieces["Head"].visible and not v.pieces["Vest"].visible)
 	v.closed.emit()
 	check("the viewer closes", not v.visible)
 
@@ -1441,6 +1471,7 @@ func _trial() -> void:
 	await scene.check.run(0.1)
 	check("the graphics check measures %d things and puts everything back" % scene.check.results.size(), scene.check.results.size() == GraphicsCheck.STEPS.size() and scene.map.visible and is_equal_approx(scene.weapons.scale.x, Weapons.VIEW_SCALE) and p.remote)
 	scene.menu.visible = false
+	await _looking_over()
 	# The menu.
 	scene.menu.ask_to_leave()
 	check("leaving asks first", scene.menu._leave.visible)
@@ -1450,6 +1481,54 @@ func _trial() -> void:
 	check("the frame limit is kept and used", Engine.max_fps == 30)
 	scene.menu.limit = 0
 	scene.menu._store()
+
+## Alt turns the weapon to both sides; anything else ends it.
+func _looking_over() -> void:
+	var w: Weapons = scene.weapons
+	scene.menu.visible = false
+	w.refill(Weapons.ALL)
+	var bad: Array[String] = []
+	for id: String in Weapons.ALL:
+		w.carried[0] = id
+		w.select(id, true)
+		await frames(45)
+		var home: Vector3 = w._views[id].transform.basis * Vector3.FORWARD
+		w.inspect()
+		var least: float = 0.0
+		var most: float = 0.0
+		for i: int in int(Weapons.INSPECT * 60.0) + 30:
+			await physics_frame
+			var now: Vector3 = w._views[id].transform.basis * Vector3.FORWARD
+			var side: float = rad_to_deg(atan2(now.x, -now.z) - atan2(home.x, -home.z))
+			least = minf(least, side)
+			most = maxf(most, side)
+		if least > -30.0 or most < 30.0 or w.inspecting >= 0.0 or (w._views[id].transform.basis * Vector3.FORWARD).distance_to(home) > 0.05:
+			bad.append("%s %.0f %.0f" % [id, least, most])
+	check("Alt shows both sides of all %d weapons, and they come back %s" % [Weapons.ALL.size(), bad], bad.is_empty())
+	w.carried[0] = "ironhorn"
+	w.select("ironhorn", true)
+	await frames(45)
+	var ended: Array[bool] = []
+	for way: int in 3:
+		w.inspect()
+		await frames(40)
+		var began: bool = w.inspecting > 0.4
+		var before: int = w.shots
+		if way == 0:
+			w.trigger = true
+		elif way == 1:
+			w.want_aim = true
+		else:
+			w.reload()
+		await frames(3)
+		ended.append(began and w.inspecting < 0.0 and (way != 0 or w.shots > before))
+		w.trigger = false
+		w.want_aim = false
+		await frames(60)
+	check("shooting, aiming and reloading end the look at once %s" % [ended], ended == [true, true, true])
+	w.inspect()
+	check("no look while the magazine is out", w.inspecting < 0.0)
+	await frames(200)
 
 ## Puts the player and the target on the first open line of this length along the map.
 func _open_line(t: PracticeTarget, length: float) -> void:
