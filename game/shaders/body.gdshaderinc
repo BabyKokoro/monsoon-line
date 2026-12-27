@@ -1,3 +1,4 @@
+#include "res://shaders/daylight.gdshaderinc"
 // Cloth, skin and helmets of a character, with the wounds of this one person.
 // A wound is a short line in the resting pose, so it stays on its spot while the body moves.
 uniform sampler2D colour_map : source_color, filter_linear_mipmap_anisotropic;
@@ -8,8 +9,12 @@ uniform int count = 0;
 uniform vec4 from_radius[16];   // start of the line, and its radius
 uniform vec4 to_kind[16];       // end of the line; 0 bullet, 1 cut, 2 scratch on steel
 varying vec3 rest;
+varying flat vec3 to_sun;
+varying flat vec3 up;
 void vertex() {
 	rest = mix(VERTEX, CUSTOM0.xyz, skinned);
+	to_sun = (VIEW_MATRIX * vec4(TO_SUN, 0.0)).xyz;
+	up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 }
 float grain(vec3 p) {
 	return sin(p.x * 151.0 + sin(p.y * 97.0) * 2.1) * sin(p.y * 173.0 + sin(p.z * 89.0) * 2.3) * sin(p.z * 139.0 + sin(p.x * 113.0) * 1.9);
@@ -58,10 +63,7 @@ void fragment() {
 		s.r = 0.9;
 	}
 #endif
-	ALBEDO = c;
-	ROUGHNESS = rough;
-	SPECULAR = 0.4;
-	AO = s.r;
-	AO_LIGHT_AFFECT = 0.7;
-	NORMAL_MAP = texture(normal_map, UV).rgb;
+	vec2 b = texture(normal_map, UV).xy * 2.0 - 1.0;
+	vec3 n = normalize(TANGENT * b.x + BINORMAL * b.y + NORMAL * sqrt(max(1.0 - dot(b, b), 0.0)));
+	ALBEDO = daylight(n, VIEW, to_sun, up, c, rough, 0.0, 0.03, s.r);
 }

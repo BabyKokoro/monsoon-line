@@ -597,15 +597,36 @@ func _watch() -> void:
 	if who.team == weapons.team and foe.team != weapons.team and who.sees_person(foe) and effects.smoke_between(who.global_position + Vector3.UP * 1.6, foe.global_position + Vector3.UP * 1.3) < 0.5:
 		foe.seen = maxf(foe.seen, 1.6)
 
+## Milliseconds of work for one picture, as the page measures them: x the processor, y the graphics card (below zero: not known).
+var work: Vector2 = Vector2(0.0, -1.0)
+var _work_wait: float = 0.0
+func _ask_work(delta: float) -> void:
+	_work_wait -= delta
+	if _work_wait > 0.0 or not OS.has_feature("web"):
+		return
+	_work_wait = 0.5
+	var two: PackedStringArray = str(JavaScriptBridge.eval("window.monsoon&&window.monsoon.work?window.monsoon.work():'0,-1'")).split(",")
+	if two.size() == 2:
+		work = Vector2(two[0].to_float(), two[1].to_float())
+		hud.work = work
+
+## A smaller picture only helps when the graphics card is the slow one.
+static func card_is_slow(w: Vector2) -> bool:
+	return w.y > 13.0 if w.y >= 0.0 else w.x < 13.0
+
 ## Lowers the drawing resolution a little when the laptop cannot keep up, and raises it again later.
 func _keep_smooth(delta: float) -> void:
 	if player.remote or delta > 0.25:
 		return
+	_ask_work(delta)
 	_slow = maxf(0.0, _slow + (delta if delta > 1.0 / 50.0 else -delta * 0.5))
-	_quick = _quick + delta if delta < 1.0 / 57.0 else maxf(0.0, _quick - delta * 4.0)
+	_quick = _quick + delta if delta < 1.0 / 57.0 or not card_is_slow(work) else maxf(0.0, _quick - delta * 4.0)
 	var view: Viewport = get_viewport()
 	if _slow > 1.2:
 		_slow = 0.0
+		if not card_is_slow(work):
+			PerfWalker.easy_from = 8.0   # the processor is the slow one: fewer leg movements far away
+			return
 		_quick = 0.0
 		# Smoother edges go first. They cost a lot, and nobody misses them as much as a sharp picture.
 		if menu.quality == 3 and _easy == 0:
@@ -613,7 +634,7 @@ func _keep_smooth(delta: float) -> void:
 			view.msaa_3d = Viewport.MSAA_2X
 		else:
 			view.scaling_3d_scale = maxf(0.6, view.scaling_3d_scale - 0.1)
-	elif _quick > 12.0:
+	elif _quick > 12.0 and (work.y < 0.0 or work.y < 11.0):
 		_quick = 0.0
 		if view.scaling_3d_scale < _scale_top - 0.001:
 			view.scaling_3d_scale = minf(_scale_top, view.scaling_3d_scale + 0.05)

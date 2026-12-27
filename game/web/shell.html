@@ -116,7 +116,35 @@ function wants(yes) { try { localStorage.setItem('monsoon-line-full', yes ? 'yes
 for (const kind of ['pointerup', 'keydown']) {
 	addEventListener(kind, (e) => { if (!testing && wantFull() && !document.fullscreenElement && !(e.target.closest && e.target.closest('#full, #credits')) && e.key !== 'Escape') fullScreen(); }, true);
 }
+// How long one picture takes: the processor's work, and the graphics card's work where the browser can tell.
+// The game shows both next to the frame rate and only makes the picture smaller when the graphics card is the slow one.
+const work = { cpu: 0, gpu: -1 };
+const nextFrame = window.requestAnimationFrame.bind(window);
+let gl = null, timer = null, asked = null, turn = 0;
+window.requestAnimationFrame = (draw) => nextFrame((now) => {
+	const from = performance.now();
+	let open = null;
+	if (timer && !asked && ++turn % 6 === 0) { open = gl.createQuery(); gl.beginQuery(timer.TIME_ELAPSED_EXT, open); }
+	draw(now);
+	if (open) { gl.endQuery(timer.TIME_ELAPSED_EXT); asked = open; }
+	const ms = performance.now() - from;
+	if (ms < 200) work.cpu += (ms - work.cpu) * 0.08;
+	if (asked && !open && gl.getQueryParameter(asked, gl.QUERY_RESULT_AVAILABLE)) {
+		if (!gl.getParameter(timer.GPU_DISJOINT_EXT)) {
+			const took = gl.getQueryParameter(asked, gl.QUERY_RESULT) / 1e6;
+			if (took < 500) work.gpu = work.gpu < 0 ? took : work.gpu + (took - work.gpu) * 0.3;
+		}
+		gl.deleteQuery(asked);
+		asked = null;
+	}
+});
+function watchCard() {
+	gl = $('canvas').getContext('webgl2');
+	timer = gl && gl.getExtension('EXT_disjoint_timer_query_webgl2');
+}
+
 window.monsoon = {
+	work: () => work.cpu.toFixed(1) + ',' + work.gpu.toFixed(1),
 	full: () => wantFull() ? 'yes' : 'no',
 	wants(yes) { wants(yes); if (!yes && document.fullscreenElement) document.exitFullscreen(); },
 	play(full) { playing = true; if (full) fullScreen(); },
@@ -186,7 +214,7 @@ async function freshen() {
 	if (first === true) return;
 	new Engine(CONFIG).startGame({
 		onProgress(now, total) { if (total > 0) progress(now / total * 0.9, now < total ? 'Loading game files' : 'Preparing the map'); },
-	}).then(() => progress(0.95, 'Preparing the map'), failed);
+	}).then(() => { watchCard(); progress(0.95, 'Preparing the map'); }, failed);
 })();
 </script>
 </body>

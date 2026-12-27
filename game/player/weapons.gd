@@ -125,23 +125,8 @@ func _ready() -> void:
 		var holder: Node3D = Node3D.new()
 		var model: Node3D = (load("res://assets/view_%s.glb" % file) as PackedScene).instantiate()
 		model.rotation.y = PI
-		var mat: StandardMaterial3D = StandardMaterial3D.new()
-		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-		mat.albedo_texture = load("res://assets/view_%s_colour.png" % file)
+		var mat: ShaderMaterial = _look("view_" + file, 0.12)
 		_parts[id] = {}
-		var surface: Texture2D = load("res://assets/view_%s_surface.png" % file)
-		mat.roughness_texture = surface
-		mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
-		mat.metallic_texture = surface
-		mat.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
-		mat.metallic = 0.12
-		mat.metallic_specular = 0.45
-		mat.normal_enabled = true
-		mat.normal_texture = load("res://assets/view_%s_normal.png" % file)
-		mat.ao_enabled = true
-		mat.ao_texture = surface
-		mat.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
-		mat.ao_light_affect = 0.35
 		for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 			m.material_override = mat
 			_parts[id][String(m.name)] = m
@@ -154,19 +139,7 @@ func _ready() -> void:
 		if _meta[id].has("lens"):
 			holder.add_child(_lens(_meta[id]))
 	add_child(hands)
-	var skin: StandardMaterial3D = StandardMaterial3D.new()
-	skin.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	skin.albedo_texture = load("res://assets/hands_colour.png")
-	var skin_surface: Texture2D = load("res://assets/hands_surface.png")
-	skin.roughness_texture = skin_surface
-	skin.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
-	skin.normal_enabled = true
-	skin.normal_texture = load("res://assets/hands_normal.png")
-	skin.ao_enabled = true
-	skin.ao_texture = skin_surface
-	skin.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
-	skin.ao_light_affect = 0.5
-	hands.setup(skin)
+	hands.setup(_look("hands", 0.0))
 	scale = Vector3.ONE * VIEW_SCALE
 	var quad: QuadMesh = QuadMesh.new()
 	quad.size = Vector2(0.34, 0.34)
@@ -189,6 +162,14 @@ func _ready() -> void:
 	refill(ALL.slice(0, 5))
 	carried = Loadout.carried() if not Loadout.chosen.is_empty() else ALL.slice(0, 5)
 	select(current)
+
+func _look(file: String, metal: float) -> ShaderMaterial:
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = load("res://shaders/view.gdshader")
+	for key: String in ["colour", "surface", "normal"]:
+		m.set_shader_parameter(key + "_map", load("res://assets/%s_%s.png" % [file, key]))
+	m.set_shader_parameter("metal", metal)
+	return m
 
 ## Glass in the rear end of a scope.
 func _lens(meta: Dictionary) -> MeshInstance3D:

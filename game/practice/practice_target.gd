@@ -94,6 +94,9 @@ func tick(delta: float) -> void:
 		step(delta)
 	_react(delta)
 
+func may_skip() -> bool:
+	return _jolt <= 0.01 and _cover <= 0.0 and stunned <= 0.0 and shaken <= 0.0 and down < 0.0
+
 ## What the body does by itself: it jerks when it is hit, and an arm goes up when a flash blinds the eyes.
 func _react(delta: float) -> void:
 	if _jolt > 0.01:

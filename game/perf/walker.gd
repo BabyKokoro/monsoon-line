@@ -13,6 +13,11 @@ var shadow: MeshInstance3D
 var hold_back: float = 1.0
 var aside: Vector3 = Vector3.ZERO
 var map: SpiceDepot             # given: this one has a solid body and never enters a thing
+static var easy_from: float = 17.0
+var easy: bool = false          # far from the eye
+var _owed: bool = false
+var _saved_way: float = 0.0
+var _saved_time: float = 0.0
 var _girth: PhysicsShapeQueryParameters3D
 var _blocked: float = 0.0
 var gun: MeshInstance3D
@@ -22,7 +27,8 @@ var _v: float = 0.0
 var _rest: Dictionary = {}
 var _bone_length: Dictionary = {}
 var _soles: Array[MeshInstance3D] = []
-var _bones: Dictionary = {}
+var _bones: Dictionary = {}     # name -> index, axis to the right, rest turn, way from the body into the bone, place in the parent
+var _hips: Basis                 # the hips never turn, so both legs start from here
 
 func setup(model: PackedScene, path: PackedVector3Array, start: float, direction: float) -> void:
 	route = path
@@ -39,7 +45,8 @@ func setup(model: PackedScene, path: PackedVector3Array, start: float, direction
 			push_error("Missing bone " + bone_name)
 			continue
 		var axis: Vector3 = skeleton.get_bone_global_rest(index).basis.orthonormalized().inverse() * Vector3.RIGHT
-		_bones[bone_name] = [index, axis.normalized(), skeleton.get_bone_rest(index).basis.get_rotation_quaternion()]
+		_bones[bone_name] = [index, axis.normalized(), skeleton.get_bone_rest(index).basis.get_rotation_quaternion(), skeleton.get_bone_global_rest(index).basis.orthonormalized().inverse(), skeleton.get_bone_rest(index).origin]
+	_hips = skeleton.get_bone_global_rest(skeleton.get_bone_parent(skeleton.find_bone("thigh_l"))).basis.orthonormalized()
 	for n: String in ["thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r", "ball_l", "ball_r"]:
 		_rest[n] = skeleton.get_bone_global_rest(skeleton.find_bone(n)).origin
 	for s: String in ["_l", "_r"]:
@@ -90,6 +97,7 @@ func add_distant(model: PackedScene) -> void:
 
 ## far: metres to the eye, already divided by the zoom of a scope.
 func show_for(far: float) -> void:
+	easy = far > easy_from
 	if _distant == null:
 		return
 	var light: bool = far > (11.0 if _distant.visible else 13.0)
@@ -209,6 +217,18 @@ func _wait_if_blocked(here: Vector3, delta: float) -> void:
 
 ## Legs follow the ground that was really covered, so a planted foot stays where it is.
 func stride(moved: float, delta: float) -> void:
+	# Far away the legs are worked out in every second frame. The body itself still glides in every frame.
+	if easy and may_skip():
+		_owed = not _owed
+		if _owed:
+			_saved_way = moved
+			_saved_time = delta
+			return
+	moved += _saved_way
+	delta += _saved_time
+	_owed = false
+	_saved_way = 0.0
+	_saved_time = 0.0
 	var v: float = moved / maxf(delta, 0.0001)
 	_v = lerpf(_v, v, minf(1.0, delta * 8.0))
 	var length: float = cycle_length(_v)
@@ -251,6 +271,10 @@ func _roll(side: int, tip: float) -> Vector3:
 	var pivot: Vector3 = (_rest["ball" + s] as Vector3) - ankle if tip > 0.0 else Vector3(0, -ankle.y, -0.07)
 	return pivot - Basis(Vector3.RIGHT, tip) * pivot
 
+## Nothing else moves this body right now, so a frame may be left out.
+func may_skip() -> bool:
+	return true
+
 ## Places one ankle, bends the knee forward to suit, and tips the foot.
 func _leg(side: int, offset: Vector3, tip: float, go: float) -> void:
 	var s: String = "_l" if side == 0 else "_r"
@@ -265,9 +289,9 @@ func _leg(side: int, offset: Vector3, tip: float, go: float) -> void:
 	var bend: float = acos(clampf((a * a + far * far - b * b) / (2.0 * a * far), -1.0, 1.0))
 	var knee_side: Vector3 = (Vector3.BACK - along * along.z).normalized()
 	var knee: Vector3 = hip + (along * cos(bend) + knee_side * sin(bend)) * a
-	aim_bone("thigh" + s, "calf" + s, knee - hip, 1.0)
-	aim_bone("calf" + s, "foot" + s, hip + along * far - knee, 1.0)
-	aim_bone("foot" + s, "ball" + s, Basis(Vector3.RIGHT, tip) * (_rest["ball" + s] - rest), 1.0)
+	var thigh: Basis = _swing("thigh" + s, "calf" + s, knee - hip, _hips)
+	var calf: Basis = _swing("calf" + s, "foot" + s, hip + along * far - knee, thigh)
+	_swing("foot" + s, "ball" + s, Basis(Vector3.RIGHT, tip) * (_rest["ball" + s] - rest), calf)
 	var shade: MeshInstance3D = _soles[side]
 	shade.position = Vector3(ankle.x, 0.012, ankle.z + 0.06)
 	shade.transparency = clampf((offset.y - 0.05) * 5.0, 0.0, 1.0)
@@ -326,13 +350,13 @@ func _dress() -> void:
 func pose(bone_name: String, around: Vector3, angle: float) -> void:
 	var b: Array = _bones.get(bone_name, [])
 	if b.size() == 3:
-		var axis: Vector3 = (skeleton.get_bone_global_rest(b[0]).basis.orthonormalized().inverse() * around).normalized()
+		var axis: Vector3 = ((b[3] as Basis) * around).normalized()
 		skeleton.set_bone_pose_rotation(b[0], (b[2] as Quaternion) * Quaternion(axis, angle))
 
 ## Turns a bone a little further than it already is.
 func bend(bone_name: String, around: Vector3, angle: float) -> void:
 	var b: Array = _bones[bone_name]
-	var axis: Vector3 = (skeleton.get_bone_global_rest(b[0]).basis.orthonormalized().inverse() * around).normalized()
+	var axis: Vector3 = ((b[3] as Basis) * around).normalized()
 	skeleton.set_bone_pose_rotation(b[0], skeleton.get_bone_pose_rotation(b[0]) * Quaternion(axis, angle))
 
 ## Swings a bone until it points along a direction of the body: x left, y up, z forward.
@@ -343,6 +367,15 @@ func aim_bone(bone_name: String, child: String, along: Vector3, amount: float) -
 	var now: Vector3 = (rest * skeleton.get_bone_rest(_bones[child][0]).origin).normalized()
 	var swing: Quaternion = Quaternion.IDENTITY.slerp(Quaternion(now, along.normalized()), amount)
 	skeleton.set_bone_pose_rotation(b[0], (parent.inverse() * Basis(swing) * rest).orthonormalized().get_rotation_quaternion())
+
+## The same for a chain that starts at the hips. Asking the skeleton where the parent is would work out every bone again.
+func _swing(bone_name: String, child: String, along: Vector3, parent: Basis) -> Basis:
+	var b: Array = _bones[bone_name]
+	var rest: Basis = parent * Basis(b[2] as Quaternion)
+	var now: Vector3 = (rest * (_bones[child][4] as Vector3)).normalized()
+	var turned: Basis = Basis(Quaternion(now, along.normalized())) * rest
+	skeleton.set_bone_pose_rotation(b[0], (parent.transposed() * turned).orthonormalized().get_rotation_quaternion())
+	return turned
 
 ## Turns a bone, and all that hangs on it, by a rotation given in the space of the body.
 func turn_bone(bone_name: String, by: Basis) -> void:
