@@ -11,6 +11,8 @@ var sees: int = 0
 var body: Node3D
 var shadow: MeshInstance3D
 var hold_back: float = 1.0
+var daze: float = 0.0            # 1: too dazed to walk on
+var sink: float = 0.0            # metres the knees give way
 var aside: Vector3 = Vector3.ZERO
 var map: SpiceDepot             # given: this one has a solid body and never enters a thing
 static var easy_from: float = 17.0
@@ -22,6 +24,8 @@ var _girth: PhysicsShapeQueryParameters3D
 var _blocked: float = 0.0
 var gun: MeshInstance3D
 var helmet: MeshInstance3D
+var eyes: MeshInstance3D
+var gaze: Gaze
 var _phase: float = 0.0
 var _v: float = 0.0
 var _rest: Dictionary = {}
@@ -55,6 +59,9 @@ func setup(model: PackedScene, path: PackedVector3Array, start: float, direction
 	_phase = fposmod(start * 0.37, 1.0)
 	gun = attach("gun_", "hand_r")
 	helmet = attach("helmet_", "head")
+	gaze = Gaze.new(skeleton)
+	if eyes and String(eyes.name) == "eyes_reef":
+		eyes.visible = false   # behind black goggles nobody sees them
 	shadow = MeshInstance3D.new()
 	var quad: PlaneMesh = PlaneMesh.new()
 	quad.size = Vector2(1.1, 1.1)
@@ -100,8 +107,10 @@ func show_for(far: float) -> void:
 	easy = far > easy_from
 	if _distant == null:
 		return
-	var light: bool = far > (11.0 if _distant.visible else 13.0)
+	var light: bool = far > (9.5 if _distant.visible else 11.0)
 	if light != _distant.visible:
+		if eyes and String(eyes.name) != "eyes_reef":
+			eyes.visible = not light
 		_distant.visible = light
 		_close.visible = not light
 
@@ -128,7 +137,7 @@ func cycle_length(v: float) -> float:
 	return 1.15 + 0.27 * v
 
 func step(delta: float) -> void:
-	var pace: float = speed * hold_back
+	var pace: float = speed * hold_back * (1.0 - daze)
 	progress += pace * delta * going
 	if progress > route.size() - 1.5 or progress < 0.5:
 		going = -going
@@ -237,7 +246,7 @@ func stride(moved: float, delta: float) -> void:
 	var go: float = smoothstep(0.15, 1.1, _v)
 	var reach: float = PLANTED * length * 0.5
 	# The hips sink a little and rise twice in each cycle.
-	var dip: float = go * (0.058 + 0.020 * cos(_phase * TAU * 2.0 - 0.9))
+	var dip: float = go * (0.058 + 0.020 * cos(_phase * TAU * 2.0 - 0.9)) + sink
 	body.position.y = -dip
 	pose("spine_02", Vector3.RIGHT, 0.10 * go)
 	pose("spine_01", Vector3.UP, 0.10 * sin(_phase * TAU) * go)
@@ -329,6 +338,16 @@ static var _cloth: Dictionary = {}
 func _dress() -> void:
 	for m: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		var key: String = String(m.name)
+		if key.begins_with("eyes_"):
+			eyes = m
+			if not _cloth.has(key):
+				var look: ShaderMaterial = ShaderMaterial.new()
+				look.shader = load("res://shaders/eye.gdshader")
+				look.set_shader_parameter("iris", Color("55686b") if key == "eyes_reef" else Color("35200f"))
+				look.set_shader_parameter("inner", Color("7d7048") if key == "eyes_reef" else Color("5a3516"))
+				_cloth[key] = look
+			m.material_override = _cloth[key]
+			continue
 		if not _cloth.has(key):
 			var mat: StandardMaterial3D = StandardMaterial3D.new()
 			mat.albedo_texture = load("res://assets/%s_colour.png" % key)

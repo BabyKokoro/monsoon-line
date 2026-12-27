@@ -13,16 +13,20 @@ var _next: int = 0
 ## Per mesh: which points belong to which bone. Shared by everybody with the same model.
 static var _points: Dictionary = {}
 
+## The look of cloth, skin and helmets, made from the plain material that names the pictures.
+static func look(plain: StandardMaterial3D, skinned: bool) -> ShaderMaterial:
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = load("res://shaders/body.gdshader" if skinned else "res://shaders/helmet.gdshader")
+	m.set_shader_parameter("colour_map", plain.albedo_texture)
+	m.set_shader_parameter("surface_map", plain.roughness_texture)
+	m.set_shader_parameter("normal_map", plain.normal_texture)
+	m.set_shader_parameter("skinned", 1.0 if skinned else 0.0)
+	return m
+
 func _init(node: MeshInstance3D, skeleton: Skeleton3D) -> void:
 	_node = node
 	_skeleton = skeleton
-	var plain: StandardMaterial3D = node.material_override
-	_material = ShaderMaterial.new()
-	_material.shader = load("res://shaders/body.gdshader" if skeleton else "res://shaders/helmet.gdshader")
-	_material.set_shader_parameter("colour_map", plain.albedo_texture)
-	_material.set_shader_parameter("surface_map", plain.roughness_texture)
-	_material.set_shader_parameter("normal_map", plain.normal_texture)
-	_material.set_shader_parameter("skinned", 1.0 if skeleton else 0.0)
+	_material = look(node.material_override, skeleton != null)
 	node.material_override = _material
 	if not _points.has(node.mesh):
 		_points[node.mesh] = _sort_points()

@@ -25,5 +25,11 @@ vec3 daylight(vec3 n, vec3 to_eye, vec3 to_sun, vec3 up, vec3 colour, float roug
 	float open = mix(1.0, shade, 0.6);
 	vec3 lit = colour * (1.0 - metal) * (around + SUN * nl * open);
 	lit += tint * SUN * min(spec, 12.0) * nl * open;
+	// Smooth things, such as goggles, buckles and steel, show the bright band of the evening sky.
+	float gloss = max(0.62 - rough, 0.0) * 1.6;
+	vec3 back = reflect(-to_eye, n);
+	float high = dot(back, up);
+	vec3 sky = mix(GROUND * 0.35, SKY * 1.5, smoothstep(-0.06, 0.05, high)) + vec3(0.95, 0.50, 0.24) * exp(-high * high * 26.0) * step(-0.05, high) * (0.45 + 0.55 * max(dot(back, to_sun), 0.0));
+	lit += (tint + (1.0 - tint) * graze * 0.85) * sky * gloss * gloss * open;
 	return lit + (tint + graze * 0.20 * (1.0 - rough)) * around * (1.0 - rough * 0.7);
 }

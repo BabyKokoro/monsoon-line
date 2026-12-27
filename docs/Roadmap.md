@@ -4,12 +4,12 @@
 |---|---|---|
 | 0 | Dokumen, data, desain awal | Selesai |
 | 1 | Uji performa: 10 karakter dan map di laptop acuan | Selesai, 60 fps di semua pengaturan |
-| 2 | Gerak, senjata, recoil di Godot | Menunggu uji main pemilik proyek |
+| 2 | Gerak, senjata, recoil di Godot | Selesai |
 | 2A | Senjata dan efek: Glock dua tangan, tuas dan scope sniper, pisau, helm, tembus, flash, guncangan, pantulan | Selesai |
 | 2B | Tampilan layar: minimap, waktu dan skor, info kill, panel HP dan peluru, papan skor Tab, arah tembakan, panel training | Selesai |
 | 2C | Bangunan: jendela dengan bukaan asli dan kaca tembus pandang, pintu, lampu dengan dudukan. Tampilan saat tumbang | Selesai |
 | 2C+ | Perbaikan uji main kedelapan: fps Ultra, tidak tersangkut, karakter tidak menembus benda, serpihan kaca, lampu bisa ditembak, efek ke rekan, link uji coba, layar penuh | Menunggu uji main pemilik proyek |
-| 2D1 | Karakter: latar cerita dan nama, dua karakter dibuat ulang per bagian, kacamata tempur serba hitam (lensa dan rangka) untuk karakter CT, ban pangkat di lengan kanan, model viewer | Berikutnya |
+| 2D1 | Karakter: latar cerita dan nama, dua karakter dibuat ulang per bagian, kacamata tempur serba hitam (lensa dan rangka) untuk karakter CT, ban pangkat di lengan kanan, model viewer, mata yang hidup, lambang kedua kesatuan | Menunggu uji main pemilik proyek |
 | 2D2 | Training: ghost mode, bot penembak dan pelempar, animasi seluruh tubuh, pasang C4 | |
 | 3 | Aturan Team Deathmatch: skor, waktu, muncul di markas, pilihan 60/120/240 eliminasi dan 8/15 menit, hasil | Setelah 2D2 |
 | 4 | Bot | |

@@ -3,6 +3,7 @@
 | Aset | Asal | Lisensi |
 |---|---|---|
 | Tubuh dasar, rangka tulang, bobot | MakeHuman, lewat repositori MPFB2 | CC0 |
+| Bentuk wajah dan kelopak mata (`targets`) | MakeHuman, repositori makehumancommunity/makehuman | CC0 |
 | Pakaian, senjata, map, logo, lambang, UI | Dibuat untuk proyek ini | Milik proyek |
 | Suara benturan, langkah, kain, logam | Kenney: Impact Sounds dan RPG Audio, lewat repositori Boyquotes | CC0 |
 | Rekaman isi ulang | Kumpulan Freesound di repositori Deases/GunLib, hanya yang tercatat CC0 | CC0 |

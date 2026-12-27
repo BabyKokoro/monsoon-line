@@ -16,6 +16,7 @@ var me: int = -1                # the player's line in the score book
 var swap_when: String = "now"
 var _easy: int = 0              # 1: Ultra draws its edges with half the samples, because the laptop was too slow
 var _tries: int = 0             # how often the full samples were tried again
+var _gazer: int = 0
 var _look: int = 0              # which friend looks for which enemy in this frame
 var menu: Menu
 var targets: Array[PracticeTarget] = []
@@ -589,8 +590,33 @@ func _run_shake(delta: float) -> void:
 	var kick: float = exp(-t * 7.0) * sin(minf(t * 16.0, PI)) * _shake
 	weapons.shake = tremble * Vector3(0.017, 0.013, 0.021) * power + Vector3(0.10, _shake_way.x * 0.06, -_shake_way.x * 0.08) * kick
 
+## What the eyes of one person after the other are drawn to: an enemy in front of them, else the player when he is close, else nothing special.
+func _choose_looks() -> void:
+	_gazer = (_gazer + 1) % targets.size()
+	var who: PracticeTarget = targets[_gazer]
+	if who.down >= 0.0 or not who.eyes:
+		return
+	var here: Vector3 = who.global_position + Vector3.UP * 1.65
+	var best: float = 16.0
+	var point: Vector3 = Vector3.INF
+	for other: PracticeTarget in targets:
+		var far: float = other.global_position.distance_to(who.global_position) * (1.0 if other.team != who.team else 2.4)
+		if other != who and other.down < 0.0 and far < best and _ahead_of(who, other.global_position):
+			best = far
+			point = other.global_position + Vector3.UP * 1.6
+	if away < 0.0 and camera.global_position.distance_to(here) * (1.0 if who.team != weapons.team else 1.6) < best and _ahead_of(who, camera.global_position):
+		point = camera.global_position
+	if point.is_finite() and not get_world_3d().direct_space_state.intersect_ray(Ray.make(here, point)).is_empty():
+		point = Vector3.INF
+	who.look_at_point = point
+
+func _ahead_of(who: PracticeTarget, at: Vector3) -> bool:
+	var to: Vector3 = at - who.global_position
+	return Vector3(to.x, 0.0, to.z).normalized().dot(who.global_basis.z) > 0.25
+
 ## Friends look around. One pair is checked in each frame, so each friend knows after a third of a second at most.
 func _watch() -> void:
+	_choose_looks()
 	_look = (_look + 1) % (targets.size() * targets.size())
 	var who: PracticeTarget = targets[_look / targets.size()]
 	var foe: PracticeTarget = targets[_look % targets.size()]

@@ -1,3 +1,3 @@
 shader_type spatial;
-render_mode unshaded;
+render_mode unshaded, cull_disabled;
 #include "res://shaders/body.gdshaderinc"

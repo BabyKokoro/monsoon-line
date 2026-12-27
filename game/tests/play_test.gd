@@ -70,6 +70,7 @@ func _run() -> void:
 	await _going_down()
 	await _solid_world()
 	await _friends_and_blasts()
+	await _living_people()
 	quit(1 if failed > 0 else 0)
 
 ## Crouching after the jump keeps the speed of the run. Only a jump out of a crouch is slow.
@@ -1277,6 +1278,86 @@ func _over_the_edge() -> void:
 	check("a grenade (%d m) and a gun (%d m) fly over the edge and sink" % fell, fell[0] > 23 and fell[1] > 22 and not is_instance_valid(g))
 	check("a bullet goes on into the sea", wet[0] == 1 and wet[1] == 0)
 	p.elevation = 0.0
+
+## Living eyes, the shock of a blast, and the viewer that takes a fighter apart.
+func _living_people() -> void:
+	var foe: PracticeTarget = scene.targets[1]
+	foe._stand_up()
+	foe.frozen = true
+	_open_line(foe, 6.0)
+	scene.player.heading = 90.0
+	foe.rotation.y = -PI * 0.5
+	foe.show_for(5.0)
+	foe.look_at_point = Vector3.INF
+	var blinks: int = 0
+	var shut: bool = false
+	for i: int in 900:
+		await process_frame
+		if foe.gaze.closed > 0.8 and not shut:
+			blinks += 1
+		shut = foe.gaze.closed > 0.8
+	check("someone blinks %d times in fifteen seconds" % blinks, blinks >= 3 and blinks <= 16)
+	# The eyes reach a point at the side first, then the head comes after them.
+	scene.set_process(false)
+	var side: Vector3 = foe.global_position + foe.global_basis * Vector3(3.0, 1.6, 3.0)
+	foe.look_at_point = side
+	foe.gaze.head_turn = Vector2.ZERO
+	for i: int in 6:
+		foe.tick(1.0 / 60.0)
+	var early: Vector2 = Vector2(foe.gaze.turn.x, foe.gaze.head_turn.x)
+	for i: int in 90:
+		foe.tick(1.0 / 60.0)
+	var eye: int = foe.skeleton.find_bone("eye_l")
+	var at: Transform3D = foe.skeleton.global_transform * foe.skeleton.get_bone_global_pose(eye)
+	var miss: float = rad_to_deg(at.basis.y.normalized().angle_to((side - at.origin).normalized()))
+	check("eyes go first (%.0f against %.0f degrees), then the head" % [rad_to_deg(absf(early.x)), rad_to_deg(absf(early.y))], absf(early.x) > absf(early.y) * 1.3)
+	check("in the end the eyes really point there (%.1f degrees off)" % miss, miss < 5.0)
+	scene.set_process(true)
+	foe.look_at_point = Vector3.INF
+	# A blast close to a friend: he ducks, covers his face and stumbles away, without harm.
+	var friend: PracticeTarget = scene.targets[6]
+	foe.position = Vector3(0, -30, 0)
+	friend._stand_up()
+	_open_line(friend, 6.0)
+	var before: Vector3 = friend.position
+	var head: int = friend.skeleton.find_bone("head")
+	await frames(10)
+	var tall: float = (friend.skeleton.global_transform * friend.skeleton.get_bone_global_pose(head)).origin.y
+	friend.shake(before - Vector3(3.0, 0, 0), 0.9)
+	await frames(22)
+	var low: float = (friend.skeleton.global_transform * friend.skeleton.get_bone_global_pose(head)).origin.y
+	var moved: float = friend.position.distance_to(before)
+	check("a blast makes a friend duck %.2f m and stumble %.2f m, without harm" % [tall - low, moved], tall - low > 0.15 and moved > 0.12 and friend.health == 100.0)
+	await frames(150)
+	check("and he stands up again", friend.brace == 0.0 and friend.sink == 0.0)
+	friend.position = Vector3(0, -30, 0)
+	# The viewer.
+	scene.menu.open_viewer()
+	var v: ModelViewer = scene.menu.viewer
+	await frames(4)
+	for team: String in ["ember", "reef"]:
+		v.show_team(team)
+		await frames(3)
+		var total: int = 0
+		for n: String in v.pieces:
+			total += (v.pieces[n] as MeshInstance3D).mesh.surface_get_array_index_len(0)
+		v._slider.value = 1.0
+		await frames(90)
+		var spots: Dictionary = {}
+		for n: String in ["Helmet", "Uniform", "Vest", "Boots", "Trousers"]:
+			spots[n] = (v.pieces[n] as Node3D).global_position
+		check("%s comes apart into %d pieces" % [team, v.pieces.size()], v.pieces.size() >= 13 and total > 30000 and v._shown_spread > 0.95)
+		v.show_piece("Boots")
+		var seen: int = 0
+		for n: String in v.pieces:
+			seen += 1 if (v.pieces[n] as Node3D).visible else 0
+		check("%s can show one piece alone" % team, seen == 1)
+		v.whole()
+	v.hidden["Goggles"] = true
+	v._refresh()
+	check("without goggles the eyes of the Counter Terrorist can be seen", v.who.eyes.visible)
+	v.closed.emit()
+	check("the viewer closes", not v.visible)
 
 ## Puts the player and the target on the first open line of this length along the map.
 func _open_line(t: PracticeTarget, length: float) -> void:

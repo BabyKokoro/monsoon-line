@@ -65,5 +65,9 @@ void fragment() {
 #endif
 	vec2 b = texture(normal_map, UV).xy * 2.0 - 1.0;
 	vec3 n = normalize(TANGENT * b.x + BINORMAL * b.y + NORMAL * sqrt(max(1.0 - dot(b, b), 0.0)));
-	ALBEDO = daylight(n, VIEW, to_sun, up, c, rough, 0.0, 0.03, s.r);
+	if (!FRONT_FACING) {   // the inside of a sleeve, a collar or a hem
+		n = -n;
+		s.r *= 0.35;
+	}
+	ALBEDO = daylight(n, VIEW, to_sun, up, c, rough, s.b, 0.035, s.r);
 }

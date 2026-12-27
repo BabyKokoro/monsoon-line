@@ -60,6 +60,17 @@ Menghadapi lemparan lawan:
 - Melihat atau mendengar granat jatuh di dekatnya, bot lari menjauh atau ke balik dinding. Waktu reaksinya sama seperti reaksi lain, jadi bisa terlambat.
 - Melihat flashbang datang, bot memalingkan muka dan mundur dari sudut. Kalau terlambat, bot buta seperti pemain.
 - Setelah flash atau smoke lawan, bot menduga serangan akan datang dan berpindah atau menjaga sudutnya.
+
+### 4b. Saat bot terkena flash
+
+Bot tidak berdiri diam. Urutannya:
+
+1. **Ingatan sebelum flash.** Setiap bot terus menyimpan keadaan sekitarnya selama 3 detik terakhir: dinding dan tempat berlindung terdekat, jalan mundur, serta tempat terakhir musuh dan rekan terlihat.
+2. **Seberapa buta.** Lama buta bergantung pada jarak dan arah pandang. Membelakangi flash hanya sedikit terganggu.
+3. **Bergerak dari ingatan.** Bot melangkah ke tempat berlindung yang diingat. Ia bisa salah: menyenggol benda, berhenti terlalu cepat, atau memilih sisi yang keliru. Bot berpangkat tinggi lebih jarang salah.
+4. **Menembak atau tidak.** Jika musuh baru saja terlihat dekat, bot boleh menembak pendek ke tempat terakhir itu. Jika rekan ada di arah yang sama, bot tidak menembak.
+5. **Memberi tahu rekan.** Rekan yang tidak buta menjaga arah datangnya flash.
+6. **Pulih bertahap.** Penglihatan kembali sedikit demi sedikit. Selama itu bot hanya mengenali benda dekat.
 - Ledakan di dekatnya membuat bidikan bot goyah sebentar.
 
 ## 5. Menembak seperti manusia

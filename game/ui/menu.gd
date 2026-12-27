@@ -14,6 +14,7 @@ var full_screen: bool = true
 var enemies_walk: bool = true   # training: who is moving
 var friends_walk: bool = true
 var controls: ControlsPanel
+var viewer: ModelViewer
 var play_button: Button
 var _heading: Label
 const QUALITY: Array[String] = ["Low", "Medium", "High", "Ultra"]
@@ -91,7 +92,7 @@ func _ready() -> void:
 	side.offset_left = -372
 	side.offset_right = -72
 	side.offset_top = -96
-	side.offset_bottom = 60
+	side.offset_bottom = 114
 	var plate: StyleBoxFlat = StyleBoxFlat.new()
 	plate.bg_color = Color(0.07, 0.13, 0.15, 0.85)
 	plate.border_width_top = 3
@@ -104,6 +105,13 @@ func _ready() -> void:
 	lines.add_child(_label("TRAINING", title_font, 28))
 	lines.add_child(_tick("Enemies walk", enemies_walk, text_font, func(v: bool) -> void: enemies_walk = v))
 	lines.add_child(_tick("Friends walk", friends_walk, text_font, func(v: bool) -> void: friends_walk = v))
+	var look: Button = Button.new()
+	look.text = "FIGHTERS"
+	look.add_theme_font_override("font", title_font)
+	look.add_theme_font_size_override("font_size", 24)
+	look.custom_minimum_size = Vector2(0, 46)
+	look.pressed.connect(open_viewer)
+	lines.add_child(look)
 	add_child(side)
 	var keys: Button = Button.new()
 	keys.tooltip_text = "Controls"
@@ -126,6 +134,14 @@ func _ready() -> void:
 	controls.visible = false
 	add_child(controls)
 	keys.pressed.connect(func() -> void: controls.visible = true)
+
+## Built when it is asked for, so nobody waits for it at the start.
+func open_viewer() -> void:
+	if viewer == null:
+		viewer = ModelViewer.new()
+		add_child(viewer)
+		viewer.closed.connect(func() -> void: viewer.visible = false)
+	viewer.visible = true
 
 func _tick(text: String, on: bool, font: Font, apply: Callable) -> HBoxContainer:
 	var box: CheckButton = CheckButton.new()

@@ -40,12 +40,15 @@ var _jolt: float = 0.0          # how hard the last hit still shakes the body
 var _jolt_dir: Vector3 = Vector3.FORWARD
 var _cover: float = 0.0         # how far the arm is before the eyes
 var number: int = -1            # the line in the score book
+var brace: float = 0.0          # ducking from a blast: 1 at once, 0 when the body stands again
+var _blast_way: Vector3 = Vector3.ZERO
 var shaken: float = 0.0         # seconds until the aim is steady again after a blast
 var seen: float = 0.0           # seconds this one stays on the small map of the other side
 var last_by: int = -1           # who hurt them last, and with what
 var last_with: String = "ironhorn"
 var dents: int = 0              # cuts the helmet has taken
 var stays: bool = false         # lies there until someone else clears it away
+var look_at_point: Vector3 = Vector3.INF   # what the eyes follow; INF: they look around
 var _skin: Wounds
 var _shell: Wounds
 
@@ -75,6 +78,12 @@ func tick(delta: float) -> void:
 	_quiet = maxf(0.0, _quiet - delta)
 	seen = maxf(0.0, seen - delta)
 	shaken = maxf(0.0, shaken - delta)
+	brace = maxf(0.0, brace - delta * 0.62)
+	var bent: float = smoothstep(0.0, 0.55, brace)
+	daze = bent
+	sink = 0.20 * bent * minf(1.0, brace * 1.6)
+	if brace > 0.25 and down < 0.0:
+		shove(_blast_way * delta * 2.1 * (brace - 0.25))
 	if down >= 0.0:
 		down += delta
 		_fall(delta)
@@ -93,9 +102,12 @@ func tick(delta: float) -> void:
 	else:
 		step(delta)
 	_react(delta)
+	if _distant == null or not _distant.visible:
+		gaze.free_head = _jolt <= 0.01 and stunned <= 0.0 and brace <= 0.0
+		gaze.tick(delta, look_at_point, maxf(minf(1.0, stunned * 3.0), smoothstep(0.55, 0.8, brace)))
 
 func may_skip() -> bool:
-	return _jolt <= 0.01 and _cover <= 0.0 and stunned <= 0.0 and shaken <= 0.0 and down < 0.0
+	return _jolt <= 0.01 and _cover <= 0.0 and stunned <= 0.0 and shaken <= 0.0 and brace <= 0.0 and down < 0.0
 
 ## What the body does by itself: it jerks when it is hit, and an arm goes up when a flash blinds the eyes.
 func _react(delta: float) -> void:
@@ -106,8 +118,14 @@ func _react(delta: float) -> void:
 		bend("spine_01", axis, 0.10 * _jolt)
 		bend("head", axis, -0.20 * _jolt)
 		_jolt *= exp(-delta * 6.5)
+	if brace > 0.0:
+		var k: float = smoothstep(0.0, 0.5, brace)
+		var quiver: float = sin(Time.get_ticks_msec() * 0.055 + number) * 0.035 * brace
+		pose("spine_02", Vector3.RIGHT, 0.46 * k + quiver)
+		pose("head", Vector3.RIGHT, 0.34 * k - quiver)
+	var hide: bool = stunned > 0.4 or brace > 0.45
 	var was: float = _cover
-	_cover = move_toward(_cover, 1.0 if stunned > 0.4 else 0.0, delta * (6.0 if stunned > 0.4 else 2.6))
+	_cover = move_toward(_cover, 1.0 if hide else 0.0, delta * (6.0 if hide else 2.6))
 	if _cover > 0.0:
 		var k: float = smoothstep(0.0, 1.0, _cover)
 		aim_bone("upperarm_l", "lowerarm_l", Vector3(0.10, 0.34, 0.93), k)
@@ -169,8 +187,13 @@ func sidestep(way: Vector3, amount: float) -> void:
 ## An explosion close by: no harm, but the body jerks and the hands need a moment.
 func shake(at: Vector3, strength: float) -> void:
 	if strength > 0.03 and down < 0.0:
-		flinch((global_position + Vector3.UP - at).normalized(), strength * 1.2)
+		var away: Vector3 = (global_position + Vector3.UP - at).normalized()
+		flinch(away, strength * 1.2)
 		shaken = maxf(shaken, strength * 1.6)
+		# Everyone near ducks, stumbles away from the blast and needs a moment to come up again.
+		if strength > brace:
+			brace = strength
+			_blast_way = Vector3(away.x, 0.0, away.z).normalized()
 
 func stun(seconds: float) -> void:
 	stunned = maxf(stunned, seconds)

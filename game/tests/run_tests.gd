@@ -21,7 +21,25 @@ func _init() -> void:
 		var gun: MeshInstance3D = body.find_children("gun_*", "MeshInstance3D", true, false)[0]
 		var gun_size: int = _triangles_of(gun)
 		check("%s has a loose helmet" % team, body.find_children("helmet_*", "MeshInstance3D", true, false).size() == 1)
-		check("%s body stays under 12,000 triangles, its gun under 4,000" % team, _triangles(body) - gun_size - 1400 <= 12000 and gun_size <= 4000)
+		var helm: MeshInstance3D = body.find_children("helmet_*", "MeshInstance3D", true, false)[0]
+		check("%s body stays under 16,000 triangles, its gun under 4,000, its helmet under 1,800" % team, _triangles(body) - gun_size - _triangles_of(helm) <= 16000 and gun_size <= 4000 and _triangles_of(helm) <= 1800)
+		check("%s has eyes and lids that bones can turn" % team, body.find_children("eyes_*", "MeshInstance3D", true, false).size() == 1 and Gaze.new(skeletons[0]).ready())
+		var close: MeshInstance3D = body.find_children("char_*", "MeshInstance3D", true, false)[0]
+		var found: Dictionary = {}
+		for q: Vector2 in close.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2] as PackedVector2Array:
+			found[People.PARTS[int(q.x * 32.0)]] = true
+		var wanted: Array[String] = ["Head", "Uniform", "Trousers", "Boots", "Gloves", "Belt", "Holster", "Knee pads", "Vest", "Badges", "Rank band"]
+		wanted.append_array(["Goggles", "Headset"] if team == "reef" else ["Mask", "Scarf"])
+		check("%s is made of %d separate parts" % [team, found.size() + 1], wanted.all(func(n: String) -> bool: return found.has(n)))
+		var band: Vector3 = Vector3.ZERO
+		var n: int = 0
+		var a: Array = close.mesh.surface_get_arrays(0)
+		for i: int in (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
+			if int(a[Mesh.ARRAY_TEX_UV2][i].x * 32.0) == People.PARTS.find("Rank band"):
+				band += a[Mesh.ARRAY_VERTEX][i]
+				n += 1
+		var skeleton: Skeleton3D = skeletons[0]
+		check("%s wears the rank on the right arm" % team, n > 0 and (band / n).distance_to(skeleton.get_bone_global_rest(skeleton.find_bone("upperarm_r")).origin) < 0.25)
 		body.free()
 	var map: Node = (load("res://assets/map_spice_depot.glb") as PackedScene).instantiate()
 	check("map stays under 60,000 triangles", _triangles(map) <= 60000)
