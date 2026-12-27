@@ -6,16 +6,17 @@ extends RefCounted
 const PARTS: Array[String] = ["Head", "Uniform", "Trousers", "Boots", "Gloves", "Belt", "Holster", "Knee pads", "Vest", "Badges", "Rank band", "Scarf", "Mask", "Helmet", "Headset", "Goggles"]   # the order of tools/blender/export_people.py
 const SIDES: Dictionary = {"reef": "Counter Terrorist", "ember": "Terrorist"}
 const ALL: Dictionary = {
-	"reid_hollis": {"team": "reef", "folder": "res://assets/", "name": "Reid Hollis", "unit": "Reef Strike Regiment", "born": "Darwin, Australia", "badge": "res://assets/badge_reef.png", "vest": "Plate carrier",
+	"reid_hollis": {"skin": "c08a6c", "goggles": true, "iris": ["55686b", "7d7048"], "team": "reef", "folder": "res://assets/", "name": "Reid Hollis", "unit": "Reef Strike Regiment", "born": "Darwin, Australia", "badge": "res://assets/badge_reef.png", "vest": "Plate carrier",
 		"story": "Grew up on his father's fishing boat, where he learned that a saltwater crocodile shows itself only when it is too late. The regiment works the same way: it takes back ships, harbours and platforms from the water."},
-	"wei_zhentao": {"team": "ember", "folder": "res://assets/", "name": "Wei Zhentao", "unit": "Ember Syndicate", "born": "a port city on the coast of China", "badge": "res://assets/badge_ember.png", "vest": "Chest rig",
+	"wei_zhentao": {"skin": "bd8d66", "iris": ["35200f", "5a3516"], "team": "ember", "folder": "res://assets/", "name": "Wei Zhentao", "unit": "Ember Syndicate", "born": "a port city on the coast of China", "badge": "res://assets/badge_ember.png", "vest": "Chest rig",
 		"story": "Loaded freight by night until he knew every lock of the harbour. The Syndicate, a smuggling ring that serves no country, gave him a crew and a price list. The scar is from the first man who did not want to pay."},
-	"reef_balaclava": {"team": "reef", "folder": "res://trial/people/", "name": "Green Balaclava", "unit": "First character", "born": "", "badge": "", "vest": "Plate carrier",
-		"story": "One of the two characters that everyone will own from the start. Name, story and sharper details come in the next update."},
-	"ember_balaclava": {"team": "ember", "folder": "res://trial/people/", "name": "Red Balaclava", "unit": "First character", "born": "", "badge": "", "vest": "Chest rig",
-		"story": "One of the two characters that everyone will own from the start. Name, story and sharper details come in the next update."},
+	"elias_marlow": {"skin": "74492f", "iris": ["2e1a0b", "4f2f13"], "team": "reef", "folder": "res://trial/people/", "name": "Elias Marlow", "unit": "Reef Strike Regiment", "born": "Broome, Australia", "badge": "res://assets/badge_reef.png", "vest": "Plate carrier", "mask": "Balaclava",
+		"story": "Dived for pearls before he was old enough to drive, and learned to work by touch in water where nobody sees a hand. The regiment gave him the mines. He goes in first, and he is still counting on his fingers when he comes out."},
+	"luo_tieshan": {"skin": "b07e58", "iris": ["2a180e", "4a2b14"], "team": "ember", "folder": "res://trial/people/", "name": "Luo Tieshan", "unit": "Ember Syndicate", "born": "a ship breaking town on the coast of China", "badge": "res://assets/badge_ember.png", "vest": "Chest rig", "mask": "Balaclava",
+		"story": "Took dead ships apart with a cutting torch until the yard stopped paying. The Syndicate had doors that needed opening. He wore the balaclava against the smoke of the steel, and never got used to going without it."},
 }
 const FILE: String = "user://people.cfg"
+const BEFORE: Dictionary = {"reef_balaclava": "elias_marlow", "ember_balaclava": "luo_tieshan"}   # names from before they had a name
 
 static var mine: String = "reid_hollis"       # who the player is
 static var walking: Array[String] = []        # who else is seen in training
@@ -32,11 +33,13 @@ static func ready() -> void:
 	var file: ConfigFile = ConfigFile.new()
 	var known: bool = file.load(FILE) == OK
 	mine = str(file.get_value("training", "mine", "reid_hollis")) if known else "reid_hollis"
+	mine = BEFORE.get(mine, mine)
 	if not open("reef").has(mine):
 		mine = "reid_hollis"
 	walking.clear()
 	for id: String in (file.get_value("training", "walking", []) if known else open()):
-		if open().has(id):
+		id = BEFORE.get(id, id)
+		if open().has(id) and not walking.has(id):
 			walking.append(id)
 	for team: String in SIDES:
 		if not walking.any(func(id: String) -> bool: return ALL[id]["team"] == team):
@@ -55,6 +58,13 @@ static func cast(team: String) -> Array[String]:
 static func model(id: String, distant: bool = false) -> PackedScene:
 	return load("%schar_%s%s.glb" % [ALL[id]["folder"], ALL[id]["team"], "_far" if distant else ""])
 
+## Who a model belongs to: every folder has one of each side.
+static func of(folder: String, team: String) -> Dictionary:
+	for id: String in ALL:
+		if ALL[id]["folder"] == folder and ALL[id]["team"] == team:
+			return ALL[id]
+	return {}
+
 ## The cloth on the player's own arms.
 static func sleeves(id: String) -> String:
-	return "res://trial/people/hands_colour.png" if id == "reef_balaclava" else "res://assets/hands_colour.png"
+	return "res://trial/people/hands_colour.png" if id == "elias_marlow" else "res://assets/hands_colour.png"

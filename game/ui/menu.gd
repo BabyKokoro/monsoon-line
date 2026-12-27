@@ -92,7 +92,7 @@ func _ready() -> void:
 	column.add_child(_tick("Full screen", full_screen, text_font, func(v: bool) -> void: full_screen = v))
 	column.add_child(_tick("Blood", blood, text_font, func(v: bool) -> void: blood = v))
 	var test: Button = Button.new()
-	test.text = "Graphics check (20 seconds)"
+	test.text = "Graphics check (35 seconds)"
 	test.flat = true
 	test.add_theme_font_override("font", text_font)
 	test.size_flags_horizontal = SIZE_SHRINK_BEGIN

@@ -112,3 +112,7 @@
 | 108 | Setiap bagian karakter harus menempel. Ekspor berhenti jika ada bagian yang mengawang | Laporan pemilik proyek: pisau, gagang ransel, dan mikrofon |
 | 109 | Inspect senjata dengan tombol Alt, dibuat bersama bagian Body dan pilihan senjata di Fighters | Permintaan pemilik proyek |
 | 110 | Cahaya map dan langit tetap tidak dikompres. Kompresi BC7 dicoba lalu dibatalkan | Satu gambar menjadi 2776 ms, dari 538 ms, pada penggambar perangkat lunak. Manfaatnya di GPU asli belum terbukti |
+| 111 | Senjata di tangan dan karakter memakai penyaring tekstur biasa, bukan anisotropic | Biaya menggambar senjata turun 20 sampai 35% pada penggambar perangkat lunak, dan beda gambarnya di bawah 0,1% piksel layar |
+| 112 | Semua karakter memegang senjata dengan pegangan yang sama seperti tangan pemain | Satu sumber pegangan untuk pemain, Fighters, dan nanti bot |
+| 113 | Satu tubuh berkaus dan bercelana pendek untuk semua karakter, hanya warna kulitnya yang berbeda. Bagian tubuh baru terlihat jika pakaian di atasnya dilepas | Ukuran badan semua karakter sama, dan kulit tidak menembus kain |
+| 114 | Dua karakter awal bernama Elias Marlow dan Luo Tieshan (usulan). Keduanya baru ada di versi trial | Menunggu persetujuan pemilik proyek |

@@ -2,9 +2,9 @@
 shader_type spatial;
 render_mode unshaded, shadows_disabled;
 #include "res://shaders/daylight.gdshaderinc"
-uniform sampler2D colour_map : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D colour_map : source_color, filter_linear_mipmap;
 uniform sampler2D surface_map : filter_linear_mipmap;   // shade, roughness, metal
-uniform sampler2D normal_map : hint_normal, filter_linear_mipmap_anisotropic;
+uniform sampler2D normal_map : hint_normal, filter_linear_mipmap;
 uniform float metal = 0.0;
 uniform float gloss = 0.036;
 varying flat vec3 to_sun;

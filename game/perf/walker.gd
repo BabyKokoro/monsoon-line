@@ -25,6 +25,7 @@ var _blocked: float = 0.0
 var gun: MeshInstance3D
 var helmet: MeshInstance3D
 var eyes: MeshInstance3D
+var _behind_glass: bool = false
 var gaze: Gaze
 var _phase: float = 0.0
 var _v: float = 0.0
@@ -67,7 +68,8 @@ func setup(model: PackedScene, path: PackedVector3Array, start: float, direction
 		gun.material_override = _cloth[key]
 	helmet = attach("helmet_", "head")
 	gaze = Gaze.new(skeleton)
-	if eyes and String(eyes.name) == "eyes_reef":
+	_behind_glass = eyes != null and People.of(folder, String(eyes.name).trim_prefix("eyes_")).get("goggles", false)
+	if _behind_glass:
 		eyes.visible = false   # behind black goggles nobody sees them
 	shadow = MeshInstance3D.new()
 	var quad: PlaneMesh = PlaneMesh.new()
@@ -116,7 +118,7 @@ func show_for(far: float) -> void:
 		return
 	var light: bool = far > (9.5 if _distant.visible else 11.0)
 	if light != _distant.visible:
-		if eyes and String(eyes.name) != "eyes_reef":
+		if eyes and not _behind_glass:
 			eyes.visible = not light
 		_distant.visible = light
 		_close.visible = not light
@@ -373,11 +375,13 @@ func _dress() -> void:
 		var key: String = String(m.name)
 		if key.begins_with("eyes_"):
 			eyes = m
+			var iris: Array = People.of(folder, key.trim_prefix("eyes_")).get("iris", ["35200f", "5a3516"])
+			key = folder + key
 			if not _cloth.has(key):
 				var look: ShaderMaterial = ShaderMaterial.new()
 				look.shader = load("res://shaders/eye.gdshader")
-				look.set_shader_parameter("iris", Color("55686b") if key == "eyes_reef" else Color("35200f"))
-				look.set_shader_parameter("inner", Color("7d7048") if key == "eyes_reef" else Color("5a3516"))
+				look.set_shader_parameter("iris", Color(iris[0]))
+				look.set_shader_parameter("inner", Color(iris[1]))
 				_cloth[key] = look
 			m.material_override = _cloth[key]
 			continue

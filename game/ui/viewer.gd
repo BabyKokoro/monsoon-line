@@ -23,6 +23,11 @@ var tilt: float = 0.06
 var far: float = 3.6
 var pieces: Dictionary = {}     # name -> node
 var who: PerfWalker
+var holds: String = ""          # the weapon in the hands; "-" for the one the character came with
+var held: MeshInstance3D
+var _again: int = 0             # frames in which the arms are set once more
+var _choice: OptionButton = OptionButton.new()
+var _offers: Array[String] = []
 var _views: SubViewportContainer = SubViewportContainer.new()
 var _view: SubViewport = SubViewport.new()
 var _camera: Camera3D = Camera3D.new()
@@ -30,6 +35,7 @@ var _table: Node3D = Node3D.new()
 var _homes: Dictionary = {}
 var _middles: Dictionary = {}
 var _reach: Dictionary = {}
+var _under: Dictionary = {}     # what is seen of the body when the piece of this name is taken off
 var _shown_spread: float = 0.0
 var _aim: Vector3 = Vector3(0, 0.95, 0)
 var _shown_far: float = 3.6
@@ -151,6 +157,20 @@ func _build_panels() -> void:
 		if v > 0.0 and not alone.is_empty():
 			show_piece(""))
 	row.add_child(_slider)
+	var arms: Label = word.duplicate()
+	arms.text = "   Holds"
+	row.add_child(arms)
+	_choice.focus_mode = Control.FOCUS_NONE
+	_choice.add_theme_font_override("font", _text)
+	_choice.get_popup().add_theme_font_override("font", _text)
+	_choice.custom_minimum_size = Vector2(150, 36)
+	for item: String in Weapons.ALL:
+		_offers.append(item)
+		_choice.add_item(str(Items.weapon(item)["name"]))
+	_offers.append(Hold.NOTHING)
+	_choice.add_item("Empty hands")
+	_choice.item_selected.connect(func(i: int) -> void: hold(_offers[i]))
+	row.add_child(_choice)
 	row.add_child(_button("Whole body", func() -> void: whole()))
 	row.add_child(_button("Face", func() -> void: face()))
 	row.add_child(_button("Back", func() -> void: closed.emit()))
@@ -211,7 +231,12 @@ func show_person(which: String) -> void:
 	who.setup(People.model(id), PackedVector3Array([Vector3.ZERO, Vector3(0, 0, 1), Vector3(0, 0, 2)]), 0.0, 1.0, People.ALL[id]["folder"])
 	who.position = Vector3.ZERO
 	who.stride(0.0, 0.1)
+	who.gun.visible = false   # replaced by the detailed one
+	held = null
+	holds = "ironhorn" if People.ALL[id]["team"] == "ember" else "swiftlet"
+	_choice.select(_offers.find(holds))
 	_split()
+	hold(holds)
 	_tell()
 	var facts: Dictionary = People.ALL[id]
 	_badge.visible = not (facts["badge"] as String).is_empty()
@@ -233,7 +258,7 @@ func show_person(which: String) -> void:
 			taken_off[n] = not on
 			_refresh())
 		line.add_child(tick)
-		var b: Button = _button({"gun": "Weapon", "Vest": facts["vest"]}.get(n, n), func() -> void: show_piece("" if alone == n else n))
+		var b: Button = _button({"gun": "Weapon", "Vest": facts["vest"], "Mask": facts.get("mask", "Mask")}.get(n, n), func() -> void: show_piece("" if alone == n else n))
 		b.flat = true
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.custom_minimum_size = Vector2(140, 28)
@@ -244,6 +269,7 @@ func show_person(which: String) -> void:
 ## The body is one model in the game. Here it is cut into its pieces again; the second texture coordinate says which piece a face belongs to.
 func _split() -> void:
 	pieces.clear()
+	_under.clear()
 	_homes.clear()
 	_middles.clear()
 	var close: MeshInstance3D = who.skeleton.find_children("char_*", "MeshInstance3D", true, false)[0]
@@ -257,6 +283,18 @@ func _split() -> void:
 		_register("Body", close, a[Mesh.ARRAY_VERTEX])
 		_loose_things()
 		return
+	var cut: Dictionary = _cut(close, close, look)
+	for n: String in cut:
+		_register(n, cut[n], (cut[n] as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
+	close.visible = false
+	_add_body(close)
+	_loose_things()
+
+## Cuts a model into its pieces and hangs them on the bones of this body.
+func _cut(from: MeshInstance3D, beside: MeshInstance3D, look: Material) -> Dictionary:
+	var out: Dictionary = {}
+	var a: Array = from.mesh.surface_get_arrays(0)
+	var ids: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 	var part: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]
 	var at: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var lists: Dictionary = {}
@@ -289,28 +327,65 @@ func _split() -> void:
 			b[k] = some
 		b[Mesh.ARRAY_INDEX] = faces
 		var mesh: ArrayMesh = ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b, [], {}, close.mesh.surface_get_format(0) & (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT))
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b, [], {}, from.mesh.surface_get_format(0) & (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT))
 		var node: MeshInstance3D = MeshInstance3D.new()
 		node.mesh = mesh
-		node.skin = close.skin
-		close.get_parent().add_child(node)
-		node.transform = close.transform
-		node.skeleton = close.skeleton
+		node.skin = from.skin
+		beside.get_parent().add_child(node)
+		node.transform = beside.transform
+		node.skeleton = beside.skeleton
 		node.material_override = look
-		_register(People.PARTS[p], node, b[Mesh.ARRAY_VERTEX])
-	close.visible = false
-	_loose_things()
+		out[People.PARTS[p]] = node
+	return out
+
+## The body in a T-shirt and shorts, the same for everybody but for the skin.
+const BASE: String = "res://trial/people/base_body"
+static var _base_look: ShaderMaterial
+func _add_body(close: MeshInstance3D) -> void:
+	var model: Node = (load(BASE + ".glb") as PackedScene).instantiate()
+	if _base_look == null:
+		_base_look = ShaderMaterial.new()
+		_base_look.shader = load(BASE + ".gdshader")
+		for key: String in ["colour", "surface", "normal"]:
+			_base_look.set_shader_parameter(key + "_map", load("%s_%s.png" % [BASE, key]))
+	_base_look.set_shader_parameter("tone", Color(People.ALL[id]["skin"]))
+	_under = _cut(model.find_children("*", "MeshInstance3D", true, false)[0], close, _base_look)
+	model.free()
+	pieces["Body"] = null
+	_middles["Body"] = Vector3(0, 0.93, 0)
+	_reach["Body"] = 1.6
 
 func _loose_things() -> void:
 	_register("Helmet", who.helmet, [])
 	who.helmet.material_override = Wounds.look(who.helmet.material_override, false)
-	_register("gun", who.gun, [])
+	pieces["gun"] = null
 	# The order of dressing, from the head down.
 	var sorted: Dictionary = {}
-	for n: String in ["Helmet", "Headset", "Goggles", "Mask", "Head", "Body", "Scarf", "Uniform", "Rank band", "Badges", "Vest", "Gloves", "Belt", "Holster", "Trousers", "Knee pads", "Boots", "gun"]:
+	for n: String in ["Helmet", "Headset", "Goggles", "Mask", "Head", "Scarf", "Uniform", "Rank band", "Badges", "Vest", "Gloves", "Belt", "Holster", "Trousers", "Knee pads", "Boots", "Body", "gun"]:
 		if pieces.has(n):
 			sorted[n] = pieces[n]
 	pieces = sorted
+
+## Another weapon for the hands. The arms and the fingers close around it.
+func hold(item: String) -> void:
+	holds = item
+	_choice.select(_offers.find(item))
+	if held:
+		held.get_parent().queue_free()
+		held = null
+	Hold.take(who.skeleton, item)
+	_again = 3
+	if item == Hold.NOTHING:
+		pieces["gun"] = null
+		if alone == "gun":
+			whole()
+		return
+	held = Hold.give(who.skeleton, item)
+	_register("gun", held, [])
+	_middles["gun"] = Hold.PLACE[item][0]
+	_refresh()
+	if alone == "gun":
+		show_piece("gun")
 
 func _register(n: String, node: MeshInstance3D, points: PackedVector3Array) -> void:
 	pieces[n] = node
@@ -328,9 +403,14 @@ func _register(n: String, node: MeshInstance3D, points: PackedVector3Array) -> v
 
 func _refresh() -> void:
 	for n: String in pieces:
-		(pieces[n] as Node3D).visible = (alone.is_empty() or alone == n) and not taken_off.get(n, false)
+		if pieces[n] == null:
+			continue
+		(pieces[n] as Node3D).visible = (alone.is_empty() or alone == n or (alone == "Body" and n == "Head")) and not taken_off.get(n, false)
+	for n: String in _under:
+		var bare: bool = taken_off.get(n, false) or (n in ["Gloves", "Boots"] and spread > 0.02)
+		(_under[n] as Node3D).visible = alone == "Body" or (alone.is_empty() and bare and not taken_off.get("Body", false))
 	if who.eyes:
-		who.eyes.visible = (alone.is_empty() or alone == "Head") and not taken_off.get("Head", false) and (taken_off.get("Goggles", false) or not pieces.has("Goggles") or alone == "Head" or spread > 0.02)
+		who.eyes.visible = (alone.is_empty() or alone in ["Head", "Body"]) and not taken_off.get("Head", false) and (taken_off.get("Goggles", false) or not People.ALL[id].get("goggles", false) or alone in ["Head", "Body"] or spread > 0.02)
 	for m: MeshInstance3D in who._soles + [who.shadow]:
 		m.visible = false
 
@@ -340,8 +420,8 @@ func whole() -> void:
 	spread = 0.0
 	turn = 0.35
 	tilt = 0.06
-	far = 4.25
-	_aim = Vector3(0, 0.90, 0)
+	far = 4.75
+	_aim = Vector3(0, 0.885, 0)
 	_refresh()
 
 func face() -> void:
@@ -354,7 +434,7 @@ func face() -> void:
 	_refresh()
 
 func show_piece(n: String) -> void:
-	if n.is_empty():
+	if n.is_empty() or (pieces.get(n) == null and n != "Body"):
 		whole()
 		return
 	alone = n
@@ -363,6 +443,9 @@ func show_piece(n: String) -> void:
 	_slider.set_value_no_signal(0.0)
 	_aim = _middles[n]
 	far = clampf(float(_reach[n]) * 2.25, 0.55, 3.4)
+	if n == "Body":
+		far = 4.75
+		_aim = Vector3(0, 0.885, 0)
 	_refresh()
 
 func _gui_input(event: InputEvent) -> void:
@@ -386,7 +469,12 @@ func _process(delta: float) -> void:
 	_shown_far = lerpf(_shown_far, far + 1.5 * spread * (1.0 if alone.is_empty() else 0.0), quick)
 	who.rotation.y = lerp_angle(who.rotation.y, turn, quick)
 	who.stride(0.0, delta)
+	if _again > 0:
+		_again -= 1
+		Hold.take(who.skeleton, holds)
 	for n: String in pieces:
+		if pieces[n] == null:
+			continue
 		var node: Node3D = pieces[n]
 		var off: Vector3 = APART.get(n, Vector3.ZERO) * _shown_spread
 		var frame: Basis = (node.get_parent() as Node3D).global_basis.inverse() * who.global_basis

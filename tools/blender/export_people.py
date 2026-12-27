@@ -1,9 +1,10 @@
 """Turns the detailed people into game models: every part gets a light copy, and all its detail is baked from the full one.
-Usage: python3 export_people.py ember|reef [size]     (then add_rest.py, far_model.py and add_rest.py again for the far copies)
+Usage: python3 export_people.py ember|reef|luo|marlow [size] [folder]     (then add_rest.py, far_model.py and add_rest.py again for the far copies)
 The rifle in the hands is taken over from the file that is already there."""
 from outfits import *
 from export_viewmodels_bake import srgb
 GAME=str(HERE.parents[1]/'game'/'assets')+'/'
+OUT_=sys.argv[3].rstrip('/')+'/' if len(sys.argv)>3 else GAME   # the two first characters have the file names of their side, in a folder of their own
 PARTS=['Head','Uniform','Trousers','Boots','Gloves','Belt','Holster','Knee_pads','Vest','Badge','Rank_band','Scarf','Mask','Helmet','Headset','Goggles']   # the place in this list is written into the second texture coordinate
 TEXEL=dict(Head=2.9,Mask=1.8,Badge=2.0,Rank_band=1.35,Goggles=1.2,Boots=.85,Trousers=.80,Belt=.9,Holster=.8)
 LIMIT=dict(char=15400,helm=1500)   # triangles of the close model and of the helmet
@@ -66,7 +67,7 @@ def bake_all(low,ids,high,size,every):
         n=im.size[0]; a=np.empty(n*n*4,np.float32); im.pixels.foreach_get(a); a=a.reshape(n,n,4)[::-1]; hole=a[...,3]<.5; ix=distance_transform_edt(hole,return_distances=False,return_indices=True); out[k]=a[...,:3][tuple(ix)]
     return out
 def save(name,a):
-    cv2.imwrite(GAME+name,(np.clip(a[...,::-1],0,1)*255+.5).astype(np.uint8))
+    cv2.imwrite(OUT_+name,(np.clip(a[...,::-1],0,1)*255+.5).astype(np.uint8))
 def eyes(p,team):
     """two balls that the bones eye_l and eye_r turn. The picture of the iris is made by eye.gdshader"""
     v=[];f=[];uv=[];g=[]; r=p.eye_r*.985
@@ -83,7 +84,7 @@ def eyes(p,team):
 def old_gun(team):
     a=set(bpy.data.objects); src=GAME+f'char_{team}.glb'; bpy.ops.import_scene.gltf(filepath=src); new=[o for o in bpy.data.objects if o not in a]; g=next(o for o in new if o.name.startswith('gun_')); w=g.matrix_world.copy(); g.parent=None; g.data.transform(w); g.matrix_world=M(); [bpy.data.objects.remove(o) for o in new if o is not g]; return g
 def export(team,size):
-    rscene(); p,d=person(team); air=loose(d); print('LOOSE',team,air); assert not air,'these pieces hang in the air'; [bpy.data.objects.remove(o) for o in d.gun]; world((1,1,1),1.)
+    rscene(); p,d=person(team); air=loose(d); print('LOOSE',team,air); assert not air,'these pieces hang in the air'; team=SIDE[team]; [bpy.data.objects.remove(o) for o in d.gun]; world((1,1,1),1.)
     for n in [o for o in d.parts.get('Goggles',[]) if o.name.startswith('Goggle_strap')]: d.parts['Goggles'].remove(n); d.parts['Helmet'].append(n)   # they stay on the helmet when it falls
     every=[o for v in d.parts.values() for o in v]; bones=p.bones; ball_=eyes(p,team); arm=p.arm; d.solid.hide_render=True; ball_.hide_render=True
     done=[]
@@ -103,5 +104,5 @@ def export(team,size):
     for x in list(bpy.data.objects):
         if x not in(char,helm,gun,ball_,arm): bpy.data.objects.remove(x)
     for x in(char,helm,gun,ball_,arm): x.hide_render=False
-    bpy.ops.object.select_all(action='SELECT'); bpy.ops.export_scene.gltf(filepath=GAME+f'char_{team}.glb',use_selection=True,export_format='GLB',export_yup=True,export_animations=False,export_materials='PLACEHOLDER'); print('OK',team,flush=True)
+    bpy.ops.object.select_all(action='SELECT'); bpy.ops.export_scene.gltf(filepath=OUT_+f'char_{team}.glb',use_selection=True,export_format='GLB',export_yup=True,export_animations=False,export_materials='PLACEHOLDER'); print('OK',team,flush=True)
 if __name__=='__main__': export(sys.argv[1],int(sys.argv[2]) if len(sys.argv)>2 else 2048)
