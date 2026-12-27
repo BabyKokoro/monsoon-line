@@ -10,11 +10,13 @@ signal helmet_landed(where: Vector3)
 signal harmed(target: PracticeTarget, amount: float)
 signal groaned(target: PracticeTarget, fell: bool)
 
+const SWAY: float = 0.17        # radians the upper body leans at most when a blast is very close
 const BACK_AFTER: float = 5.0   # the same wait as the player
 ## Rods of the lying body that stop a bullet: two points and a radius.
 const FLESH: Array[Array] = [[Ragdoll.PELVIS, Ragdoll.CHEST, 0.17], [Ragdoll.HEAD, Ragdoll.HEAD, 0.125], [Ragdoll.HIP_L, Ragdoll.KNEE_L, 0.095], [Ragdoll.HIP_R, Ragdoll.KNEE_R, 0.095], [Ragdoll.KNEE_L, Ragdoll.FOOT_L, 0.075], [Ragdoll.KNEE_R, Ragdoll.FOOT_R, 0.075], [Ragdoll.SHOULDER_L, Ragdoll.ELBOW_L, 0.065], [Ragdoll.SHOULDER_R, Ragdoll.ELBOW_R, 0.065], [Ragdoll.ELBOW_L, Ragdoll.HAND_L, 0.055], [Ragdoll.ELBOW_R, Ragdoll.HAND_R, 0.055]]
 
 var nickname: String = ""
+var character: String = ""      # which fighter of People this is
 var health: float = 100.0
 var down: float = -1.0
 var frozen: bool = false
@@ -40,8 +42,9 @@ var _jolt: float = 0.0          # how hard the last hit still shakes the body
 var _jolt_dir: Vector3 = Vector3.FORWARD
 var _cover: float = 0.0         # how far the arm is before the eyes
 var number: int = -1            # the line in the score book
-var brace: float = 0.0          # ducking from a blast: 1 at once, 0 when the body stands again
-var _blast_way: Vector3 = Vector3.ZERO
+var sway: float = 0.0           # how far a blast still rocks the body, 0 to 1
+var _sway_way: Vector3 = Vector3.FORWARD
+var _sway_age: float = 0.0
 var shaken: float = 0.0         # seconds until the aim is steady again after a blast
 var seen: float = 0.0           # seconds this one stays on the small map of the other side
 var last_by: int = -1           # who hurt them last, and with what
@@ -78,12 +81,9 @@ func tick(delta: float) -> void:
 	_quiet = maxf(0.0, _quiet - delta)
 	seen = maxf(0.0, seen - delta)
 	shaken = maxf(0.0, shaken - delta)
-	brace = maxf(0.0, brace - delta * 0.62)
-	var bent: float = smoothstep(0.0, 0.55, brace)
-	daze = bent
-	sink = 0.20 * bent * minf(1.0, brace * 1.6)
-	if brace > 0.25 and down < 0.0:
-		shove(_blast_way * delta * 2.1 * (brace - 0.25))
+	_sway_age += delta
+	if _sway_age > 0.95:
+		sway = 0.0
 	if down >= 0.0:
 		down += delta
 		_fall(delta)
@@ -103,11 +103,11 @@ func tick(delta: float) -> void:
 		step(delta)
 	_react(delta)
 	if _distant == null or not _distant.visible:
-		gaze.free_head = _jolt <= 0.01 and stunned <= 0.0 and brace <= 0.0
-		gaze.tick(delta, look_at_point, maxf(minf(1.0, stunned * 3.0), smoothstep(0.55, 0.8, brace)))
+		gaze.free_head = _jolt <= 0.01 and stunned <= 0.0 and sway <= 0.0
+		gaze.tick(delta, look_at_point, minf(1.0, stunned * 3.0))
 
 func may_skip() -> bool:
-	return _jolt <= 0.01 and _cover <= 0.0 and stunned <= 0.0 and shaken <= 0.0 and brace <= 0.0 and down < 0.0
+	return _jolt <= 0.01 and _cover <= 0.0 and stunned <= 0.0 and shaken <= 0.0 and sway <= 0.0 and down < 0.0
 
 ## What the body does by itself: it jerks when it is hit, and an arm goes up when a flash blinds the eyes.
 func _react(delta: float) -> void:
@@ -118,12 +118,15 @@ func _react(delta: float) -> void:
 		bend("spine_01", axis, 0.10 * _jolt)
 		bend("head", axis, -0.20 * _jolt)
 		_jolt *= exp(-delta * 6.5)
-	if brace > 0.0:
-		var k: float = smoothstep(0.0, 0.5, brace)
-		var quiver: float = sin(Time.get_ticks_msec() * 0.055 + number) * 0.035 * brace
-		pose("spine_02", Vector3.RIGHT, 0.46 * k + quiver)
-		pose("head", Vector3.RIGHT, 0.34 * k - quiver)
-	var hide: bool = stunned > 0.4 or brace > 0.45
+	if sway > 0.0:
+		# Pushed away from the blast, back again, and still: like someone on a boat for half a second.
+		var local: Vector3 = global_basis.inverse() * _sway_way
+		var axis: Vector3 = Vector3.UP.cross(local).normalized()
+		var lean: float = sway * SWAY * exp(-_sway_age * 3.0) * sin(_sway_age * 10.0)
+		bend("spine_01", axis, lean * 0.45)
+		bend("spine_02", axis, lean * 0.55)
+		bend("head", axis, -lean * 0.5)
+	var hide: bool = stunned > 0.4
 	var was: float = _cover
 	_cover = move_toward(_cover, 1.0 if hide else 0.0, delta * (6.0 if hide else 2.6))
 	if _cover > 0.0:
@@ -167,6 +170,68 @@ func scratch_helmet(from: Vector3, dir: Vector3, point: Vector3, across: Vector3
 func _touch(_side: int) -> void:
 	footstep.emit(global_position)
 
+## Someone stands in the way: go round them on the side with more room. If that fails, try the other side, then turn back.
+const CLEAR: float = 0.98       # metres between the middles of the two while passing
+var _round: float = 0.0         # -1 or 1 while going round, 0 otherwise
+var _stuck: float = 0.0
+var _tried: bool = false
+var _mark: Vector3 = Vector3.ZERO
+func go_round(at: Vector3, delta: float) -> void:
+	var here: Vector3 = point_at(progress)
+	var ahead: Vector3 = (point_at(clampf(progress + going, 0.0, route.size() - 1.0)) - here) * Vector3(1, 0, 1)
+	if ahead.length_squared() < 0.0001:
+		return
+	ahead = ahead.normalized()
+	var to: Vector3 = Vector3(at.x - global_position.x, 0.0, at.z - global_position.z)
+	var side: Vector3 = Vector3.UP.cross(ahead)
+	var off: float = to.dot(side)
+	var along: float = to.dot(ahead)
+	if along > 3.2 or along < -0.55 or absf(off) > CLEAR + 0.15:
+		if along < -0.55 or along > 3.2:
+			_round = 0.0
+			_tried = false
+		_stuck = 0.0
+		_mark = global_position
+		drift = drift.lerp(Vector3.ZERO, minf(1.0, delta * 8.0))
+		return
+	if _round == 0.0:
+		var left: float = _room_beside(side)
+		var right: float = _room_beside(-side)
+		var liked: float = -1.0 if off > 0.0 else 1.0   # the side where the other one is not
+		_round = liked if (left if liked > 0.0 else right) > CLEAR - absf(off) + 0.35 else (1.0 if left > right else -1.0)
+	var need: float = CLEAR + off * _round
+	if need > 0.0:
+		var pace: float = minf(speed * 0.8, need * 4.0)
+		drift = side * _round * pace
+		if (aside + drift * delta).length() < 1.25:
+			aside += drift * delta
+		aside += aside * 0.9 * delta   # what fades by itself is given back while still beside them
+		if along < 1.2 and along > 0.0:
+			hold_back = minf(hold_back, clampf(1.0 - need * 1.1, 0.15, 1.0))
+	else:
+		drift = drift.lerp(Vector3.ZERO, minf(1.0, delta * 8.0))
+		aside += aside * 0.9 * delta
+	# Getting nowhere for a moment: stepping on the spot counts as standing.
+	_stuck += delta
+	if _stuck > 0.8:
+		_stuck = 0.0
+		var got: float = _mark.distance_to(global_position)
+		_mark = global_position
+		if got > 0.4:
+			return
+		if not _tried:
+			_tried = true
+			_round = -_round
+		else:
+			_tried = false
+			_round = 0.0
+			going = -going
+
+func _room_beside(way: Vector3) -> float:
+	var from: Vector3 = global_position + Vector3.UP * 0.9
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.make(from, from + way * 1.6))
+	return 1.6 if hit.is_empty() else from.distance_to(hit["position"])
+
 ## Moves out of someone's way, but never into a wall. Returns how far it got.
 func shove(by: Vector3) -> float:
 	var far: float = by.length()
@@ -188,12 +253,12 @@ func sidestep(way: Vector3, amount: float) -> void:
 func shake(at: Vector3, strength: float) -> void:
 	if strength > 0.03 and down < 0.0:
 		var away: Vector3 = (global_position + Vector3.UP - at).normalized()
-		flinch(away, strength * 1.2)
+		flinch(away, strength * 0.35)
 		shaken = maxf(shaken, strength * 1.6)
-		# Everyone near ducks, stumbles away from the blast and needs a moment to come up again.
-		if strength > brace:
-			brace = strength
-			_blast_way = Vector3(away.x, 0.0, away.z).normalized()
+		if strength > 0.12:
+			sway = strength
+			_sway_age = 0.0
+			_sway_way = Vector3(away.x, 0.0, away.z).normalized()
 
 func stun(seconds: float) -> void:
 	stunned = maxf(stunned, seconds)

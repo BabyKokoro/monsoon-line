@@ -10,7 +10,10 @@ const INK: Color = Color("ece7da")
 const YELLOW: Color = Color("f2a81d")
 const PLATE: Color = Color(0.05, 0.09, 0.105, 0.86)
 
-var team: String = "reef"
+var id: String = "reid_hollis"
+var people_changed: bool = false   # the training field has to be set up again
+var _walks: CheckBox = CheckBox.new()
+var _mine: Button
 var spread: float = 0.0         # 0 assembled, 1 taken apart
 var alone: String = ""          # the one piece that is shown, or nothing
 var taken_off: Dictionary = {}     # pieces taken off
@@ -60,7 +63,7 @@ func _ready() -> void:
 	_view.add_child(_camera)
 	_view.add_child(_table)
 	_build_panels()
-	show_team(team)
+	show_person(People.mine)
 	visibility_changed.connect(func() -> void: _view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if visible else SubViewport.UPDATE_DISABLED)
 
 func _build_panels() -> void:
@@ -84,6 +87,17 @@ func _build_panels() -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		column.add_child(l)
 		_lines[line[0]] = l
+	_walks.text = "Walks around in training"
+	_walks.focus_mode = Control.FOCUS_NONE
+	_walks.add_theme_font_override("font", _text)
+	_walks.toggled.connect(_let_walk)
+	column.add_child(_walks)
+	_mine = _button("Play as this character", func() -> void:
+		People.mine = id
+		People.keep()
+		people_changed = true
+		_tell())
+	column.add_child(_mine)
 	var right: PanelContainer = _panel()
 	right.anchor_left = 1.0
 	right.anchor_right = 1.0
@@ -108,8 +122,8 @@ func _build_panels() -> void:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	rows.add_child(row)
-	row.add_child(_button("Counter Terrorist", func() -> void: show_team("reef")))
-	row.add_child(_button("Terrorist", func() -> void: show_team("ember")))
+	for who_id: String in People.open():
+		row.add_child(_button(People.ALL[who_id]["name"], func() -> void: show_person(who_id)))
 	var word: Label = Label.new()
 	word.text = "   Take apart"
 	word.add_theme_font_override("font", _text)
@@ -153,23 +167,44 @@ func _button(text: String, press: Callable) -> Button:
 	b.pressed.connect(press)
 	return b
 
-func show_team(which: String) -> void:
-	team = which
+## One of each side has to stay.
+func _let_walk(on: bool) -> void:
+	if on == People.walking.has(id):
+		return
+	if on:
+		People.walking.append(id)
+	elif People.cast(People.ALL[id]["team"]).size() > 1:
+		People.walking.erase(id)
+	People.keep()
+	people_changed = true
+	_tell()
+
+func _tell() -> void:
+	_walks.set_pressed_no_signal(People.walking.has(id))
+	_mine.visible = People.ALL[id]["team"] == "reef"
+	_mine.disabled = People.mine == id
+	_mine.text = "You play as this character" if People.mine == id else "Play as this character"
+
+func show_person(which: String) -> void:
+	id = which
 	alone = ""
 	taken_off.clear()
 	if who:
 		who.queue_free()
 	who = PerfWalker.new()
 	_table.add_child(who)
-	who.setup(load("res://assets/char_%s.glb" % team), PackedVector3Array([Vector3.ZERO, Vector3(0, 0, 1), Vector3(0, 0, 2)]), 0.0, 1.0)
+	who.setup(People.model(id), PackedVector3Array([Vector3.ZERO, Vector3(0, 0, 1), Vector3(0, 0, 2)]), 0.0, 1.0, People.ALL[id]["folder"])
 	who.position = Vector3.ZERO
 	who.stride(0.0, 0.1)
 	_split()
-	var facts: Dictionary = People.WHO[team]
-	_badge.texture = load("res://assets/badge_%s.png" % team)
+	_tell()
+	var facts: Dictionary = People.ALL[id]
+	_badge.visible = not (facts["badge"] as String).is_empty()
+	if _badge.visible:
+		_badge.texture = load(facts["badge"])
 	_lines["name"].text = (facts["name"] as String).to_upper()
 	_lines["unit"].text = facts["unit"]
-	_lines["born"].text = "%s\nBorn in %s" % [facts["side"], facts["born"]]
+	_lines["born"].text = People.SIDES[facts["team"]] + ("" if (facts["born"] as String).is_empty() else "\nBorn in " + facts["born"])
 	_lines["story"].text = facts["story"]
 	for c: Node in _list.get_children():
 		c.queue_free()
@@ -200,6 +235,12 @@ func _split() -> void:
 	var look: ShaderMaterial = Wounds.look(plain, true)
 	var a: Array = close.mesh.surface_get_arrays(0)
 	var ids: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	if a[Mesh.ARRAY_TEX_UV2] == null:
+		# The first characters were made in one piece.
+		close.material_override = look
+		_register("Body", close, a[Mesh.ARRAY_VERTEX])
+		_loose_things()
+		return
 	var part: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]
 	var at: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var lists: Dictionary = {}
@@ -242,12 +283,15 @@ func _split() -> void:
 		node.material_override = look
 		_register(People.PARTS[p], node, b[Mesh.ARRAY_VERTEX])
 	close.visible = false
+	_loose_things()
+
+func _loose_things() -> void:
 	_register("Helmet", who.helmet, [])
 	who.helmet.material_override = Wounds.look(who.helmet.material_override, false)
 	_register("gun", who.gun, [])
 	# The order of dressing, from the head down.
 	var sorted: Dictionary = {}
-	for n: String in ["Helmet", "Headset", "Goggles", "Mask", "Head", "Scarf", "Uniform", "Rank band", "Badges", "Vest", "Gloves", "Belt", "Holster", "Trousers", "Knee pads", "Boots", "gun"]:
+	for n: String in ["Helmet", "Headset", "Goggles", "Mask", "Head", "Body", "Scarf", "Uniform", "Rank band", "Badges", "Vest", "Gloves", "Belt", "Holster", "Trousers", "Knee pads", "Boots", "gun"]:
 		if pieces.has(n):
 			sorted[n] = pieces[n]
 	pieces = sorted
@@ -290,7 +334,7 @@ func face() -> void:
 	turn = 0.25
 	tilt = 0.02
 	far = 1.02
-	_aim = _middles["Head"] + Vector3(0, 0.035, 0.04)
+	_aim = _middles["Head"] + Vector3(0, 0.035, 0.04) if _middles.has("Head") else Vector3(0, 1.66, 0.06)
 	_refresh()
 
 func show_piece(n: String) -> void:

@@ -11,7 +11,7 @@ var sees: int = 0
 var body: Node3D
 var shadow: MeshInstance3D
 var hold_back: float = 1.0
-var daze: float = 0.0            # 1: too dazed to walk on
+var drift: Vector3 = Vector3.ZERO    # metres per second to the side, while going round someone
 var sink: float = 0.0            # metres the knees give way
 var aside: Vector3 = Vector3.ZERO
 var map: SpiceDepot             # given: this one has a solid body and never enters a thing
@@ -34,7 +34,9 @@ var _soles: Array[MeshInstance3D] = []
 var _bones: Dictionary = {}     # name -> index, axis to the right, rest turn, way from the body into the bone, place in the parent
 var _hips: Basis                 # the hips never turn, so both legs start from here
 
-func setup(model: PackedScene, path: PackedVector3Array, start: float, direction: float) -> void:
+var folder: String = "res://assets/"   # where the pictures of this character are
+func setup(model: PackedScene, path: PackedVector3Array, start: float, direction: float, pictures: String = "res://assets/") -> void:
+	folder = pictures
 	route = path
 	progress = start
 	going = direction
@@ -142,7 +144,7 @@ func cycle_length(v: float) -> float:
 	return 1.15 + 0.27 * v
 
 func step(delta: float) -> void:
-	var pace: float = speed * hold_back * (1.0 - daze)
+	var pace: float = speed * hold_back
 	progress += pace * delta * going
 	if progress > route.size() - 1.5 or progress < 0.5:
 		going = -going
@@ -157,7 +159,7 @@ func step(delta: float) -> void:
 		_wait_if_blocked(here, delta)
 	else:
 		position = to
-	var dir: Vector3 = ahead - here
+	var dir: Vector3 = ahead - here + drift / maxf(speed, 0.1)
 	if dir.length_squared() > 0.001:
 		rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), minf(1.0, delta * 7.0))
 	var moved: float = Vector2(position.x - before.x, position.z - before.z).length()
@@ -276,7 +278,32 @@ func stride(moved: float, delta: float) -> void:
 			lift = 0.16 * sin(k * PI) * (1.0 - 0.35 * k)
 			tip = lerpf(0.72, -0.26, smoothstep(0.0, 0.85, k))
 		var roll: Vector3 = _roll(side, tip * go)
-		_leg(side, Vector3(0.0, lift * go + dip + roll.y, z * go + roll.z), tip * go, go)
+		var shift: Vector3 = _hold_foot(side, u, z * go, go)
+		_leg(side, Vector3(shift.x, lift * go + dip + roll.y, z * go + roll.z + shift.z), tip * go, go)
+
+## A foot on the ground stays on its spot in the world, also while the body turns or steps aside. In the air it finds its way back.
+const LEASH: float = 0.15       # metres a foot may be away from where the walk wants it
+var _spot: Array[Vector3] = [Vector3.INF, Vector3.INF]
+var _pull: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+func _hold_foot(side: int, u: float, z: float, go: float) -> Vector3:
+	if easy or go < 0.3:
+		_spot[side] = Vector3.INF
+		_pull[side] = Vector3.ZERO
+		return Vector3.ZERO
+	var s: String = "_l" if side == 0 else "_r"
+	var turned: Basis = Basis(Vector3.UP, rotation.y)
+	if u < PLANTED:
+		var wanted: Vector3 = position + turned * Vector3((_rest["foot" + s] as Vector3).x * lerpf(1.0, 0.55, go), 0.0, (_rest["foot" + s] as Vector3).z + z)
+		if not _spot[side].is_finite():
+			_spot[side] = wanted + _pull[side]
+		var off: Vector3 = (_spot[side] - wanted) * Vector3(1, 0, 1)
+		if off.length() > LEASH:
+			off = off.limit_length(LEASH)
+			_spot[side] = wanted + off
+		_pull[side] = off
+		return turned.inverse() * off
+	_spot[side] = Vector3.INF
+	return turned.inverse() * (_pull[side] * (1.0 - smoothstep(PLANTED, 0.92, u)))
 
 ## A foot rolls over its heel when it lands and over its toes when it leaves: how far the ankle moves then.
 func _roll(side: int, tip: float) -> Vector3:
@@ -342,6 +369,7 @@ func look(space: PhysicsDirectSpaceState3D, others: Array[PerfWalker]) -> void:
 static var _cloth: Dictionary = {}
 func _dress() -> void:
 	for m: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		var from: String = folder if not String(m.name).begins_with("gun_") else "res://assets/"
 		var key: String = String(m.name)
 		if key.begins_with("eyes_"):
 			eyes = m
@@ -353,15 +381,16 @@ func _dress() -> void:
 				_cloth[key] = look
 			m.material_override = _cloth[key]
 			continue
+		key = from + key
 		if not _cloth.has(key):
 			var mat: StandardMaterial3D = StandardMaterial3D.new()
-			mat.albedo_texture = load("res://assets/%s_colour.png" % key)
-			var surface: Texture2D = load("res://assets/%s_surface.png" % key)
+			mat.albedo_texture = load("%s_colour.png" % key)
+			var surface: Texture2D = load("%s_surface.png" % key)
 			mat.roughness_texture = surface
 			mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
 			mat.metallic_specular = 0.4
 			mat.normal_enabled = true
-			mat.normal_texture = load("res://assets/%s_normal.png" % key)
+			mat.normal_texture = load("%s_normal.png" % key)
 			mat.ao_enabled = true
 			mat.ao_texture = surface
 			mat.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED

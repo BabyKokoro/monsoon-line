@@ -10,6 +10,11 @@ def cutout(path,w,h):
     return lambda A,B:d[((.5-B/h)*(im.shape[0]-1)).clip(0,im.shape[0]-1).astype(int),((A/w+.5)*(im.shape[1]-1)).clip(0,im.shape[1]-1).astype(int)]
 def made(fn):
     a=set(bpy.data.objects); fn(); return [o for o in bpy.data.objects if o not in a]
+def meet(bv,at,way,far=.4):
+    """the point where a line from outside meets the surface, and the way out of it"""
+    h=bv.ray_cast(V(at),V(L_(way)),far)
+    if h[0] is None: raise RuntimeError('nothing to hold on to')
+    n=np.array(h[1]); return np.array(h[0]),n if n@L_(way)<0 else -n
 class Dress(Outfit):
     def __init__(s,p,team):
         super().__init__(p,team); s.E=team=='ember'; s.pb={b.name:np.array(b.head) for b in p.arm.pose.bones}; s.rb={b.name:np.array(b.head_local) for b in p.arm.data.bones}; s.ez,s.ey=p.eye['l'][2],p.eye['l'][1]
@@ -96,9 +101,9 @@ class Dress(Outfit):
         b=s.bv(s.tr,s.sh,keep=lambda r:(np.abs(r[:,0])<.215)); we=web(s.pal['webc'],every=.05); o=ring('Belt',b,(0,0,W-.020),(0,0,1),.046,we,t=.006,radius=.32,gap=.004,even=5); s.on('Belt',o,190,'pelvis'); b=s.bv(s.tr,s.sh,o,keep=lambda r:(np.abs(r[:,0])<.30)&(r[:,2]>.7)); st=gunmetal('#33363a')
         s.on('Belt',lay('Buckle',b,(0,-.25,W-.020),(1,0,0),(0,0,1),(.058,.040),st,t=.008,edge=.004,stiff=.03,shape=rounded(.058,.040,.008)),40,'pelvis'); s.on('Belt',lay('Buckle_in',b,(0,-.25,W-.020),(1,0,0),(0,0,1),(.030,.026),polymer('#101112'),t=.011,edge=.003,stiff=.03),24,'pelvis'); ge=nylon(s.pal['gear'])
         def pouch(n,a,w,h,t,z=W-.050,flap=.36,tri=110):
-            x,y=math.sin(a),-math.cos(a); u=(-y,x,0); bb=s.bv(s.tr,s.sh,o,keep=lambda r:(np.abs(r[:,0])<.36)&(r[:,2]>.7)); q=lay(n,bb,(x*.26,y*.22,z),u,(0,0,1),(w,h),ge,t=t,edge=.010,stiff=.02,power=3); s.on('Belt',q,tri,'pelvis'); s.on('Belt',lay(n+'_flap',tree(q),(x*.32,y*.28,z+h*(.5-flap/2)+.002),u,(0,0,1),(w*1.04,h*flap),ge,t=.005,edge=.004,stiff=.006),50,'pelvis'); s.on('Belt',lay(n+'_tab',tree(q),(x*.32,y*.28,z+h*(.5-flap)),u,(0,0,1),(w*.30,.040),web(s.pal['webc']),t=.007,edge=.003,stiff=.006),20,'pelvis')
+            x,y=math.sin(a),-math.cos(a); u=(-y,x,0); bb=s.bv(s.tr,s.sh,o,keep=lambda r:(np.abs(r[:,0])<.36)&(r[:,2]>.7)); q=lay(n,bb,(x*.26,y*.22,z),u,(0,0,1),(w,h),ge,t=t+.006,edge=.010,stiff=.012,sink=.018,power=3); s.on('Belt',q,tri,'pelvis'); s.on('Belt',lay(n+'_flap',tree(q),(x*.32,y*.28,z+h*(.5-flap/2)+.002),u,(0,0,1),(w*1.04,h*flap),ge,t=.005,edge=.004,stiff=.006),50,'pelvis'); s.on('Belt',lay(n+'_tab',tree(q),(x*.32,y*.28,z+h*(.5-flap)),u,(0,0,1),(w*.30,.040),web(s.pal['webc']),t=.007,edge=.003,stiff=.006),20,'pelvis')
         pouch('Dump_pouch',2.15,.120,.130,.045); pouch('Aid_pouch',-2.45,.130,.120,.055); pouch('Mag_pouch',.95,.070,.110,.036)
-        x,y=math.sin(.45),-math.cos(.45); g=made(lambda:grenade_r(M.Translation((x*.215,y*.205,W-.070))@M.Rotation(.45,4,'Z')))
+        x,y=math.sin(.45),-math.cos(.45); gb=s.bv(s.tr,s.sh,o,keep=lambda r:(np.abs(r[:,0])<.30)&(r[:,2]>.7)); hold_,_=meet(gb,(x*.40,y*.40,W-.052),(-x,-y,0)); at=hold_+np.array([x,y,0])*.0300; g=made(lambda:grenade_r(M.Translation((at[0],at[1],W-.056))@M.Rotation(.45,4,'Z')))
         [apply(z) for z in g]
         for q in g: s.on('Belt',q,max(16,int(260*len(q.data.polygons)/sum(len(z.data.polygons) for z in g))),'pelvis')
         # holster on the right thigh
@@ -107,7 +112,12 @@ class Dress(Outfit):
         X=M.Translation((-.232,.000,.880))@M.Rotation(.12,4,'Y')@M.Rotation(math.radians(82),4,'X'); g=made(lambda:tern_r(X)); [apply(z) for z in g]; tot=sum(len(z.data.polygons) for z in g)
         for q in g: s.on('Holster',q,max(8,int(240*len(q.data.polygons)/tot)),'thigh_r')
     def knife(s):
-        b=s.bv(s.tr,s.sh,keep=lambda r:(np.abs(r[:,0])<.36)&(r[:,2]>.6)); le=hide('#2a2018','#43331f'); a=1.62; x,y=math.sin(a),-math.cos(a); u=(-y,x,0); q=lay('Sheath',b,(x*.26,y*.22,W-.165),u,(-.14,0,1),(.044,.190),le,t=.018,edge=.007,stiff=.02,shape=outline([(-.021,.093),(.021,.093),(.020,-.05),(.004,-.093),(-.006,-.093),(-.020,-.05)],.001)); s.on('Belt',q,60,'thigh_l'); X=np.array([x*.232,y*.20,W-.072]); s.on('Belt',rod('Knife_grip',X,X+np.array([.012,0,.098]),.0125,polymer('#191a18')),40,'thigh_l'); s.on('Belt',lay('Knife_strap',tree(q),(x*.30,y*.24,W-.095),u,(-.14,0,1),(.052,.018),web(s.pal['webc']),t=.004,edge=.002,stiff=.006),20,'thigh_l')
+        """a sheath that hangs from a loop on the belt, with the grip standing in it"""
+        b=s.bv(s.tr,s.sh,keep=lambda r:(np.abs(r[:,0])<.36)&(r[:,2]>.6)); be=[x for x in s.parts['Belt'] if x.name.startswith('Belt')][0]; le=hide('#2a2018','#43331f'); a=1.62; x,y=math.sin(a),-math.cos(a); u=np.array([-y,x,0]); out=np.array([x,y,0.]); up=np.array([0,0,1.])
+        q=lay('Sheath',s.bv(s.tr,s.sh,be,keep=lambda r:(np.abs(r[:,0])<.36)&(r[:,2]>.6)),(x*.26,y*.22,W-.118),u,up,(.044,.190),le,t=.020,edge=.007,stiff=.03,shape=outline([(-.021,.093),(.021,.093),(.020,-.05),(.004,-.093),(-.006,-.093),(-.020,-.05)],.001)); s.on('Belt',q,60,'pelvis')
+        v=verts(q); lip=v[v[:,2]>v[:,2].max()-.022]; c=lip.mean(0)+out*.002; top=v[:,2].max()
+        s.on('Belt',rod('Knife_grip',(c[0],c[1],top-.016),(c[0]+out[0]*.004,c[1]+out[1]*.004,top+.094),.0120,polymer('#191a18')),44,'pelvis'); s.on('Belt',rod('Knife_guard',tuple(np.array([c[0],c[1],top+.002])-u*.021),tuple(np.array([c[0],c[1],top+.002])+u*.021),.0055,gunmetal('#33363a')),24,'pelvis')
+        s.on('Belt',lay('Knife_strap',tree(q),(x*.30,y*.24,W-.072),u,up,(.052,.020),web(s.pal['webc']),t=.005,edge=.002,stiff=.006),20,'pelvis')
     def pads(s):
         for k,q in(('l',1),('r',-1)):
             b=s.bv(s.tr,keep=lambda r:r[:,0]*q>.0); kn=s.rb['calf_'+k]; c=(kn[0]+q*.002,-.25,kn[2]-.006); a=lay('Knee_pad',b,c,(1,0,0),(0,0,1),(.128,.178),nylon(s.pal['gear']) if not s.E else hide('#2c241c','#43372a'),t=.020,edge=.014,stiff=.022,round_=.040); s.on('Knee_pads',a,130,'calf_'+k); rid=lambda A,B,f:.0022*np.sign(np.sin(B*190))*(np.abs(A)<.030)
@@ -140,14 +150,13 @@ class Dress(Outfit):
             for y in(.045,.140): K(H1('Bolt',b,(e*.16,ey+y,ez+.128-.012*(y>.1)),(0,e,0),(0,0,1),(.012,.012),st,t=.0035,edge=.003,stiff=.004,round_=.006),14)
             K(H1('Velcro_side',b,(e*.12,ey+.085,ez+.160),(0,e,0),(-e*.7,0,1),(.085,.050),ve,t=.0022,edge=.002,stiff=.006,round_=.008),36)
         K(H1('Velcro_top',b,(0,ey+.10,top+.05),(1,0,0),(0,1,0),(.070,.120),ve,t=.0022,edge=.002,stiff=.006,round_=.010),48)
-        K(H1('Counterweight',b,(0,ey+.30,ez+.050),(-1,0,0),(0,0,1),(.082,.066),nylon(s.pal['gear']),t=.022,edge=.010,stiff=.012,round_=.012),80); K(H1('Dial',b,(0,ey+.30,ez-.012),(-1,0,0),(0,0,1),(.040,.026),po,t=.012,edge=.004,stiff=.008,round_=.012,bump=lambda A,B,f:.0012*np.sign(np.sin(A*700))),36)
+        K(H1('Counterweight',b,(0,ey+.30,ez+.050),(-1,0,0),(0,0,1),(.082,.066),nylon(s.pal['gear']),t=.022,edge=.010,stiff=.012,sink=.008,round_=.012),80); K(H1('Dial',b,(0,ey+.30,ez-.012),(-1,0,0),(0,0,1),(.040,.026),po,t=.012,edge=.004,stiff=.008,round_=.012,bump=lambda A,B,f:.0012*np.sign(np.sin(A*700))),36)
         for e in(1,-1): K(ribbon('Bungee',b,[(e*.030,ey-.07,ez+.085),(e*.070,ey+.0,ez+.125),(e*.098,ey+.050,ez+.095)],.006,web('#1c1f1f'),t=.004,steps=24,rows=5,cling=.08),30)
         s.helm=tree(*[o]); s.chin()
     def chin(s):
         ez,ey=s.ez,s.ey; b=s.facebv(); we=web('#2a2c28' if not s.E else '#3b3022')
         for e in(1,-1):
             for q in([(e*.092,ey+.066,ez+.050),(e*.084,ey+.066,ez-.030),(e*.066,ey+.050,ez-.082),(e*.030,ey+.010,ez-.124),(-e*.008,ey+.004,ez-.128)],[(e*.092,ey+.118,ez+.020),(e*.082,ey+.108,ez-.045),(e*.066,ey+.052,ez-.082)]): s.on('Helmet',ribbon('Chin_strap',b,q,.015,we,t=.0026,gap=.0015,steps=40,cling=.022,rows=5,hint=None),44,'head',True)
-        s.on('Helmet',lay('Chin_buckle',b,(.066,ey-.05,ez-.100),(.8,.6,0),(0,.25,1),(.022,.020),polymer('#101112'),t=.007,edge=.003,stiff=.004,away=.06),20,'head',True)
     def facebv(s):
         if not hasattr(s,'_f'):
             p=s.p; o=p.shell('t',p.body,lambda c:c[2]>1.46 and abs(c[0])<.13); put(o,attr(o,'rest',vec=True)); finer(o,1); s._f=tree(o); s._fo=[verts(o),polys(o)]; bpy.data.objects.remove(o)
@@ -156,7 +165,8 @@ class Dress(Outfit):
         ez,ey=s.ez,s.ey; b=s.facebv(); g=polymer('#2b3431'); k=polymer('#101213'); K=lambda q,n:s.on('Headset',q,n,'head',True)
         for e in(1,-1):
             c=lay('Cushion',b,(e*.18,ey+.092,ez-.018),(0,e,0),(0,0,1),(.074,.092),k,t=.020,edge=.010,stiff=.035,round_=.034,away=.10); K(c,90); d=lay('Cup',tree(c),(e*.22,ey+.092,ez-.018),(0,e,0),(0,0,1),(.066,.084),g,t=.020,edge=.012,stiff=.03,round_=.028,power=2.6,bump=lambda A,B,f:-.0022*(np.abs(np.abs(B)-.012)<.0016)); K(d,120); K(lay('Cup_plate',tree(d),(e*.25,ey+.092,ez-.018),(0,e,0),(0,0,1),(.034,.042),k,t=.004,edge=.002,stiff=.01,round_=.008),30)
-        K(ribbon('Boom',None,[(-.108,ey+.075,ez-.048),(-.096,ey+.030,ez-.080),(-.068,ey-.020,ez-.092),(-.040,ey-.038,ez-.090)],.005,k,t=.005,steps=26,rows=5,hint=(-.7,-.7,0)),40); q=mesh_ball('Mic',(-.034,ey-.040,ez-.090),(.012,.008,.008),polymer('#0c0d0d')); K(q,40)
+        cup=[x for x in s.parts['Headset'] if x.name.startswith('Cup') and not x.name.startswith('Cup_plate')][-1]; o_,n_=meet(tree(cup),(-.30,ey+.076,ez-.040),(1,0,0)); s.on('Headset',lay('Boom_joint',tree(cup),(-.25,ey+.076,ez-.040),(0,-1,0),(0,0,1),(.022,.022),k,t=.007,edge=.003,stiff=.006,round_=.010),26,'head') if False else None
+        K(ribbon('Boom',None,[tuple(o_-n_*.004),tuple(o_+n_*.006+np.array([0,-.012,-.008])),(-.100,ey+.028,ez-.074),(-.072,ey-.016,ez-.092),(-.040,ey-.038,ez-.092)],.0062,k,t=.0062,steps=30,rows=5,hint=(-.7,-.7,0)),56); q=mesh_ball('Mic',(-.036,ey-.039,ez-.0915),(.013,.009,.009),polymer('#0c0d0d')); K(q,40)
     def goggles(s):
         ez,ey=s.ez,s.ey; b=s.facebv(); n=P_('goggle'); h=n.attr('hem'); len_=n.ramp(h,(.0095,0.),(.0105,1.)); col=n.mix(len_,'#0b0c0d','#020303'); ma=n.out(col,n.ramp(h,(.0095,.55),(.0105,.05)),0.,n.bump(n.noise(500,3,vec=n.rest()),.10,.0004))
         w,hh=.166,.080
@@ -220,7 +230,7 @@ class Dress(Outfit):
         m=s.mags('Vest',fb,(-.080,0,.080),1.205,.072,.135,.030,False)
         a=lay('Admin_pouch',fb,(.0,-.42,1.322),(1,0,0),(0,0,1),(.170,.062),ge,t=.012,edge=.006,stiff=.02); s.on('Vest',a,60,'spine_03'); s.on('Badge',lay('Name_tape',fb,(-.0,-.42,1.392),(1,0,0),(0,0,1),(.120,.026),cloth(('#2a2f2b',),seams=True),t=.003,edge=.0015,stiff=.01),24,'spine_03')
         r=lay('Radio_pouch',cb,(.165,-.130,1.225),(.75,.66,0),(0,0,1),(.066,.120),ge,t=.036,edge=.010,stiff=.03,power=3); s.on('Vest',r,90,'spine_03'); q=verts(r); m_=q.mean(0); hi=q[:,2].max(); s.on('Vest',rod('Radio',(m_[0],m_[1],hi-.02),(m_[0],m_[1],hi+.042),.020,polymer('#141617')),60,'spine_03')
-        h=lay('Back_pack',kb,(0,.46,1.330),(-1,0,0),(0,0,1),(.180,.200),ge,t=.044,edge=.018,stiff=.03,round_=.030,power=2.6); s.on('Vest',h,120,'spine_03'); s.on('Badge',lay('Badge_back',tree(h),(0,.50,1.335),(-1,0,0),(0,0,1),(.130,.130),picture(BADGE+'badge_reef.png',.130,.130),t=.0035,edge=.002,stiff=.014,shape=cutout(BADGE+'badge_reef.png',.130,.130),step=.0020),150,'spine_03'); s.on('Vest',ribbon('Drag_handle',tree(k),[(-.040,.20,1.440),(0,.235,1.462),(.040,.20,1.440)],.026,web(s.pal['webc']),t=.006,steps=24,cling=.0),30,'spine_03')
+        h=lay('Back_pack',kb,(0,.46,1.330),(-1,0,0),(0,0,1),(.180,.200),ge,t=.044,edge=.018,stiff=.03,round_=.030,power=2.6); s.on('Vest',h,120,'spine_03'); s.on('Badge',lay('Badge_back',tree(h),(0,.50,1.335),(-1,0,0),(0,0,1),(.130,.130),picture(BADGE+'badge_reef.png',.130,.130),t=.0035,edge=.002,stiff=.014,shape=cutout(BADGE+'badge_reef.png',.130,.130),step=.0020),150,'spine_03'); tk=tree(k); e1,n1=meet(tk,(-.044,.40,1.404),(0,-1,0)); e2,n2=meet(tk,(.044,.40,1.404),(0,-1,0)); m1,n3=meet(tk,(0,.40,1.418),(0,-1,0)); s.on('Vest',ribbon('Drag_handle',None,[tuple(e1-n1*.004-np.array([0,0,.022])),tuple(e1+n1*.004),tuple(m1+n3*.020+np.array([0,0,.012])),tuple(e2+n2*.004),tuple(e2-n2*.004-np.array([0,0,.022]))],.024,web(s.pal['webc']),t=.006,steps=34,hint=(0,1,.15)),44,'spine_03'); [s.on('Vest',lay('Handle_patch',tk,(e*.044,.40,1.392),(-1,0,0),(0,0,1),(.034,.030),ge,t=.0085,edge=.003,stiff=.012),20,'spine_03') for e in(-1,1)]
     def join_bv(s,os,sh):
         v=[];f=[]
         for o in os+[sh]:
@@ -240,6 +250,22 @@ class Dress(Outfit):
         if s.E: s.rig_(); s.scarf(); s.mask(); s.helmet_ember()
         else: s.carrier(); s.helmet_reef(); s.headset(); s.goggles()
         s.band()
+def loose(d,limit=.0025):
+    """pieces that hang in the air: they touch nothing, or only other pieces that touch nothing"""
+    os=[(q,o) for q,l in d.parts.items() for o in l if q!='Head']; tr=[tree(o) for _,o in os]; ground=tree(d.solid,*[o for o in d.parts['Head'] if o.name.startswith('Head_face')]); fast=set()
+    pts=[]
+    for _,o in os: v=verts(o); pts.append(v[np.random.default_rng(1).choice(len(v),min(len(v),700),replace=False)])
+    box=[(p.min(0)-.01,p.max(0)+.01) for p in pts]; near=lambda p,b:any((lambda h:h[0] is not None and (h[3]<limit or (V(x)-h[0]).dot(h[1])<-.5*h[3]))(b.find_nearest(V(x),.03)) for x in p)   # close enough, or sunk into the other
+    for i,(q,o) in enumerate(os):
+        if q in('Uniform','Trousers','Gloves') and len(o.data.vertices)>20000 or near(pts[i],ground) or o.name.startswith(('Boot','Sole','Helmet_shell','Helm_pot','Tern_')): fast.add(i)
+    grew=True
+    while grew:
+        grew=False
+        for i in range(len(os)):
+            if i in fast: continue
+            for j in list(fast):
+                if (box[i][0]<box[j][1]).all() and (box[j][0]<box[i][1]).all() and (near(pts[i],tr[j]) or near(pts[j],tr[i])): fast.add(i); grew=True; break
+    return [(os[i][0],os[i][1].name) for i in range(len(os)) if i not in fast]
 def rod(n,a,b,r,ma,seg=14):
     a,b=np.array(a,float),np.array(b,float); d=L_(b-a); u=L_(np.cross(d,(0,.3,1) if abs(d[2])<.9 else (1,0,0))); w=np.cross(d,u); g=np.linspace(0,2*np.pi,seg,endpoint=False); v=[a]; 
     for c,k in((a,.75),(a+d*r*.3,1),(b-d*r*.3,1),(b,.75)): v+=[c+(u*math.cos(x)+w*math.sin(x))*r*k for x in g]

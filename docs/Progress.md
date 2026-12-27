@@ -32,6 +32,8 @@ Terakhir diperbarui: 27 Desember 2026
 
 - Masukan uji main kesembilan dan Bagian D1: kedua karakter dibuat ulang per bagian (16 bagian, kain dengan simulasi lipatan, wajah dan mata realistis, kacamata tempur serba hitam, ban pangkat di lengan kanan), nama dan latar cerita usulan, lambang 3D kedua kesatuan, mata yang berkedip dan melihat ke arah yang diperhatikan, model viewer di menu Training (tombol Fighters), reaksi rekan terhadap granat yang jelas terlihat, serta penghematan fps: bahan senjata dan karakter lebih ringan, animasi dan HUD lebih hemat, dan waktu CPU serta GPU di sebelah angka fps.
 
+- Masukan uji main kesepuluh: penggambaran map dipecah menjadi tiga shader, cahaya map dan langit memakai seperempat memori, batas fps, bagian karakter yang mengawang ditempelkan dan diperiksa otomatis, granat hanya membuat goyah, telapak kaki terkunci di lantai saat melangkah, bot memutari pemain, Exit Game, ghost mode (tombol N), pilihan karakter di Fighters, Graphics check, dan versi trial yang isinya terpisah dari versi utama.
+
 ## Belum ada
 
 - Lawan yang menembak balik, sehingga tanda arah tembakan dan helm hilang baru terlihat dari granat sendiri dan tes otomatis.
@@ -41,10 +43,10 @@ Terakhir diperbarui: 27 Desember 2026
 ## Berikutnya
 
 1. Pemilik proyek mencoba versi baru.
-2. Membahas nama, cerita, dan kesatuan Indonesia.
-3. Bagian D2: ghost mode, bot yang menembak dan melempar, animasi seluruh tubuh, dan bot yang mencari tempat berlindung saat buta.
+2. Dua karakter awal dipertajam dan diberi nama, bagian Body, pilihan senjata di Fighters, dan inspect.
+3. Bagian D2: bot yang menembak dan melempar, animasi seluruh tubuh, dan bot yang mencari tempat berlindung saat buta.
 
-Patokan fps mulai sekarang adalah pengaturan Ultra. Pemilik proyek mencatat 50 sampai 57 fps di Ultra pada versi a3be3296666b, lalu 37 sampai 50 fps pada versi ac3907329c3c, dan 28 sampai 61 fps dengan gambar 70 sampai 80% pada versi 5f9652c3caea.
+Patokan fps mulai sekarang adalah pengaturan Ultra. Pemilik proyek mencatat 50 sampai 57 fps di Ultra pada versi a3be3296666b, lalu 37 sampai 50 fps pada versi ac3907329c3c, dan 28 sampai 61 fps dengan gambar 70 sampai 80% pada versi 5f9652c3caea, dan 38 sampai 62 fps (CPU 6 sampai 11 ms, GPU 11 sampai 19 ms) dengan gambar 60 sampai 90% pada versi bb35d9820995. Penyebabnya GPU.
 
 ## Uji performa laptop acuan, 26 Desember 2026
 

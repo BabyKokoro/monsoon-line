@@ -71,6 +71,7 @@ func _run() -> void:
 	await _solid_world()
 	await _friends_and_blasts()
 	await _living_people()
+	await _trial()
 	quit(1 if failed > 0 else 0)
 
 ## Crouching after the jump keeps the speed of the run. Only a jump out of a crouch is slow.
@@ -1069,6 +1070,7 @@ func _friends_and_blasts() -> void:
 ## Nobody overlaps, and planted feet do not slide.
 func _people() -> void:
 	scene.every_frame = true   # feet are measured in each frame, also of people outside the picture
+	PerfWalker.easy_from = 999.0   # and as they are drawn close by; far away the legs move in every second frame
 	for t: PracticeTarget in scene.targets:
 		t.frozen = false
 		t.health = 100.0
@@ -1097,6 +1099,7 @@ func _people() -> void:
 	check("nobody walks into anybody in 25 s (closest %.2f m)" % closest, closest > 0.58)
 	slides.sort()
 	var usual: float = slides[slides.size() / 2]
+	PerfWalker.easy_from = 17.0
 	check("a planted foot stays put (usually %.2f m/s, 90%% below %.2f m/s, body 3 m/s)" % [usual, slides[int(slides.size() * 0.9)]], usual < 0.15 and slides[int(slides.size() * 0.9)] < 0.7)
 
 func _next_life() -> void:
@@ -1281,7 +1284,7 @@ func _over_the_edge() -> void:
 
 ## Living eyes, the shock of a blast, and the viewer that takes a fighter apart.
 func _living_people() -> void:
-	var foe: PracticeTarget = scene.targets[1]
+	var foe: PracticeTarget = scene.targets.filter(func(t: PracticeTarget) -> bool: return t.character == "wei_zhentao")[0]   # the first characters have no living eyes yet
 	foe._stand_up()
 	foe.frozen = true
 	_open_line(foe, 6.0)
@@ -1319,24 +1322,31 @@ func _living_people() -> void:
 	foe.position = Vector3(0, -30, 0)
 	friend._stand_up()
 	_open_line(friend, 6.0)
+	friend.frozen = true
+	await frames(40)
 	var before: Vector3 = friend.position
 	var head: int = friend.skeleton.find_bone("head")
 	await frames(10)
-	var tall: float = (friend.skeleton.global_transform * friend.skeleton.get_bone_global_pose(head)).origin.y
+	var rest_head: Vector3 = (friend.skeleton.global_transform * friend.skeleton.get_bone_global_pose(head)).origin
 	friend.shake(before - Vector3(3.0, 0, 0), 0.9)
-	await frames(22)
-	var low: float = (friend.skeleton.global_transform * friend.skeleton.get_bone_global_pose(head)).origin.y
-	var moved: float = friend.position.distance_to(before)
-	check("a blast makes a friend duck %.2f m and stumble %.2f m, without harm" % [tall - low, moved], tall - low > 0.15 and moved > 0.12 and friend.health == 100.0)
-	await frames(150)
-	check("and he stands up again", friend.brace == 0.0 and friend.sink == 0.0)
+	var lean: float = 0.0
+	var longest: int = 0
+	for i: int in 70:
+		await process_frame
+		var at_head: Vector3 = (friend.skeleton.global_transform * friend.skeleton.get_bone_global_pose(head)).origin
+		var off: float = Vector2(at_head.x - rest_head.x, at_head.z - rest_head.z).length()
+		lean = maxf(lean, off)
+		if off > 0.02:
+			longest = i
+	check("a blast rocks a friend: the head moves %.0f cm for %.1f s" % [lean * 100.0, longest / 60.0], lean > 0.05 and lean < 0.13 and longest > 15 and longest < 50)
+	check("he stays on his feet, where he was, without harm and without covering his face", friend.position.distance_to(before) < 0.03 and friend.sink == 0.0 and friend._cover == 0.0 and friend.health == 100.0)
 	friend.position = Vector3(0, -30, 0)
 	# The viewer.
 	scene.menu.open_viewer()
 	var v: ModelViewer = scene.menu.viewer
 	await frames(4)
-	for team: String in ["ember", "reef"]:
-		v.show_team(team)
+	for team: String in ["wei_zhentao", "reid_hollis"]:
+		v.show_person(team)
 		await frames(3)
 		var total: int = 0
 		for n: String in v.pieces:
@@ -1358,6 +1368,88 @@ func _living_people() -> void:
 	check("without goggles the eyes of the Counter Terrorist can be seen", v.who.eyes.visible)
 	v.closed.emit()
 	check("the viewer closes", not v.visible)
+
+## The trial version: ghost mode, all characters, and people who walk round the player.
+func _trial() -> void:
+	var p: Player = scene.player
+	var g: Ghost = scene.ghost
+	p.global_position = Vector3(-17.0, 0.1, -4.6)
+	p.heading = 88.0
+	p.elevation = -5.0
+	scene.haunt(Ghost.REAR)
+	await frames(30)
+	var back: Vector3 = scene.camera.global_position - p.global_position
+	var ahead: Vector3 = Basis(Vector3.UP, -deg_to_rad(p.heading)) * Vector3.FORWARD
+	check("the ghost camera stands %.1f m behind the player, who can be seen" % -back.dot(ahead), back.dot(ahead) < -0.6 and g.body.visible and not scene.weapons.visible)
+	var before: float = scene.health
+	scene.hurt_player(60.0)
+	check("a ghost cannot be hurt", scene.health == before)
+	scene.haunt(Ghost.FREE)
+	g._speed = Vector3(0, 6, 0)
+	await frames(20)
+	check("the free camera leaves the body behind", scene.camera.global_position.distance_to(p.global_position) > 2.0 and g.body.global_position.distance_to(p.global_position) < 0.05)
+	scene.haunt(Ghost.FREE + 1)
+	await frames(3)
+	check("after that the player looks through their own eyes again", g.state == Ghost.OFF and scene.weapons.visible and not g.body.visible and scene.camera.global_position.distance_to(p.global_position + Vector3.UP * p.eye) < 0.1)
+	var seen: Dictionary = {}
+	for t: PracticeTarget in scene.targets:
+		seen[t.character] = true
+	check("training shows all %d characters" % seen.size(), seen.size() == People.open().size() and seen.size() >= 4)
+	Trial.forced = 0
+	check("the real game has %d characters and no ghost key" % People.open().size(), People.open().size() == 2 and not Controls.shown().any(func(a: Array) -> bool: return a[0] == "ghost"))
+	scene.haunt(Ghost.REAR)
+	check("the real game has no ghost mode", g.state == Ghost.OFF)
+	Trial.forced = -1
+	# Somebody walks towards the player, who does not move.
+	var walker: PracticeTarget = scene.targets[2]
+	for t: PracticeTarget in scene.targets:
+		t.frozen = t != walker
+		if t != walker:
+			t.position = Vector3(0, -30, 0)
+	walker._stand_up()
+	var passed: int = 0
+	var turned: int = 0
+	var closest: float = 9.0
+	var places: int = 0
+	for lane: String in scene.map.paths:
+		var line: PackedVector3Array = scene.map.paths[lane]
+		walker.route = line
+		for part: float in [0.25, 0.45, 0.65]:
+			var at: float = floorf(line.size() * part)
+			walker.going = 1.0
+			walker.progress = at - 5.0
+			walker.position = walker.point_at(walker.progress)
+			walker.aside = Vector3.ZERO
+			walker._stuck = 0.0
+			p.global_position = walker.point_at(at) + Vector3.UP * 0.05
+			p.velocity = Vector3.ZERO
+			places += 1
+			for i: int in 420:
+				await process_frame
+				closest = minf(closest, Vector2(walker.position.x - p.position.x, walker.position.z - p.position.z).length())
+				if walker.progress > at + 1.5:
+					passed += 1
+					break
+				if walker.going < 0.0 and walker.progress < at - 2.5:
+					turned += 1
+					break
+				if i == 419:
+					print("  stuck in ", lane, " at ", at, " walker ", walker.position, " player ", p.position, " going ", walker.going, " round ", walker._round, " stuck ", walker._stuck, " aside ", walker.aside, " progress ", walker.progress)
+	check("a walker finds a way round the player: %d passed, %d turned back, of %d; never closer than %.2f m" % [passed, turned, places, closest], passed + turned == places and passed >= places / 2 and closest > 0.6)
+	walker.frozen = true
+	walker.position = Vector3(0, -30, 0)
+	await scene.check.run(0.1)
+	check("the graphics check measures %d things and puts everything back" % scene.check.results.size(), scene.check.results.size() == GraphicsCheck.STEPS.size() and scene.map.visible and is_equal_approx(scene.weapons.scale.x, Weapons.VIEW_SCALE) and p.remote)
+	scene.menu.visible = false
+	# The menu.
+	scene.menu.ask_to_leave()
+	check("leaving asks first", scene.menu._leave.visible)
+	scene.menu._leave.visible = false
+	scene.menu.limit = 30
+	scene.menu._store()
+	check("the frame limit is kept and used", Engine.max_fps == 30)
+	scene.menu.limit = 0
+	scene.menu._store()
 
 ## Puts the player and the target on the first open line of this length along the map.
 func _open_line(t: PracticeTarget, length: float) -> void:

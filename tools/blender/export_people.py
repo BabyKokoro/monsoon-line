@@ -83,7 +83,7 @@ def eyes(p,team):
 def old_gun(team):
     a=set(bpy.data.objects); src=GAME+f'char_{team}.glb'; bpy.ops.import_scene.gltf(filepath=src); new=[o for o in bpy.data.objects if o not in a]; g=next(o for o in new if o.name.startswith('gun_')); w=g.matrix_world.copy(); g.parent=None; g.data.transform(w); g.matrix_world=M(); [bpy.data.objects.remove(o) for o in new if o is not g]; return g
 def export(team,size):
-    rscene(); p,d=person(team); [bpy.data.objects.remove(o) for o in d.gun]; world((1,1,1),1.)
+    rscene(); p,d=person(team); air=loose(d); print('LOOSE',team,air); assert not air,'these pieces hang in the air'; [bpy.data.objects.remove(o) for o in d.gun]; world((1,1,1),1.)
     for n in [o for o in d.parts.get('Goggles',[]) if o.name.startswith('Goggle_strap')]: d.parts['Goggles'].remove(n); d.parts['Helmet'].append(n)   # they stay on the helmet when it falls
     every=[o for v in d.parts.values() for o in v]; bones=p.bones; ball_=eyes(p,team); arm=p.arm; d.solid.hide_render=True; ball_.hide_render=True
     done=[]

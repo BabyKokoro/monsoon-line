@@ -14,14 +14,14 @@ var _age: float = 0.0
 var _yaw: float = 0.0
 var _focus: Vector3 = Vector3.ZERO
 
-func setup(model: PackedScene, team: String, view: Camera3D) -> void:
+func setup(model: PackedScene, team: String, view: Camera3D, pictures: String = "res://assets/") -> void:
 	camera = view
 	body = PracticeTarget.new()
 	add_child(body)
 	body.nickname = "You"
 	body.frozen = true
 	body.stays = true
-	body.setup(model, PackedVector3Array([Vector3(0, -40, 0), Vector3(1, -40, 0), Vector3(2, -40, 0), Vector3(3, -40, 0)]), 0.5, 1.0)
+	body.setup(model, PackedVector3Array([Vector3(0, -40, 0), Vector3(1, -40, 0), Vector3(2, -40, 0), Vector3(3, -40, 0)]), 0.5, 1.0, pictures)
 	body.prepare(team)
 	finish()
 

@@ -13,6 +13,10 @@ body { background: #0b1518; color: #ece7da; overflow: hidden; touch-action: none
 #canvas { display: block; }
 #canvas:focus { outline: none; }
 #load { position: fixed; inset: 0; overflow: hidden; transition: opacity .35s; --u: min(1vw, 1.78vh); }
+#bye { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; background: #0b1416; color: #ece7da; font: 600 18px load_strong, sans-serif; }
+#bye[hidden] { display: none; }
+#bye img { width: min(420px, 70vw); }
+#bye button { font: inherit; padding: 13px 30px; border: 0; background: #f2a81d; color: #14100a; cursor: pointer; }
 #load.gone { opacity: 0; pointer-events: none; }
 #picture { position: absolute; inset: -2%; background: #14252b url(load_picture.jpg) center/cover; animation: drift 40s ease-in-out infinite alternate; }
 @keyframes drift { to { transform: scale(1.07) translateX(-1.2%); } }
@@ -56,6 +60,7 @@ $GODOT_HEAD_INCLUDE
 	<div id="enter"><button type="button"><span>Enter game</span></button></div>
 	<noscript>This game needs JavaScript.</noscript>
 </div>
+<div id="bye" hidden><img src="load_logo.svg" alt="Monsoon Line"><p>The game is closed. You can close this tab now.</p><button type="button" onclick="location.reload()">Play again</button></div>
 <script src="$GODOT_URL"></script>
 <script>
 const CONFIG = $GODOT_CONFIG;
@@ -116,12 +121,23 @@ function wants(yes) { try { localStorage.setItem('monsoon-line-full', yes ? 'yes
 for (const kind of ['pointerup', 'keydown']) {
 	addEventListener(kind, (e) => { if (!testing && wantFull() && !document.fullscreenElement && !(e.target.closest && e.target.closest('#full, #credits')) && e.key !== 'Escape') fullScreen(); }, true);
 }
+let engine = null;
 // How long one picture takes: the processor's work, and the graphics card's work where the browser can tell.
 // The game shows both next to the frame rate and only makes the picture smaller when the graphics card is the slow one.
 const work = { cpu: 0, gpu: -1 };
 const nextFrame = window.requestAnimationFrame.bind(window);
 let gl = null, timer = null, asked = null, turn = 0;
+// A limit for the pictures per second. Every second or fourth picture of the screen is drawn, so they come at an even pace.
+let most = 0, beats = [], before = 0, beat = 1000 / 60, passed = 0;
+function skip(now) {
+	if (before) { beats.push(now - before); if (beats.length > 90) { beats = beats.slice(-45); beat = Math.max(4, [...beats].sort((a, b) => a - b)[4]); } }
+	before = now;
+	if (!most) return false;
+	const every = Math.max(1, Math.ceil(1000 / most / beat - 0.12));
+	return ++passed % every !== 0;
+}
 window.requestAnimationFrame = (draw) => nextFrame((now) => {
+	if (skip(now)) { window.requestAnimationFrame(draw); return; }
 	const from = performance.now();
 	let open = null;
 	if (timer && !asked && ++turn % 6 === 0) { open = gl.createQuery(); gl.beginQuery(timer.TIME_ELAPSED_EXT, open); }
@@ -144,6 +160,14 @@ function watchCard() {
 }
 
 window.monsoon = {
+	limit(n) { most = n; },
+	fresh() { work.cpu = 0; work.gpu = -1; },
+	leave() {
+		playing = false;
+		if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+		window.close();   // works for the installed game; a browser tab may only be closed by the player
+		setTimeout(() => { if (engine) engine.requestQuit(); $('bye').hidden = false; }, 250);
+	},
 	work: () => work.cpu.toFixed(1) + ',' + work.gpu.toFixed(1),
 	full: () => wantFull() ? 'yes' : 'no',
 	wants(yes) { wants(yes); if (!yes && document.fullscreenElement) document.exitFullscreen(); },
@@ -212,7 +236,8 @@ async function freshen() {
 	let first = await Promise.race([check, patience]);
 	if (first === 'late' && $('what').textContent.startsWith('Downloading')) first = await check;
 	if (first === true) return;
-	new Engine(CONFIG).startGame({
+	engine = new Engine(CONFIG);
+	engine.startGame({
 		onProgress(now, total) { if (total > 0) progress(now / total * 0.9, now < total ? 'Loading game files' : 'Preparing the map'); },
 	}).then(() => { watchCard(); progress(0.95, 'Preparing the map'); }, failed);
 })();

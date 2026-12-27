@@ -210,6 +210,8 @@ func _middle(font: Font, at: Vector2, text: String, font_size: int, colour: Colo
 func _speed() -> String:
 	var part: int = roundi(get_viewport().scaling_3d_scale * 100.0)
 	var line: String = "%d FPS" % hud.fps
+	if not Trial.on():
+		return line
 	if hud.work.x > 0.0:
 		line += "   CPU %d" % roundi(hud.work.x) + ("  GPU %d ms" % roundi(hud.work.y) if hud.work.y >= 0.0 else " ms")
 	return line if part >= 100 else line + "   picture %d%%" % part

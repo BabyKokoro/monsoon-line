@@ -13,6 +13,7 @@ var red: float = 0.0
 var away: float = 0.0           # seconds until the next life, 0 while alive
 var fallen: Dictionary = {}     # after going down: by, with, head, and the list of all damage taken
 var fps: int = 0
+var ghost: String = ""          # what the ghost camera does; empty while the player takes part
 var work: Vector2 = Vector2(0.0, -1.0)   # milliseconds of the processor and of the graphics card for one picture
 var _frames: int = 0
 var _since: int = 0
@@ -133,7 +134,12 @@ func _draw() -> void:
 	var fog: float = effects.smoke_between(here, here - weapons.camera.global_basis.z * 0.3)
 	if fog > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.55, 0.52, 0.51, 0.93 * fog))
-	if not fallen.is_empty():
+	if not ghost.is_empty():
+		var word: String = "%s     %s: next     look only, no shooting" % [ghost, Controls.label("ghost")]
+		var wide: float = _text.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * u)).x
+		draw_rect(Rect2(c.x - wide * 0.5 - 14 * u, 92 * u, wide + 28 * u, 30 * u), PLATE)
+		draw_string(_text, Vector2(c.x - wide * 0.5, 112 * u), word, HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * u), YELLOW)
+	elif not fallen.is_empty():
 		pass   # no crosshair without hands
 	elif weapons.scoped():
 		pass   # the ring of the scope is a picture of its own

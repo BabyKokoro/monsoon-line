@@ -48,12 +48,15 @@ const OWN_STEP: float = -19.0
 const OTHER_STEP: float = -4.0
 const RESPAWN: float = 5.0      # seconds between going down and the next life
 var death: DeathView = DeathView.new()
+var ghost: Ghost = Ghost.new()
+var check: GraphicsCheck
 var taken: Array[Dictionary] = []   # who hurt the player in this life: by, with, amount, hits
 const ON_GROUND: int = 10       # guns lying around at most
 
 func _ready() -> void:
 	Controls.ready()
 	Loadout.ready()
+	People.ready()
 	map = SpiceDepot.new()
 	add_child(map)
 	camera = Camera3D.new()
@@ -98,7 +101,11 @@ func _ready() -> void:
 	layer.add_child(menu)
 	menu.play.connect(start)
 	menu.changed.connect(_apply_settings)
-	menu.performance_test.connect(func() -> void: get_tree().change_scene_to_file("res://perf/perf_test.tscn"))
+	menu.people_changed.connect(func() -> void: get_tree().reload_current_scene())
+	check = GraphicsCheck.new()
+	check.scene = self
+	add_child(check)
+	menu.performance_test.connect(check.run)
 	weapons.fired.connect(_on_fired)
 	weapons.hit.connect(func(part: String, down: bool) -> void:
 		hud.show_hit(part, down)
@@ -136,7 +143,9 @@ func _ready() -> void:
 	player.stepped.connect(func(loudness: float) -> void: sounds.own("step_" + _ground(player.global_position), OWN_STEP + linear_to_db(loudness), 0.06))
 	player.landed.connect(func() -> void: sounds.own("land", -8.0))
 	add_child(death)
-	death.setup(load("res://assets/char_reef.glb"), weapons.team, camera)
+	death.setup(People.model(People.mine), weapons.team, camera, People.ALL[People.mine]["folder"])
+	add_child(ghost)
+	ghost.setup(player, camera)
 	_hear(death.body)
 	death.body.gun_dropped.connect(func(place: Transform3D, speed: Vector3) -> void:
 		var id: String = weapons.current if weapons.is_gun() else _best_gun()
@@ -195,6 +204,9 @@ func respawn() -> void:
 	weapons.visible = true
 	taken.clear()
 	hud.fallen = {}
+	if ghost.state != Ghost.OFF:
+		ghost.set_state(Ghost.OFF)
+		hud.ghost = ""
 	health = 100.0
 	away = -1.0
 	hud.away = 0.0
@@ -269,12 +281,12 @@ func take_aimed() -> bool:
 ## on_helmet: a round was stopped by the player's own helmet. Only the wearer hears it ring.
 ## from: where it came from, for the mark on the screen. by and with: for the score and the list of kills.
 func hurt_player(amount: float, on_helmet: bool = false, from: Vector3 = Vector3.INF, by: int = -1, with: String = "squall", head: bool = false) -> void:
-	if on_helmet and away < 0.0:
+	if on_helmet and away < 0.0 and ghost.state == Ghost.OFF:
 		sounds.own("helmet", -3.0)
 		hud.helmet = false   # it saved a life and is gone
 	if away < 0.0 and from.is_finite() and (amount > 0.0 or on_helmet):
 		hud.struck(from)
-	if away >= 0.0 or amount <= 0.0:
+	if away >= 0.0 or amount <= 0.0 or ghost.state != Ghost.OFF:
 		return
 	score.harm(by, me, minf(amount, health))
 	_remember(by, with, minf(amount, health))
@@ -478,9 +490,10 @@ func _keep_apart(delta: float) -> void:
 			continue
 		var gap: Vector3 = t.position - player.position
 		gap.y = 0.0
+		if not t.frozen and t.stunned <= 0.0:
+			t.go_round(player.position, delta)
 		if gap.length() < BODY and gap.length() > 0.01:
 			t.shove(gap.normalized() * (BODY - gap.length()))
-			t.hold_back = 0.0
 
 func _in_picture(at: Vector3) -> bool:
 	return at.distance_to(camera.global_position) < 4.0 or camera.is_position_in_frustum(at + Vector3.UP * 1.7) or camera.is_position_in_frustum(at + Vector3.UP * 0.3)
@@ -492,7 +505,7 @@ func start() -> void:
 	_capture_wait = 1.2
 	if menu.full_screen and not player.remote and OS.has_feature("web"):
 		JavaScriptBridge.eval("window.monsoon&&window.monsoon.play(true)")
-	player.enabled = away < 0.0
+	player.enabled = away < 0.0 and ghost.state != Ghost.FREE
 	menu.visible = false
 	hud.visible = true
 	menu.paused()
@@ -524,6 +537,9 @@ func _report() -> void:
 func _apply_settings() -> void:
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("window.monsoon&&window.monsoon.wants(%s)" % ("true" if menu.full_screen else "false"))
+		JavaScriptBridge.eval("window.monsoon&&window.monsoon.limit&&window.monsoon.limit(%d)" % menu.limit)
+	else:
+		Engine.max_fps = menu.limit
 	for t: PracticeTarget in targets:
 		t.frozen = not (menu.friends_walk if t.team == weapons.team else menu.enemies_walk)
 	player.sensitivity = menu.sensitivity
@@ -555,6 +571,7 @@ func _process(delta: float) -> void:
 	_run_decoys(delta)
 	_watch()
 	death.tick(delta)
+	ghost.tick(delta)
 	_groan = maxf(0.0, _groan - delta)
 	_run_shake(delta)
 	if away >= 0.0:
@@ -637,20 +654,22 @@ func _ask_work(delta: float) -> void:
 		hud.work = work
 
 ## A smaller picture only helps when the graphics card is the slow one.
-static func card_is_slow(w: Vector2) -> bool:
-	return w.y > 13.0 if w.y >= 0.0 else w.x < 13.0
+static func card_is_slow(w: Vector2, frame: float = 1.0 / 60.0) -> bool:
+	return w.y > frame * 780.0 if w.y >= 0.0 else w.x < frame * 780.0
 
 ## Lowers the drawing resolution a little when the laptop cannot keep up, and raises it again later.
 func _keep_smooth(delta: float) -> void:
 	if player.remote or delta > 0.25:
 		return
 	_ask_work(delta)
-	_slow = maxf(0.0, _slow + (delta if delta > 1.0 / 50.0 else -delta * 0.5))
-	_quick = _quick + delta if delta < 1.0 / 57.0 or not card_is_slow(work) else maxf(0.0, _quick - delta * 4.0)
+	# With a frame limit there is more time for each picture, and a slower rate is what the player asked for.
+	var frame: float = 1.0 / float(menu.limit if menu.limit > 0 and menu.limit < 60 else 60)
+	_slow = maxf(0.0, _slow + (delta if delta > frame * 1.2 else -delta * 0.5))
+	_quick = _quick + delta if delta < frame * 1.05 or not card_is_slow(work, frame) else maxf(0.0, _quick - delta * 4.0)
 	var view: Viewport = get_viewport()
 	if _slow > 1.2:
 		_slow = 0.0
-		if not card_is_slow(work):
+		if not card_is_slow(work, frame):
 			PerfWalker.easy_from = 8.0   # the processor is the slow one: fewer leg movements far away
 			return
 		_quick = 0.0
@@ -660,7 +679,7 @@ func _keep_smooth(delta: float) -> void:
 			view.msaa_3d = Viewport.MSAA_2X
 		else:
 			view.scaling_3d_scale = maxf(0.6, view.scaling_3d_scale - 0.1)
-	elif _quick > 12.0 and (work.y < 0.0 or work.y < 11.0):
+	elif _quick > 8.0 and (work.y < 0.0 or work.y < frame * 660.0):
 		_quick = 0.0
 		if view.scaling_3d_scale < _scale_top - 0.001:
 			view.scaling_3d_scale = minf(_scale_top, view.scaling_3d_scale + 0.05)
@@ -686,6 +705,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not (event is InputEventKey or event is InputEventMouseButton) or event.is_echo():
 		return
+	if Controls.matches(event, "ghost") and Trial.on():
+		if event.pressed:
+			haunt(ghost.state + 1)
+		return
+	if ghost.state != Ghost.OFF and not (event is InputEventKey and (event as InputEventKey).physical_keycode == KEY_ESCAPE):
+		return   # a ghost only looks
 	if Controls.matches(event, "fire"):
 		weapons.trigger = event.pressed
 	elif Controls.matches(event, "aim"):
@@ -716,9 +741,22 @@ func _unhandled_input(event: InputEvent) -> void:
 				if Controls.matches(event, "slot%d" % (i + 1)):
 					_swap(weapons.carried[i])
 
+## Off, behind the body, free flight. Only in the trial version, and only while alive.
+func haunt(to: int) -> void:
+	if not Trial.on() or away >= 0.0 or inventory.visible:
+		return
+	to %= 3
+	weapons.trigger = false
+	weapons.want_aim = false
+	weapons.aim = 0.0
+	weapons.apart = to != Ghost.OFF
+	weapons.visible = to == Ghost.OFF
+	weapons.locked = to != Ghost.OFF
+	player.enabled = playing
+	ghost.set_state(to)
+	hud.ghost = ghost.says()
+
 func _add_targets() -> void:
-	var ember: PackedScene = load("res://assets/char_ember.glb")
-	var reef: PackedScene = load("res://assets/char_reef.glb")
 	var lanes: Array = map.paths.keys()
 	# Five Terrorists against the player and four friends.
 	for i: int in 9:
@@ -728,10 +766,13 @@ func _add_targets() -> void:
 		var line: PackedVector3Array = map.paths[lanes[i % 3]]
 		t.nickname = NAMES[i]
 		t.speed = 2.4 + 0.25 * (i % 4)
-		t.setup(ember if i < 5 else reef, line, (0.14 + 0.085 * i) * line.size(), 1.0 if i % 2 == 0 else -1.0)
+		var side: String = "ember" if i < 5 else "reef"
+		var who: String = People.cast(side)[i % People.cast(side).size()]
+		t.character = who
+		t.setup(People.model(who), line, (0.14 + 0.085 * i) * line.size(), 1.0 if i % 2 == 0 else -1.0, People.ALL[who]["folder"])
 		t.position = t.point_at(t.progress)
-		t.prepare("ember" if i < 5 else "reef")
-		t.add_distant(load("res://assets/char_ember_far.glb" if i < 5 else "res://assets/char_reef_far.glb"))
+		t.prepare(side)
+		t.add_distant(People.model(who, true))
 		t.voice = 0.92 + 0.035 * (i % 5)
 		_hear(t)
 		t.gun_dropped.connect(func(place: Transform3D, speed: Vector3) -> void:

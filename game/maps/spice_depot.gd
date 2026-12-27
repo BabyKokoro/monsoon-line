@@ -396,24 +396,22 @@ func _ready() -> void:
 	if _light.is_compressed():
 		_light.decompress()
 	var sky_map: Texture2D = load("res://assets/sky.jpg")
-	var world_shader: Shader = load("res://shaders/world.gdshader")
 	for mesh_node: MeshInstance3D in map.find_children("*", "MeshInstance3D", true, false):
 		for i: int in mesh_node.mesh.get_surface_count():
 			var key: String = mesh_node.mesh.surface_get_material(i).resource_name
 			_add_surface(mesh_node.mesh, i, key, mesh_node.transform)
 			if SURFACES.has(key):
 				var m: ShaderMaterial = ShaderMaterial.new()
-				m.shader = world_shader
+				m.shader = load("res://shaders/world_%s.gdshader" % ("floor" if FLOORS.has(key) else ("metal" if KIND[key] == "metal" else "dry")))
 				m.set_shader_parameter("colour_map", load("res://assets/tex_%s_colour.png" % key))
 				m.set_shader_parameter("detail_map", load("res://assets/tex_%s_detail.png" % key))
 				m.set_shader_parameter("light_map", light_map)
-				m.set_shader_parameter("sky_map", sky_map)
+				if FLOORS.has(key) or KIND[key] == "metal":
+					m.set_shader_parameter("sky_map", sky_map)
 				m.set_shader_parameter("grain_map", load("res://assets/tex_%s_colour.png" % GRAIN[key][0]))
 				m.set_shader_parameter("grain_mean", GRAIN_MEAN[GRAIN[key][0]])
 				m.set_shader_parameter("grain_scale", GRAIN[key][1])
 				m.set_shader_parameter("grain_amount", GRAIN[key][2])
-				m.set_shader_parameter("floor_surface", FLOORS.has(key))
-				m.set_shader_parameter("mirrors", FLOORS.has(key) or KIND[key] == "metal")
 				m.set_shader_parameter("lamps", lamp_points)
 				world_materials.append(m)
 				mesh_node.set_surface_override_material(i, m)

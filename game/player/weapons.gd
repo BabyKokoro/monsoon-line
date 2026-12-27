@@ -139,7 +139,9 @@ func _ready() -> void:
 		if _meta[id].has("lens"):
 			holder.add_child(_lens(_meta[id]))
 	add_child(hands)
-	hands.setup(_look("hands", 0.0))
+	var arms: ShaderMaterial = _look("hands", 0.0)
+	arms.set_shader_parameter("colour_map", load(People.sleeves(People.mine)))
+	hands.setup(arms)
 	scale = Vector3.ONE * VIEW_SCALE
 	var quad: QuadMesh = QuadMesh.new()
 	quad.size = Vector2(0.34, 0.34)
