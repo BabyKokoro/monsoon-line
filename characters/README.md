@@ -6,8 +6,10 @@ Semua karakter yang sudah jadi disimpan di sini sebagai aset proyek, termasuk ya
 |---|---|---|---|---|---|
 | `reef_balaclava` | Counter Terrorist | Belum ada | Disimpan | Tidak | Tidak |
 | `ember_balaclava` | Terrorist | Belum ada | Disimpan | Tidak | Tidak |
-| `reid_hollis` | Counter Terrorist | Reid Hollis | Dipakai di game | Ya | Ya |
-| `wei_zhentao` | Terrorist | Wei Zhentao | Dipakai di game | Ya | Ya |
+| `reid_hollis` | Counter Terrorist | Reid Hollis | Diganti oleh `reid_hollis_2` | Ya | Ya |
+| `wei_zhentao` | Terrorist | Wei Zhentao | Diganti oleh `wei_zhentao_2` | Ya | Ya |
+| `reid_hollis_2` | Counter Terrorist | Reid Hollis | Dipakai di game | Ya | Ya |
+| `wei_zhentao_2` | Terrorist | Wei Zhentao | Dipakai di game | Ya | Ya |
 
 Setiap folder berisi model dekat, model jauh, tekstur tubuh, tekstur helm, dan foto (`picture.webp`). Keterangan lengkapnya ada di `characters.json`.
 

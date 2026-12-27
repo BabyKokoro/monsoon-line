@@ -50,7 +50,7 @@
   "look": "Loreng, kacamata tempur hitam, helm potongan tinggi, rompi pelat",
   "made_by": "tools/blender/outfits.py dan export_people.py",
   "licence": "Milik proyek. Tubuh dasar: MakeHuman, CC0. Bentuk wajah: MakeHuman, CC0",
-  "status": "Dipakai sebagai Counter Terrorist",
+  "status": "Diganti oleh reid_hollis_2",
   "triangles": 15438,
   "separate_parts": true,
   "living_eyes": true,
@@ -72,7 +72,7 @@
   "look": "Jaket karat, masker taring, helm baja bertepi lebar, chest rig",
   "made_by": "tools/blender/outfits.py dan export_people.py",
   "licence": "Milik proyek. Tubuh dasar: MakeHuman, CC0. Bentuk wajah: MakeHuman, CC0",
-  "status": "Dipakai sebagai Terrorist",
+  "status": "Diganti oleh wei_zhentao_2",
   "triangles": 15452,
   "separate_parts": true,
   "living_eyes": true,
@@ -85,6 +85,52 @@
    "helmet_ember_colour.png": "bc29db2bdfff1316",
    "helmet_ember_normal.png": "df4db65a9f2b8e92",
    "helmet_ember_surface.png": "f8de9c3031fdb04c"
+  }
+ },
+ "reid_hollis_2": {
+  "team": "reef",
+  "name": "Reid Hollis",
+  "unit": "Reef Strike Regiment",
+  "look": "Loreng, kacamata tempur hitam, helm potongan tinggi, rompi pelat",
+  "made_by": "tools/blender/outfits.py dan export_people.py",
+  "licence": "Milik proyek. Tubuh dasar: MakeHuman, CC0. Bentuk wajah: MakeHuman, CC0",
+  "status": "Dipakai sebagai Counter Terrorist",
+  "changes": "Pisau, gagang ransel, mikrofon, granat, dan kantong menempel pada tubuh. Gesper dagu dihapus",
+  "triangles": 15444,
+  "separate_parts": true,
+  "living_eyes": true,
+  "files": {
+   "char_reef.glb": "e8fc1782e315485f",
+   "char_reef_far.glb": "04af280e3db86399",
+   "char_reef_colour.png": "93dac3a0e97ceff9",
+   "char_reef_normal.png": "1e92637b53f5a6c9",
+   "char_reef_surface.png": "0b3a5dcd0c0b9904",
+   "helmet_reef_colour.png": "c0103accef43cb73",
+   "helmet_reef_normal.png": "fbb98c0fa2da23b9",
+   "helmet_reef_surface.png": "b3f7a1ea4139b50d"
+  }
+ },
+ "wei_zhentao_2": {
+  "team": "ember",
+  "name": "Wei Zhentao",
+  "unit": "Ember Syndicate",
+  "look": "Jaket karat, masker taring, helm baja bertepi lebar, chest rig",
+  "made_by": "tools/blender/outfits.py dan export_people.py",
+  "licence": "Milik proyek. Tubuh dasar: MakeHuman, CC0. Bentuk wajah: MakeHuman, CC0",
+  "status": "Dipakai sebagai Terrorist",
+  "changes": "Pisau, gagang ransel, mikrofon, granat, dan kantong menempel pada tubuh. Gesper dagu dihapus",
+  "triangles": 15462,
+  "separate_parts": true,
+  "living_eyes": true,
+  "files": {
+   "char_ember.glb": "19752769803ade66",
+   "char_ember_far.glb": "3e5490d3f8c61470",
+   "char_ember_colour.png": "7009fe04a1014955",
+   "char_ember_normal.png": "4442b4a8ff99b928",
+   "char_ember_surface.png": "cfb49cdb24ce3056",
+   "helmet_ember_colour.png": "942a863946381699",
+   "helmet_ember_normal.png": "2a42ffad7d2fc8ab",
+   "helmet_ember_surface.png": "7e0ae500ee0208fd"
   }
  }
 }

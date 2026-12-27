@@ -12,8 +12,9 @@ const PLATE: Color = Color(0.05, 0.09, 0.105, 0.86)
 
 var id: String = "reid_hollis"
 var people_changed: bool = false   # the training field has to be set up again
-var _walks: CheckBox = CheckBox.new()
+var _walks: CheckButton = CheckButton.new()
 var _mine: Button
+var _names: Dictionary = {}
 var spread: float = 0.0         # 0 assembled, 1 taken apart
 var alone: String = ""          # the one piece that is shown, or nothing
 var taken_off: Dictionary = {}     # pieces taken off
@@ -76,7 +77,7 @@ func _build_panels() -> void:
 	left.add_child(column)
 	_badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_badge.custom_minimum_size = Vector2(264, 214)
+	_badge.custom_minimum_size = Vector2(264, 158)
 	column.add_child(_badge)
 	for line: Array in [["name", _title, 40, YELLOW], ["unit", _title, 25, INK], ["born", _text, 14, Color(INK, 0.75)], ["story", _text, 14, INK]]:
 		var l: Label = Label.new()
@@ -107,6 +108,20 @@ func _build_panels() -> void:
 	add_child(right)
 	_list.add_theme_constant_override("separation", 1)
 	right.add_child(_list)
+	# Everybody, along the top.
+	var top: PanelContainer = _panel()
+	top.anchor_left = 0.5
+	top.anchor_right = 0.5
+	top.grow_horizontal = GROW_DIRECTION_BOTH
+	top.offset_top = 28
+	add_child(top)
+	var names: HBoxContainer = HBoxContainer.new()
+	names.add_theme_constant_override("separation", 10)
+	top.add_child(names)
+	for who_id: String in People.open():
+		var b: Button = _button(People.ALL[who_id]["name"], func() -> void: show_person(who_id))
+		names.add_child(b)
+		_names[who_id] = b
 	var foot: PanelContainer = _panel()
 	foot.anchor_left = 0.5
 	foot.anchor_right = 0.5
@@ -122,10 +137,8 @@ func _build_panels() -> void:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	rows.add_child(row)
-	for who_id: String in People.open():
-		row.add_child(_button(People.ALL[who_id]["name"], func() -> void: show_person(who_id)))
 	var word: Label = Label.new()
-	word.text = "   Take apart"
+	word.text = "Take apart"
 	word.add_theme_font_override("font", _text)
 	word.add_theme_color_override("font_color", INK)
 	row.add_child(word)
@@ -181,6 +194,8 @@ func _let_walk(on: bool) -> void:
 
 func _tell() -> void:
 	_walks.set_pressed_no_signal(People.walking.has(id))
+	for n: String in _names:
+		(_names[n] as Button).add_theme_color_override("font_color", YELLOW if n == id else Color(INK, 0.75))
 	_mine.visible = People.ALL[id]["team"] == "reef"
 	_mine.disabled = People.mine == id
 	_mine.text = "You play as this character" if People.mine == id else "Play as this character"
@@ -213,6 +228,7 @@ func show_person(which: String) -> void:
 		var tick: CheckBox = CheckBox.new()
 		tick.button_pressed = true
 		tick.focus_mode = Control.FOCUS_NONE
+		tick.add_theme_color_override("checkbox_unchecked_color", Color(INK, 0.9))
 		tick.toggled.connect(func(on: bool) -> void:
 			taken_off[n] = not on
 			_refresh())
@@ -324,8 +340,8 @@ func whole() -> void:
 	spread = 0.0
 	turn = 0.35
 	tilt = 0.06
-	far = 4.0
-	_aim = Vector3(0, 0.80, 0)
+	far = 4.25
+	_aim = Vector3(0, 0.90, 0)
 	_refresh()
 
 func face() -> void:
