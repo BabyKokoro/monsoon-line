@@ -58,6 +58,11 @@ func setup(model: PackedScene, path: PackedVector3Array, start: float, direction
 		_bone_length["calf" + s] = (_rest["foot" + s] as Vector3).distance_to(_rest["calf" + s])
 	_phase = fposmod(start * 0.37, 1.0)
 	gun = attach("gun_", "hand_r")
+	if gun:
+		var key: String = "lit_" + String(gun.name)
+		if not _cloth.has(key):
+			_cloth[key] = Wounds.look(gun.material_override, false, true)
+		gun.material_override = _cloth[key]
 	helmet = attach("helmet_", "head")
 	gaze = Gaze.new(skeleton)
 	if eyes and String(eyes.name) == "eyes_reef":
@@ -368,7 +373,7 @@ func _dress() -> void:
 ## Turns a bone around an axis of the whole body.
 func pose(bone_name: String, around: Vector3, angle: float) -> void:
 	var b: Array = _bones.get(bone_name, [])
-	if b.size() == 3:
+	if b.size() == 5:
 		var axis: Vector3 = ((b[3] as Basis) * around).normalized()
 		skeleton.set_bone_pose_rotation(b[0], (b[2] as Quaternion) * Quaternion(axis, angle))
 

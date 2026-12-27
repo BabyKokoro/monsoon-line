@@ -179,7 +179,7 @@ def head(p,look):
     # beard shadow: jaw, chin and upper lip
     jaw=smooth01(ez-.052,ez-.074,z)*smooth01(ez-.155,ez-.125,z)*smooth01(ey+.095,ey+.060,y); side=smooth01(.050,.062,np.abs(x))*smooth01(ey+.02,ey+.045,y)*smooth01(ey+.090,ey+.078,y)*smooth01(ez-.005,ez-.02,z)*smooth01(ez-.09,ez-.06,z)
     beard=np.clip(jaw+side,0,1)*(1-.95*smooth01(.12,.4,g('lips')[:,0]))*(1-g('nose')[:,0])*look.get('beard',1.); c=mix(c,lin(look['hair'])*1.5+.02,.42*beard[:,None])
-    top=max(z); line=ez+.066-.030*np.clip((np.abs(x)-.040)/.035,0,1)-.085*smooth01(ey+.030,ey+.075,y); scalp=smooth01(-.004,.010,z-line-.0014*np.sin(x*310)-.0012*np.sin(x*170+1))*(1-smooth01(.10,.35,g('ear')[:,0])); nape=smooth01(ey+.10,ey+.13,y)*smooth01(ez-.075,ez-.055,z)*(1-smooth01(.10,.35,g('ear')[:,0])); scalp=np.maximum(scalp,nape); c=mix(c,lin(look['hair'])*.9,.80*scalp[:,None])
+    top=max(z); line=ez+.066-.030*np.clip((np.abs(x)-.040)/.035,0,1)-.085*smooth01(ey+.030,ey+.075,y); scalp=smooth01(-.004,.010,z-line-.0014*np.sin(x*310)-.0012*np.sin(x*170+1))*(1-smooth01(.10,.35,g('ear')[:,0])); nape=smooth01(ey+.10,ey+.13,y)*smooth01(ez-.075,ez-.055,z)*(1-smooth01(.10,.35,g('ear')[:,0])); scalp=np.maximum(scalp,nape)*~((np.abs(x)>.060)&(y>ey+.055)&(y<ey+.128)&(z<ez+.022)); c=mix(c,lin(look['hair'])*.9,.80*scalp[:,None])
     scar=np.zeros(len(r))
     for q in look.get('scars',[]):
         q=np.array(q); P2=np.c_[x,z-ez]
@@ -192,11 +192,11 @@ def head(p,look):
         h=bv.ray_cast(V(q),V(d),.2); return (np.array(h[0]),np.array(h[1])) if h[0] is not None else None
     ra=np.random.default_rng(7); roots=[];ways=[];ups=[];ln=[]
     for s in(-1,1):
-        for i in range(look.get('brow',330)):
+        for i in range(look.get('brow',330)*2//3):
             t=ra.random()**.9; w=.0052*(1-.65*t)*(.55+.45*min(1,t*9)); xx=.0135+.0425*t; zz=ez+look.get('brow_z',.0175)+look.get('arch',.0060)*math.sin(min(1,t*1.2)*math.pi*.60)-.0070*smooth01(.70,1,t)+ra.normal()*w*.42; h=drop((s*xx,ey-.09,zz),(0,1,0))
             if h is None: continue
             u=(1-t)**2*1.25+.10+ra.normal()*.14; way=np.array([s*math.cos(u),.25+.5*t,math.sin(u)*(1 if ra.random()<.8 else .2)-.25*t]); way=L(way-h[1]*way.dot(h[1])); roots.append(h[0]); ways.append(way); ups.append(h[1]); ln.append(.0062+.0030*ra.random())
-    hs.append(strands('Head_brows',roots,ways,ups,ln,.00062,hm,bend=.10))
+    hs.append(strands('Head_brows',roots,ways,ups,ln,.00095,hm,bend=.10))
     fc=np.array([q.center for q in o.data.polygons]); fi=[]; vf=np.array([q[0] for q in f]); 
     def scatter(mask,n,name,lo,hi,width,way,bend):
         ar=np.empty(len(f)); o.data.polygons.foreach_get('area',ar); pr=mask[vf]*ar; pr/=pr.sum(); ids=ra.choice(len(f),n,p=pr); ro=[];wa=[];up=[];le=[]
@@ -204,8 +204,9 @@ def head(p,look):
             q=r[list(f[i])]; k=ra.dirichlet(np.ones(len(q))); a=k@q; nn=np.cross(q[1]-q[0],q[2]-q[0]); nn/=np.linalg.norm(nn)+1e-12; w=way(a)+ra.normal(size=3)*.22; w=w-nn*w.dot(nn); w/=np.linalg.norm(w)+1e-9; ro.append(a); wa.append(L(w+nn*.35)); up.append(nn); le.append(lo+(hi-lo)*ra.random())
         hs.append(strands(name,ro,wa,up,le,width,hm,bend=bend,seg=2))
     crown=np.array([0,ey+.13,top]); fall=lambda a:np.array([a[0]*2.2,(a[1]-crown[1])*1.2-.02,-.55*(1 if a[2]<top-.03 else .1)]); scatter(np.clip(scalp,0,1)**2,look.get('hairs',9000),'Head_hair',*look.get('cut',(.004,.009)),.00075,fall,.30)
-    if look.get('beard',1.)>0: scatter(np.clip(beard,0,1)**1.5,look.get('stubble',5000),'Head_stubble',*look.get('shave',(.0009,.0018)),.00030,lambda a:np.array([0,-.2,-1.]),.2)
-    # lashes: single hairs along the strips that the body mesh keeps for them
+    lash_roots=[]
+    # lashes: too fine for the picture on the model, so they become the dark line that one sees from a step away
+    # single hairs along the strips that the body mesh keeps for them
     for k in 'lr':
         ro=[];wa=[];up=[];le=[]
         for nm,per,long in(('1',5,1.),('2',2,.55)):
@@ -214,7 +215,10 @@ def head(p,look):
                 if len(q)<4: continue
                 if np.dot(ab[1]-ab[0],cd[1]-cd[0])<0: cd=cd[::-1]
                 for _ in range(per): u=ra.random(); s_=ab[0]*(1-u)+ab[1]*u; e_=cd[0]*(1-u)+cd[1]*u; w=e_-s_+ra.normal(size=3)*.0010; l=np.linalg.norm(w)+1e-9; ro.append(s_); wa.append(w/l); up.append(np.array([0,-.3,1. if nm=='1' else -1.])); le.append(min(l,.0085)*long*(.7+.4*ra.random()))
-        if ro: h=strands('Head_lash',ro,wa,up,le,.00042,flat('#0a0705',.6),bend=.25); hs.append(h)
+        if ro: lash_roots+=ro
+    if lash_roots:
+        kd=KDTree(len(lash_roots)); [kd.insert(V(q),i) for i,q in enumerate(lash_roots)]; kd.balance(); near=np.array([kd.find(V(q))[2] if abs(q[2]-ez)<.03 and q[1]<ey+.03 else 9. for q in r]); up_=np.where(z>ez-.001,1.,.42); c=mix(c,lin('#140c08'),(up_*(1-smooth01(.0009,.0026,near)))[:,None])
+    dots=ra.random(len(r))**3; c=mix(c,lin(look['hair'])*.8,(beard*dots*.75*look.get('beard',1.))[:,None]); colour(o,c.clip(0,1))
     # into the pose: skin by its weights, the rest with the head
     A_=np.stack([p.T[b] for b in p.bones]); Wn=Wh/Wh.sum(1,keepdims=True).clip(1e-6); put(o,np.einsum('vb,bij,vj->vi',Wn,A_,np.c_[r,np.ones(len(r))])[:,:3]); p.give(o,Wn); o['skin']=1
     for h in hs:

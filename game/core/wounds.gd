@@ -14,9 +14,9 @@ var _next: int = 0
 static var _points: Dictionary = {}
 
 ## The look of cloth, skin and helmets, made from the plain material that names the pictures.
-static func look(plain: StandardMaterial3D, skinned: bool) -> ShaderMaterial:
+static func look(plain: StandardMaterial3D, skinned: bool, solid: bool = false) -> ShaderMaterial:
 	var m: ShaderMaterial = ShaderMaterial.new()
-	m.shader = load("res://shaders/body.gdshader" if skinned else "res://shaders/helmet.gdshader")
+	m.shader = load("res://shaders/body.gdshader" if skinned or solid else "res://shaders/helmet.gdshader")
 	m.set_shader_parameter("colour_map", plain.albedo_texture)
 	m.set_shader_parameter("surface_map", plain.roughness_texture)
 	m.set_shader_parameter("normal_map", plain.normal_texture)

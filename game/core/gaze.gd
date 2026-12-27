@@ -16,6 +16,8 @@ var _forward: Vector3            # where the face points, in the space of the he
 var _side: Vector3
 var _above: Vector3
 var _blink: float = 0.0
+var _base: Quaternion = Quaternion.IDENTITY
+var _put: Quaternion = Quaternion(1, 0, 0, 0)
 var _next: float = 1.5
 var _idle: Vector2 = Vector2.ZERO
 var _idle_left: float = 0.0
@@ -55,12 +57,17 @@ func tick(delta: float, point: Vector3, squeeze: float = 0.0) -> void:
 		_idle = Vector2(_rng.randfn(0.0, 0.26), _rng.randfn(-0.03, 0.07)).clamp(Vector2(-0.55, -0.22), Vector2(0.55, 0.18))
 		if before.distance_to(_idle) > 0.42 and _rng.randf() < 0.6:
 			blink()   # people blink when their eyes jump far
+	# The walk sets the head anew in most frames. Where it did not, what was added last time has to go first.
+	var index: int = _bones["head"][0]
+	var now: Quaternion = _skeleton.get_bone_pose_rotation(index)
+	if not now.is_equal_approx(_put):
+		_base = now
+	_skeleton.set_bone_pose_rotation(index, _base)
 	var wish: Vector2 = _idle
 	if point.is_finite():
 		var head: Transform3D = _skeleton.global_transform * _skeleton.get_bone_global_pose(_bones["head"][0])
 		var to: Vector3 = (head.basis.orthonormalized().inverse() * (point - head * _skeleton.get_bone_rest(_bones["eye_l"][0]).origin.lerp(_skeleton.get_bone_rest(_bones["eye_r"][0]).origin, 0.5))).normalized()
-		# Measured from the head as it is now, so what the head already does is counted once more.
-		wish = Vector2(atan2(to.dot(_side), to.dot(_forward)), asin(clampf(to.dot(_above), -1.0, 1.0))) + head_turn
+		wish = Vector2(atan2(to.dot(_side), to.dot(_forward)), asin(clampf(to.dot(_above), -1.0, 1.0)))
 		if to.dot(_forward) < -0.2:
 			wish = _idle
 		else:
@@ -91,9 +98,8 @@ func _past(v: float, dead: float) -> float:
 
 func _apply() -> void:
 	# The head keeps what the walk gave it and turns from there.
-	if free_head and head_turn.length_squared() > 0.000001:
-		var h: Array = _bones["head"]
-		_skeleton.set_bone_pose_rotation(h[0], _skeleton.get_bone_pose_rotation(h[0]) * (Quaternion(_above, -head_turn.x) * Quaternion(_side, head_turn.y)))
+	_put = (_base * Quaternion(_above, -head_turn.x) * Quaternion(_side, head_turn.y)).normalized()
+	_skeleton.set_bone_pose_rotation(_bones["head"][0], _put)
 	var dir: Vector3 = (_forward + _side * tan(turn.x) + _above * tan(turn.y)).normalized()
 	var ball: Quaternion = Quaternion(_forward, dir)
 	for s: String in ["l", "r"]:

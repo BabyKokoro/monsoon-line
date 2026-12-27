@@ -13,7 +13,7 @@ const PLATE: Color = Color(0.05, 0.09, 0.105, 0.86)
 var team: String = "reef"
 var spread: float = 0.0         # 0 assembled, 1 taken apart
 var alone: String = ""          # the one piece that is shown, or nothing
-var hidden: Dictionary = {}     # pieces taken off
+var taken_off: Dictionary = {}     # pieces taken off
 var turn: float = 0.35
 var tilt: float = 0.06
 var far: float = 3.6
@@ -156,7 +156,7 @@ func _button(text: String, press: Callable) -> Button:
 func show_team(which: String) -> void:
 	team = which
 	alone = ""
-	hidden.clear()
+	taken_off.clear()
 	if who:
 		who.queue_free()
 	who = PerfWalker.new()
@@ -179,7 +179,7 @@ func show_team(which: String) -> void:
 		tick.button_pressed = true
 		tick.focus_mode = Control.FOCUS_NONE
 		tick.toggled.connect(func(on: bool) -> void:
-			hidden[n] = not on
+			taken_off[n] = not on
 			_refresh())
 		line.add_child(tick)
 		var b: Button = _button({"gun": "Weapon", "Vest": facts["vest"]}.get(n, n), func() -> void: show_piece("" if alone == n else n))
@@ -268,9 +268,9 @@ func _register(n: String, node: MeshInstance3D, points: PackedVector3Array) -> v
 
 func _refresh() -> void:
 	for n: String in pieces:
-		(pieces[n] as Node3D).visible = (alone.is_empty() or alone == n) and not hidden.get(n, false)
+		(pieces[n] as Node3D).visible = (alone.is_empty() or alone == n) and not taken_off.get(n, false)
 	if who.eyes:
-		who.eyes.visible = (alone.is_empty() or alone == "Head") and not hidden.get("Head", false) and (hidden.get("Goggles", false) or not pieces.has("Goggles") or alone == "Head" or spread > 0.02)
+		who.eyes.visible = (alone.is_empty() or alone == "Head") and not taken_off.get("Head", false) and (taken_off.get("Goggles", false) or not pieces.has("Goggles") or alone == "Head" or spread > 0.02)
 	for m: MeshInstance3D in who._soles + [who.shadow]:
 		m.visible = false
 
@@ -280,8 +280,8 @@ func whole() -> void:
 	spread = 0.0
 	turn = 0.35
 	tilt = 0.06
-	far = 3.6
-	_aim = Vector3(0, 0.93, 0)
+	far = 4.0
+	_aim = Vector3(0, 0.80, 0)
 	_refresh()
 
 func face() -> void:
@@ -298,7 +298,7 @@ func show_piece(n: String) -> void:
 		whole()
 		return
 	alone = n
-	hidden[n] = false
+	taken_off[n] = false
 	spread = 0.0
 	_slider.set_value_no_signal(0.0)
 	_aim = _middles[n]

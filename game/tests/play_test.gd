@@ -1353,7 +1353,7 @@ func _living_people() -> void:
 			seen += 1 if (v.pieces[n] as Node3D).visible else 0
 		check("%s can show one piece alone" % team, seen == 1)
 		v.whole()
-	v.hidden["Goggles"] = true
+	v.taken_off["Goggles"] = true
 	v._refresh()
 	check("without goggles the eyes of the Counter Terrorist can be seen", v.who.eyes.visible)
 	v.closed.emit()

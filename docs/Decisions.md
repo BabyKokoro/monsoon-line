@@ -95,7 +95,7 @@
 | 91 | Kesatuan Indonesia dibuat sendiri nanti, terinspirasi pasukan khusus Indonesia, dan dibahas dulu | Permintaan pemilik proyek |
 | 92 | Lambang dipahat dan dirender dalam bentuk 3D, bukan gambar kartun, dan seluruh isinya berada di dalam bingkai perisai | Permintaan pemilik proyek |
 | 93 | Kedua karakter memakai tubuh dengan ukuran yang sama. Hanya kepala yang mengikuti orangnya | Tidak ada pihak yang lebih mudah ditembak |
-| 94 | Batas model dekat naik dari 12.000 menjadi 16.000 segitiga, dan salinan ringan dipakai mulai 11 m, bukan 13 m | Bagian terpisah yang rinci membutuhkan lebih banyak bentuk. Jumlah titik yang digerakkan dalam permainan tetap turun |
+| 94 | Batas model dekat naik dari 12.000 menjadi 16.000 segitiga (mata, senjata, dan helm dihitung sendiri), dan salinan ringan dipakai mulai 11 m, bukan 13 m | Bagian terpisah yang rinci membutuhkan lebih banyak bentuk. Jumlah titik yang digerakkan dalam permainan tetap turun |
 | 95 | Mata bot berkedip dan melihat ke arah yang benar-benar diperhatikan. Mata bergerak dulu, lalu kepala | Permintaan pemilik proyek |
 | 96 | Gambar hanya dikecilkan jika kartu grafis yang kewalahan. Waktu CPU dan GPU tampil di sebelah angka fps | Mengecilkan gambar tidak membantu saat prosesor yang lambat |
 | 97 | Bot yang buta tidak berdiri diam. Bot mengingat keadaan sebelum flash dan mencari tempat berlindung | Permintaan pemilik proyek. Rinciannya di AI_Behavior bagian 4b |

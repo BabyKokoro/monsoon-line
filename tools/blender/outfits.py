@@ -81,7 +81,7 @@ class Dress(Outfit):
     def gloves(s):
         p=s.p; W_=p.w; hand=[i for i,b in enumerate(p.bones) if b.startswith(('hand_','thumb_','index_','middle_','ring_','pinky_'))]; w=W_[:,hand].sum(1); near=lambda f:max(w[i] for i in f)>.02
         c1,c2=('#241d18','#3a2e24') if s.E else ('#1d2324','#30393a'); fs=[f for f in p.body if near(f)]; back=[]
-        o=p.shell('Glove',fs,None,hide(c1,c2,rough=.70,seams=False)); finer(o,2); r=attr(o,'rest',vec=True); clip(o,s.wristline(r)); r=attr(o,'rest',vec=True); v=verts(o); f=polys(o); n=relax(norms(o),f,2); n=unit(n); put(o,relax(v+n*.0024,f,2,.5)); p.skin_to(o); s.gl=o; attr(o,'hem',rim(o)); s.on('Gloves',o,2300); p.skin_to(o)
+        o=p.shell('Glove',fs,None,hide(c1,c2,rough=.70,seams=False)); finer(o,2); r=attr(o,'rest',vec=True); clip(o,s.wristline(r)); r=attr(o,'rest',vec=True); v=verts(o); f=polys(o); n=relax(norms(o),f,2); n=unit(n); put(o,relax(v+n*.0024,f,2,.5)); p.skin_to(o); s.gl=o; attr(o,'hem',rim(o)); s.on('Gloves',o,1900); p.skin_to(o)
         for k in 'lr':
             y=L_(s.pb['middle_01_'+k]-s.pb['hand_'+k]); ac=L_(s.pb['index_01_'+k]-s.pb['pinky_01_'+k]); n=np.cross(y,ac) if k=='r' else np.cross(ac,y); n=L_(n); q=1 if k=='l' else -1; bvh=s.bv(o,keep=lambda r:r[:,0]*q>0)
             mid=(s.pb['index_01_'+k]+s.pb['pinky_01_'+k])/2; right=np.cross(y,n); right=L_(right); kn=lambda A,B,f:.0045*np.abs(np.cos(np.pi*A/.0205))**.5*np.exp(-(B/.012)**2)
@@ -191,7 +191,7 @@ class Dress(Outfit):
         b=s.bv(s.sh,keep=s.torso); ac=cloth((s.pal['acc'],'#8f6118','#5d3a12'),seams=True,thread='#6b4a16',pattern=.22); nz=1.545
         for i,(z,w,t,gp,tl,ph) in enumerate(((1.545,.066,.016,.012,.016,0.),(1.520,.070,.018,.024,.022,1.7),(1.560,.050,.014,.020,-.008,3.1))):
             fv=lambda B,S_,ph=ph:.0045*np.sin(S_*62+B*70+ph)+.0050*np.sin(B*150+S_*17+ph)+.003*np.sin(S_*131-B*50)
-            s.on('Scarf',ring('Scarf_fold',s.nb(),(0,-.022,z),(.05*math.sin(ph),-.30,1),w,ac,t=t,radius=.20,gap=gp,even=6,steps=120,rows=17,bump=fv,tilt=lambda g,a=tl:-a*math.cos(g)),330,'neck_01' if i==2 else 'spine_03')
+            s.on('Scarf',ring('Scarf_fold',s.nb(),(0,-.022,z),(.05*math.sin(ph),-.30,1),w,ac,t=t,radius=.20,gap=gp,even=6,steps=120,rows=17,bump=fv,tilt=lambda g,a=tl:-a*math.cos(g)),420,'neck_01' if i==2 else 'spine_03')
         sh=outline([(-.115,.075),(.115,.075),(.050,-.035),(.012,-.105),(-.012,-.105),(-.050,-.035)],.006); s.on('Scarf',lay('Scarf_front',b,(0,-.36,1.475),(1,0,0),(0,.32,1),(.25,.22),ac,t=.014,edge=.010,stiff=.018,shape=sh,bump=lambda A,B,f:.0045*np.sin(A*95*(1+1.4*(.08-B)))+.003*np.sin(B*120+A*40)),260,'spine_03')
     def nb(s):
         if not hasattr(s,'_n'): p=s.p; o=p.shell('t',p.body,lambda c:1.40<c[2]<1.66 and abs(c[0])<.13); s._n=tree(o,*[x for x in s.parts['Uniform'] if x.name.startswith('Collar')]); bpy.data.objects.remove(o)
@@ -251,7 +251,7 @@ WEAPON=dict(ember=('ironhorn',.27),reef=('swiftlet',.165))
 def person(team,dress=True):
     """everything of one character, in the pose the game starts from"""
     L=LOOKS[team]; p=Person(L['race'],L['shape']); w,fore=WEAPON[team]; pre=set(bpy.data.objects); hold(p,w,(-.075,-.315,1.235),(.30,-.93,-.16),fore=fore,hd=(3,0,-4)); gun=[o for o in set(bpy.data.objects)-pre if o.type=='MESH' and not o.hide_render]; p.posed(); d=Dress(p,team); d.gun=gun; hs=head(p,L['look']); clipneck(hs[0]); [d.add('Head',o) for o in hs]
-    for o,n in zip(hs,[2100]+[0]*9): o['tri']=n
+    for o,n in zip(hs,[3300]+[0]*9): o['tri']=n
     if dress: d.all()
     return p,d
 def clipneck(o):

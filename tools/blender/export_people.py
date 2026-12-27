@@ -5,9 +5,10 @@ from outfits import *
 from export_viewmodels_bake import srgb
 GAME=str(HERE.parents[1]/'game'/'assets')+'/'
 PARTS=['Head','Uniform','Trousers','Boots','Gloves','Belt','Holster','Knee_pads','Vest','Badge','Rank_band','Scarf','Mask','Helmet','Headset','Goggles']   # the place in this list is written into the second texture coordinate
-TEXEL=dict(Head=2.1,Mask=1.5,Badge=2.0,Rank_band=1.35,Goggles=1.2,Boots=.85,Trousers=.80,Belt=.9,Holster=.8)
+TEXEL=dict(Head=2.9,Mask=1.8,Badge=2.0,Rank_band=1.35,Goggles=1.2,Boots=.85,Trousers=.80,Belt=.9,Holster=.8)
 LIMIT=dict(char=15400,helm=1500)   # triangles of the close model and of the helmet
-REACH=dict(Head=.0075,Uniform=.007,Trousers=.007)
+REACH=dict(Head=.0085,Uniform=.009,Trousers=.009,Scarf=.013,Boots=.007,Gloves=.0045,Vest=.007)
+CONTACT=dict(Uniform=.38,Trousers=.38,Vest=.38,Belt=.38,Boots=.38,Gloves=.38)   # how much of the shadow of the neighbours stays, because parts can be taken off
 def light_copy(o):
     n=int(o['tri']); c=o.copy(); c.data=o.data.copy(); bpy.context.scene.collection.objects.link(c); me=c.data
     for a in [a.name for a in me.attributes if not a.is_internal and a.name not in('position','material_index','sharp_face','sharp_edge') and a.domain in('POINT','CORNER')]: 
@@ -42,15 +43,18 @@ def rewire(m,kind):
 def bake_all(low,ids,high,size,every):
     """part after part into the same pictures"""
     s=bpy.context.scene; s.cycles.use_denoising=False; s.render.bake.use_selected_to_active=True; s.render.bake.use_clear=False; s.render.bake.margin=0; s.render.bake.margin_type='EXTEND'; s.world.light_settings.distance=.06; T=bpy.data.materials.new('target'); T.use_nodes=True; low.data.materials.clear(); low.data.materials.append(T); node=T.node_tree.nodes.new('ShaderNodeTexImage'); T.node_tree.nodes.active=node; pics={}
-    for k,n,smp in(('colour',size,10),('rm',size//2,4),('NORMAL',size,8),('AO',size//2,40)):
+    for k,n,smp in(('colour',size,10),('rm',size//2,4),('NORMAL',size,8),('AO',size//2,40),('all',size//2,40)):
         im=bpy.data.images.new(k,n,n,alpha=True,float_buffer=True); im.colorspace_settings.name='Non-Color'; im.pixels.foreach_set(np.zeros(n*n*4,np.float32)); pics[k]=im
+    seen=np.zeros((size//2)**2,bool)
     todo=[i for i in range(len(PARTS)) if (ids==i).any()]
     for i in todo:
         c=low.copy(); c.data=low.data.copy(); s.collection.objects.link(c); c.hide_render=False; bm=bmesh.new(); bm.from_mesh(c.data); bm.faces.ensure_lookup_table(); bmesh.ops.delete(bm,geom=[f for f in bm.faces if ids[f.index]!=i],context='FACES'); bm.to_mesh(c.data); bm.free(); mine=high[PARTS[i]]; mats={m for o in mine for m in o.data.materials}; s.render.bake.cage_extrusion=REACH.get(PARTS[i],.0055); s.render.bake.max_ray_distance=.0
-        for k,smp in(('colour',10),('rm',4),('NORMAL',8),('AO',40)):
-            for o in every: o.hide_render=not(o in mine or k=='AO')
+        for k,smp in(('colour',7),('rm',3),('NORMAL',6),('AO',26),('all',26)):
+            if k=='all' and PARTS[i] not in CONTACT: continue
+            for o in every: o.hide_render=not(o in mine or k=='all')
             low.hide_render=True; node.image=pics[k]; bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in mine]; c.select_set(True); bpy.context.view_layer.objects.active=c; s.cycles.samples=smp; undo=[rewire(m,k) for m in mats] if k in('colour','rm') else []
-            bpy.ops.object.bake(type='EMIT' if undo else k); [u() for u in undo]
+            bpy.ops.object.bake(type='EMIT' if undo else 'AO' if k=='all' else k); [u() for u in undo]
+        if PARTS[i] in CONTACT: n=size//2; a,b=(np.empty(n*n*4,np.float32) for _ in 'ab'); pics['AO'].pixels.foreach_get(a); pics['all'].pixels.foreach_get(b); m=np.zeros(len(a)//4,bool)|(b.reshape(-1,4)[:,3]>.5)&~seen; a=a.reshape(-1,4); a[m,:3]*=1-CONTACT[PARTS[i]]*(1-b.reshape(-1,4)[m,:3]); pics['AO'].pixels.foreach_set(a.ravel()); seen=seen|m
         bpy.data.objects.remove(c); print('  baked',PARTS[i],flush=True)
     out={}
     for k,im in pics.items():

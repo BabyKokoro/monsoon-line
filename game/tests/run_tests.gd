@@ -22,7 +22,7 @@ func _init() -> void:
 		var gun_size: int = _triangles_of(gun)
 		check("%s has a loose helmet" % team, body.find_children("helmet_*", "MeshInstance3D", true, false).size() == 1)
 		var helm: MeshInstance3D = body.find_children("helmet_*", "MeshInstance3D", true, false)[0]
-		check("%s body stays under 16,000 triangles, its gun under 4,000, its helmet under 1,800" % team, _triangles(body) - gun_size - _triangles_of(helm) <= 16000 and gun_size <= 4000 and _triangles_of(helm) <= 1800)
+		check("%s body stays under 16,000 triangles, its gun under 4,000, its helmet under 1,800" % team, _triangles_of(body.find_children("char_*", "MeshInstance3D", true, false)[0]) <= 16000 and gun_size <= 4000 and _triangles_of(helm) <= 1800)
 		check("%s has eyes and lids that bones can turn" % team, body.find_children("eyes_*", "MeshInstance3D", true, false).size() == 1 and Gaze.new(skeletons[0]).ready())
 		var close: MeshInstance3D = body.find_children("char_*", "MeshInstance3D", true, false)[0]
 		var found: Dictionary = {}
