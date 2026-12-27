@@ -77,6 +77,7 @@ def relax(v,f,n=1,w=.5,mask=None):
     for _ in range(n):
         s=np.stack([np.bincount(e[:,0],v[e[:,1],k],len(v)) for k in range(3)],1)/cnt; d=(s-v)*w; v=v+(d if mask is None else d*mask[:,None])
     return v
+LID=.80   # radians the lid bone turns until the eye is shut; the same number is in game/core/gaze.gd
 class Person(Man):
     """a body with its own face, already in the pose that the game uses as its rest pose"""
     def __init__(s,race,shape,scale=1.07):
@@ -98,7 +99,9 @@ class Person(Man):
                 for i,w in l: s.w[i,s.bones.index(n)]=w
         # The lids turn around the middle of the eye. How much each vertex follows is read from the shape of a closed eye.
         for k,side in(('l','left'),('r','right')):
-            d=target(f'expression/units/caucasian/eye-{side}-closure')*scale; e=s.eye[k]; r=v-e; a=.62; c_,s_=math.cos(a),math.sin(a); turned=np.stack([r[:,0],r[:,1]*c_-r[:,2]*s_,r[:,1]*s_+r[:,2]*c_],1)-r; w=np.clip((d*turned).sum(1)/((turned**2).sum(1)+1e-9),0,1)*(d[:,2]<0)*(np.linalg.norm(r,axis=1)<.04); b,h=s.bones.index('lid_'+k),s.bones.index('head'); s.w[:,b]=w*s.w[:,h]; s.w[:,h]*=1-w
+            d=target(f'expression/units/caucasian/eye-{side}-closure')*scale; e=s.eye[k]; r=v-e; near=(np.linalg.norm(r,axis=1)<.042)&(r[:,1]<.004)&(np.arange(len(v))<13380); ang=lambda q:np.arctan2(q[:,2],-q[:,1]); da=np.where(near,ang(r)-ang(r+d),0.); up_=near&(da>.55*da[near].max()); lo_=near&(da<.45*da[near].min())&(np.linalg.norm(r,axis=1)<s.eye_r*1.25)
+            # the lower lid stays where it is, so the upper one goes all the way down to it, along its whole width
+            xs=np.sort(r[up_][:,0]); lowline=np.array([ang(r[lo_][np.argsort(np.abs(r[lo_][:,0]-x))[:3]]).max() for x in xs]); need=np.array([(ang(r[up_][np.argsort(np.abs(r[up_][:,0]-x))[:2]]).min()-l)/max(.08,np.median(da[up_][np.argsort(np.abs(r[up_][:,0]-x))[:2]])) for x,l in zip(xs,lowline)]); need=np.convolve(np.pad(need,3,mode='edge'),np.ones(7)/7,'valid').clip(.76,2.4); w=np.clip(da.clip(0)*np.interp(r[:,0],xs,need)/LID,0,1); print('LID',side,'needs %.2f to %.2f, most %.2f'%(need.min(),need.max(),(da[up_]*np.interp(r[up_][:,0],xs,need)).max())); b,h=s.bones.index('lid_'+k),s.bones.index('head'); s.w[:,b]=w*s.w[:,h]; s.w[:,h]*=1-w
         s.w/=s.w.sum(1,keepdims=True).clip(1e-6); s.p=v
     def posed(s):
         bpy.context.view_layer.update(); T=np.stack([np.array(s.arm.pose.bones[b].matrix@s.arm.data.bones[b].matrix_local.inverted()) for b in s.bones]); A=np.einsum('vb,bij->vij',s.w,T); h=np.c_[s.v,np.ones(len(s.v))]; s.p=np.einsum('vij,vj->vi',A,h)[:,:3]; s.T=dict(zip(s.bones,T)); return s.p
@@ -168,13 +171,21 @@ def head(p,look):
     """the face with its skin, brows, lashes, beard shadow and short hair"""
     v=p.v; ez=p.eye['l'][2]; ey=p.eye['l'][1]; ex=abs(p.eye['l'][0]); A=lambda *n:np.max([amount(both(q) if '*' in q else target(q)) for q in n],0)
     lips=A('mouth/mouth-lowerlip-volume-incr','mouth/mouth-upperlip-volume-incr'); nose=A('nose/nose-point-width-incr','nose/nose-flaring-incr'); cheek=A('cheek/*-cheek-volume-incr'); ear=A('ears/*-ear-scale-incr'); bag=A('eyes/*-eye-bag-incr'); lid=np.clip(p.w[:,p.bones.index('lid_l')]+p.w[:,p.bones.index('lid_r')],0,1)
-    wrap=tree(q_:=p.shell('all',p.body,lambda c:c[2]>1.44*p.sc/1.07 and abs(c[0])<.135)); bpy.data.objects.remove(q_)
+    q_=p.shell('all',p.body,lambda c:c[2]>1.44*p.sc/1.07 and abs(c[0])<.135); put(q_,attr(q_,'rest',vec=True)); wrap=tree(q_); bpy.data.objects.remove(q_)
     hides=lambda c:abs(c[0])<.045 and ez-.095<c[2]<ez-.045 and c[1]<ey+.075 and (lambda h:h[0] is not None and h[3]<c[1]-(ey-.10)-.0045)(BVHTree.ray_cast(wrap,V((c[0],ey-.10,c[2])),V((0,1,0)),.3))
     body_=[f for f in p.body if not hides(p.v[f].mean(0))]
     o=p.shell('Head_face',body_,lambda c:c[2]>1.44*p.sc/1.07 and abs(c[0])<.135,None,lips=lips,nose=nose,cheek=cheek,ear=ear,bag=bag,lid=lid)
     W=p.w[sorted({i for f in body_ if p.v[f].mean(0)[2]>1.44*p.sc/1.07 and abs(p.v[f].mean(0)[0])<.135 for i in f})]
     for b in np.nonzero(W.sum(0)>1e-4)[0]: attr(o,'w%d'%b,W[:,b])
-    put(o,attr(o,'rest',vec=True)); finer(o,look.get('fine',3)); r=verts(o); attr(o,'rest',r,vec=True); g=lambda n:np.clip(attr(o,n),0,1)[:,None]; x,y,z=r.T; rg=np.random.default_rng(2)
+    put(o,attr(o,'rest',vec=True)); attr(o,'slit',np.zeros(len(o.data.vertices)))
+    # close the lips and the nostrils again with a dark skin just behind the edge, so nothing shines through
+    bm=bmesh.new(); bm.from_mesh(o.data); lay_=bm.verts.layers.float['slit']; ed=[e for e in bm.edges if e.is_boundary and all(v_.co.z>ez-.11 and v_.co.z<ez-.03 and abs(v_.co.x)<.05 and v_.co.y<ey+.05 for v_ in e.verts)]
+    ex=bmesh.ops.extrude_edge_only(bm,edges=ed)['geom']; nv=[q for q in ex if isinstance(q,bmesh.types.BMVert)]
+    for q in nv: q.co.y+=.0035; q[lay_]=1.
+    bmesh.ops.holes_fill(bm,edges=[q for q in ex if isinstance(q,bmesh.types.BMEdge) and all(w in nv for w in q.verts)],sides=0); bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>4]); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(o.data); bm.free(); o.data.polygons.foreach_set('use_smooth',[True]*len(o.data.polygons))
+    loops=o.copy(); loops.data=o.data.copy(); loops.name='Head_base'; bpy.context.scene.collection.objects.link(loops); n0=len(o.data.vertices)
+    finer(o,look.get('fine',3)); put(loops,verts(o)[:n0]); attr(loops,'rest',verts(loops),vec=True)   # the light copy keeps the clean loops around eyes and lips
+    r=verts(o); attr(o,'rest',r,vec=True); g=lambda n:np.clip(attr(o,n),0,1)[:,None]; x,y,z=r.T; rg=np.random.default_rng(2)
     big=lambda s,k:sum(np.sin(r@q*s+ph) for q,ph in zip(rg.normal(size=(k,3)),rg.random(k)*6))[:,None]/k**.5
     base=lin(look['skin']); red=lin(look['red']); c=np.tile(base,(len(r),1)); mix=lambda c,to,a:c+(to-c)*np.clip(a,0,1)
     c=mix(c,red,.42*g('nose')+.30*g('cheek')+.55*g('ear')); c=mix(c,base*.62,.45*g('bag')); c=mix(c,red*.8,.35*g('lid')); c=mix(c,lin(look['lips']),.78*smooth01(.25,.75,g('lips')))
@@ -182,7 +193,7 @@ def head(p,look):
     # beard shadow: jaw, chin and upper lip
     jaw=smooth01(ez-.052,ez-.074,z)*smooth01(ez-.155,ez-.125,z)*smooth01(ey+.095,ey+.060,y); side=smooth01(.050,.062,np.abs(x))*smooth01(ey+.02,ey+.045,y)*smooth01(ey+.090,ey+.078,y)*smooth01(ez-.005,ez-.02,z)*smooth01(ez-.09,ez-.06,z)
     beard=np.clip(jaw+side,0,1)*(1-.95*smooth01(.12,.4,g('lips')[:,0]))*(1-g('nose')[:,0])*look.get('beard',1.); c=mix(c,lin(look['hair'])*1.5+.02,.42*beard[:,None])
-    top=max(z); line=ez+.066-.030*np.clip((np.abs(x)-.040)/.035,0,1)-.085*smooth01(ey+.030,ey+.075,y); scalp=smooth01(-.004,.010,z-line-.0014*np.sin(x*310)-.0012*np.sin(x*170+1))*(1-smooth01(.10,.35,g('ear')[:,0])); nape=smooth01(ey+.10,ey+.13,y)*smooth01(ez-.075,ez-.055,z)*(1-smooth01(.10,.35,g('ear')[:,0])); scalp=np.maximum(scalp,nape)*~((np.abs(x)>.060)&(y>ey+.055)&(y<ey+.128)&(z<ez+.022)); c=mix(c,lin(look['hair'])*.9,.80*scalp[:,None])
+    top=max(z); line=ez+.066-.030*np.clip((np.abs(x)-.040)/.035,0,1)-.085*smooth01(ey+.030,ey+.075,y); scalp=smooth01(-.004,.010,z-line-.0014*np.sin(x*310)-.0012*np.sin(x*170+1))*(1-smooth01(.10,.35,g('ear')[:,0])); nape=smooth01(ey+.10,ey+.13,y)*smooth01(ez-.075,ez-.055,z)*(1-smooth01(.10,.35,g('ear')[:,0])); scalp=np.maximum(scalp,nape)*~((np.abs(x)>.060)&(y>ey+.055)&(y<ey+.128)&(z<ez+.022)); c=mix(c,lin(look['hair'])*.9,.93*scalp[:,None]); c=mix(c,lin('#1a0b08'),.93*smooth01(.12,.7,attr(o,'slit'))[:,None])
     scar=np.zeros(len(r))
     for q in look.get('scars',[]):
         q=np.array(q); P2=np.c_[x,z-ez]
@@ -223,14 +234,14 @@ def head(p,look):
         kd=KDTree(len(lash_roots)); [kd.insert(V(q),i) for i,q in enumerate(lash_roots)]; kd.balance(); near=np.array([kd.find(V(q))[2] if abs(q[2]-ez)<.03 and q[1]<ey+.03 else 9. for q in r]); up_=np.where(z>ez-.001,1.,.42); c=mix(c,lin('#140c08'),(up_*(1-smooth01(.0009,.0026,near)))[:,None])
     dots=ra.random(len(r))**3; c=mix(c,lin(look['hair'])*.8,(beard*dots*.75*look.get('beard',1.))[:,None]); colour(o,c.clip(0,1))
     # into the pose: skin by its weights, the rest with the head
-    A_=np.stack([p.T[b] for b in p.bones]); Wn=Wh/Wh.sum(1,keepdims=True).clip(1e-6); put(o,np.einsum('vb,bij,vj->vi',Wn,A_,np.c_[r,np.ones(len(r))])[:,:3]); p.give(o,Wn); o['skin']=1
+    A_=np.stack([p.T[b] for b in p.bones]); Wn=Wh/Wh.sum(1,keepdims=True).clip(1e-6); put(o,np.einsum('vb,bij,vj->vi',Wn,A_,np.c_[r,np.ones(len(r))])[:,:3]); p.give(o,Wn); o['skin']=1; rb=verts(loops); Wb=np.stack([attr(loops,'w%d'%b) if loops.data.attributes.get('w%d'%b) else np.zeros(len(rb)) for b in range(len(p.bones))],1); Wb/=Wb.sum(1,keepdims=True).clip(1e-6); put(loops,np.einsum('vb,bij,vj->vi',Wb,A_,np.c_[rb,np.ones(len(rb))])[:,:3]); p.give(loops,Wb); loops.hide_render=True; o['low']=loops.name
     for h in hs:
         if h.name.startswith('Head_lash'):
             kd=KDTree(len(r)); [kd.insert(V(q),i) for i,q in enumerate(r)]; kd.balance(); near=[kd.find(V(q))[1] for q in verts(h)[::8].repeat(8,0)][:len(h.data.vertices)]; put(h,np.einsum('ij,vj->vi',p.T['head'],np.c_[verts(h),np.ones(len(near))])[:,:3]); p.give(h,Wn[near])
         else: p.stiff(h,'head')
     return [o]+hs
 REID=dict(race='caucasian',shape=[('macrodetails/universal-male-young-averagemuscle-averageweight',.35),('macrodetails/universal-male-young-maxmuscle-averageweight',.65),('head/head-square',.45),('head/head-age-incr',.25),('chin/chin-width-incr',.45),('chin/chin-prominent-incr',.25),('chin/chin-bones-incr',.35),('nose/nose-hump-incr',.35),('nose/nose-scale-depth-incr',.15),('cheek/*-cheek-bones-incr',.35),('cheek/*-cheek-inner-decr',.3),('eyebrows/eyebrows-trans-down',.35),('eyebrows/eyebrows-trans-forward',.3),('expression/units/caucasian/eye-left-slit',.08),('expression/units/caucasian/eye-right-slit',.08),('eyes/*-eye-height2-decr',.20),('mouth/mouth-scale-horiz-incr',.25),('neck/neck-scale-horiz-incr',.35)],
-    look=dict(skin='#c08a6c',red='#a85c45',lips='#93503f',hair='#2b1d13',hair2='#4a3422',iris='#5c6e70',brow_z=.0160,beard=1.,shave=(.0014,.0034),stubble=9000))
+    look=dict(skin='#c08a6c',red='#a85c45',lips='#93503f',hair='#1d1813',hair2='#3b3127',iris='#5c6e70',brow_z=.0160,beard=1.,shave=(.0014,.0034),stubble=9000))
 WEI=dict(race='asian',shape=[('macrodetails/universal-male-young-averagemuscle-averageweight',.45),('macrodetails/universal-male-young-maxmuscle-averageweight',.55),('head/head-diamond',.30),('head/head-rectangular',.30),('head/head-age-incr',.55),('mouth/mouth-scale-horiz-incr',.55),('mouth/mouth-upperlip-volume-decr',.5),('mouth/mouth-lowerlip-volume-decr',.4),('eyebrows/eyebrows-trans-forward',.35),('cheek/*-cheek-bones-incr',.60),('cheek/*-cheek-volume-decr',.35),('chin/chin-width-incr',.15),('chin/chin-prominent-incr',.30),('eyebrows/eyebrows-angle-down',.45),('eyebrows/eyebrows-trans-down',.15),('eyes/*-eye-epicanthus-in',.35),('eyes/*-eye-height2-decr',.25),('nose/nose-scale-depth-incr',.20),('mouth/mouth-angles-down',.35)],
     look=dict(skin='#bd8d66',red='#a3573d',lips='#8d5242',hair='#0d0b0a',hair2='#1d1815',iris='#2e180c',beard=.55,shave=(.0008,.0018),stubble=2600,brow=340,arch=.0050,scars=[[(.0195,.030),(.0265,.013)],[(.0300,-.014),(.0345,-.034),(.0330,-.046)]]))
 LOOKS=dict(reef=REID,ember=WEI)

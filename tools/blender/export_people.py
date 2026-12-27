@@ -10,13 +10,18 @@ LIMIT=dict(char=15400,helm=1500)   # triangles of the close model and of the hel
 REACH=dict(Head=.0085,Uniform=.009,Trousers=.009,Scarf=.013,Boots=.007,Gloves=.0045,Vest=.007)
 CONTACT=dict(Uniform=.20,Trousers=.20,Vest=.20,Belt=.20,Boots=.20,Gloves=.20)   # how much of the shadow of the neighbours stays, because parts can be taken off
 def light_copy(o):
-    n=int(o['tri']); c=o.copy(); c.data=o.data.copy(); bpy.context.scene.collection.objects.link(c); me=c.data
+    n=int(o['tri']); o=bpy.data.objects[o['low']] if o.get('low') else o; face=o.name.startswith('Head_base'); c=o.copy(); c.hide_render=False; c.data=o.data.copy(); bpy.context.scene.collection.objects.link(c); me=c.data
     for a in [a.name for a in me.attributes if not a.is_internal and a.name not in('position','material_index','sharp_face','sharp_edge') and a.domain in('POINT','CORNER')]: 
         try: me.attributes.remove(me.attributes[a])
         except Exception: pass
     c.data.materials.clear(); bpy.context.view_layer.objects.active=c; tri=sum(len(p.vertices)-2 for p in me.polygons)
-    if tri>n: m=c.modifiers.new('d','DECIMATE'); m.ratio=n/tri; m.use_collapse_triangulate=True; bpy.ops.object.modifier_apply({'object':c},modifier='d') if False else apply_mod(c)
+    if tri>n: m=c.modifiers.new('d','DECIMATE'); m.ratio=n/tri; m.use_collapse_triangulate=True; (keep_face(c,m) if face else None); apply_mod(c); (c.vertex_groups.remove(c.vertex_groups['keep']) if face else None)
     c.data.polygons.foreach_set('use_smooth',[True]*len(c.data.polygons)); return c
+def keep_face(c,m):
+    """eyes, nose and mouth keep nearly all their points; the back of the head and the neck give theirs away"""
+    v=verts(c); g=c.vertex_groups.new(name='keep'); front=v[:,1].min(); top=v[:,2].max(); w=smooth01(front+.105,front+.055,v[:,1])*smooth01(top-.255,top-.225,v[:,2])*smooth01(top-.055,top-.085,v[:,2]); w=np.maximum(w,.8*smooth01(.068,.076,np.abs(v[:,0]))*smooth01(top-.20,top-.18,v[:,2])*smooth01(top-.09,top-.11,v[:,2]))   # and the ears
+    for i,x in enumerate(w): g.add([i],float(.55+.45*(1-x)),'REPLACE')
+    m.vertex_group='keep'; m.vertex_group_factor=1.5
 def apply_mod(c):
     bpy.ops.object.select_all(action='DESELECT'); c.select_set(True); bpy.context.view_layer.objects.active=c; bpy.ops.object.modifier_apply(modifier=c.modifiers[0].name)
 def groups_all(o,bones):
@@ -29,8 +34,8 @@ def unwrap(o,ids):
     me=o.data
     while me.uv_layers: me.uv_layers.remove(me.uv_layers[0])
     me.uv_layers.new(name='UVMap'); bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(66),island_margin=.0,correct_aspect=False); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
-    uv=me.uv_layers['UVMap'].data; q=np.empty(len(uv)*2); uv.foreach_get('uv',q); q=q.reshape(-1,2); lp=np.repeat(ids,[p.loop_total for p in me.polygons]); k=np.array([TEXEL.get(n,1.) for n in PARTS]); q*=k[lp][:,None]; uv.foreach_set('uv',q.ravel())
-    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True,margin_method='FRACTION',margin=.0012,scale=True); bpy.ops.object.mode_set(mode='OBJECT'); w=me.uv_layers.new(name='Part'); a=np.zeros((len(uv),2)); a[:,0]=(lp+.5)/32; w.data.foreach_set('uv',a.ravel()); me.uv_layers.active=me.uv_layers['UVMap']; me.uv_layers['UVMap'].active_render=True
+    n=len(me.loops); uv=me.uv_layers['UVMap'].data; q=np.empty(n*2); uv.foreach_get('uv',q); q=q.reshape(-1,2); lp=np.repeat(ids,[p.loop_total for p in me.polygons]); k=np.array([TEXEL.get(n,1.) for n in PARTS]); q*=k[lp][:,None]; uv.foreach_set('uv',q.ravel())
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True,margin_method='FRACTION',margin=.0012,scale=True); bpy.ops.object.mode_set(mode='OBJECT'); me.uv_layers.new(name='Part'); w=me.uv_layers['Part']; assert len(me.loops)==n; a=np.zeros((n,2)); a[:,0]=(lp+.5)/32; w.data.foreach_set('uv',a.ravel()); me.uv_layers.active=me.uv_layers['UVMap']; me.uv_layers['UVMap'].active_render=True
 def rewire(m,kind):
     """lets a material shine with its own colour, or with roughness and metal"""
     t=m.node_tree; b=t.nodes['Principled BSDF']; out=next(n for n in t.nodes if n.type=='OUTPUT_MATERIAL'); e=t.nodes.new('ShaderNodeEmission')

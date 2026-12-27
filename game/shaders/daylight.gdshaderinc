@@ -2,7 +2,7 @@
 // It is written out here because the engine's own material does far more work for every pixel than this scene needs.
 // All directions are in view space. The sun is the one set in spice_depot.gd.
 const vec3 TO_SUN = vec3(0.7199, 0.4067, 0.5624);
-const vec3 SUN = vec3(1.06, 0.60, 0.33);
+const vec3 SUN = vec3(1.05, 0.68, 0.44);
 const vec3 SKY = vec3(0.40, 0.375, 0.41);
 const vec3 GROUND = vec3(0.285, 0.225, 0.20);
 vec3 daylight(vec3 n, vec3 to_eye, vec3 to_sun, vec3 up, vec3 colour, float rough, float metal, float f0, float shade) {

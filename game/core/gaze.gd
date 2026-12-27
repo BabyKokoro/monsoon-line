@@ -4,7 +4,7 @@ extends RefCounted
 
 const REACH: float = 0.50        # radians an eye can turn before the head has to help
 const NECK: float = 0.95         # radians the head can turn
-const SHUT: float = 0.66         # radians the upper lid travels until the eye is closed
+const SHUT: float = 0.80         # radians the upper lid travels until the eye is closed
 
 var closed: float = 0.0          # 0 open, 1 shut
 var turn: Vector2 = Vector2.ZERO # what the eyes do now: right and up, in radians

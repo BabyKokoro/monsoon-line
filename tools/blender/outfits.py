@@ -219,7 +219,7 @@ class Dress(Outfit):
         s.molle('Front_molle',fb,(0,-.42,1.362),(1,0,0),(0,0,1),.190,1,'Vest'); s.molle('Back_molle',kb,(0,.42,1.215),(-1,0,0),(0,0,1),.230,3,'Vest')
         m=s.mags('Vest',fb,(-.080,0,.080),1.205,.072,.135,.030,False)
         a=lay('Admin_pouch',fb,(.0,-.42,1.322),(1,0,0),(0,0,1),(.170,.062),ge,t=.012,edge=.006,stiff=.02); s.on('Vest',a,60,'spine_03'); s.on('Badge',lay('Name_tape',fb,(-.0,-.42,1.392),(1,0,0),(0,0,1),(.120,.026),cloth(('#2a2f2b',),seams=True),t=.003,edge=.0015,stiff=.01),24,'spine_03')
-        r=lay('Radio_pouch',cb,(.165,-.130,1.225),(.75,.66,0),(0,0,1),(.066,.120),ge,t=.036,edge=.010,stiff=.03,power=3); s.on('Vest',r,90,'spine_03'); t=np.array([(.205,-.135,1.27),(.205,-.135,1.33)]); s.on('Vest',rod('Radio',(.192,-.140,1.262),(.192,-.140,1.322),.020,polymer('#141617')),60,'spine_03'); s.on('Vest',rod('Antenna',(.200,-.128,1.32),(.214,-.092,1.49),.0036,polymer('#0d0e0e')),24,'spine_03')
+        r=lay('Radio_pouch',cb,(.165,-.130,1.225),(.75,.66,0),(0,0,1),(.066,.120),ge,t=.036,edge=.010,stiff=.03,power=3); s.on('Vest',r,90,'spine_03'); q=verts(r); m_=q.mean(0); hi=q[:,2].max(); s.on('Vest',rod('Radio',(m_[0],m_[1],hi-.02),(m_[0],m_[1],hi+.042),.020,polymer('#141617')),60,'spine_03')
         h=lay('Back_pack',kb,(0,.46,1.330),(-1,0,0),(0,0,1),(.180,.200),ge,t=.044,edge=.018,stiff=.03,round_=.030,power=2.6); s.on('Vest',h,120,'spine_03'); s.on('Badge',lay('Badge_back',tree(h),(0,.50,1.335),(-1,0,0),(0,0,1),(.130,.130),picture(BADGE+'badge_reef.png',.130,.130),t=.0035,edge=.002,stiff=.014,shape=cutout(BADGE+'badge_reef.png',.130,.130),step=.0020),150,'spine_03'); s.on('Vest',ribbon('Drag_handle',tree(k),[(-.040,.20,1.440),(0,.235,1.462),(.040,.20,1.440)],.026,web(s.pal['webc']),t=.006,steps=24,cling=.0),30,'spine_03')
     def join_bv(s,os,sh):
         v=[];f=[]
@@ -250,8 +250,8 @@ def mesh_ball(n,c,r,ma): o=ball(n,c,r,ma); return apply(o)
 WEAPON=dict(ember=('ironhorn',.27),reef=('swiftlet',.165))
 def person(team,dress=True):
     """everything of one character, in the pose the game starts from"""
-    L=LOOKS[team]; p=Person(L['race'],L['shape']); w,fore=WEAPON[team]; pre=set(bpy.data.objects); hold(p,w,(-.075,-.315,1.235),(.30,-.93,-.16),fore=fore,hd=(3,0,-4)); gun=[o for o in set(bpy.data.objects)-pre if o.type=='MESH' and not o.hide_render]; p.posed(); d=Dress(p,team); d.gun=gun; hs=head(p,L['look']); clipneck(hs[0]); [d.add('Head',o) for o in hs]
-    for o,n in zip(hs,[3300]+[0]*9): o['tri']=n
+    L=LOOKS[team]; p=Person(L['race'],L['shape']); w,fore=WEAPON[team]; pre=set(bpy.data.objects); hold(p,w,(-.075,-.315,1.235),(.30,-.93,-.16),fore=fore,hd=(3,0,-4)); gun=[o for o in set(bpy.data.objects)-pre if o.type=='MESH' and not o.hide_render]; p.posed(); d=Dress(p,team); d.gun=gun; hs=head(p,L['look']); clipneck(hs[0]); clipneck(bpy.data.objects[hs[0]['low']]); [d.add('Head',o) for o in hs]
+    for o,n in zip(hs,[6200]+[0]*9): o['tri']=n
     if dress: d.all()
     return p,d
 def clipneck(o):
@@ -259,6 +259,7 @@ def clipneck(o):
     for v in o.data.vertices:
         for q in v.groups: W_[v.index,q.group]=q.weight
     for i,(n,_) in enumerate(g): attr(o,'g%d'%i,W_[:,i])
+    if not o.data.attributes.get('paint'): colour(o,np.ones((len(r),3)))
     pc=np.empty(len(r)*4); o.data.attributes['paint'].data.foreach_get('color',pc); pc=pc.reshape(-1,4)[:,:3]; [attr(o,'c%d'%i,pc[:,i]) for i in range(3)]; clip(o,r[:,2]-1.475+.9*(np.abs(r[:,0])-.09).clip(0)*-1); colour(o,np.stack([attr(o,'c%d'%i) for i in range(3)],1)); o.vertex_groups.clear()
     for i,(n,_) in enumerate(g):
         a=attr(o,'g%d'%i); q=np.nonzero(a>.005)[0]
