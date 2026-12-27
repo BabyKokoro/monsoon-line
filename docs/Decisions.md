@@ -111,3 +111,4 @@
 | 107 | Bot memutari orang yang menghalangi. Jika tidak ada ruang, bot mencoba sisi lain, lalu berbalik | Permintaan pemilik proyek |
 | 108 | Setiap bagian karakter harus menempel. Ekspor berhenti jika ada bagian yang mengawang | Laporan pemilik proyek: pisau, gagang ransel, dan mikrofon |
 | 109 | Inspect senjata dengan tombol Alt, dibuat bersama bagian Body dan pilihan senjata di Fighters | Permintaan pemilik proyek |
+| 110 | Cahaya map dan langit tetap tidak dikompres. Kompresi BC7 dicoba lalu dibatalkan | Satu gambar menjadi 2776 ms, dari 538 ms, pada penggambar perangkat lunak. Manfaatnya di GPU asli belum terbukti |
