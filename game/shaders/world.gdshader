@@ -13,6 +13,7 @@ uniform float shine : hint_range(0.0, 1.0) = 1.0;
 uniform float light_gain = 2.4;
 uniform float fill_gain = 1.0;
 uniform bool floor_surface = false;
+uniform bool mirrors = true;   // floors and steel; dry brick, plaster, wood and cloth return no picture of the sky
 uniform vec3 lamps[9];
 uniform vec4 flash = vec4(0.0); // place and strength of the last muzzle flash
 varying vec3 world_pos;
@@ -45,7 +46,7 @@ void fragment() {
 	light += vec3(1.0, 0.72, 0.40) * flash.w * max(dot(world_normal, normalize(to_flash)), 0.0) / (1.0 + dot(to_flash, to_flash) * 0.55);
 	vec3 lit = base * light * relief;
 	vec3 view = normalize(world_pos - CAMERA_POSITION_WORLD);
-	if (shine > 0.0) {
+	if (mirrors && shine > 0.0) {
 		vec3 n = floor_surface ? normalize(vec3(bump.x, 1.7, -bump.y)) : world_normal;
 		float gloss = 1.0 - detail.z;
 		float fresnel = 0.03 + 0.97 * pow(1.0 - clamp(dot(-view, n), 0.0, 1.0), 5.0);

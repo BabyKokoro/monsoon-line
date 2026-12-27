@@ -10,7 +10,9 @@ Dokumen ini mengatur AI yang mengerjakan repositori, bukan bot di dalam game. Pe
 4. Kerjakan di branch `feat/`, `fix/`, atau `docs/`. Jangan commit langsung ke `main`.
 5. Jalankan `sh data/run_tests.sh`, ditambah tes Godot setelah tersedia.
 6. Buat pratinjau: screenshot, render, atau video pendek.
-7. Perbarui `docs/Progress.md`, lalu buka pull request. Pemilik proyek yang melakukan merge.
+7. Perbarui `docs/Progress.md`, lalu buka pull request.
+8. Tayangkan versi uji coba: `sh tools/web/build.sh test`, lalu `sh tools/web/deploy.sh test`. Kirim link uji coba dan link pull request bersama-sama.
+9. Pemilik proyek yang melakukan merge. Setelah itu workflow `web` memperbarui game utama. Jangan memperbarui game utama dengan tangan.
 
 ## Batas
 

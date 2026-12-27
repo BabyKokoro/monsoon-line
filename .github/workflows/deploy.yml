@@ -1,0 +1,48 @@
+name: web
+# Every pull request proves that the web version can be built. After the merge the real game is replaced by it.
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Keep Godot between runs
+        id: kept
+        uses: actions/cache@v4
+        with:
+          path: ~/godot48
+          key: godot-4.8-stable-web
+      - name: Get Godot 4.8 and its web template
+        if: steps.kept.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot48 && cd /tmp
+          base=https://github.com/godotengine/godot/releases/download/4.8-stable
+          curl -sSL -o godot.zip $base/Godot_v4.8-stable_linux.x86_64.zip && unzip -q godot.zip && mv Godot_v4.8-stable_linux.x86_64 ~/godot48/godot
+          curl -sSL -o templates.tpz $base/Godot_v4.8-stable_export_templates.tpz
+          unzip -q -j templates.tpz templates/version.txt templates/web_nothreads_release.zip templates/web_nothreads_debug.zip -d ~/godot48/templates
+      - name: Build
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates && cp -r ~/godot48/templates ~/.local/share/godot/export_templates/4.8.stable
+          GODOT=~/godot48/godot sh tools/web/build.sh
+          sh -c 'cat build/web/index.service.worker.js | head -3'
+      - name: Put it online
+        if: github.event_name == 'push'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          PUSH_URL="https://x-access-token:$TOKEN@github.com/${{ github.repository }}" sh tools/web/deploy.sh

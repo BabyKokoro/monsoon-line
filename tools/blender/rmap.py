@@ -226,7 +226,7 @@ for x0,x1 in SHEDS:
     b('Shed_in_table',x0+1.2,x0+3.4,-7.75,-7.05,.78,.84,P['wood'],bev=0); [b('Shed_in_leg',a,a+.07,c,c+.07,0,.78,P['wood'],bev=0) for a in(x0+1.25,x0+3.28) for c in(-7.72,-7.15)]
     b('Shed_in_crate',x1-1.7,x1-.8,-7.7,-6.9,0,.9,boards,bev=0); b('Shed_in_box',x0+1.5,x0+2.0,-7.6,-7.2,.84,1.06,sack,bev=.06)
 # piles, tyres and boats are in quay.py
-for i in range(6): barrel(-16+i*.62,-20.9,0,P['teal'] if i in(1,4) else None)
+for i in range(6): barrel(-16+i*.62,-21.25,0,P['teal'] if i in(1,4) else None)
 bpy.ops.wm.save_as_mainfile(filepath=OUT+'map_spice_depot.blend')
 # plan view
 world((.75,.8,.82),.9); L=light((-30,-30,60),(0,0,0),26000,14,(1,.95,.88)); cam((0,0,80),(0,0,0),50,64)

@@ -20,6 +20,9 @@ def helmet_on(c):
     c.set_source_rgba(1,1,1,1); lid(c); c.fill(); c.set_line_width(2.4); c.move_to(24,43); c.curve_to(26,52,33,55,39,52); c.line_to(41,38); c.stroke(); c.set_operator(C.OPERATOR_CLEAR); c.set_line_width(2.2); c.move_to(9,31); c.curve_to(22,37,40,34,56,30); c.stroke()
 def helmet_off(c):
     c.set_source_rgba(1,1,1,1); lid(c); c.set_line_width(2.8); c.set_line_join(C.LINE_JOIN_ROUND); c.set_dash([5,3.4]); c.stroke()
+def arrow(c): c.set_source_rgba(1,1,1,1); c.move_to(60,32); c.line_to(8,9); c.line_to(20,32); c.line_to(8,55); c.close_path(); c.fill()
+def dot(c): c.set_source_rgba(1,1,1,1); c.arc(16,16,14.5,0,7); c.fill()
+draw('arrow',64,64,arrow); draw('dot',32,32,dot)
 draw('head',64,62,head); draw('helmet_on',64,58,helmet_on); draw('helmet_off',64,58,helmet_off)
 n=[p for p in sizes]; W=760; sheet=np.full((260,W,3),215,np.uint8); x=y=10
 for k in n:

@@ -68,6 +68,8 @@ func _run() -> void:
 	await _next_life()
 	await _screen()
 	await _going_down()
+	await _solid_world()
+	await _friends_and_blasts()
 	quit(1 if failed > 0 else 0)
 
 ## Crouching after the jump keeps the speed of the run. Only a jump out of a crouch is slow.
@@ -808,11 +810,14 @@ func _glass() -> void:
 		for s: Dictionary in scene.effects._shard:
 			if s["life"] > 0.0:
 				flying += 1
-				low += 1 if s["down"] >= 2 and s["at"].y < 0.2 else 0
-		check("the pieces fall to the ground (%d of %d)" % [low, flying], flying > 10 and low == flying)
+				# Since the eighth play test a piece may also lie on a crate or a shelf, but something has to carry it.
+				var under: Dictionary = scene.get_world_3d().direct_space_state.intersect_ray(Ray.make(s["at"] + Vector3.UP * 0.01, s["at"] + Vector3.DOWN * 0.04))
+				low += 1 if s["down"] >= 2 and not under.is_empty() else 0
+		check("every piece lies on something (%d of %d)" % [low, flying], flying > 10 and low == flying)
 	else:
 		check("found a window to shoot", false)
 	await _windows()
+	await _lamps()
 
 ## Windows are openings: eyes pass the glass, a round breaks it and flies on, grenades and blasts break it too.
 func _windows() -> void:
@@ -931,6 +936,134 @@ func _going_down() -> void:
 	while Loadout.chosen["main"] != before:
 		Loadout.step(0, 1)
 	Loadout.store()
+
+## A lamp goes out when its bulb or shade is hit, takes its light along, and burns again later.
+func _lamps() -> void:
+	var map: SpiceDepot = scene.map
+	var space: PhysicsDirectSpaceState3D = scene.get_world_3d().direct_space_state
+	scene.effects.clear()
+	var hits: int = 0
+	for b: Vector3 in map.bulbs:
+		for way: Vector3 in [Vector3(1.2, -1.6, 0.4), Vector3(-1.2, -1.6, 0.4), Vector3(0.4, -1.6, 1.2), Vector3(0.4, -1.6, -1.2)]:
+			var hit: Dictionary = space.intersect_ray(Ray.make(b + way, b - way * 0.3))
+			if not hit.is_empty() and map.bulb_at(hit["position"]) >= 0:
+				hits += 1
+				break
+	check("every lamp can be hit from below (%d of %d)" % [hits, map.bulbs.size()], hits == map.bulbs.size())
+	var at: Vector3 = map.bulbs[1]
+	var shot: Dictionary = space.intersect_ray(Ray.make(at + Vector3(0.4, -1.6, 1.2), at - Vector3(0.1, -0.4, 0.3)))
+	scene.effects.bullet(shot, Vector3.UP, true)
+	var shine: PackedVector3Array = map.world_materials[0].get_shader_parameter("lamps")
+	check("a shot puts out one lamp, its glow, its mirror in the floor and its baked light", map.dark.size() == 1 and map.dark.has(1) and shine[1].y < -100.0 and shine[0] == map.bulbs[0] and map.world_materials[0].get_shader_parameter("light_map") != map._light_map)
+	map.dark[1] = 0.2
+	await frames(30)
+	check("after a while it burns again", map.dark.is_empty() and map.world_materials[0].get_shader_parameter("light_map") == map._light_map)
+	scene.effects.explosion(map.bulbs[3] + Vector3.DOWN * 2.2)
+	check("a blast puts out the lamp above it", map.dark.has(3))
+	scene.effects.clear()
+	check("a new round lights all lamps", map.dark.is_empty())
+
+## Nothing holds the player for good, and nobody else walks into things.
+func _solid_world() -> void:
+	var p: Player = scene.player
+	seed(4)
+	scene.respawn()
+	scene.away = -1.0
+	for t: PracticeTarget in scene.targets:
+		t.frozen = true
+		t.position = Vector3(0, 60.0 + t.number * 4.0, 0)
+	var shut_in: Array[String] = []
+	var tried: int = 0
+	for c: Vector3 in [Vector3(-13, 0, 18.5), Vector3(13, 0, 14.5), Vector3(-6.5, 0, 13.2), Vector3(6.5, 0, 18.4)]:
+		for n: int in 14:
+			var turn: float = TAU * n / 14.0
+			p.global_position = c + Vector3(cos(turn) * 2.6, 0.1, 0.9 + sin(turn) * 1.9)
+			p.velocity = Vector3.ZERO
+			await physics_frame
+			if p.test_move(p.global_transform, Vector3(0.1, 0, 0)) and p.test_move(p.global_transform, Vector3(-0.1, 0, 0)):
+				continue   # started inside something
+			tried += 1
+			for leg: int in 3:
+				var to: Vector3 = c + Vector3(randf_range(-1.7, 1.7), 0, randf_range(0.6, 1.6)) - p.global_position
+				p.heading = rad_to_deg(atan2(to.x, -to.z))
+				p.move = Vector2(0, -1)
+				p.want_jump = randf() < 0.5
+				p.want_crouch = randf() < 0.3
+				await frames(30)
+			p.want_jump = false
+			p.want_crouch = false
+			var most: float = 0.0
+			for d: int in 8:
+				var at: Vector3 = p.global_position
+				p.heading = d * 45.0
+				await frames(28)
+				most = maxf(most, p.global_position.distance_to(at))
+			if most < 0.4:
+				shut_in.append(str(p.global_position))
+	p.move = Vector2.ZERO
+	check("the player always gets away from the barrels (%d tries, set free %d times) %s" % [tried, p.freed, ", ".join(shut_in)], tried > 25 and shut_in.is_empty())
+	# Walkers, with pushing in between: a body never enters the map.
+	var girth: CapsuleShape3D = CapsuleShape3D.new()
+	girth.radius = 0.22
+	girth.height = 1.2
+	var q: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	q.shape = girth
+	q.collision_mask = Ray.MAP
+	p.global_position = Vector3(-17, 0.1, -4.6)
+	for t: PracticeTarget in scene.targets:
+		t.frozen = false
+		t.position = t.point_at(t.progress)
+	await frames(30)
+	var inside: Dictionary = {}
+	var walked: float = 0.0
+	for i: int in 1500:
+		await physics_frame
+		if i % 90 == 0:
+			for t: PracticeTarget in scene.targets:
+				t.shove(Vector3(randf_range(-0.6, 0.6), 0, randf_range(-0.6, 0.6)))
+		for t: PracticeTarget in scene.targets:
+			walked += t._v / 60.0
+			q.transform = Transform3D(Basis.IDENTITY, t.global_position + Vector3.UP * 1.05)
+			if t.down < 0.0 and not scene.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+				inside["%.0f,%.0f" % [t.global_position.x, t.global_position.z]] = int(inside.get("%.0f,%.0f" % [t.global_position.x, t.global_position.z], 0)) + 1
+	check("nobody walks through a thing (%s), and they keep walking (%.0f m each)" % [str(inside), walked / 9.0], inside.is_empty() and walked / 9.0 > 40.0)
+
+## A grenade does not hurt friends, but it shakes them. A flash blinds them like everybody else. Far people are drawn from the light copy.
+func _friends_and_blasts() -> void:
+	var friend: PracticeTarget = scene.targets[5]
+	var foe: PracticeTarget = scene.targets[0]
+	for t: PracticeTarget in scene.targets:
+		t.frozen = true
+		t.stunned = 0.0
+		if t.down >= 0.0:
+			t._stand_up()
+		t.position = Vector3(0, 60.0 + t.number * 4.0, 0)
+	_open_line(foe, 12.0)
+	friend.position = foe.position + Vector3(-2.0, 0, 0)
+	friend.health = 100.0
+	friend.shaken = 0.0
+	foe.health = 100.0
+	scene.player.global_position = Vector3(-26, 0.1, 4.0)
+	await frames(3)
+	var g: Thrown = Thrown.new()
+	scene.add_child(g)
+	g.setup("squall", scene.weapons.item_look("squall"), foe.position + Vector3(-1.0, 0.3, 0), Vector3.ZERO)
+	scene._go_off(g)
+	check("a grenade between a friend and an enemy hurts only the enemy, and shakes the friend (%.0f, %.0f)" % [friend.health, foe.health], friend.health == 100.0 and foe.health < 60.0 and friend.shaken > 0.5)
+	if foe.down >= 0.0:
+		foe._stand_up()
+		_open_line(foe, 12.0)
+	friend.position = foe.position + Vector3(-2.0, 0, 0)
+	await frames(3)
+	g = Thrown.new()
+	scene.add_child(g)
+	g.setup("whiteout", scene.weapons.item_look("whiteout"), foe.position + Vector3(-1.0, 0.6, 0), Vector3.ZERO)
+	scene._go_off(g)
+	check("a flash blinds friends as well", friend.stunned > 1.0 and foe.stunned > 1.0)
+	friend.show_for(20.0)
+	var far: bool = friend._distant.visible and not friend._close.visible
+	friend.show_for(6.0)
+	check("people far away are drawn from the light copy", far and friend._close.visible and not friend._distant.visible and friend._distant.mesh.surface_get_array_len(0) * 3 < friend._close.mesh.surface_get_array_len(0))
 
 ## Nobody overlaps, and planted feet do not slide.
 func _people() -> void:

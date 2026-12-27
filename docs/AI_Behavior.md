@@ -23,7 +23,7 @@ Keahlian naik bersama pangkat, tetapi tidak ada bot yang bodoh:
 | Telinga | Mendengar tembakan, langkah, dan isi ulang. Hanya memperoleh lokasi perkiraan |
 | Laporan rekan | Datang setelah jeda 0,3 sampai 0,8 detik |
 
-Smoke menutup mata. Flashbang mematikan mata sementara. Bot tidak pernah membaca posisi pemain langsung dari data game.
+Smoke menutup mata, juga mata rekan. Orang di dalam atau di balik smoke tidak terlihat. Bot tetap boleh menembak ke dalam smoke dengan menebak dari lokasi terakhir, suara, atau arah tembakan yang datang, dengan sebaran lebar dan peluru terbatas. Flashbang mematikan mata sementara. Bot tidak pernah membaca posisi pemain langsung dari data game.
 
 ## 3. Ingatan
 
@@ -39,6 +39,28 @@ Beberapa kali per detik bot menilai pilihan: menyerang, berlindung, memutar, men
 | Flanker | Memilih jalur sepi |
 | Anchor | Menahan titik penting, sabar |
 | Support | Dekat dengan rekan, sering memakai utilitas |
+
+## 4a. Granat dan utility
+
+Bot tidak perlu melihat musuh untuk melempar. Cukup ada alasan, misalnya mau masuk ke tempat yang mungkin dijaga.
+
+| Benda | Cara memakai |
+|---|---|
+| Flashbang | Dilempar ke balik sudut, ditunggu meledak, lalu bot langsung mengintip. Rekan di dekatnya diberi tahu supaya memalingkan muka. Boleh mengenai rekan bila musuh ikut terkena |
+| M67 | Dilempar ke tempat yang biasa dipakai bersembunyi, lalu bot maju setelah meledak. Rekan hanya terguncang, jadi arah yang ada rekannya tetap boleh |
+| Smoke | Menutup garis pandang musuh sebelum menyeberang atau pindah. Bot menghindari menutup pandangan rekan yang sedang menembak |
+| Decoy | Dibunyikan di satu sisi, lalu bot masuk dari sisi lain |
+| Medkit (nanti) | Bisa dipakai untuk rekan |
+
+- Titik jatuh dihitung dulu dengan lengkung lemparan yang sama seperti pemain. Pangkat tinggi lebih tepat.
+- Jumlahnya terbatas, jadi bot memilih waktu dan tidak melempar di setiap sudut.
+
+Menghadapi lemparan lawan:
+
+- Melihat atau mendengar granat jatuh di dekatnya, bot lari menjauh atau ke balik dinding. Waktu reaksinya sama seperti reaksi lain, jadi bisa terlambat.
+- Melihat flashbang datang, bot memalingkan muka dan mundur dari sudut. Kalau terlambat, bot buta seperti pemain.
+- Setelah flash atau smoke lawan, bot menduga serangan akan datang dan berpindah atau menjaga sudutnya.
+- Ledakan di dekatnya membuat bidikan bot goyah sebentar.
 
 ## 5. Menembak seperti manusia
 

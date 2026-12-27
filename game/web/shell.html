@@ -26,6 +26,8 @@ body { background: #0b1518; color: #ece7da; overflow: hidden; touch-action: none
 #credits:hover { color: #ece7da; }
 #place { position: absolute; left: 4.4vw; bottom: 15.5vh; }
 #place h1 { margin: 0; font: 400 calc(var(--u) * 9.4)/.92 SairaTall, sans-serif; text-transform: uppercase; }
+#trial { display: inline-block; margin-top: 12px; padding: 5px 12px; background: #f2a81d; color: #14100a; font-weight: 600; font-size: 15px; }
+#trial:empty { display: none; }
 #place p { margin: 10px 0 0; font-size: 18px; }
 #tip { position: absolute; right: 4.4vw; bottom: 15.5vh; width: min(360px, 34vw); text-align: right; transition: opacity .4s; }
 #track { position: absolute; left: 4.4vw; right: 4.4vw; bottom: 8.6vh; height: 8px; background: rgba(236,231,218,.18); transform: skewX(-12deg); }
@@ -47,7 +49,7 @@ $GODOT_HEAD_INCLUDE
 	<img id="logo" src="load_logo.svg" alt="Monsoon Line">
 	<button id="full" type="button"><svg viewBox="0 0 18 18"><path d="M1 6V1h5M12 1h5v5M17 12v5h-5M6 17H1v-5"/></svg><span>Full screen</span></button>
 	<a id="credits" href="licenses/Credits.txt" target="_blank" rel="noopener">Credits</a>
-	<div id="place"><h1>Spice Depot</h1><p>Practice</p></div>
+	<div id="place"><h1>Spice Depot</h1><p>Practice</p><b id="trial">__TRIAL__</b></div>
 	<div id="tip"></div>
 	<div id="track"><div id="bar"></div></div>
 	<div id="note"><span id="what">Loading game files</span><span id="percent">0%</span></div>
@@ -100,20 +102,29 @@ let playing = false;
 let entered = false;
 
 // While full screen, the browser lets the game use keys such as Ctrl+W.
-const KEYS = ['ControlLeft', 'ControlRight', 'AltLeft', 'Tab', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyT', 'KeyF', 'KeyG', 'KeyC', 'KeyN', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Space'];
+const KEYS = ['Escape', 'ControlLeft', 'ControlRight', 'AltLeft', 'Tab', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyT', 'KeyF', 'KeyG', 'KeyC', 'KeyN', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Space'];
 async function fullScreen() {
 	try {
 		if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
 		if (navigator.keyboard && navigator.keyboard.lock) await navigator.keyboard.lock(KEYS);
 	} catch (e) { /* The player can go on in a window. */ }
 }
+// Full screen is remembered. A browser only allows it after a click or a key, so the first one switches it on.
+const testing = location.search === '?test';
+const wantFull = () => { try { return localStorage.getItem('monsoon-line-full') !== 'no'; } catch (e) { return true; } };
+function wants(yes) { try { localStorage.setItem('monsoon-line-full', yes ? 'yes' : 'no'); } catch (e) { /* not kept */ } }
+for (const kind of ['pointerup', 'keydown']) {
+	addEventListener(kind, (e) => { if (!testing && wantFull() && !document.fullscreenElement && !(e.target.closest && e.target.closest('#full, #credits')) && e.key !== 'Escape') fullScreen(); }, true);
+}
 window.monsoon = {
+	full: () => wantFull() ? 'yes' : 'no',
+	wants(yes) { wants(yes); if (!yes && document.fullscreenElement) document.exitFullscreen(); },
 	play(full) { playing = true; if (full) fullScreen(); },
 	pause() { playing = false; },
 	ready() {
 		if (entered) return;
 		$('load').classList.add('ready');
-		if (location.search === '?test') enter(false);
+		if (testing) enter(false);
 	},
 };
 // Outside full screen Ctrl+W still belongs to the browser, so at least ask first.
@@ -127,8 +138,8 @@ function enter(full) {
 	setTimeout(() => $('load').remove(), 400);
 	$('canvas').focus();
 }
-$('enter').addEventListener('click', () => enter(true));
-$('full').addEventListener('click', () => document.fullscreenElement ? document.exitFullscreen() : fullScreen());
+$('enter').addEventListener('click', () => enter(wantFull()));
+$('full').addEventListener('click', () => { const on = !document.fullscreenElement; wants(on); if (on) fullScreen(); else document.exitFullscreen(); });
 
 let tip = Math.floor(Math.random() * TIPS.length);
 const show = () => { $('tip').textContent = TIPS[tip++ % TIPS.length]; };

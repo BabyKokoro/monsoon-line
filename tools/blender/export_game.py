@@ -113,6 +113,37 @@ def classify(m):
         if n.startswith(k): return v
     b=m.node_tree.nodes['Principled BSDF']; e=b.inputs['Emission Strength'].default_value; return 'lamp' if e>10 else 'window' if e>0 else 'dark'
 SIZE=dict(brick=3.84,plaster=4.,concrete=8.,cobble=6.,planks=6.4,wood=3.,rust_teal=4.,rust_red=4.,rust_yellow=4.,metal=4.,roof=4.,tarp=4.,sack=3.)
+def lamps_alone(s,me,g):
+    """what each lamp adds to the baked light, so that the game can take it away when the lamp is shot. Three lamps share one picture."""
+    import cv2
+    N_=1024; im=bpy.data.images.new('one',N_,N_,alpha=False,float_buffer=True); bulbs=g['LAMPS']+g['INDOOR']+g['SHED_LAMPS']; lights=[o for o in s.objects if o.type=='LIGHT']
+    for m in me.materials:
+        n=m.node_tree.nodes; n.active.image=im
+        for q in n:
+            if q.type=='BSDF_PRINCIPLED': q.inputs['Emission Strength'].default_value=0.
+    for n in s.world.node_tree.nodes:
+        if n.type=='BACKGROUND':
+            for l in list(n.inputs['Strength'].links)+list(n.inputs['Color'].links): s.world.node_tree.links.remove(l)
+            n.inputs['Strength'].default_value=0.
+    s.cycles.samples=24; s.render.bake.margin=4; out=np.zeros((18,N_,N_),np.float32); tint=[]
+    for i,b_ in enumerate(bulbs):
+        mine=[o for o in lights if (o.location-(V(b_)-V((0,0,.12)))).length<.01]; assert len(mine)==1,(i,b_)
+        for o in lights: o.hide_render=o is not mine[0]
+        bpy.ops.object.bake(type='DIFFUSE'); px=np.empty(N_*N_*4,np.float32); im.pixels.foreach_get(px); a=px.reshape(N_,N_,4)[::-1,:,:3]; k=a.max(-1); tint.append([round(float(a[...,c].sum()/max(k.sum(),1e-6)),3) for c in range(3)]); out[i]=cv2.medianBlur(np.sqrt(np.clip(k/6.,0,1)).astype(np.float32),3); print('lamp',i,round(float(k.max()),2),tint[-1],flush=True)
+    out[out<.012]=0
+    for i in range(6): save_img(f'lamp_light_{i}.png',np.stack([out[i*3+c] for c in range(3)],-1))
+    json.dump(tint,open(GAME+'lamp_tint.json','w')); print('OK lamps',flush=True)
+def without_lamps(s,me,g):
+    """the light that stays when every lamp is broken: evening sky and sun"""
+    import cv2
+    N_=1024; im=bpy.data.images.new('rest',N_,N_,alpha=False,float_buffer=True); bulbs=[V(b)-V((0,0,.12)) for b in g['LAMPS']+g['INDOOR']+g['SHED_LAMPS']]
+    for m in me.materials:
+        m.node_tree.nodes.active.image=im
+        for q in m.node_tree.nodes:
+            if q.type=='BSDF_PRINCIPLED': q.inputs['Emission Strength'].default_value=0.
+    gone=[o for o in s.objects if o.type=='LIGHT' and any((o.location-b).length<.01 for b in bulbs)]; assert len(gone)==18
+    for o in gone: o.hide_render=True
+    s.cycles.samples=16; s.render.bake.margin=4; bpy.ops.object.bake(type='DIFFUSE'); px=np.empty(N_*N_*4,np.float32); im.pixels.foreach_get(px); a=px.reshape(N_,N_,4)[::-1,:,:3]; e=cv2.medianBlur(np.sqrt(np.clip(a/6.,0,1)).astype(np.float32),3); save_img('map_light_rest.png',np.clip(cv2.bilateralFilter(e,5,.06,1.6),0,1)); print('OK rest',flush=True)
 def map_():
     src=(HERE/'rmap.py').read_text(); src=src.replace("render(A+","(lambda *a,**k:None)(A+"); src='\n'.join(l for l in src.split('\n') if 'save_as_mainfile' not in l and not l.startswith('bpy.data.objects.remove(L)') or 'objects.remove(L)' in l); g={'__file__':str(HERE/'rmap.py'),'__name__':'m'}; i=src.index("# ---- TEST 1"); j=src.index("if '-t' in sys.argv"); exec(compile(src[:i]+src[j:],'rmap','exec'),g); s=bpy.context.scene
     sea=[o for o in s.objects if o.name=='Sea']; objs=[o for o in s.objects if o.type=='MESH' and o not in sea]
@@ -148,6 +179,8 @@ def map_():
     for x in s.objects: x.select_set(x is o)
     bpy.context.view_layer.objects.active=o; reuse='-r' in sys.argv   # only materials or texture directions changed: keep the light of the last bake
     if not reuse: bpy.ops.object.bake(type='DIFFUSE'); px=np.empty(N_*N_*4,np.float32); im.pixels.foreach_get(px); np.save('/tmp/light.npy',px.reshape(N_,N_,4)[::-1,:,:3].copy())
+    if '-l' in sys.argv: return lamps_alone(s,me,g)
+    if '-b' in sys.argv: return without_lamps(s,me,g)
     a=np.load('/tmp/light.npy'); print('LIGHT mean',a.mean(),'p99',np.percentile(a,99),flush=True)
     import cv2
     e=np.sqrt(np.clip(a/6.,0,1)).astype(np.float32); e=cv2.medianBlur(e,3); e=cv2.bilateralFilter(e,7,.06,2.2); save_img('map_light.png',np.clip(e,0,1))

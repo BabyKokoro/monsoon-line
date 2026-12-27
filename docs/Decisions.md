@@ -78,3 +78,16 @@
 | 74 | Minimap selalu menghadap utara | Permintaan pemilik proyek |
 | 75 | Angka fps kecil tampil di kiri bawah selama bermain | Permintaan pemilik proyek |
 | 76 | Pintu dirinci seperti pintu sungguhan, tidak memakai papan yang sama dengan peti | Permintaan pemilik proyek |
+| 77 | Granat tidak melukai rekan, hanya mengguncang. Flash, smoke, dan decoy memengaruhi rekan | Permintaan pemilik proyek. Mengubah aturan flash yang dulu hanya mengenai lawan |
+| 78 | Tidak ada pengurangan skor karena granat | Rekan tidak bisa tumbang oleh granat rekan |
+| 79 | Bot boleh melempar utility sebelum melihat musuh, menghindari granat, dan memalingkan muka dari flash | Permintaan pemilik proyek. Rinciannya di AI_Behavior bagian 4a |
+| 80 | Versi uji coba tayang di folder `test/` sebelum merge. Merge memperbarui game utama secara otomatis | Permintaan pemilik proyek |
+| 81 | Nama karakter mengikuti latar cerita: negara lahir, tempat tinggal, dan kesatuan. Akan ada karakter khas Indonesia. Dibahas bersama sebelum dipakai | Permintaan pemilik proyek |
+| 82 | Karakter dirancang per bagian: kepala, helm, kacamata, baju, rompi, tangan, ban pangkat, celana, sepatu. Setiap bagian dan gabungannya bisa diperiksa di model viewer | Permintaan pemilik proyek |
+| 83 | Mayat hilang saat orangnya hidup lagi. Di mode Bomb mayat tinggal sampai ronde berikutnya | Permintaan pemilik proyek |
+| 84 | Layar muat game berisi logo dan karakter. Layar muat map tetap seperti sekarang | Permintaan pemilik proyek |
+| 85 | Training membebaskan semua senjata, pisau, granat, dan utility | Permintaan pemilik proyek |
+| 86 | Ada sesi khusus untuk menyesuaikan nilai senjata sebelum rilis | Permintaan pemilik proyek |
+| 87 | Layar penuh diingat. Aplikasi terpasang langsung penuh, tab browser mulai penuh pada klik pertama | Permintaan pemilik proyek, dibatasi aturan browser |
+| 88 | Tetap memakai Godot, bukan Three.js | Tabrakan, animasi, suara, input, dan ekspor Windows sudah tersedia, dan pindah berarti menulis ulang |
+| 89 | Karakter yang jauh digambar dari salinan ringan. Saat laptop kewalahan, Ultra mengurangi kehalusan tepi dulu, baru ukuran gambar | Menjaga fps Ultra tanpa membuat gambar buram |
