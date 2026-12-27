@@ -261,7 +261,7 @@ func strike(found: Dictionary, push: Vector3) -> void:
 	var l: Dictionary = _loose[found["which"]]
 	var node: MeshInstance3D = l["node"]
 	var middle: Vector3 = node.global_transform * node.get_aabb().get_center()
-	l["v"] = push * randf_range(2.6, 3.8) + (middle - (found["point"] as Vector3)) * 9.0 + Vector3.UP * randf_range(1.4, 2.4)
+	l["v"] = push * randf_range(3.8, 4.5) + (middle - (found["point"] as Vector3)) * 9.0 + Vector3.UP * randf_range(1.8, 2.5)
 	l["spin"] = Vector3(randf_range(-9, 9), randf_range(-7, 7), randf_range(-9, 9))
 	l["bounced"] = 0
 
