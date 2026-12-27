@@ -127,14 +127,15 @@ let engine = null;
 const work = { cpu: 0, gpu: -1 };
 const nextFrame = window.requestAnimationFrame.bind(window);
 let gl = null, timer = null, asked = null, turn = 0;
-// A limit for the pictures per second. Every second or fourth picture of the screen is drawn, so they come at an even pace.
-let most = 0, beats = [], before = 0, beat = 1000 / 60, passed = 0;
+// A limit for the pictures per second. Each picture has a time when it is due, and the screen's turns before that are passed over.
+// Turns never come exactly on time, so one that is a little early still counts.
+let most = 0, due = 0;
 function skip(now) {
-	if (before) { beats.push(now - before); if (beats.length > 90) { beats = beats.slice(-45); beat = Math.max(4, [...beats].sort((a, b) => a - b)[4]); } }
-	before = now;
 	if (!most) return false;
-	const every = Math.max(1, Math.ceil(1000 / most / beat - 0.12));
-	return ++passed % every !== 0;
+	const step = 1000 / most;
+	if (now < due - 4) return true;
+	due = now - due > step ? now + step : due + step;   // after a slow stretch it starts afresh and does not hurry
+	return false;
 }
 window.requestAnimationFrame = (draw) => nextFrame((now) => {
 	if (skip(now)) { window.requestAnimationFrame(draw); return; }

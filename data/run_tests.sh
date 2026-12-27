@@ -14,5 +14,6 @@ node test_range_parity.js < cases.tmp.json
 rm -f cases.tmp.json
 cd ..
 python3 tools/characters/library.py check
+node tools/web/test_limit.js
 git diff --exit-code -- data/items.json data/progression.json tools/range/weapons.js docs/Economy.md game/data game/tests/ballistics_cases.json || { echo "FAIL generated data is not committed"; exit 1; }
 echo "ALL CHECKS PASSED"

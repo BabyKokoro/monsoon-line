@@ -32,7 +32,7 @@ Terakhir diperbarui: 27 Desember 2026
 
 - Masukan uji main kesembilan dan Bagian D1: kedua karakter dibuat ulang per bagian (16 bagian, kain dengan simulasi lipatan, wajah dan mata realistis, kacamata tempur serba hitam, ban pangkat di lengan kanan), nama dan latar cerita usulan, lambang 3D kedua kesatuan, mata yang berkedip dan melihat ke arah yang diperhatikan, model viewer di menu Training (tombol Fighters), reaksi rekan terhadap granat yang jelas terlihat, serta penghematan fps: bahan senjata dan karakter lebih ringan, animasi dan HUD lebih hemat, dan waktu CPU serta GPU di sebelah angka fps.
 
-- Masukan uji main kesepuluh: penggambaran map dipecah menjadi tiga shader (720 menjadi 538 ms per gambar pada penggambar perangkat lunak, belum diukur di laptop acuan), batas fps, bagian karakter yang mengawang ditempelkan dan diperiksa otomatis, granat hanya membuat goyah, telapak kaki terkunci di lantai saat melangkah, bot memutari pemain, Exit Game, ghost mode (tombol N), pilihan karakter di Fighters, Graphics check, dan versi trial yang isinya terpisah dari versi utama.
+- Masukan uji main kesepuluh: penggambaran map dipecah menjadi tiga shader (720 menjadi 538 ms per gambar pada penggambar perangkat lunak, belum diukur di laptop acuan), batas fps yang dijadwalkan menurut waktu dan punya tes sendiri (`tools/web/test_limit.js`), bagian karakter yang mengawang ditempelkan dan diperiksa otomatis, granat hanya membuat goyah, telapak kaki terkunci di lantai saat melangkah, bot memutari pemain, Exit Game, ghost mode (tombol N), pilihan karakter di Fighters, Graphics check, dan versi trial yang isinya terpisah dari versi utama.
 
 ## Belum ada
 
