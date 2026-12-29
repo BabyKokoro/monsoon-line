@@ -129,7 +129,8 @@ b('Sorting_table',-2.4,2.4,10.6,11.8,0,1.1,P['wood'])
 def tarped(x,y,w,d,h): b('Tarp',x-w/2,x+w/2,y-d/2,y+d/2,0,h,tarp,bev=.22); 
 for sx in(-1,1):
     tarped(sx*15.5,-1.5*sx,4.2,2.6,1.9); tarped(sx*6.2,3.6*sx,3,2.2,1.5)
-    for k in range(4): crate('Crate',sx*10.5+k%2*1.1-.6,sx*10.5+k%2*1.1+.4,-3.8*sx+(k//2)*1.1-.5,-3.8*sx+(k//2)*1.1+.5,1.0+.9*(k==0))
+    if sx<0:   # the group in the east is gone since December 2026 (number 20 on the plan)
+      for k in range(4): crate('Crate',sx*10.5+k%2*1.1-.6,sx*10.5+k%2*1.1+.4,-3.8*sx+(k//2)*1.1-.5,-3.8*sx+(k//2)*1.1+.5,1.0+.9*(k==0))
 b('Scale_house',-2.2,2.2,-1.6,1.8,0,2.9,wall); b('Scale_roof',-2.7,2.7,-2.1,2.3,2.9,3.15,P['teal'])
 tube('Crane_mast',(0,-13,0),(0,-13,9),.35,P['yel']); limb('Crane_arm',(0,-13,8.6),(7.5,-19,10.5),.24,.14,P['yel']); tube('Crane_cable',(7.5,-19,10.4),(7.5,-19,4.4),.03,P['dark']); b('Crane_load',6.6,8.4,-19.8,-18.2,3.2,4.4,sack,bev=.25); b('Crane_base',-1.5,1.5,-14.5,-11.5,0,1.4,P['metal'])
 crates('Cargo_stack',-15,-13,6.0,7.7,2.7)
@@ -226,8 +227,9 @@ for x0,x1 in SHEDS:
     b('Shed_in_table',x0+1.2,x0+3.4,-7.75,-7.05,.78,.84,P['wood'],bev=0); [b('Shed_in_leg',a,a+.07,c,c+.07,0,.78,P['wood'],bev=0) for a in(x0+1.25,x0+3.28) for c in(-7.72,-7.15)]
     b('Shed_in_crate',x1-1.7,x1-.8,-7.7,-6.9,0,.9,boards,bev=0); b('Shed_in_box',x0+1.5,x0+2.0,-7.6,-7.2,.84,1.06,sack,bev=.06)
 # piles, tyres and boats are in quay.py
-for i in range(6): barrel(-16+i*.62,-21.25,0,P['teal'] if i in(1,4) else None)
+for i in range(6): barrel(-1.74,-21.55+i*.595,0,P['teal'] if i in(1,4) else None)
 bpy.ops.wm.save_as_mainfile(filepath=OUT+'map_spice_depot.blend')
+if '-m' in sys.argv: sys.exit()   # only the file for the minimap, no pictures
 # plan view
 world((.75,.8,.82),.9); L=light((-30,-30,60),(0,0,0),26000,14,(1,.95,.88)); cam((0,0,80),(0,0,0),50,64)
 render(A+'r_map_plan.png',*((640,480) if Q else (1600,1200)),False,12 if Q else 32)

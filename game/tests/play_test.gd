@@ -58,6 +58,7 @@ func _run() -> void:
 	await _crouch_in_air()
 	await _speeds()
 	await _others_fire()
+	_layout()
 	for lane: String in scene.map.paths:
 		var line: PackedVector3Array = scene.map.paths[lane]
 		check("player can run the whole %s lane" % lane, await _follow(line, 40.0))
@@ -135,6 +136,19 @@ func _speeds() -> void:
 		var by: float = rifle if t.team == "ember" else 1.0
 		same = same and (is_equal_approx(t.speed, Player.RUN * by) or is_equal_approx(t.speed, Player.WALK * by))
 	check("bots have the speeds of the player", same)
+
+## The layout that was agreed on: no crates in the east of the yard, and the row of barrels beside the winch house, not in front of its door.
+func _layout() -> void:
+	var space: PhysicsDirectSpaceState3D = scene.get_world_3d().direct_space_state
+	var top: Callable = func(x: float, z: float) -> float:
+		var hit: Dictionary = space.intersect_ray(Ray.make(Vector3(x, 2.4, z), Vector3(x, -0.5, z)))
+		return hit["position"].y if not hit.is_empty() else -9.0
+	var yard: Array = [Vector2(10.4, 3.8), Vector2(11.5, 3.8), Vector2(10.4, 2.7), Vector2(11.5, 2.7)].map(func(p: Vector2) -> float: return top.call(p.x, p.y))
+	var row: Array = range(6).map(func(i: int) -> float: return top.call(-1.74, 21.55 - i * 0.595))
+	var old: Array = range(6).map(func(i: int) -> float: return top.call(-16.0 + i * 0.62, 21.25))
+	var door: Array = [-0.5, 0.0, 0.5].map(func(x: float) -> float: return top.call(x, 17.6))
+	var low: Callable = func(y: float) -> bool: return absf(y) < 0.08
+	check("the crates in the east of the yard are gone, and the barrels stand beside the winch house with its door free", yard.all(low) and old.all(low) and door.all(low) and row.all(func(y: float) -> bool: return absf(y - 0.88) < 0.06))
 
 ## What others see of a shot: the same fire, at the end of the barrel, gone at once.
 func _others_fire() -> void:
@@ -1031,7 +1045,7 @@ func _solid_world() -> void:
 		t.position = Vector3(0, 60.0 + t.number * 4.0, 0)
 	var shut_in: Array[String] = []
 	var tried: int = 0
-	for c: Vector3 in [Vector3(-13, 0, 18.5), Vector3(13, 0, 14.5), Vector3(-6.5, 0, 13.2), Vector3(6.5, 0, 18.4)]:
+	for c: Vector3 in [Vector3(-13, 0, 18.5), Vector3(13, 0, 14.5), Vector3(-6.5, 0, 13.2), Vector3(6.5, 0, 18.4), Vector3(-3.4, 0, 18.9)]:
 		for n: int in 14:
 			var turn: float = TAU * n / 14.0
 			p.global_position = c + Vector3(cos(turn) * 2.6, 0.1, 0.9 + sin(turn) * 1.9)

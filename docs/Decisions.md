@@ -139,3 +139,5 @@
 | 135 | Lubang peluru lebih besar, bertepi timbul, dan dikelilingi jelaga. Darah terlempar ke arah tembakan dan meninggalkan jejak di lantai di belakang tubuh | Permintaan pemilik proyek |
 | 136 | Bot berlari secepat pemain. Satu dari empat bot berjalan pelan seperti dengan Shift, dan langkahnya juga pelan | Akibat keputusan 122 |
 | 137 | Kilat laras dan cahayanya terlihat oleh semua orang. Pemain dan bot memakai efek yang sama (`MuzzleFire` dan `Effects.muzzle`), dan bot yang melihat kilat tahu arah penembaknya | Permintaan pemilik proyek. Bot mulai menembak pada Update 3 (2D2) |
+| 138 | Tong nomor 44 berdiri rapat di sisi barat rumah derek. Halaman timur sekarang lebih terbuka daripada halaman barat, karena kelompok peti barat (nomor 19) tetap ada | Pelaksanaan keputusan 124. Tes map: spawn tetap tidak saling terlihat dan jarak semua jalur tidak berubah |
+| 139 | Bot berlari memang sulit dibidik, dan bot yang berjalan pelan lebih mudah. Tebal kilat laras sudah pas | Penilaian pemilik proyek pada uji main PR 19 |

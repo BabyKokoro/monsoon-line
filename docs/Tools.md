@@ -38,6 +38,7 @@ Setelah itu impor proyek satu kali: `sh tools/dev/import.sh`. Ulangi setiap kali
 | `sh tools/dev/shoot.sh cover` | Berapa persen layar yang tertutup tangan dan senjata |
 | `sh tools/dev/shoot.sh reload tern` | Dua belas gambar isi ulang, dengan sudut tekuk pergelangan |
 | `sh tools/dev/shoot.sh effects` | Kilat laras, lubang peluru pada empat bahan, dan darah searah tembakan |
+| `sh tools/dev/shoot.sh spot "-6.5,1.65,16.5,130,-8"` | Tempat di map dilihat dari x, y, z, dengan arah dan kemiringan. Beberapa tempat dipisah titik koma |
 | `sh tools/dev/shoot.sh wrists` | Sudut tekuk pergelangan untuk semua senjata |
 | `sh tools/dev/shoot.sh walk straight` | Dua belas gambar dari satu langkah, dari depan, samping, dan belakang. Tulis `turn` untuk belokan, atau arah dan kecepatan seperti `90,2.65` |
 | `sh tools/dev/shoot.sh weapon_cost ironhorn` | Waktu menggambar lengan dan senjata secara terpisah |
@@ -68,3 +69,12 @@ Kerjakan dari `tools/blender`, setelah `env.sh`:
     sh tools/web/deploy.sh test
 
 Versi utama diperbarui otomatis oleh workflow `web` setelah pemilik proyek melakukan merge.
+
+## Mengubah tata letak map
+
+1. Ubah `tools/blender/rmap.py`, lalu jalankan `python3 rmap.py -t`: spawn tidak boleh saling terlihat, tidak ada celah lantai, dan semua area terhubung.
+2. Sesuaikan tabrakan tambahan di `game/maps/spice_depot.gd` (`BARRELS` dan `_add_ramps`).
+3. `python3 export_game.py map` memanggang cahaya dan mengekspor map (sekitar 13 menit dengan dua inti prosesor). Setelah itu `python3 export_game.py map -r -b` dan `python3 export_game.py map -r -l` untuk cahaya tanpa lampu dan cahaya setiap lampu. Ketiganya wajib, karena susunan gambar cahayanya ikut berubah.
+4. `python3 rmap.py -m` menyimpan `map_spice_depot.blend`, lalu `python3 minimap.py` menggambar minimap.
+5. Rute bot (`export_paths.py`) hanya dibuat ulang jika rute lama terhalang.
+6. Perbarui denah di `design/map` dan jalankan tes bermain.
