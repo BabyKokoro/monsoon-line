@@ -26,6 +26,7 @@ var bent: Dictionary = {"l": 0.0, "r": 0.0}   # degrees between each forearm and
 var _knuckle: Dictionary = {}
 var tuck: float = 0.0           # 1: the right elbow is tucked in, for a knife and while aiming
 var under: float = 0.0          # 1: both elbows hang straight below the hands, for a pistol
+var straight: Dictionary = {"l": 0.0, "r": 0.0}   # 1: the forearm lies in one line with the hand
 var _open: Array[Quaternion] = []
 var _press: Array[Quaternion] = []
 var _bone: Dictionary = {}
@@ -140,8 +141,11 @@ func put(side: String, pose: Pose) -> void:
 	# A wrist only gives so much. Beyond that the elbow goes where the hand needs it, and the shoulder, which nobody sees, comes along.
 	var palm: Vector3 = (pose.at.basis * (_knuckle[side] as Vector3)).normalized()
 	var bend: float = low.angle_to(palm)
-	if bend > EASY:
-		var kept: float = EASY + (MOST - EASY) * (1.0 - exp(-(bend - EASY) / (MOST - EASY)))
+	var line: float = straight[side]
+	var easy: float = lerpf(EASY, deg_to_rad(3.0), line)
+	var most: float = lerpf(MOST, deg_to_rad(12.0), line)
+	if bend > easy:
+		var kept: float = easy + (most - easy) * (1.0 - exp(-(bend - easy) / (most - easy)))
 		var up_arm: Vector3 = (elbow - from).normalized()
 		low = palm.rotated(palm.cross(low).normalized(), kept)
 		elbow = wrist - low * l2

@@ -791,6 +791,9 @@ func _place_view(delta: float) -> void:
 	hands.visible = not scoped() and arms_drawn
 	hands.tuck = 1.0 if HANDLING[current]["kind"] == "knife" else (k * 3.0 if heavy else k)
 	hands.under = 1.0 if current == "tern" else 0.0
+	var line: float = hands.under * (1.0 - 0.85 * k)   # while aiming the arms drop away under the hands, or they would fill the picture
+	hands.straight["r"] = line
+	hands.straight["l"] = lerpf(hands.straight["l"], line if reloading <= 0.0 else 0.0, 1.0 - exp(-delta * 12.0))   # it has work to do while reloading
 	var bolt: float = _bolt_kick * float(HANDLING[current].get("kick_travel", 0.0))
 	var lift: float = 0.0
 	var tilt: Vector3 = Vector3.ZERO
