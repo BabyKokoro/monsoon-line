@@ -108,16 +108,18 @@ func _free_myself(wish: Vector3, from: Vector3, delta: float) -> void:
 		# On a seam of the floor the feet can catch on the floor itself. A little higher the way is free.
 		var over: Vector3 = Vector3.UP * 0.03
 		var on: Vector3 = wish.normalized() * 0.06
-		if not test_move(global_transform, over) and not test_move(global_transform.translated(over), on) and _is_free(global_position + over + on):
+		if _is_free(global_position + over + on):   # asked of the shapes themselves, since moving is what fails here
 			global_position += over + on
 			_wedged = 0.0
 			return
 	if _wedged < 0.35:
 		return
 	_wedged = 0.0
+	# Pressed a little into something, the body may not move at all, although one way looks free.
+	var pressed: bool = not _is_free(global_position + Vector3.UP * 0.03, 0.005)
 	for i: int in 8:
 		var way: Vector3 = Vector3(cos(TAU * i / 8.0), 0.0, sin(TAU * i / 8.0)) * 0.12
-		if not test_move(global_transform, way):
+		if not pressed and not test_move(global_transform, way):
 			return   # only a wall in front, or a corner with a way out
 	for r: float in [0.08, 0.16, 0.26, 0.38, 0.52, 0.7, 0.9]:
 		for up: float in [0.03, 0.2, 0.45]:
@@ -131,10 +133,13 @@ func _free_myself(wish: Vector3, from: Vector3, delta: float) -> void:
 					freed += 1
 					return
 
-## Is there room for the body with its feet here?
-func _is_free(at: Vector3) -> bool:
+## Is there room for the body with its feet here? less: how much thinner the body may be, in metres.
+var _slim: CapsuleShape3D = CapsuleShape3D.new()
+func _is_free(at: Vector3, less: float = 0.0) -> bool:
+	_slim.radius = _capsule.radius - less
+	_slim.height = _capsule.height
 	var q: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
-	q.shape = _capsule
+	q.shape = _slim
 	q.collision_mask = collision_mask
 	q.exclude = [get_rid()]
 	q.transform = Transform3D(Basis.IDENTITY, at + Vector3.UP * _capsule.height * 0.5)

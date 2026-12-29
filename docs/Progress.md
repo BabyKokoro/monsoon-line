@@ -44,7 +44,7 @@ Terakhir diperbarui: 30 Desember 2026
 
 - Gerak dan efek (2D1a): bot dan pemain memakai kecepatan yang sama dari `data/build_items.py` (blok `move`), menyamping 90%, pinggul berputar paling banyak 29 derajat, kilat laras baru, lubang peluru yang lebih tebal, darah yang mengikuti arah tembakan, dan rumah derek di minimap. Masukan setelah Bagian A juga dikerjakan: genggaman dan posisi pistol, jempol pada poros yang benar, kelingking kanan MP5, isi ulang shotgun, lengan yang segaris dengan tangan, dan ban pangkat yang utuh.
 
-- Tata letak Spice Depot (2D1b): kelompok peti di halaman timur dihapus, dan deretan tong dipindah ke sisi barat rumah derek. Cahaya map, cahaya setiap lampu, tabrakan, minimap, dan denah di `design/map` diperbarui.
+- Tata letak Spice Depot (2D1b): kelompok peti di halaman timur dihapus, dan deretan tong dipindah ke sisi barat rumah derek. Cahaya map, cahaya setiap lampu, tabrakan, minimap, dan denah di `design/map` diperbarui. Bug lama ikut diperbaiki: di sudut tong, tepat di atas sambungan lantai, pemain yang jongkok bisa tersangkut dan tidak bisa bergerak sama sekali.
 
 ## Belum ada
 
