@@ -1,6 +1,6 @@
 # Progress: Monsoon Line
 
-Terakhir diperbarui: 29 Desember 2026
+Terakhir diperbarui: 30 Desember 2026
 
 ## Selesai
 
@@ -40,6 +40,8 @@ Terakhir diperbarui: 29 Desember 2026
 
 - Cara jalan ditulis ulang setelah laporan kaki pincang, patah-patah, dan merapat: kaki melangkah ke arah gerak yang sebenarnya (maju, mundur, menyamping), pinggul ikut berayun, telapak lebih renggang, kecepatan tetap pada jalur miring, dan kaki digerakkan pada setiap gambar sampai jarak 34 m. Play test memeriksanya untuk delapan arah dan kecepatan (`_gait`). Gambarnya diambil dengan `sh tools/dev/shoot.sh walk`.
 
+- Bagian A dari revisi 30 Desember: lengan orang pertama turun dari 17.000 menjadi 6.000 segitiga dan setiap senjata menjadi 2.600 sampai 5.600, dengan gambar yang setara. Pada penggambar perangkat lunak, AKM beserta lengan turun dari 55 menjadi 30 ms, MP5 dari 68 menjadi 28 ms, dan sniper dari 70 menjadi 54 ms. Di Fighters: tangan kosong lurus, lepas dari badan, dan rileks, lengan baju meruncing halus dan rapat di ujungnya, siku pistol terbuka, grenade digenggam seperti flashbang, telunjuk kiri sniper melingkar, tangan pistol lebih tinggi di gagang, dan semua pergelangan paling banyak menekuk 29 derajat. Serpihan hitam di pergelangan kiri Elias dan Reid hilang. Pegangan ini juga dipakai tangan pemain. Graphics check punya baris terpisah untuk lengan dan senjata.
+
 ## Belum ada
 
 - Lawan yang menembak balik, sehingga tanda arah tembakan dan helm hilang baru terlihat dari granat sendiri dan tes otomatis.
@@ -48,10 +50,13 @@ Terakhir diperbarui: 29 Desember 2026
 
 ## Berikutnya
 
-1. Lengan dan senjata di tangan diringankan. Ukur dulu masing-masing: `sh tools/dev/shoot.sh weapon_cost ironhorn`. Pada penggambar perangkat lunak, lengan memakan 33 ms dan AKM 25 ms per gambar (hanya untuk perbandingan). Lengan terdiri dari sekitar 17 ribu segitiga, AKM 13 ribu. Graphics check juga perlu baris terpisah untuk lengan dan senjata.
-2. Update 3 (2D2 di Roadmap): bot yang menembak dan melempar, bot buta yang mencari tempat berlindung (AI_Behavior 4b), animasi seluruh tubuh, dan pasang C4.
-3. Sesi khusus inspect per senjata, lalu beberapa pose Holds.
-4. Sebelum karakter kelima masuk, pecah file unduhan. Dengan empat karakter, `index.pck.gz` berukuran 87 MB pada versi utama dan 89 MB pada versi trial, sedangkan GitHub menolak file di atas 100 MB. Satu karakter menambah sekitar 6,5 MB.
+1. Gerak dan efek (2D1a di Roadmap, keputusan 122 dan 123). Rumah derek tidak ada di minimap karena `tools/blender/minimap.py` melewati semua nama yang berawalan `Win`.
+2. Tata letak Spice Depot (2D1b, keputusan 124). Tabrakan tambahan di `spice_depot.gd` (`_add_ramps`), rute bot, cahaya, dan sebagian tes bermain memakai koordinat tetap.
+3. File unduhan dipecah (2D1c). Dengan empat karakter, `index.pck.gz` berukuran 87 MB pada versi utama dan 89 MB pada versi trial, sedangkan GitHub menolak file di atas 100 MB. Satu karakter menambah sekitar 6,5 MB.
+4. Update 3 (2D2): bot yang menembak dan melempar, bot buta yang mencari tempat berlindung (AI_Behavior 4b), animasi seluruh tubuh, dan pasang C4 di Training.
+5. Sesi khusus inspect per senjata.
+
+Graphics check di laptop acuan perlu diulang untuk melihat hasil Bagian A.
 
 Hasil uji main Update 2: karakter, bagian Body, nama, cerita, dan durasi inspect diterima. Holds diterima untuk sementara. Gerak inspect belum alami karena lengannya masih meliuk.
 

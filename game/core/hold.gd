@@ -4,17 +4,21 @@ extends RefCounted
 ## there the weapon is seen from the eyes, here that whole picture is moved in front of the chest of the body.
 
 const NOTHING: String = ""
-## Where the middle of the thing is, seen from the body (left, up, forward), and where it points: turned to the left, lifted, rolled.
+## Where the middle of the thing is, seen from the body (left, up, forward), where it points (turned to the left, lifted, rolled),
+## and how far the right and the left elbow stand out from the body, in degrees. Chosen together so that every wrist goes on in the line
+## of its forearm: more than 30 degrees looks broken, and the play test does not allow it. Measure with: sh tools/dev/shoot.sh wrists
 const PLACE: Dictionary = {
-	"ironhorn": [Vector3(-0.095, 1.225, 0.265), Vector3(25, -10, 0)], "swiftlet": [Vector3(-0.080, 1.235, 0.310), Vector3(17, -9, 0)],
-	"bulkhead": [Vector3(-0.085, 1.215, 0.310), Vector3(20, -10, 0)], "heron": [Vector3(-0.090, 1.215, 0.315), Vector3(22, -8, 0)],
-	"tern": [Vector3(-0.030, 1.275, 0.405), Vector3(4, -20, 0)],
-	"kelp_knife": [Vector3(-0.190, 1.150, 0.360), Vector3(16, -28, 0)],
-	"squall": [Vector3(-0.185, 1.180, 0.330), Vector3(20, 10, 0)], "fogbank": [Vector3(-0.185, 1.180, 0.330), Vector3(20, 10, 0)],
-	"whiteout": [Vector3(-0.185, 1.180, 0.330), Vector3(20, 10, 0)], "parrot": [Vector3(-0.185, 1.180, 0.330), Vector3(20, 10, 0)],
+	"ironhorn": [Vector3(-0.100, 1.204, 0.259), Vector3(26, -7, -1), Vector2(43, 32)], "swiftlet": [Vector3(-0.088, 1.195, 0.304), Vector3(21, -4, -2), Vector2(41, 32)],
+	"bulkhead": [Vector3(-0.096, 1.171, 0.297), Vector3(24, -3, -4), Vector2(61, 30)], "heron": [Vector3(-0.100, 1.185, 0.302), Vector3(26, -1, -3), Vector2(63, 36)],
+	"tern": [Vector3(-0.026, 1.262, 0.415), Vector3(9, 4, -5), Vector2(32, 60)],
+	"kelp_knife": [Vector3(-0.197, 1.123, 0.360), Vector3(36, 6, 0), Vector2(36, 32)],
+	"squall": [Vector3(-0.178, 1.216, 0.332), Vector3(15, 6, 1), Vector2(39, 32)], "fogbank": [Vector3(-0.178, 1.216, 0.332), Vector3(15, 6, 1), Vector2(39, 32)],
+	"whiteout": [Vector3(-0.178, 1.216, 0.332), Vector3(15, 6, 1), Vector2(39, 32)], "parrot": [Vector3(-0.178, 1.216, 0.332), Vector3(15, 6, 1), Vector2(39, 32)],
 }
-const POLE: Dictionary = {"r": Vector3(-0.62, -0.80, -0.25), "l": Vector3(0.55, -0.85, -0.05)}   # where the elbows go
-const HANG: Dictionary = {"r": [Vector3(-0.17, -1.0, 0.02), Vector3(-0.06, -1.0, 0.26)], "l": [Vector3(0.17, -1.0, 0.02), Vector3(0.06, -1.0, 0.26)]}
+## Empty hands: the way of the upper arm and of the forearm. Nearly one line, with the elbow a little loose.
+const HANG: Dictionary = {"r": [Vector3(-0.29, -1.0, 0.0), Vector3(-0.25, -1.0, 0.08)], "l": [Vector3(0.29, -1.0, 0.0), Vector3(0.25, -1.0, 0.08)]}
+## Degrees that the three joints of a finger bend in a hand that does nothing: most at the ring finger.
+const LOOSE: Dictionary = {"index": [14.0, 22.0, 12.0], "middle": [18.0, 27.0, 15.0], "ring": [20.0, 28.0, 15.0], "pinky": [18.0, 22.0, 12.0], "thumb": [4.0, 8.0, 12.0]}
 
 static var _grips: Dictionary = {}
 static var _arms: Dictionary = {}
@@ -66,14 +70,16 @@ static func take(skeleton: Skeleton3D, id: String) -> float:
 		if grips.has(key):
 			var g: Dictionary = grips[key]
 			var hand: Transform3D = by * Transform3D(ViewHands.HALF * Basis(ViewHands._turn(g["turn"])), ViewHands._point(g["at"]))
-			worst = maxf(worst, _reach(skeleton, side, hand, by.basis))
+			var out: float = deg_to_rad((PLACE[id][2] as Vector2).x if side == "r" else (PLACE[id][2] as Vector2).y)
+			var pole: Vector3 = Vector3(-sin(out), -cos(out), -0.25) if side == "r" else Vector3(sin(out), -cos(out), -0.05)
+			worst = maxf(worst, _reach(skeleton, side, hand, by.basis, pole))
 			for f: String in ViewHands.FINGERS:
 				skeleton.set_bone_pose_rotation(skeleton.find_bone("%s_%s" % [f, side]), ViewHands._turn(g["fingers"][f]))
 		else:
 			_hang(skeleton, side)
 	return worst
 
-static func _reach(skeleton: Skeleton3D, side: String, hand: Transform3D, seen: Basis) -> float:
+static func _reach(skeleton: Skeleton3D, side: String, hand: Transform3D, seen: Basis, pole: Vector3) -> float:
 	var a: Dictionary = _arms[side]
 	var upper_bone: int = skeleton.find_bone("upperarm_" + side)
 	var lower_bone: int = skeleton.find_bone("lowerarm_" + side)
@@ -85,7 +91,6 @@ static func _reach(skeleton: Skeleton3D, side: String, hand: Transform3D, seen: 
 	var far: float = minf(way.length(), (l1 + l2) * 0.995)
 	way = way.normalized()
 	var along: float = (l1 * l1 - l2 * l2 + far * far) / (2.0 * far)
-	var pole: Vector3 = POLE[side]
 	pole = (pole - way * pole.dot(way)).normalized()
 	var elbow: Vector3 = from + way * along + pole * sqrt(maxf(0.0, l1 * l1 - along * along))
 	var upper: Basis = _along(seen, a, "up_dir", "upper", (elbow - from).normalized())
@@ -120,9 +125,21 @@ static func _hang(skeleton: Skeleton3D, side: String) -> void:
 	_turn_bone(skeleton, skeleton.find_bone("upperarm_" + side), _above(skeleton, side), upper)
 	_turn_bone(skeleton, skeleton.find_bone("lowerarm_" + side), upper, lower)
 	_turn_bone(skeleton, hand, lower, now)
-	var closed: Dictionary = _grips["grenade"]["hold"] if side == "r" else _grips["ironhorn"]["fore"]
+	# The hooked grips on the charging handles bend every joint straight, so they tell around which axis a finger closes.
+	var hook: Dictionary = (_grips["ironhorn"]["handle"] if side == "r" else _grips["swiftlet"]["handle"])["fingers"]
 	for i: int in ViewHands.FINGERS.size():
-		skeleton.set_bone_pose_rotation(skeleton.find_bone("%s_%s" % [ViewHands.FINGERS[i], side]), (_open[side][i] as Quaternion).slerp(ViewHands._turn(closed["fingers"][ViewHands.FINGERS[i]]), 0.38))
+		var finger: String = ViewHands.FINGERS[i]
+		var which: PackedStringArray = finger.split("_")
+		var middle: int = ViewHands.FINGERS.find(which[0] + "_02")
+		var bend: Quaternion = (_open[side][middle] as Quaternion).inverse() * ViewHands._turn(hook[which[0] + "_02"])
+		var by: float = deg_to_rad(LOOSE[which[0]][which[1].to_int() - 1])
+		skeleton.set_bone_pose_rotation(skeleton.find_bone("%s_%s" % [finger, side]), (_open[side][i] as Quaternion) * Quaternion(bend.get_axis().normalized(), by))
+
+## How far a wrist is bent, in degrees: 0 when the hand goes on straight from the forearm.
+static func wrist_bend(skeleton: Skeleton3D, side: String) -> float:
+	var hand: Transform3D = skeleton.get_bone_global_pose(skeleton.find_bone("hand_" + side))
+	var low: Vector3 = hand.origin - skeleton.get_bone_global_pose(skeleton.find_bone("lowerarm_" + side)).origin
+	return rad_to_deg(low.angle_to(skeleton.get_bone_global_pose(skeleton.find_bone("middle_01_" + side)).origin - hand.origin))
 
 ## A bone turned from the way it lies in the file to the way it has to point.
 static func _along(seen: Basis, a: Dictionary, was: String, basis: String, to: Vector3) -> Basis:

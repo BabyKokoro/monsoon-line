@@ -143,7 +143,7 @@ Pratinjau dibuat dengan Blender Cycles, bukan tangkapan layar game. Cycles mengh
 | Aset | Sasaran segitiga | Tekstur |
 |---|---|---|
 | Karakter | 8.000 sampai 12.000 | Warna 2K, permukaan 1K |
-| Senjata orang pertama dan tangan | 15.000 sampai 21.000 | Warna 2K, permukaan 1K |
+| Senjata orang pertama dan lengan | Senjata paling banyak 6.000, lengan 6.500 | Warna 2K, permukaan 1K |
 | Senjata di map | 2.500 sampai 4.000 | 1K |
 | Properti map | 100 sampai 1.500 | Atlas bersama 1K |
 

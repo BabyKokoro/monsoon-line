@@ -1458,6 +1458,8 @@ func _living_people() -> void:
 	v.whole()
 	await frames(120)   # the pieces are still on their way back
 	var wrong: Array[String] = []
+	var broken: Array[String] = []
+	var most: float = 0.0
 	for person: String in People.open():
 		v.show_person(person)
 		for item: String in Weapons.ALL + [Hold.NOTHING]:
@@ -1465,6 +1467,11 @@ func _living_people() -> void:
 			for i: int in 6:
 				await process_frame
 			var bones: Skeleton3D = v.who.skeleton
+			for arm: String in ["l", "r"]:
+				var bend: float = Hold.wrist_bend(bones, arm)
+				most = maxf(most, bend)
+				if bend > 30.0:
+					broken.append("%s %s %s %.0f" % [person, item, arm, bend])
 			if item == Hold.NOTHING:
 				var wrist: float = bones.get_bone_global_pose(bones.find_bone("hand_l")).origin.y
 				if v.held != null or wrist > 1.0:
@@ -1476,6 +1483,7 @@ func _living_people() -> void:
 			if off > 0.03:
 				wrong.append("%s %s %.2f m" % [person, item, off])
 	check("all characters hold all weapons where they belong %s" % [wrong], wrong.is_empty())
+	check("no wrist is bent more than 30 degrees, the most is %.0f %s" % [most, broken], broken.is_empty() and most > 1.0)
 	v.show_person("reid_hollis")
 	check("the body stays hidden under the clothes", v._under.size() == 4 and not v._under.values().any(func(n: Node3D) -> bool: return n.visible))
 	v.taken_off["Uniform"] = true
@@ -1556,7 +1564,7 @@ func _trial() -> void:
 	walker.frozen = true
 	walker.position = Vector3(0, -30, 0)
 	await scene.check.run(0.1)
-	check("the graphics check measures %d things and puts everything back" % scene.check.results.size(), scene.check.results.size() == GraphicsCheck.STEPS.size() and scene.map.visible and is_equal_approx(scene.weapons.scale.x, Weapons.VIEW_SCALE) and p.remote)
+	check("the graphics check measures %d things and puts everything back" % scene.check.results.size(), scene.check.results.size() == GraphicsCheck.STEPS.size() and scene.map.visible and is_equal_approx(scene.weapons.scale.x, Weapons.VIEW_SCALE) and scene.weapons.arms_drawn and scene.weapons.gun_drawn and p.remote)
 	scene.menu.visible = false
 	await _looking_over()
 	# The menu.
