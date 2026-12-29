@@ -138,3 +138,4 @@
 | 134 | Kilat laras tipis, tembus pandang, dan hilang dalam sekitar 0,04 detik: inti kecil yang terang, sinar-sinar gas, dan semburan pendek ke depan (`shaders/flash.gdshader`). Cahayanya mengenai map, senjata, dan tangan | Permintaan pemilik proyek: lebih terasa dan cahayanya wajar, tetapi sasaran tetap terlihat |
 | 135 | Lubang peluru lebih besar, bertepi timbul, dan dikelilingi jelaga. Darah terlempar ke arah tembakan dan meninggalkan jejak di lantai di belakang tubuh | Permintaan pemilik proyek |
 | 136 | Bot berlari secepat pemain. Satu dari empat bot berjalan pelan seperti dengan Shift, dan langkahnya juga pelan | Akibat keputusan 122 |
+| 137 | Kilat laras dan cahayanya terlihat oleh semua orang. Pemain dan bot memakai efek yang sama (`MuzzleFire` dan `Effects.muzzle`), dan bot yang melihat kilat tahu arah penembaknya | Permintaan pemilik proyek. Bot mulai menembak pada Update 3 (2D2) |

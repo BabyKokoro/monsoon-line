@@ -57,6 +57,7 @@ func _run() -> void:
 	check("a jump lifts the feet %.2f m; with crouching %.2f m, or %.2f m when already low" % peaks, peaks[0] > 0.7 and peaks[1] > peaks[0] + 0.25 and peaks[2] > peaks[0] + 0.25)
 	await _crouch_in_air()
 	await _speeds()
+	await _others_fire()
 	for lane: String in scene.map.paths:
 		var line: PackedVector3Array = scene.map.paths[lane]
 		check("player can run the whole %s lane" % lane, await _follow(line, 40.0))
@@ -134,6 +135,20 @@ func _speeds() -> void:
 		var by: float = rifle if t.team == "ember" else 1.0
 		same = same and (is_equal_approx(t.speed, Player.RUN * by) or is_equal_approx(t.speed, Player.WALK * by))
 	check("bots have the speeds of the player", same)
+
+## What others see of a shot: the same fire, at the end of the barrel, gone at once.
+func _others_fire() -> void:
+	for who: PracticeTarget in [scene.targets[0], scene.targets[6]]:
+		var end: Array[Vector3] = who.muzzle()
+		var hand: Vector3 = who.skeleton.to_global(who.skeleton.get_bone_global_pose(who.skeleton.find_bone("hand_r")).origin)
+		var straight: float = end[1].dot((end[0] - hand).normalized())
+		who.show_shot(scene.effects)
+		await process_frame
+		await process_frame
+		var burning: Array[MuzzleFire] = scene.effects.fires.filter(func(f: MuzzleFire) -> bool: return f.visible)
+		var near: bool = burning.size() == 1 and (burning[0].get_child(0) as Node3D).global_position.distance_to(end[0]) < 0.12
+		await frames(8)
+		check("the flash of %s is at the end of the barrel, %.2f m from the hand, and gone after 8 pictures" % [who.nickname, end[0].distance_to(hand)], near and straight > 0.85 and end[0].distance_to(hand) > 0.25 and scene.effects.fires.all(func(f: MuzzleFire) -> bool: return not f.visible))
 
 func _follow(line: PackedVector3Array, limit: float) -> bool:
 	var p: Player = scene.player

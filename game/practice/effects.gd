@@ -78,6 +78,11 @@ func _ready() -> void:
 	smoke_material.render_priority = 3
 	for i: int in CLOUDS:
 		_clouds.append({"mesh": _pool(quad, smoke_material, PUFFS), "age": -1.0, "at": Vector3.ZERO, "radius": 5.0, "seconds": 14.0, "spots": []})
+	for i: int in FIRES:
+		var f: MuzzleFire = MuzzleFire.new()
+		add_child(f)
+		fires.append(f)
+		_fire_from.append([Vector3.ZERO, Vector3.FORWARD])
 	for i: int in CASINGS:
 		var m: MeshInstance3D = MeshInstance3D.new()
 		m.mesh = tube
@@ -510,6 +515,28 @@ func _burst(at: Vector3, dir: Vector3, count: int, what: String, light: Color) -
 			"drop": _emit(at, way * randf_range(1.0, 3.6), randf_range(0.35, 0.75), randf_range(0.010, 0.026), 0.0, light, 9.8, true, 0.5)
 			_: _emit(at, way * randf_range(1.2, 4.2), randf_range(0.35, 0.85), randf_range(0.012, 0.034), 0.0, Color(minf(1.0, light.r * 0.5), minf(1.0, light.g * 0.47), minf(1.0, light.b * 0.42)), 9.8, true, 0.8)
 
+## The flash of someone else's shot, at its real size in the world: the same fire, smoke and light as the player's own.
+const FIRES: int = 6
+var fires: Array[MuzzleFire] = []
+var _fire_from: Array = []
+var _next_fire: int = 0
+func muzzle(at: Vector3, ahead: Vector3, kind: String) -> void:
+	var f: MuzzleFire = fires[_next_fire]
+	_fire_from[_next_fire] = [at, ahead.normalized()]
+	_next_fire = (_next_fire + 1) % FIRES
+	f.light(kind)
+	smoke(at, ahead, kind in ["Sniper", "Shotgun"])
+
+func _run_fires(delta: float) -> void:
+	var eye: Camera3D = get_viewport().get_camera_3d()
+	for i: int in FIRES:
+		var f: MuzzleFire = fires[i]
+		if f.life <= 0.0 and not f.visible:
+			continue
+		f.place(_fire_from[i][0], _fire_from[i][1], eye.global_position if eye else Vector3.ZERO)
+		map.set_flash(_fire_from[i][0], f.life * f.size * 5.5)   # the map knows one flash at a time: the newest
+		f.fade(delta)
+
 func smoke(at: Vector3, dir: Vector3, heavy: bool) -> void:
 	for i: int in (3 if heavy else 1):
 		_emit(at + dir * 0.05 * i, dir * randf_range(0.8, 2.0) + _random() * 0.25, randf_range(0.35, 0.7), 0.035, 0.42, Color(0.62, 0.58, 0.55, 0.20), -0.5, false, 3.0)
@@ -546,6 +573,7 @@ func tracer(from: Vector3, to: Vector3) -> void:
 
 func _process(delta: float) -> void:
 	_process_clouds(delta)
+	_run_fires(delta)
 	if _busy > 0.0:
 		_run_bits(delta)
 	if _shards_busy > 0.0:

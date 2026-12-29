@@ -54,7 +54,7 @@ Terakhir diperbarui: 30 Desember 2026
 
 1. Tata letak Spice Depot (2D1b, keputusan 124). Tabrakan tambahan di `spice_depot.gd` (`_add_ramps`), rute bot, cahaya, dan sebagian tes bermain memakai koordinat tetap.
 2. File unduhan dipecah (2D1c). Dengan empat karakter, `index.pck.gz` berukuran 87 MB pada versi utama dan 89 MB pada versi trial, sedangkan GitHub menolak file di atas 100 MB. Satu karakter menambah sekitar 6,5 MB.
-3. Update 3 (2D2): bot yang menembak dan melempar, bot buta yang mencari tempat berlindung (AI_Behavior 4b), animasi seluruh tubuh, dan pasang C4 di Training.
+3. Update 3 (2D2): bot yang menembak dan melempar (kilatnya sudah siap: `PracticeTarget.show_shot`), bot yang bereaksi pada kilat laras, bot buta yang mencari tempat berlindung (AI_Behavior 4b), animasi seluruh tubuh, dan pasang C4 di Training.
 4. Sesi khusus inspect per senjata.
 
 Graphics check di laptop acuan perlu diulang untuk melihat hasil Bagian A.

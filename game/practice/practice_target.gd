@@ -147,6 +147,38 @@ func sees_person(who: PracticeTarget) -> bool:
 		return false
 	return get_world_3d().direct_space_state.intersect_ray(Ray.make(eyes, eyes + to)).is_empty()
 
+## Where the barrel of the gun in the hands ends, and which way it points: the end of the model that is further from the hand.
+static var _ends: Dictionary = {}
+func muzzle() -> Array[Vector3]:
+	if gun == null or gun.mesh == null:
+		return [global_position + Vector3.UP * 1.3, global_basis.z]
+	if not _ends.has(gun.mesh):
+		var points: PackedVector3Array = gun.mesh.get_faces()
+		var axis: int = gun.mesh.get_aabb().get_longest_axis_index()
+		var low: float = gun.mesh.get_aabb().position[axis]
+		var high: float = gun.mesh.get_aabb().end[axis]
+		var tips: Array[Vector3] = []
+		for end: float in [low, high]:
+			var sum: Vector3 = Vector3.ZERO
+			var n: int = 0
+			for p: Vector3 in points:
+				if absf(p[axis] - end) < (high - low) * 0.015:
+					sum += p
+					n += 1
+			tips.append(sum / maxf(n, 1.0))
+		_ends[gun.mesh] = tips
+	var hand: Vector3 = skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone("hand_r")).origin)
+	var a: Vector3 = gun.global_transform * (_ends[gun.mesh][0] as Vector3)
+	var b: Vector3 = gun.global_transform * (_ends[gun.mesh][1] as Vector3)
+	if a.distance_to(hand) > b.distance_to(hand):
+		return [a, (a - b).normalized()]
+	return [b, (b - a).normalized()]
+
+## A shot of this one, as others see it.
+func show_shot(effects: Effects) -> void:
+	var end: Array[Vector3] = muzzle()
+	effects.muzzle(end[0], end[1], "Rifle" if team == "ember" else "SMG")
+
 ## Who is to blame for what comes next.
 func blame(by: int, with: String) -> void:
 	last_by = by

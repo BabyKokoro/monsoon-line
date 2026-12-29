@@ -34,7 +34,7 @@ func go() -> void:
 		for i: int in 60: await process_frame
 		s.weapons.trigger = true
 		var waited: int = 0
-		while s.weapons._flash < 0.5 and waited < 20:
+		while s.weapons._fire.life < 0.5 and waited < 20:
 			await process_frame
 			waited += 1
 		s.weapons.trigger = false
@@ -45,12 +45,30 @@ func go() -> void:
 		for i: int in 60: await process_frame
 		s.weapons.trigger = true
 		waited = 0
-		while s.weapons._flash < 0.5 and waited < 20:
+		while s.weapons._fire.life < 0.5 and waited < 20:
 			await process_frame
 			waited += 1
 		s.weapons.trigger = false
 		await snap("effects_flash_%s_aim" % id, true)
 		s.weapons.want_aim = false
+	# Two others shoot, seen from the side and from the front.
+	var other: Camera3D = Camera3D.new()
+	other.fov = 45.0
+	s.add_child(other)
+	for n: int in 2:
+		var who: PracticeTarget = s.targets[0 if n == 0 else 6]
+		who.visible = true
+		who.global_position = Vector3(-12.0, 0.0, -1.5)
+		who.rotation.y = 0.0
+		for i: int in 5: await process_frame
+		var end: Array[Vector3] = who.muzzle()
+		other.global_position = end[0] + (Vector3(2.6, 0.25, 0.6) if n == 0 else Vector3(0.9, 0.2, 3.4))
+		other.look_at(end[0] - Vector3(0, 0.1, 0.25))
+		other.current = true
+		who.show_shot(s.effects)
+		await process_frame
+		await snap("effects_others_%d" % n, true)
+		who.global_position = Vector3(20.0, 0.0, 20.0)
 	# Seven shots into whatever is ahead, seen from near by.
 	s.weapons.visible = false
 	var cam: Camera3D = Camera3D.new()
