@@ -1,6 +1,6 @@
 extends SceneTree
 ## How much of the screen the arms and the weapon cover, in percent: all of it, and the middle third where the player looks.
-## what: ids with commas, all when empty. PLACE_BY=x,y,z moves the pistol for a try.
+## what: ids with commas, all when empty.
 var out: String = OS.get_environment("OUT")
 func _initialize() -> void:
 	go()

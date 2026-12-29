@@ -13,8 +13,8 @@
 | 2D1+ | Perbaikan uji main kesepuluh: fps Ultra, batas fps, bagian karakter yang mengawang, reaksi granat, bot memutari pemain, Exit Game, ghost mode, pilihan karakter, versi trial terpisah dari versi utama | Selesai |
 | 2D1++ | Dua karakter awal dipertajam dan diberi nama, bagian Body di Fighters, pilihan senjata di Fighters, inspect dengan Alt | Selesai |
 | 2D1+++ | Lengan dan senjata di tangan diringankan, dan pegangan di Fighters diperbaiki | Selesai, menunggu Graphics check di laptop acuan |
-| 2D1a | Gerak dan efek: kecepatan bot dan pemain sama, menyamping 90%, langkah menyamping, kilat laras, bekas peluru, arah darah, rumah derek di minimap | Berikutnya |
-| 2D1b | Tata letak baru Spice Depot menurut denah (keputusan 124) | Setelah 2D1a |
+| 2D1a | Gerak dan efek: kecepatan bot dan pemain sama, menyamping 90%, langkah menyamping, kilat laras, bekas peluru, arah darah, rumah derek di minimap, genggaman pistol, isi ulang shotgun, dan ban pangkat | Selesai, menunggu uji main |
+| 2D1b | Tata letak baru Spice Depot menurut denah (keputusan 124) | Berikutnya |
 | 2D1c | File unduhan dipecah: satu paket inti dan satu paket per karakter. Wajib sebelum karakter kelima | Setelah 2D1b |
 | 2D2 | Training: bot penembak dan pelempar, bot yang mencari tempat berlindung saat buta, animasi seluruh tubuh, pasang C4 di Training | Setelah 2D1c |
 | 2D3 | Sesi khusus inspect: gerak tiap senjata berbeda, tangan kiri memegang pisau, lengan tidak meliuk. Beberapa pose Holds disesuaikan | |

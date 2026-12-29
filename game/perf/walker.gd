@@ -282,7 +282,7 @@ func stride(by: Vector3, delta: float) -> void:
 	var way: Vector3 = frame.inverse() * _heading
 	# Steps back and to the side are shorter, and as far to one side of the hips as to the other.
 	var other: float = clampf(1.0 - _heading.z, 0.0, 1.0)
-	var length: float = cycle_length(_v) * lerpf(1.0, 0.73, other)
+	var length: float = cycle_length(_v) * lerpf(1.0, lerpf(0.73, 0.66, sprint * absf(_heading.x)), other)
 	var last: float = _phase
 	_phase = fposmod(_phase + moved / length, 1.0)
 	var stay: float = planted(_v)
@@ -305,7 +305,7 @@ func stride(by: Vector3, delta: float) -> void:
 	var side_step: float = smoothstep(0.35, 0.7, absf(_heading.x))
 	var dip: float = go * (lerpf(0.042, 0.055, run) + 0.015 * sprint + 0.018 * absf(_heading.x) + 0.030 * side_step + lerpf(-0.024, 0.024, run * (1.0 - side_step)) * (1.0 + 0.5 * side_step) * beat) + sink
 	# Wide enough that the foot that trails never comes under the other one.
-	var wide: float = maxf(STANCE + ASIDE * absf(way.x), CLOSEST + 0.025 + absf(way.x) * maxf(travel - front, front))
+	var wide: float = maxf(STANCE + ASIDE * absf(way.x), CLOSEST + 0.035 + absf(way.x) * maxf(travel - front, front))
 	for side: int in 2:
 		var s: String = "_l" if side == 0 else "_r"
 		var out: float = 1.0 if side == 0 else -1.0
