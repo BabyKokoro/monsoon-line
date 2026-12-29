@@ -1108,6 +1108,8 @@ func _gait() -> void:
 	scene.every_frame = true
 	PerfWalker.easy_from = 999.0
 	var paces: Array[float] = []
+	var all: int = 0
+	var leaps: int = 0
 	for t: PracticeTarget in scene.targets:
 		t.frozen = false
 		t.position = t.point_at(t.progress)
@@ -1116,6 +1118,9 @@ func _gait() -> void:
 	for i: int in 900:
 		await process_frame
 		for t: PracticeTarget in scene.targets:
+			if before.has(t.nickname):
+				all += 1
+				leaps += 1 if Vector2(t.position.x - before[t.nickname].x, t.position.z - before[t.nickname].z).length() * 60.0 > t.speed * 1.3 else 0
 			if before.has(t.nickname) and t.hold_back > 0.99 and t.aside.length() < 0.02 and t._round == 0.0:
 				paces.append(Vector2(t.position.x - before[t.nickname].x, t.position.z - before[t.nickname].z).length() * 60.0 / t.speed)
 			before[t.nickname] = t.position
@@ -1123,6 +1128,7 @@ func _gait() -> void:
 	var low: float = paces[paces.size() / 20]
 	var high: float = paces[paces.size() * 19 / 20]
 	check("the pace is even, also on slanted pieces of the way (%.2f to %.2f of what it should be)" % [low, high], low > 0.85 and high < 1.12)
+	check("nobody leaps ahead (%d of %d pictures)" % [leaps, all], leaps < all / 200)
 	for t: PracticeTarget in scene.targets:
 		t.frozen = true
 	var who: PracticeTarget = scene.targets[0]

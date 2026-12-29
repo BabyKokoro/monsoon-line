@@ -155,7 +155,9 @@ func _smooth_point(at: float) -> Vector3:
 	return point_at(at) * 0.5 + (point_at(clampf(at - 0.8, 0.0, last)) + point_at(clampf(at + 0.8, 0.0, last))) * 0.25
 
 func step(delta: float) -> void:
-	var pace: float = speed * hold_back
+	# Whoever fell behind is waited for, and catches up at a brisk pace instead of a leap.
+	var behind: Vector3 = (point_at(progress) + aside - position) * Vector3(1, 0, 1)
+	var pace: float = speed * hold_back * (1.0 - smoothstep(0.45, 1.0, behind.length()))
 	# Slanted pieces of the route are longer than a metre: the pace is the same on all of them.
 	var piece: int = clampi(int(progress), 0, route.size() - 2)
 	progress += pace * delta * going / maxf(0.5, route[piece].distance_to(route[piece + 1]))
@@ -166,12 +168,15 @@ func step(delta: float) -> void:
 	var ahead: Vector3 = _smooth_point(clampf(progress + going, 0.0, route.size() - 1.0))
 	aside *= exp(-delta * 0.9)
 	var before: Vector3 = position
-	var to: Vector3 = position.lerp(here + aside, minf(1.0, delta * 9.0))
+	var by: Vector3 = (here + aside - position) * minf(1.0, delta * 9.0)
+	var height: float = by.y
+	by.y = 0.0
+	by = by.limit_length(speed * 1.2 * delta) + Vector3.UP * height
 	if map:
-		glide(to - position)
+		glide(by)
 		_wait_if_blocked(here, delta)
 	else:
-		position = to
+		position += by
 	var dir: Vector3 = ahead - here + drift / maxf(speed, 0.1)
 	if dir.length_squared() > 0.001:
 		rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), minf(1.0, delta * 7.0))
