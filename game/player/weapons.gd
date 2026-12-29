@@ -288,7 +288,7 @@ func select(id: String, again: bool = false) -> void:
 	burst = 0
 	_since_shot = 9.0
 	if player:
-		player.speed_factor = data.get("move_speed", 1.06 if HANDLING[id]["kind"] == "knife" else 1.02)
+		player.speed_factor = data["move_speed"]
 
 ## Turns what is in the hands to one side and to the other. Anything else that the hands have to do ends it at once.
 func inspect() -> void:
@@ -790,8 +790,9 @@ func _place_view(delta: float) -> void:
 		place.basis = place.basis * aside
 	hands.visible = not scoped() and arms_drawn
 	hands.tuck = 1.0 if HANDLING[current]["kind"] == "knife" else (k * 3.0 if heavy else k)
+	hands.aim = k
 	hands.under = 1.0 if current == "tern" else 0.0
-	var line: float = hands.under * (1.0 - 0.85 * k)   # while aiming the arms drop away under the hands, or they would fill the picture
+	var line: float = hands.under * (1.0 - k)   # while aiming the arms drop away under the hands, or they would fill the picture
 	hands.straight["r"] = line
 	hands.straight["l"] = lerpf(hands.straight["l"], line if reloading <= 0.0 else 0.0, 1.0 - exp(-delta * 12.0))   # it has work to do while reloading
 	var bolt: float = _bolt_kick * float(HANDLING[current].get("kick_travel", 0.0))

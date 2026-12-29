@@ -19,7 +19,7 @@ def G(side,w,f,n,on,**k): return dict(side=side,w=w,f=f,n=n,on=on,**k)
 PG=dict(ironhorn=-.030,swiftlet=-.022,tern=-.024)
 def pistol(name,z,**k): return G('r',(-.046,.127,z+.040),(.12,-.94,-.30),(1,.12,0),('_grip','_guard_a','_recv','_lower','_frame'),avoid=('_cover','_sel','_stock'),trigger=True,**k)
 def under(y,on,f=(-.85,-.50,.08),**k): return G('l',(.080,y+.062,-.03),f,(-.20,.05,.97),on,cap={f:(46,98,65) for f in FING},rest={f:(16,42,30) for f in FING},**k)
-def stockgrip(): return G('r',(-.052,.122,.030),(.18,-.80,-.55),(1,.10,.12),('_stock','_guard_a','_receiver'),trigger=True)
+def stockgrip(z=.030,p=-.55): return G('r',(-.052,.122,z),(.18,-.80,p),(1,.10,.12),('_stock','_guard_a','_receiver'),trigger=True)
 MAGG=lambda w,on,**k:G('l',w,(-.22,-.95,-.12),(-1,.20,.05),on,**k)
 RING=lambda z:G('l',(.165,-.022,z-.026),(-1,.10,.06),(.05,1,.05),(),fixed=dict(index=(28,78,58),middle=(78,92,58),ring=(80,94,60),pinky=(78,92,58)),thumb0=(18,-10,25,30),through=(.030,0,z))
 # The thin ring round the M67 is left out: its edge looked like an inside, and the palm was pushed 6 cm away from the grenade.
@@ -29,10 +29,11 @@ GRIPS=dict(
    handle=G('r',(-.082,.030,.044),(.22,-.95,.10),(.96,.22,-.08),('_chg',),fixed=dict(index=(12,82,48),middle=(14,84,50),ring=(26,88,54),pinky=(34,86,52)),hook=(('index',2),('middle',2)),thumb0=(35,0,25,35),avoid=('_recv','_cover','_port'))),
  swiftlet=dict(hold=pistol('swiftlet',-.022,firm=dict(pinky=(.02,(-6,34,32)))),fore=under(-.250,('_hguard','_ctube','_barrel')),mag=MAGG((.042,-.050,-.092),('_mag','_mb'),avoid=('_well','_guard','_lower')),
    handle=G('l',(.078,-.140,.084),(-.22,-.95,.10),(-.96,.22,-.08),('_chg',),fixed=dict(index=(12,82,48),middle=(14,84,50),ring=(26,88,54),pinky=(34,86,52)),hook=(('index',2),('middle',2)),thumb0=(35,0,25,35),avoid=('_ctube','_hguard','_recv'))),
- bulkhead=dict(hold=stockgrip(),fore=under(-.295,('_pump','_rib','_tube','_barrel')),shell=G('l',(.052,.106,-.058),(-.25,-.95,.12),(-.55,0,.83),('Loose',),thumb_to=(.010,-.036,-.006),avoid=('_receiver','_guard_a','shell'),stay=True,rest={f:(8,20,12) if f in('index','middle') else (45,60,40) for f in FING})),
+ bulkhead=dict(hold=stockgrip(.012,-.34),fore=under(-.295,('_pump','_rib','_tube','_barrel')),shell=G('l',(.052,.106,-.058),(-.25,-.95,.12),(-.55,0,.83),('Loose',),thumb_to=(.010,-.036,-.006),avoid=('_receiver','_guard_a','shell'),stay=True,rest={f:(8,20,12) if f in('index','middle') else (45,60,40) for f in FING})),
  heron=dict(hold=stockgrip(),fore=under(-.310,('_stock','_barrel'),f=(-.95,-.30,.06),firm=dict(index=(.01,(-6,34,30)))),mag=MAGG((.045,-.050,-.034),('_mag',),avoid=('_stock','_guard')),
    bolt=G('r',(-.096,.195,.042),(.26,-.96,-.04),(.94,.28,-.20),('_boltk','_bolth'),fixed=dict(index=(12,82,48),middle=(14,84,50),ring=(26,88,54),pinky=(34,86,52)),hook=(('index',2),('middle',2)),thumb0=(35,0,25,35),avoid=('_stock','_receiver','_boltb','_scope','_eye'))),
- tern=dict(hold=G('r',(-.046,.128,-.008),(.10,-.96,-.08),(1,.10,0),('_grip','_guard_a','_frame'),avoid=('_slide',),trigger=True,thumb_fixed=True,thumb0=(-14,1,4,-4)),mag=G('l',(.052,.085,-.102),(-.25,-.95,.10),(-.97,.24,.05),('_clip',),avoid=('_grip',)),fore=G('l',(.070,.089,-.100),(-.80,-.58,.10),(-.10,.04,.99),('_clip',),avoid=('_grip','_guard_a'),over='hold',press=.0085,thumb_to=(.0185,.030,-.030),thumb0=(35,10,20,25),rest={f:(34,56,32) for f in FING}),slide=G('l',(.090,.030,.104),(-.97,-.22,-.02),(-.06,.05,-1),('_slide','_ser'),avoid=('_frame',))),
+ tern=dict(hold=G('r',(-.018,.110,-.037),(-.34,-.94,.30),(.94,-.34,0),('_grip','_guard_a','_frame'),avoid=('_slide',),trigger=True,thumb_to=(.014,-.018,.016),pad=True,thumb_along=(-.15,-1,-.14),thumb0=(0,0,8,8)),mag=G('l',(.052,.085,-.102),(-.25,-.95,.10),(-.97,.24,.05),('_clip',),avoid=('_grip',)),
+   fore=G('l',(.066,.098,-.088),(-.62,-.78,.06),(-.30,.10,.95),('_clip',),avoid=('_grip','_guard_a'),over='hold',press=.0085,thumb_to=(.0165,-.004,-.020),pad=True,thumb_along=(-.1,-.8,.6),thumb0=(0,0,8,8),rest={f:(34,56,32) for f in FING}),slide=G('l',(.090,.030,.104),(-.97,-.22,-.02),(-.06,.05,-1),('_slide','_ser'),avoid=('_frame',))),
  knife=dict(hold=G('r',(-.028,.012,.078),(.06,-.10,-1),(1,.05,.04),('_handle','_g'))),
  **{k:dict(hold=body(('_body','_lever','_rim','_cage','_bar','_band')+(() if k=='grenade' else ('_seam',))),ring=RING(z)) for k,z in(('grenade',.050),('smoke',.076),('flash',.068),('decoy',.070))})
 class Hands:
@@ -146,15 +147,19 @@ def solve(H,X,g,objs,name,other=None):
             best=min((minimize(cost,s0,method='Nelder-Mead',options=dict(maxiter=260,xatol=.2,fatol=1e-4)) for s0 in((5,25,30,0),(-5,45,40,6),(15,15,15,-6))),key=lambda q:q.fun); a=list(best.x[:3]); turn=best.x[3]; L=dict(chain('index',a,turn)); note['trigger mm']=round(1000*float(np.linalg.norm(tf(L[b3],pad[k]).mean(0)-goal)),1)
         L=chain(fi,a,turn); out.update(L); note[fi]=[round(x) for x in a]+([round(1000*min(gap(L,j,T) for j in range(3)),1)] if T else [])
     # thumb: turned across the palm, then closed until its pad meets the part
-    ts=[f'thumb_0{j}_{side}' for j in(1,2,3)]; d1=A[ts[0]][:3,1]; d2=A[ts[1]][:3,1]; d3=A[ts[2]][:3,1]; fx=np.cross(d1,nn); fx/=np.linalg.norm(fx); sg=1 if side=='r' else -1; tn=ff if False else nn
+    ts=[f'thumb_0{j}_{side}' for j in(1,2,3)]; d1=A[ts[0]][:3,1]; d2=A[ts[1]][:3,1]; d3=A[ts[2]][:3,1]; fx=np.cross(d1,nn); fx/=np.linalg.norm(fx); sg=1 if side=='r' else -1; up_=sg*np.cross(ff,nn); tn=ff if False else nn
+    def hinge(j):   # the thumb bends towards its own pad: the thin way of the bone, on the side of the fingers
+        q=H.pts[ts[j]]; D=A[ts[j]][:3,1]; Q=tf(A[ts[j]],q); Q=Q-Q.mean(0); Q=Q-np.outer(Q@D,D); w_,v_=np.linalg.eigh(Q.T@Q); pad=v_[:,1]; pad=pad*(-1 if pad@(sg*np.cross(ff,nn))>0 else 1); h=np.cross(D,pad); return h/np.linalg.norm(h)
+    hx=[None,hinge(1),hinge(2)] if g.get('pad') else [None,fx,fx]
     def thumb(x):
         C=np.eye(4); L=[]
         for j in range(3):
             b=ts[j]; c=(C@A[b])[:3,3]
-            q=rotm(ff,sg*x[0],c)@rotm(nn,sg*x[1],c) if j==0 else rotm(C[:3,:3]@fx,x[j+1],c)
+            q=(rotm(up_,sg*x[5],c) if len(x)>4 else np.eye(4))@rotm(ff,sg*x[0],c)@rotm(nn,sg*x[1],c)@rotm(d1,sg*(x[4] if len(x)>4 else 0.),c) if j==0 else rotm(C[:3,:3]@hx[j],x[j+1],c)
             C=q@C; L.append((b,C@A[b]))
         return L
-    x0=np.array(g.get('thumb0',(20.,10.,15.,20.)),float)
+    x0=np.array(g.get('thumb0',(20.,10.,15.,20.)),float); along=np.array(X.to_3x3()@V(g['thumb_along'])) if 'thumb_along' in g else None
+    if along is not None: along/=np.linalg.norm(along); x0=np.r_[x0,0.,0.]   # the thumb may also roll a little, so that it lies flat along the frame
     if T and 'thumb_fixed' not in g:
         others=np.vstack([tf(out[b],H.pts[b])[::3] for b in out if b.startswith(('index','middle'))]); to=np.array(X@V(g['thumb_to'])) if 'thumb_to' in g else None
         def cost(x):
@@ -163,8 +168,11 @@ def solve(H,X,g,objs,name,other=None):
             p3=tf(L[ts[2]],H.pts[ts[2]]); d=max(0,np.min(T(p3)))
             if to is not None: d=np.min(np.linalg.norm(p3-to,axis=1))
             cr=np.min(np.linalg.norm(p3[:,None]-others[None],axis=2)); lim=sum(max(0,-15-v)**2+max(0,v-c)**2 for v,c in zip(x,(75,50,60,70)))
-            return 3e4*d*d+1.5e5*pen+2e4*max(0,.004-cr)**2+.0004*np.sum((x-x0)**2)+.5*lim
-        best=min((minimize(cost,s0,method='Nelder-Mead',options=dict(maxiter=240,xatol=.3,fatol=1e-4)) for s0 in(x0,(45,0,10,15),(10,-10,30,30),(60,20,20,10))),key=lambda q:q.fun); x0=best.x; note['thumb gap']=round(1000*float(np.min(T(tf(dict(thumb(x0))[ts[2]],H.pts[ts[2]])))),1)
+            c=3e4*d*d+1.5e5*pen+2e4*max(0,.004-cr)**2+.0004*np.sum((x-x0)**2)+.5*lim
+            if along is not None:
+                a=L[ts[1]][:3,3]; b=L[ts[2]][:3,3]; tip=p3[np.argmax((p3-b)@(b-a))]; t=tip-b; c+=25*(1-t@along/np.linalg.norm(t))+.5*max(0,abs(x[4])-30)**2+.5*max(0,abs(x[5])-40)**2+.5*max(0,-x[2])**2+.5*max(0,-x[3])**2
+            return c
+        best=min((minimize(cost,s0,method='Nelder-Mead',options=dict(maxiter=240,xatol=.3,fatol=1e-4) if along is None else dict(maxiter=900,xatol=.3,fatol=1e-4,initial_simplex=np.vstack([s0,s0+np.eye(6)*16]))) for s0 in(x0,*(np.r_[q,np.zeros(len(x0)-4)] for q in((45,0,10,15),(10,-10,30,30),(60,20,20,10))),*([] if along is None else [np.array(q,float) for q in((-12,-10,35,20,-25,22),(-10,5,15,30,0,30),(0,-10,45,10,15,-10))]))),key=lambda q:q.fun); x0=best.x; note['thumb gap']=round(1000*float(np.min(T(tf(dict(thumb(x0))[ts[2]],H.pts[ts[2]])))),1)
     out.update(thumb(x0)); note['thumb']=[round(v) for v in x0]
     print(name,side,'slid %.0f mm'%(slid*1000),note,flush=True); return out
 def loose(X): # the shell that the left hand brings, just under the loading port

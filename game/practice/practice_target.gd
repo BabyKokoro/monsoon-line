@@ -3,7 +3,7 @@ extends PerfWalker
 ## A walking character that can be hit. It does not shoot back yet; that is stage 4.
 
 signal went_down(target: PracticeTarget, head: bool)
-signal footstep(where: Vector3)
+signal footstep(where: Vector3, loudness: float)
 signal hit_ground(where: Vector3)
 signal gun_dropped(place: Transform3D, speed: Vector3)
 signal helmet_landed(where: Vector3)
@@ -168,7 +168,7 @@ func scratch_helmet(from: Vector3, dir: Vector3, point: Vector3, across: Vector3
 		_shell.on_shell(from, dir, point, across * 0.065, 0.0026)
 
 func _touch(_side: int) -> void:
-	footstep.emit(global_position)
+	footstep.emit(global_position, 1.0 if _v > Player.LOUD else 0.22)   # as loud as a step of the player
 
 ## Someone stands in the way: go round them on the side with more room. If that fails, try the other side, then turn back.
 const CLEAR: float = 0.98       # metres between the middles of the two while passing
@@ -186,8 +186,9 @@ func go_round(at: Vector3, delta: float) -> void:
 	var side: Vector3 = Vector3.UP.cross(ahead)
 	var off: float = to.dot(side)
 	var along: float = to.dot(ahead)
-	if along > 3.2 or along < -0.55 or absf(off) > CLEAR + 0.15:
-		if along < -0.55 or along > 3.2:
+	var see: float = maxf(3.2, speed * 1.15)   # who runs has to turn aside earlier
+	if along > see or along < -0.55 or absf(off) > CLEAR + 0.15:
+		if along < -0.55 or along > see:
 			_round = 0.0
 			_tried = false
 		_stuck = 0.0

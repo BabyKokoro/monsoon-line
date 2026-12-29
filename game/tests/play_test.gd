@@ -56,6 +56,7 @@ func _run() -> void:
 		check("feet are back on the ground after the jump (%.2f m)" % absf(p.global_position.y - start), p.is_on_floor() and absf(p.global_position.y - start) < 0.03)
 	check("a jump lifts the feet %.2f m; with crouching %.2f m, or %.2f m when already low" % peaks, peaks[0] > 0.7 and peaks[1] > peaks[0] + 0.25 and peaks[2] > peaks[0] + 0.25)
 	await _crouch_in_air()
+	await _speeds()
 	for lane: String in scene.map.paths:
 		var line: PackedVector3Array = scene.map.paths[lane]
 		check("player can run the whole %s lane" % lane, await _follow(line, 40.0))
@@ -98,6 +99,41 @@ func _crouch_in_air() -> void:
 		p.move = Vector2.ZERO
 		await frames(60)
 	check("run, jump, crouch keeps %.1f m/s; crouch, then jump stays at %.1f m/s" % speeds, speeds[0] > Player.RUN * 0.85 and speeds[1] < Player.RUN * 0.6)
+
+## Everybody has the same three speeds, and the weapon in the hands slows them all alike.
+func _speeds() -> void:
+	var p: Player = scene.player
+	var got: Dictionary = {}
+	for id: String in ["swiftlet", "ironhorn"]:
+		scene.weapons.carried[0] = id
+		scene.weapons.refill([id])
+		scene.weapons.select(id, true)
+		for way: Array in [["ahead", Vector2(0, -1), false, false], ["aside", Vector2(1, 0), false, false], ["back", Vector2(0, 1), false, false], ["quiet", Vector2(0, -1), true, false], ["crouched", Vector2(0, -1), false, true]]:
+			p.global_position = Vector3(-26.0, 0.1, -4.0) if way[0] == "aside" else Vector3(-27.0, 0.1, -10.0 if way[0] == "back" else 6.0)
+			p.velocity = Vector3.ZERO
+			p.heading = 0.0
+			p.want_walk = way[2]
+			p.want_crouch = way[3]
+			await frames(20)
+			p.move = way[1]
+			await frames(28)
+			got[id + " " + way[0]] = Vector2(p.velocity.x, p.velocity.z).length()
+			p.move = Vector2.ZERO
+			p.want_walk = false
+			p.want_crouch = false
+			await frames(20)
+	var rifle: float = Items.weapon("ironhorn")["move_speed"]
+	var right: bool = true
+	for id: String in ["swiftlet", "ironhorn"]:
+		var by: float = 1.0 if id == "swiftlet" else rifle
+		for what: Array in [["ahead", 4.8], ["aside", 4.8 * 0.9], ["back", 4.8], ["quiet", 2.4], ["crouched", 2.0]]:
+			right = right and absf(got[id + " " + what[0]] - what[1] * by) < 0.05
+	check("the player moves at 4.8, 2.4 and 2.0 m/s, 90 percent to the side, less with a rifle %s" % got, right)
+	var same: bool = true
+	for t: PracticeTarget in scene.targets:
+		var by: float = rifle if t.team == "ember" else 1.0
+		same = same and (is_equal_approx(t.speed, Player.RUN * by) or is_equal_approx(t.speed, Player.WALK * by))
+	check("bots have the speeds of the player", same)
 
 func _follow(line: PackedVector3Array, limit: float) -> bool:
 	var p: Player = scene.player
@@ -1134,7 +1170,7 @@ func _gait() -> void:
 	var who: PracticeTarget = scene.targets[0]
 	who.process_mode = Node.PROCESS_MODE_DISABLED
 	scene.targets.erase(who)   # moved by hand from here on
-	for way: Array in [["ahead", 0.0, 2.65], ["ahead, slowly", 0.0, 1.3], ["ahead, running", 0.0, 5.4], ["to the left", 90.0, 2.65], ["to the right", -90.0, 2.65], ["ahead and to the side", 45.0, 2.65], ["back", 180.0, 2.65], ["back and to the side", -135.0, 2.65]]:
+	for way: Array in [["ahead", 0.0, 2.65], ["ahead, slowly", 0.0, 1.3], ["ahead, running", 0.0, 5.4], ["to the left", 90.0, 2.65], ["to the right", -90.0, 2.65], ["ahead and to the side", 45.0, 2.65], ["back", 180.0, 2.65], ["back and to the side", -135.0, 2.65], ["to the left with a rifle, running", 90.0, 4.0], ["to the right, running", -90.0, 4.32], ["ahead and to the side, running", 45.0, 4.5], ["back, running", 180.0, 4.8]]:
 		who.global_position = Vector3(0, 0, 60)
 		who.rotation.y = 0.0
 		who._phase = 0.0

@@ -168,7 +168,7 @@ func step(delta: float) -> void:
 	var ahead: Vector3 = _smooth_point(clampf(progress + going, 0.0, route.size() - 1.0))
 	aside *= exp(-delta * 0.9)
 	var before: Vector3 = position
-	var by: Vector3 = (here + aside - position) * minf(1.0, delta * 9.0)
+	var by: Vector3 = (here + aside - position) * minf(1.0, delta * maxf(9.0, speed * 3.6))   # who runs may not trail further behind
 	var height: float = by.y
 	by.y = 0.0
 	by = by.limit_length(speed * 1.2 * delta) + Vector3.UP * height
@@ -277,12 +277,12 @@ func stride(by: Vector3, delta: float) -> void:
 	# The hips turn half way towards a step to the side, and the chest does not. Backwards they turn the other way.
 	_backwards = _heading.z < (-0.1 if _backwards else -0.4)
 	var to_side: float = atan2(-_heading.x, -_heading.z) if _backwards else atan2(_heading.x, _heading.z)
-	_hip_turn = lerpf(_hip_turn, 0.6 * to_side * minf(1.0, _heading.length()), 1.0 - exp(-delta * 9.0))
+	_hip_turn = lerpf(_hip_turn, HIP_TURN * to_side * minf(1.0, _heading.length()), 1.0 - exp(-delta * 9.0))
 	var frame: Basis = Basis(Vector3.UP, _hip_turn * go)
 	var way: Vector3 = frame.inverse() * _heading
 	# Steps back and to the side are shorter, and as far to one side of the hips as to the other.
 	var other: float = clampf(1.0 - _heading.z, 0.0, 1.0)
-	var length: float = cycle_length(_v) * lerpf(1.0, 0.7, other)
+	var length: float = cycle_length(_v) * lerpf(1.0, 0.74, other)
 	var last: float = _phase
 	_phase = fposmod(_phase + moved / length, 1.0)
 	var stay: float = planted(_v)
@@ -326,7 +326,7 @@ func stride(by: Vector3, delta: float) -> void:
 			tip = lerpf(leave, land, smoothstep(0.1, 0.9, k)) + 0.45 * run * sin(PI * minf(k / 0.65, 1.0))
 		tip *= go * (way.z if way.z > 0.0 else way.z * 0.35)
 		var ankle: Vector3 = _rest["foot" + s]
-		var ground: Vector3 = frame * Vector3(lerpf(ankle.x, out * (STANCE + 0.12 * absf(way.x)), go) + way.x * z * go, 0.0, ankle.z + way.z * z * go)
+		var ground: Vector3 = frame * Vector3(lerpf(ankle.x, out * (STANCE + ASIDE * absf(way.x)), go) + way.x * z * go, 0.0, ankle.z + way.z * z * go)
 		ground = frame.inverse() * (ground + _hold_foot(side, u, stay, ground, turned, go))
 		ground.x = out * maxf(ground.x * out, CLOSEST)   # the legs never cross and never touch
 		feet[side] = frame * (ground + Vector3.UP * (ankle.y + lift * go) + _roll(side, tip))
@@ -355,6 +355,8 @@ func stride(by: Vector3, delta: float) -> void:
 		shade.position = Vector3(feet[side].x, 0.012, feet[side].z + 0.06)
 		shade.transparency = clampf((lifts[side] - 0.03) * 5.0, 0.0, 1.0)
 
+const HIP_TURN: float = 0.32     # share of the way to the side that the hips turn along: 29 degrees for a step straight to the side
+const ASIDE: float = 0.17        # metres that the feet are further apart while stepping to the side
 const STANCE: float = 0.135      # metres from the middle of the body to each foot while moving
 const CLOSEST: float = 0.03     # and never less than this
 const STRETCH: float = 0.993     # a leg is never quite straight

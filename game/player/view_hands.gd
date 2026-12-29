@@ -8,6 +8,7 @@ const POLE: Dictionary = {"r": Vector3(0.55, -0.80, 0.30), "l": Vector3(-0.50, -
 
 const EASY: float = deg_to_rad(18.0)    # a wrist bends this far without the elbow noticing
 const MOST: float = deg_to_rad(38.0)    # and never further than this
+const MOST_AIMING: float = deg_to_rad(46.0)   # a little more while aiming, or the forearms fill the picture
 
 ## One hand at one moment: where the wrist is, and how each finger joint is turned.
 class Pose:
@@ -25,6 +26,7 @@ var grips: Dictionary = {}      # weapon -> name -> Pose, in the space of the ca
 var bent: Dictionary = {"l": 0.0, "r": 0.0}   # degrees between each forearm and the hand on it, for the tests
 var _knuckle: Dictionary = {}
 var tuck: float = 0.0           # 1: the right elbow is tucked in, for a knife and while aiming
+var aim: float = 0.0            # 1: aiming
 var under: float = 0.0          # 1: both elbows hang straight below the hands, for a pistol
 var straight: Dictionary = {"l": 0.0, "r": 0.0}   # 1: the forearm lies in one line with the hand
 var _open: Array[Quaternion] = []
@@ -143,7 +145,7 @@ func put(side: String, pose: Pose) -> void:
 	var bend: float = low.angle_to(palm)
 	var line: float = straight[side]
 	var easy: float = lerpf(EASY, deg_to_rad(3.0), line)
-	var most: float = lerpf(MOST, deg_to_rad(12.0), line)
+	var most: float = lerpf(lerpf(MOST, MOST_AIMING, aim), deg_to_rad(12.0), line)
 	if bend > easy:
 		var kept: float = easy + (most - easy) * (1.0 - exp(-(bend - easy) / (most - easy)))
 		var up_arm: Vector3 = (elbow - from).normalized()

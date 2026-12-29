@@ -7,14 +7,22 @@ const VIEW: Dictionary = {"ironhorn": "ironhorn", "swiftlet": "swiftlet", "bulkh
 
 static var _weapons: Dictionary = {}
 static var helmet_share: float = 0.5
+static var _move: Dictionary = {}
 
 static func weapon(id: String) -> Dictionary:
 	if _weapons.is_empty():
 		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/items.json"))
 		helmet_share = data["helmet"]["damage_share"]
+		_move = data["move"]
 		for w: Dictionary in data["weapons"]:
 			_weapons[w["id"]] = w
 	return _weapons[id]
+
+## How fast everybody moves: run, walk, crouch, sideways, aiming, loud_from.
+static func pace(what: String) -> float:
+	if _weapons.is_empty():
+		weapon("ironhorn")
+	return _move[what]
 
 static func is_gun(w: Dictionary) -> bool:
 	return w.has("rpm")

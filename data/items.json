@@ -2,6 +2,14 @@
  "version": "0.2",
  "currency": "Points",
  "health": 100,
+ "move": {
+  "run": 4.8,
+  "walk": 2.4,
+  "crouch": 2.0,
+  "sideways": 0.9,
+  "aiming": 0.62,
+  "loud_from": 3.25
+ },
  "helmet": {
   "damage_share": 0.5
  },
@@ -1773,7 +1781,8 @@
     "stab": 68,
     "stab_behind": 67,
     "reach": 80
-   }
+   },
+   "move_speed": 1.06
   },
   {
    "id": "oyster",
@@ -1797,7 +1806,8 @@
     "stab": 60,
     "stab_behind": 60,
     "reach": 70
-   }
+   },
+   "move_speed": 1.06
   },
   {
    "id": "gaff",
@@ -1821,7 +1831,8 @@
     "stab": 68,
     "stab_behind": 67,
     "reach": 95
-   }
+   },
+   "move_speed": 1.06
   },
   {
    "id": "barb",
@@ -1845,7 +1856,8 @@
     "stab": 73,
     "stab_behind": 73,
     "reach": 85
-   }
+   },
+   "move_speed": 1.06
   },
   {
    "id": "fluke",
@@ -1869,7 +1881,8 @@
     "stab": 80,
     "stab_behind": 83,
     "reach": 85
-   }
+   },
+   "move_speed": 1.06
   },
   {
    "id": "cleat",
@@ -1893,7 +1906,8 @@
     "stab": 86,
     "stab_behind": 93,
     "reach": 85
-   }
+   },
+   "move_speed": 1.03
   },
   {
    "id": "squall",
@@ -1911,7 +1925,8 @@
    "rating": {
     "damage": 85,
     "area": 42
-   }
+   },
+   "move_speed": 1.02
   },
   {
    "id": "fogbank",
@@ -1928,7 +1943,8 @@
    "rating": {
     "area": 42,
     "duration": 88
-   }
+   },
+   "move_speed": 1.02
   },
   {
    "id": "skipper",
@@ -1946,7 +1962,8 @@
    "rating": {
     "damage": 64,
     "area": 33
-   }
+   },
+   "move_speed": 1.02
   },
   {
    "id": "sea_fret",
@@ -1963,7 +1980,8 @@
    "rating": {
     "area": 58,
     "duration": 62
-   }
+   },
+   "move_speed": 1.02
   },
   {
    "id": "parrot",
@@ -1978,7 +1996,8 @@
    "seconds": 12,
    "rating": {
     "duration": 75
-   }
+   },
+   "move_speed": 1.02
   },
   {
    "id": "whiteout",
@@ -1995,7 +2014,8 @@
    "rating": {
     "area": 75,
     "duration": 15
-   }
+   },
+   "move_speed": 1.02
   },
   {
    "id": "daybreak",
@@ -2012,7 +2032,8 @@
    "rating": {
     "area": 100,
     "duration": 11
-   }
+   },
+   "move_speed": 1.02
   },
   {
    "id": "deluge",
@@ -2030,7 +2051,8 @@
    "rating": {
     "damage": 100,
     "area": 48
-   }
+   },
+   "move_speed": 1.02
   },
   {
    "id": "cinder",
@@ -2049,7 +2071,8 @@
     "damage": 55,
     "area": 27,
     "duration": 44
-   }
+   },
+   "move_speed": 1.02
   },
   {
    "id": "c4",
@@ -2061,7 +2084,8 @@
    "release": "Bomb",
    "price": 0,
    "note": "Bomb mode only",
-   "fuse": 45
+   "fuse": 45,
+   "move_speed": 0.95
   }
  ],
  "gear": [

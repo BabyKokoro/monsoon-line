@@ -2,9 +2,13 @@ class_name Player
 extends CharacterBody3D
 ## Movement and look. Input arrives as a command, so tests (and later bots) can drive the same body.
 
-const RUN: float = 5.4
-const WALK: float = 2.7
-const CROUCH: float = 2.3
+## The same for the player and for bots. The numbers are in data/build_items.py.
+static var RUN: float = Items.pace("run")
+static var WALK: float = Items.pace("walk")
+static var CROUCH: float = Items.pace("crouch")
+static var SIDEWAYS: float = Items.pace("sideways")
+static var AIMING: float = Items.pace("aiming")
+static var LOUD: float = Items.pace("loud_from")
 const JUMP: float = 5.1
 const GRAVITY: float = 15.5
 
@@ -62,8 +66,8 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor():
 		_pace = CROUCH if crouched else (WALK if want_walk else RUN)
 	var top: float = _pace
-	top *= speed_factor * (0.62 if aiming and _pace > CROUCH else 1.0)
-	var wish: Vector3 = Basis(Vector3.UP, -deg_to_rad(heading)) * Vector3(move.x, 0, move.y) * top
+	top *= speed_factor * (AIMING if aiming and _pace > CROUCH else 1.0)
+	var wish: Vector3 = Basis(Vector3.UP, -deg_to_rad(heading)) * Vector3(move.x * SIDEWAYS, 0, move.y) * top
 	var grip: float = 52.0 if is_on_floor() else 9.0
 	velocity.x = move_toward(velocity.x, wish.x, grip * delta)
 	velocity.z = move_toward(velocity.z, wish.z, grip * delta)
@@ -78,14 +82,14 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor():
 		if not _was_on_floor:
 			landed.emit()
-		var length: float = 2.05 if flat > 3.4 else 1.55
+		var length: float = 2.05 if flat > LOUD else 1.55
 		stride += flat * delta
 		stride_phase = fmod(stride_phase + flat * delta / length, 2.0)
 		if stride > length:
 			stride = 0.0
 			# Walking quietly and crouching can hardly be heard.
-			stepped.emit(1.0 if flat > 3.4 else 0.22)
-		stance = "crouch" if crouched and flat < 0.6 else ("stand" if flat < 0.6 else ("walk" if flat < 3.4 else "run"))
+			stepped.emit(1.0 if flat > LOUD else 0.22)
+		stance = "crouch" if crouched and flat < 0.6 else ("stand" if flat < 0.6 else ("walk" if flat < LOUD else "run"))
 	else:
 		stance = "air"
 	_was_on_floor = is_on_floor()
