@@ -20,6 +20,7 @@ Keahlian naik bersama pangkat, tetapi tidak ada bot yang bodoh:
 | Indra | Aturan |
 |---|---|
 | Mata | Sudut 110 derajat, garis pandang ke kepala dan dada. Musuh di tepi pandangan lebih lambat disadari |
+| Mata, kilat laras | Kilat yang masuk ke sudut pandang dan tidak terhalang memberi tahu arah penembak, juga jika orangnya sendiri belum dikenali. Belum dibuat, dikerjakan pada Update 3 |
 | Telinga | Mendengar tembakan, langkah, dan isi ulang. Hanya memperoleh lokasi perkiraan |
 | Laporan rekan | Datang setelah jeda 0,3 sampai 0,8 detik |
 

@@ -19,6 +19,18 @@ void fragment() {
 	vec2 at = clamp(UV, 0.01, 0.99);
 	vec4 c = pick.x < 15.5 ? texture(atlas, (cell + at) * 0.25) : texture(scratches, (cell - vec2(0.0, 4.0) + at) * vec2(0.25, 0.5));
 	vec3 seen = c.rgb * tint;
+	if (pick.x < 7.5) {
+		// Bullet holes have depth: the edge facing the light is bright, the other one dark, and soot lies around the hole.
+		vec2 d = vec2(0.010, -0.014);
+		float slope = texture(atlas, (cell + clamp(at + d, 0.01, 0.99)) * 0.25).a - texture(atlas, (cell + clamp(at - d, 0.01, 0.99)) * 0.25).a;
+		seen *= 1.0 + 0.7 * clamp(slope, -0.75, 0.75);
+		float r = length(at - 0.5);
+		float soot = 0.62 * exp(-r * r / 0.0105) + 0.20 * exp(-r * r / 0.040);
+		float hard = smoothstep(0.25, 0.85, c.a);
+		seen *= mix(1.0, 1.0 - soot * 0.75, hard);
+		seen = mix(vec3(0.030, 0.026, 0.024) * tint, seen, hard);
+		c.a = max(hard, soot);
+	}
 	if (pick.z > 0.0) {
 		// Wet: thick places are dark and mirror the sky.
 		float thick = (1.0 - smoothstep(0.02, 0.30, c.r)) * smoothstep(0.55, 0.95, c.a);

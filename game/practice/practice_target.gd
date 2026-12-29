@@ -3,7 +3,7 @@ extends PerfWalker
 ## A walking character that can be hit. It does not shoot back yet; that is stage 4.
 
 signal went_down(target: PracticeTarget, head: bool)
-signal footstep(where: Vector3)
+signal footstep(where: Vector3, loudness: float)
 signal hit_ground(where: Vector3)
 signal gun_dropped(place: Transform3D, speed: Vector3)
 signal helmet_landed(where: Vector3)
@@ -147,6 +147,38 @@ func sees_person(who: PracticeTarget) -> bool:
 		return false
 	return get_world_3d().direct_space_state.intersect_ray(Ray.make(eyes, eyes + to)).is_empty()
 
+## Where the barrel of the gun in the hands ends, and which way it points: the end of the model that is further from the hand.
+static var _ends: Dictionary = {}
+func muzzle() -> Array[Vector3]:
+	if gun == null or gun.mesh == null:
+		return [global_position + Vector3.UP * 1.3, global_basis.z]
+	if not _ends.has(gun.mesh):
+		var points: PackedVector3Array = gun.mesh.get_faces()
+		var axis: int = gun.mesh.get_aabb().get_longest_axis_index()
+		var low: float = gun.mesh.get_aabb().position[axis]
+		var high: float = gun.mesh.get_aabb().end[axis]
+		var tips: Array[Vector3] = []
+		for end: float in [low, high]:
+			var sum: Vector3 = Vector3.ZERO
+			var n: int = 0
+			for p: Vector3 in points:
+				if absf(p[axis] - end) < (high - low) * 0.015:
+					sum += p
+					n += 1
+			tips.append(sum / maxf(n, 1.0))
+		_ends[gun.mesh] = tips
+	var hand: Vector3 = skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone("hand_r")).origin)
+	var a: Vector3 = gun.global_transform * (_ends[gun.mesh][0] as Vector3)
+	var b: Vector3 = gun.global_transform * (_ends[gun.mesh][1] as Vector3)
+	if a.distance_to(hand) > b.distance_to(hand):
+		return [a, (a - b).normalized()]
+	return [b, (b - a).normalized()]
+
+## A shot of this one, as others see it.
+func show_shot(effects: Effects) -> void:
+	var end: Array[Vector3] = muzzle()
+	effects.muzzle(end[0], end[1], "Rifle" if team == "ember" else "SMG")
+
 ## Who is to blame for what comes next.
 func blame(by: int, with: String) -> void:
 	last_by = by
@@ -168,7 +200,7 @@ func scratch_helmet(from: Vector3, dir: Vector3, point: Vector3, across: Vector3
 		_shell.on_shell(from, dir, point, across * 0.065, 0.0026)
 
 func _touch(_side: int) -> void:
-	footstep.emit(global_position)
+	footstep.emit(global_position, 1.0 if _v > Player.LOUD else 0.22)   # as loud as a step of the player
 
 ## Someone stands in the way: go round them on the side with more room. If that fails, try the other side, then turn back.
 const CLEAR: float = 0.98       # metres between the middles of the two while passing
@@ -186,8 +218,9 @@ func go_round(at: Vector3, delta: float) -> void:
 	var side: Vector3 = Vector3.UP.cross(ahead)
 	var off: float = to.dot(side)
 	var along: float = to.dot(ahead)
-	if along > 3.2 or along < -0.55 or absf(off) > CLEAR + 0.15:
-		if along < -0.55 or along > 3.2:
+	var see: float = maxf(3.2, speed * 1.15)   # who runs has to turn aside earlier
+	if along > see or along < -0.55 or absf(off) > CLEAR + 0.15:
+		if along < -0.55 or along > see:
 			_round = 0.0
 			_tried = false
 		_stuck = 0.0

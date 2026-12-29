@@ -33,7 +33,10 @@ var _shake: float = 0.0
 var _shake_time: float = 0.0
 var _shake_way: Vector3 = Vector3.ZERO
 var _groan: float = 0.0
+const FLASH_TIME: float = 0.065
 var _flash_left: float = 0.0
+var _flash_at: Vector3 = Vector3.ZERO
+var _flash_power: float = 0.0
 var _flash_shown: bool = false
 var _scale_top: float = 1.0
 var _slow: float = 0.0
@@ -179,8 +182,10 @@ func _warm_up() -> void:
 
 func _on_fired(id: String) -> void:
 	sounds.own("shot_" + id, {"ironhorn": -5.0, "swiftlet": -7.0, "bulkhead": -3.0, "heron": -3.0, "tern": -7.0}[id], 0.02)
-	map.set_flash(weapons.muzzle_place(), 5.5 if id in ["bulkhead", "heron"] else 3.4)
-	_flash_left = 0.05
+	_flash_at = weapons.muzzle_place()
+	_flash_power = 9.0 if id in ["bulkhead", "heron"] else 6.0
+	map.set_flash(_flash_at, _flash_power)
+	_flash_left = FLASH_TIME
 	_flash_shown = true
 
 ## Wood or stone under the feet.
@@ -585,6 +590,8 @@ func _process(delta: float) -> void:
 		if _flash_left <= 0.0:
 			_flash_shown = false
 			map.set_flash(Vector3.ZERO, 0.0)
+		else:
+			map.set_flash(_flash_at, _flash_power * _flash_left / FLASH_TIME)   # the light dies with the fire
 	if not playing:
 		return
 	_keep_smooth(delta)
@@ -767,8 +774,9 @@ func _add_targets() -> void:
 		add_child(t)
 		var line: PackedVector3Array = map.paths[lanes[i % 3]]
 		t.nickname = NAMES[i]
-		t.speed = 2.4 + 0.25 * (i % 4)
+		# As fast as the player with the same gun. Every fourth one goes quietly, as with Shift.
 		var side: String = "ember" if i < 5 else "reef"
+		t.speed = (Player.WALK if i % 4 == 3 else Player.RUN) * float(Items.weapon("ironhorn" if side == "ember" else "swiftlet")["move_speed"])
 		var who: String = People.cast(side)[i % People.cast(side).size()]
 		t.character = who
 		t.setup(People.model(who), line, (0.14 + 0.085 * i) * line.size(), 1.0 if i % 2 == 0 else -1.0, People.ALL[who]["folder"])
@@ -799,9 +807,9 @@ func _hear(t: PracticeTarget) -> void:
 	t.helmet_landed.connect(func(where: Vector3) -> void: sounds.at("helmet_drop", where, -3.0, 5.0, 34.0))
 
 ## Other people's footsteps come from where they are. Walls between make them quieter.
-func _heard_step(where: Vector3) -> void:
+func _heard_step(where: Vector3, loudness: float = 1.0) -> void:
 	var far: float = where.distance_to(camera.global_position)
 	if far > 36.0:
 		return
 	var walled: bool = not get_world_3d().direct_space_state.intersect_ray(Ray.make(camera.global_position, where + Vector3.UP * 0.9)).is_empty()
-	sounds.at("step_" + _ground(where), where, OTHER_STEP - (6.0 if walled else 0.0), 5.5, 36.0)
+	sounds.at("step_" + _ground(where), where, OTHER_STEP + linear_to_db(loudness) - (6.0 if walled else 0.0), 5.5, 36.0)

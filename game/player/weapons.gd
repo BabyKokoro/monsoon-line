@@ -41,6 +41,8 @@ const THROW: float = 0.50       # seconds for the arm to follow through
 const DRAW: float = 0.46
 const INSPECT: float = 3.6      # seconds to look at both sides of what is in the hands
 const GRIP: Vector3 = Vector3(0.10, -0.19, -0.37)
+const PISTOL_AT: Vector3 = Vector3(0.100, -0.012, -0.055)   # the pistol from the hip: to the right, up, back
+const PISTOL_TURN: Vector2 = Vector2(0.10, 0.15)           # and how far it is lifted and turned to the left
 ## How far the weapon turns while the magazine is changed: up, sideways, around its barrel.
 const RELOAD_TILT: Dictionary = {"ironhorn": Vector3(0.24, -0.26, 0.34), "swiftlet": Vector3(0.26, -0.30, 0.36), "heron": Vector3(0.24, -0.26, 0.38), "tern": Vector3(0.34, -0.16, 0.30)}
 const RELOAD_SHIFT: Dictionary = {"ironhorn": Vector3(-0.03, 0.075, -0.05), "swiftlet": Vector3(-0.03, 0.085, -0.05), "heron": Vector3(-0.03, 0.07, -0.05), "tern": Vector3(-0.03, 0.075, -0.02)}
@@ -94,12 +96,11 @@ var _pulled: bool = false
 var _swap: float = 0.0
 var _kick: float = 0.0
 var _roll: float = 0.0
-var _flash: float = 0.0
 var _sway: Vector2 = Vector2.ZERO
 var _views: Dictionary = {}
 var _meta: Dictionary = {}
-var _flash_mesh: MeshInstance3D = MeshInstance3D.new()
-var _flash_material: StandardMaterial3D = StandardMaterial3D.new()
+var _fire: MuzzleFire = MuzzleFire.new()
+var _lit: Array[ShaderMaterial] = []                      # what the fire shines on: the weapons and the hands
 var _clock: float = 0.0
 var effects: Effects
 var _parts: Dictionary = {}
@@ -128,6 +129,7 @@ func _ready() -> void:
 		var model: Node3D = (load("res://assets/view_%s.glb" % file) as PackedScene).instantiate()
 		model.rotation.y = PI
 		var mat: ShaderMaterial = look_of("view_" + file, 0.12)
+		_lit.append(mat)
 		_parts[id] = {}
 		for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 			m.material_override = mat
@@ -144,25 +146,9 @@ func _ready() -> void:
 	var arms: ShaderMaterial = look_of("hands", 0.0)
 	arms.set_shader_parameter("colour_map", load(People.sleeves(People.mine)))
 	hands.setup(arms)
+	_lit.append(arms)
 	scale = Vector3.ONE * VIEW_SCALE
-	var quad: QuadMesh = QuadMesh.new()
-	quad.size = Vector2(0.34, 0.34)
-	_flash_mesh.mesh = quad
-	var g: Gradient = Gradient.new()
-	g.set_color(0, Color(1.0, 0.95, 0.78, 1.0))
-	g.set_color(1, Color(1.0, 0.42, 0.10, 0.0))
-	g.add_point(0.28, Color(1.0, 0.70, 0.30, 0.75))
-	var tex: GradientTexture2D = GradientTexture2D.new()
-	tex.gradient = g
-	tex.fill = GradientTexture2D.FILL_RADIAL
-	tex.fill_from = Vector2(0.5, 0.5)
-	tex.fill_to = Vector2(0.5, 0.0)
-	_flash_material.albedo_texture = tex
-	_flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_flash_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_flash_material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_flash_mesh.material_override = _flash_material
-	add_child(_flash_mesh)
+	add_child(_fire)
 	refill(ALL.slice(0, 5))
 	carried = Loadout.carried() if not Loadout.chosen.is_empty() else ALL.slice(0, 5)
 	select(current)
@@ -277,8 +263,6 @@ func select(id: String, again: bool = false) -> void:
 	_bolt_kick = 0.0
 	data = Items.weapon(id)
 	(_views[id] as Node3D).visible = true
-	_flash_mesh.reparent(_views[id], false)
-	_flash_mesh.position = _vec(_meta[id]["muzzle"])
 	reloading = 0.0
 	_swap = DRAW
 	recoil = Vector2.ZERO
@@ -286,7 +270,7 @@ func select(id: String, again: bool = false) -> void:
 	burst = 0
 	_since_shot = 9.0
 	if player:
-		player.speed_factor = data.get("move_speed", 1.06 if HANDLING[id]["kind"] == "knife" else 1.02)
+		player.speed_factor = data["move_speed"]
 
 ## Turns what is in the hands to one side and to the other. Anything else that the hands have to do ends it at once.
 func inspect() -> void:
@@ -523,9 +507,8 @@ func _shoot() -> void:
 	burst += 1
 	_since_shot = 0.0
 	_kick = 1.0
-	_flash = 1.0
 	_roll = rng.randf_range(-1.0, 1.0)
-	_flash_mesh.rotation.z = rng.randf() * TAU
+	_fire.light(data["class"], lerpf(1.0, 0.75, aim))   # smaller while aiming, so that the target stays in sight
 	_bolt_kick = 1.0
 	_chambering = 0.0
 	_said.clear()
@@ -747,6 +730,19 @@ func _after_shot() -> void:
 	if HANDLING[current]["eject"] == 0.0:
 		_eject()
 
+## The flash of the last shot, and its light on the weapon and the hands.
+func _burn() -> void:
+	var on: bool = _fire.life > 0.0 and is_gun() and not scoped()
+	if not on and not _fire.visible:
+		return
+	var view: Node3D = _views[current]
+	var at: Vector3 = view.transform * _vec(_meta[current]["muzzle"])
+	_fire.place(at, (view.transform.basis * _vec(_meta[current]["forward"])).normalized(), Vector3.ZERO)   # this node sits in the eye
+	_fire.visible = on
+	var seen: Vector3 = at * VIEW_SCALE
+	for m: ShaderMaterial in _lit:
+		m.set_shader_parameter("flash", Vector4(seen.x, seen.y, seen.z, _fire.life * _fire.size * 7.0 if on else 0.0))
+
 func muzzle_place() -> Vector3:
 	return _views[current].global_transform * _vec(_meta[current]["muzzle"])
 
@@ -762,16 +758,14 @@ func _place_view(delta: float) -> void:
 	var heavy: bool = data["class"] in ["Sniper", "Shotgun"]
 	_kick *= exp(-delta * (6.5 if heavy else 14.0))
 	_bolt_kick = maxf(0.0, _bolt_kick - delta * 13.0)
-	_flash = maxf(0.0, _flash - delta * 20.0)
-	_flash_mesh.visible = _flash > 0.0
-	_flash_material.albedo_color = Color(1, 1, 1, _flash)
+	_fire.fade(delta)
 	var view: Node3D = _views[current]
 	view.visible = not scoped() and gun_drawn
 	var turn: Quaternion = Quaternion(_vec(_meta[current]["forward"]).normalized(), Vector3.FORWARD)
 	var sight: Vector3 = turn * _vec(_meta[current]["sight"])
 	var k: float = smoothstep(0.0, 1.0, aim)
 	var hip: Transform3D = Transform3D(Basis.IDENTITY, Vector3(0.0, -0.012, 0.0))
-	var ads: Transform3D = Transform3D(Basis(turn), Vector3(-sight.x, -sight.y, 0.05))
+	var ads: Transform3D = Transform3D(Basis(turn), Vector3(-sight.x, -sight.y, -0.11 if current == "tern" else 0.05))   # a pistol is held out
 	var place: Transform3D = hip.interpolate_with(ads, k)
 	var flat: float = Vector2(player.velocity.x, player.velocity.z).length()
 	var bob: float = (0.0 if player.stance == "air" else flat / Player.RUN) * lerpf(1.0, 0.12, k)
@@ -782,9 +776,17 @@ func _place_view(delta: float) -> void:
 	_sway = _sway.lerp(Vector2(player.turn_rate.x, player.turn_rate.y).limit_length(1.0), 1.0 - exp(-delta * 9.0))
 	place.origin += Vector3(-_sway.x * 0.010, _sway.y * 0.008, 0.0) * (1.0 - k * 0.8)
 	if current == "tern":
-		place.origin += Vector3(-0.035, 0.050, -0.015) * (1.0 - k)   # higher, so that both hands are seen
+		# Low on the right and turned towards the crosshair, so that the hands leave the middle of the picture open.
+		var aside: Basis = Basis(Vector3.UP, PISTOL_TURN.y * (1.0 - k)) * Basis(Vector3.RIGHT, PISTOL_TURN.x * (1.0 - k))
+		place.origin += PISTOL_AT * (1.0 - k) + place.basis * (GRIP - aside * GRIP)
+		place.basis = place.basis * aside
 	hands.visible = not scoped() and arms_drawn
 	hands.tuck = 1.0 if HANDLING[current]["kind"] == "knife" else (k * 3.0 if heavy else k)
+	hands.aim = k
+	hands.under = 1.0 if current == "tern" else 0.0
+	var line: float = hands.under * (1.0 - k)   # while aiming the arms drop away under the hands, or they would fill the picture
+	hands.straight["r"] = line
+	hands.straight["l"] = lerpf(hands.straight["l"], line if reloading <= 0.0 else 0.0, 1.0 - exp(-delta * 12.0))   # it has work to do while reloading
 	var bolt: float = _bolt_kick * float(HANDLING[current].get("kick_travel", 0.0))
 	var lift: float = 0.0
 	var tilt: Vector3 = Vector3.ZERO
@@ -816,10 +818,11 @@ func _place_view(delta: float) -> void:
 					mag = Transform3D(Basis.IDENTITY, _path(t, [[0.52, Vector3.ZERO], [0.70, pulled], [1.25, AWAY]]))
 					mag_seen = true
 	elif reloading > 0.0 and HANDLING[current]["kind"] == "shells":
-		# The gun turns its belly to the left; the hand brings shells from the belt, one by one, and the thumb pushes each into the tube.
-		var up: float = smoothstep(0.0, 0.30, _reload_time) if _finish <= 0.0 else 1.0 - smoothstep(0.50, 0.95, _finish)
-		tilt = Vector3(0.14, -0.14, 0.85) * up
-		shift = Vector3(-0.045, 0.105, -0.03) * up
+		# The gun lifts its muzzle and turns its belly to the left; the hand brings shells from below, one by one, and the thumb pushes each
+		# into the tube. It lies straight again before the hand is back on the pump, or the arm would have to come from above.
+		var up: float = smoothstep(0.0, 0.30, _reload_time) if _finish <= 0.0 else 1.0 - smoothstep(0.0, 0.26, _finish)
+		tilt = Vector3(0.46, -0.10, 0.62) * up
+		shift = Vector3(-0.050, 0.085, -0.075) * up
 		var low: Vector3 = down * 0.030 - ahead * 0.030
 		var pushed: Vector3 = -down * 0.030 + ahead * 0.030
 		if _shell_left > 0:
@@ -913,6 +916,7 @@ func _place_view(delta: float) -> void:
 	place.origin += place.basis * (pivot - twist * pivot)
 	place.basis = place.basis * twist
 	view.transform = place
+	_burn()
 	# The turned bolt takes the hand along by its knob; the wrist only follows a little.
 	var hold_at: Transform3D = bolt_at
 	if lift > 0.0:

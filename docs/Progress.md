@@ -42,6 +42,8 @@ Terakhir diperbarui: 30 Desember 2026
 
 - Bagian A dari revisi 30 Desember: lengan orang pertama turun dari 17.000 menjadi 6.000 segitiga dan setiap senjata menjadi 2.600 sampai 5.600, dengan gambar yang setara. Pada penggambar perangkat lunak, AKM beserta lengan turun dari 55 menjadi 30 ms, MP5 dari 68 menjadi 28 ms, dan sniper dari 70 menjadi 54 ms. Di Fighters: tangan kosong lurus, lepas dari badan, dan rileks, lengan baju meruncing halus dan rapat di ujungnya, siku pistol terbuka, grenade digenggam seperti flashbang, telunjuk kiri sniper melingkar, tangan pistol lebih tinggi di gagang, dan semua pergelangan paling banyak menekuk 29 derajat. Serpihan hitam di pergelangan kiri Elias dan Reid hilang. Pegangan ini juga dipakai tangan pemain. Graphics check punya baris terpisah untuk lengan dan senjata.
 
+- Gerak dan efek (2D1a): bot dan pemain memakai kecepatan yang sama dari `data/build_items.py` (blok `move`), menyamping 90%, pinggul berputar paling banyak 29 derajat, kilat laras baru, lubang peluru yang lebih tebal, darah yang mengikuti arah tembakan, dan rumah derek di minimap. Masukan setelah Bagian A juga dikerjakan: genggaman dan posisi pistol, jempol pada poros yang benar, kelingking kanan MP5, isi ulang shotgun, lengan yang segaris dengan tangan, dan ban pangkat yang utuh.
+
 ## Belum ada
 
 - Lawan yang menembak balik, sehingga tanda arah tembakan dan helm hilang baru terlihat dari granat sendiri dan tes otomatis.
@@ -50,11 +52,10 @@ Terakhir diperbarui: 30 Desember 2026
 
 ## Berikutnya
 
-1. Gerak dan efek (2D1a di Roadmap, keputusan 122 dan 123). Rumah derek tidak ada di minimap karena `tools/blender/minimap.py` melewati semua nama yang berawalan `Win`.
-2. Tata letak Spice Depot (2D1b, keputusan 124). Tabrakan tambahan di `spice_depot.gd` (`_add_ramps`), rute bot, cahaya, dan sebagian tes bermain memakai koordinat tetap.
-3. File unduhan dipecah (2D1c). Dengan empat karakter, `index.pck.gz` berukuran 87 MB pada versi utama dan 89 MB pada versi trial, sedangkan GitHub menolak file di atas 100 MB. Satu karakter menambah sekitar 6,5 MB.
-4. Update 3 (2D2): bot yang menembak dan melempar, bot buta yang mencari tempat berlindung (AI_Behavior 4b), animasi seluruh tubuh, dan pasang C4 di Training.
-5. Sesi khusus inspect per senjata.
+1. Tata letak Spice Depot (2D1b, keputusan 124). Tabrakan tambahan di `spice_depot.gd` (`_add_ramps`), rute bot, cahaya, dan sebagian tes bermain memakai koordinat tetap.
+2. File unduhan dipecah (2D1c). Dengan empat karakter, `index.pck.gz` berukuran 87 MB pada versi utama dan 89 MB pada versi trial, sedangkan GitHub menolak file di atas 100 MB. Satu karakter menambah sekitar 6,5 MB.
+3. Update 3 (2D2): bot yang menembak dan melempar (kilatnya sudah siap: `PracticeTarget.show_shot`), bot yang bereaksi pada kilat laras, bot buta yang mencari tempat berlindung (AI_Behavior 4b), animasi seluruh tubuh, dan pasang C4 di Training.
+4. Sesi khusus inspect per senjata.
 
 Graphics check di laptop acuan perlu diulang untuk melihat hasil Bagian A.
 

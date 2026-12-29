@@ -10,7 +10,7 @@ const NOTHING: String = ""
 const PLACE: Dictionary = {
 	"ironhorn": [Vector3(-0.100, 1.204, 0.259), Vector3(26, -7, -1), Vector2(43, 32)], "swiftlet": [Vector3(-0.088, 1.195, 0.304), Vector3(21, -4, -2), Vector2(41, 32)],
 	"bulkhead": [Vector3(-0.096, 1.171, 0.297), Vector3(24, -3, -4), Vector2(61, 30)], "heron": [Vector3(-0.100, 1.185, 0.302), Vector3(26, -1, -3), Vector2(63, 36)],
-	"tern": [Vector3(-0.026, 1.262, 0.415), Vector3(9, 4, -5), Vector2(32, 60)],
+	"tern": [Vector3(-0.090, 1.300, 0.560), Vector3(14, -4, -5), Vector2(15, 29)],
 	"kelp_knife": [Vector3(-0.197, 1.123, 0.360), Vector3(36, 6, 0), Vector2(36, 32)],
 	"squall": [Vector3(-0.178, 1.216, 0.332), Vector3(15, 6, 1), Vector2(39, 32)], "fogbank": [Vector3(-0.178, 1.216, 0.332), Vector3(15, 6, 1), Vector2(39, 32)],
 	"whiteout": [Vector3(-0.178, 1.216, 0.332), Vector3(15, 6, 1), Vector2(39, 32)], "parrot": [Vector3(-0.178, 1.216, 0.332), Vector3(15, 6, 1), Vector2(39, 32)],

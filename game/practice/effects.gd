@@ -8,7 +8,7 @@ const BITS: int = 260
 const CASINGS: int = 18
 const TRACERS: int = 6
 const CELLS: Dictionary = {"stone": [0, 1], "brick": [2, 2], "wood": [4, 5], "metal": [6, 7], "glass": [8, 8], "soft": [9, 9]}
-const SIZES: Dictionary = {"stone": 0.20, "brick": 0.19, "wood": 0.20, "metal": 0.15, "glass": 0.62, "soft": 0.10}
+const SIZES: Dictionary = {"stone": 0.29, "brick": 0.28, "wood": 0.27, "metal": 0.21, "glass": 0.62, "soft": 0.13}
 
 var map: SpiceDepot
 var sounds: SoundBank
@@ -78,6 +78,11 @@ func _ready() -> void:
 	smoke_material.render_priority = 3
 	for i: int in CLOUDS:
 		_clouds.append({"mesh": _pool(quad, smoke_material, PUFFS), "age": -1.0, "at": Vector3.ZERO, "radius": 5.0, "seconds": 14.0, "spots": []})
+	for i: int in FIRES:
+		var f: MuzzleFire = MuzzleFire.new()
+		add_child(f)
+		fires.append(f)
+		_fire_from.append([Vector3.ZERO, Vector3.FORWARD])
 	for i: int in CASINGS:
 		var m: MeshInstance3D = MeshInstance3D.new()
 		m.mesh = tube
@@ -422,19 +427,34 @@ func wound(point: Vector3, dir: Vector3, head: bool) -> void:
 		_puff(point, -dir, Color(0.5, 0.48, 0.45, 0.4), 0.12, 0.35)
 		return
 	# A fine mist that is gone at once, and drops that fly on with the bullet.
-	for i: int in (6 if head else 4):
-		_puff(point, (dir * 1.1 + _random() * 0.55).normalized(), Color(0.24, 0.010, 0.010, 0.34), randf_range(0.03, 0.07), randf_range(0.16, 0.34))
+	var out: Vector3 = point + dir * 0.16   # it leaves on the far side of the body
+	for i: int in (9 if head else 6):
+		var way: Vector3 = (dir + _random() * 0.26).normalized()
+		_emit(out + way * 0.05 * i, way * randf_range(2.2, 6.5), randf_range(0.16, 0.36), randf_range(0.04, 0.08), 0.20, Color(0.27, 0.010, 0.010, 0.55), 1.2, false, 5.0)
+	for i: int in (22 if head else 13):
+		var way: Vector3 = (dir + _random() * 0.30 + Vector3.UP * 0.08).normalized()
+		_emit(out, way * randf_range(2.8, 8.5), randf_range(0.35, 0.70), randf_range(0.010, 0.028), 0.0, Color(0.20, 0.006, 0.006), 9.8, true, 1.1)
+	# A little comes back out where the shot went in.
 	_puff(point, -dir, Color(0.28, 0.012, 0.012, 0.36), 0.04, 0.2)
-	_burst(point, dir, 16 if head else 9, "drop", Color(0.20, 0.006, 0.006))
+	_burst(point, -dir, 3, "drop", Color(0.20, 0.006, 0.006))
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	# One larger stain where the shot comes out, small ones around it.
 	for i: int in (6 if head else 4):
 		var way: Vector3 = (dir + _random() * (0.05 if i == 0 else 0.34) + Vector3.DOWN * (0.10 if i == 0 else 0.28)).normalized()
-		var hit: Dictionary = space.intersect_ray(Ray.make(point, point + way * (3.6 if i == 0 else 3.0)))
+		var hit: Dictionary = space.intersect_ray(Ray.make(point, point + way * (4.6 if i == 0 else 3.6)))
 		if hit.is_empty() or (i == 0 and not head and randf() > 0.75):
 			continue
 		var far: float = point.distance_to(hit["position"])
 		_stain(hit, way, (randf_range(0.42, 0.68) * (1.25 if head else 1.0) if i == 0 else randf_range(0.12, 0.26)) * clampf(1.15 - far * 0.10, 0.7, 1.1), i == 0)
+	# And a trail on the floor behind the body, longer the further it flew.
+	var flat: Vector3 = Vector3(dir.x, 0.0, dir.z).normalized()
+	for i: int in (3 if head else 2):
+		var over: Vector3 = flat * randf_range(0.7 + i * 0.8, 1.4 + i * 0.8) + flat.cross(Vector3.UP) * randf_range(-0.25, 0.25)
+		if not space.intersect_ray(Ray.make(point, point + over)).is_empty():
+			break   # a wall stopped it
+		var floor_hit: Dictionary = space.intersect_ray(Ray.make(point + over, point + over + Vector3.DOWN * 2.6))
+		if not floor_hit.is_empty():
+			_stain(floor_hit, (flat + Vector3.DOWN * 0.55).normalized(), randf_range(0.24, 0.44) * (1.2 if head else 1.0), false)
 
 ## Head-on the drops make a round pattern; at a slant they stretch along their way.
 func _stain(hit: Dictionary, way: Vector3, size: float, may_run: bool) -> void:
@@ -495,6 +515,28 @@ func _burst(at: Vector3, dir: Vector3, count: int, what: String, light: Color) -
 			"drop": _emit(at, way * randf_range(1.0, 3.6), randf_range(0.35, 0.75), randf_range(0.010, 0.026), 0.0, light, 9.8, true, 0.5)
 			_: _emit(at, way * randf_range(1.2, 4.2), randf_range(0.35, 0.85), randf_range(0.012, 0.034), 0.0, Color(minf(1.0, light.r * 0.5), minf(1.0, light.g * 0.47), minf(1.0, light.b * 0.42)), 9.8, true, 0.8)
 
+## The flash of someone else's shot, at its real size in the world: the same fire, smoke and light as the player's own.
+const FIRES: int = 6
+var fires: Array[MuzzleFire] = []
+var _fire_from: Array = []
+var _next_fire: int = 0
+func muzzle(at: Vector3, ahead: Vector3, kind: String) -> void:
+	var f: MuzzleFire = fires[_next_fire]
+	_fire_from[_next_fire] = [at, ahead.normalized()]
+	_next_fire = (_next_fire + 1) % FIRES
+	f.light(kind)
+	smoke(at, ahead, kind in ["Sniper", "Shotgun"])
+
+func _run_fires(delta: float) -> void:
+	var eye: Camera3D = get_viewport().get_camera_3d()
+	for i: int in FIRES:
+		var f: MuzzleFire = fires[i]
+		if f.life <= 0.0 and not f.visible:
+			continue
+		f.place(_fire_from[i][0], _fire_from[i][1], eye.global_position if eye else Vector3.ZERO)
+		map.set_flash(_fire_from[i][0], f.life * f.size * 5.5)   # the map knows one flash at a time: the newest
+		f.fade(delta)
+
 func smoke(at: Vector3, dir: Vector3, heavy: bool) -> void:
 	for i: int in (3 if heavy else 1):
 		_emit(at + dir * 0.05 * i, dir * randf_range(0.8, 2.0) + _random() * 0.25, randf_range(0.35, 0.7), 0.035, 0.42, Color(0.62, 0.58, 0.55, 0.20), -0.5, false, 3.0)
@@ -531,6 +573,7 @@ func tracer(from: Vector3, to: Vector3) -> void:
 
 func _process(delta: float) -> void:
 	_process_clouds(delta)
+	_run_fires(delta)
 	if _busy > 0.0:
 		_run_bits(delta)
 	if _shards_busy > 0.0:

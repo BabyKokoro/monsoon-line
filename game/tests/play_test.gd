@@ -56,6 +56,8 @@ func _run() -> void:
 		check("feet are back on the ground after the jump (%.2f m)" % absf(p.global_position.y - start), p.is_on_floor() and absf(p.global_position.y - start) < 0.03)
 	check("a jump lifts the feet %.2f m; with crouching %.2f m, or %.2f m when already low" % peaks, peaks[0] > 0.7 and peaks[1] > peaks[0] + 0.25 and peaks[2] > peaks[0] + 0.25)
 	await _crouch_in_air()
+	await _speeds()
+	await _others_fire()
 	for lane: String in scene.map.paths:
 		var line: PackedVector3Array = scene.map.paths[lane]
 		check("player can run the whole %s lane" % lane, await _follow(line, 40.0))
@@ -98,6 +100,55 @@ func _crouch_in_air() -> void:
 		p.move = Vector2.ZERO
 		await frames(60)
 	check("run, jump, crouch keeps %.1f m/s; crouch, then jump stays at %.1f m/s" % speeds, speeds[0] > Player.RUN * 0.85 and speeds[1] < Player.RUN * 0.6)
+
+## Everybody has the same three speeds, and the weapon in the hands slows them all alike.
+func _speeds() -> void:
+	var p: Player = scene.player
+	var got: Dictionary = {}
+	for id: String in ["swiftlet", "ironhorn"]:
+		scene.weapons.carried[0] = id
+		scene.weapons.refill([id])
+		scene.weapons.select(id, true)
+		for way: Array in [["ahead", Vector2(0, -1), false, false], ["aside", Vector2(1, 0), false, false], ["back", Vector2(0, 1), false, false], ["quiet", Vector2(0, -1), true, false], ["crouched", Vector2(0, -1), false, true]]:
+			p.global_position = Vector3(-26.0, 0.1, -4.0) if way[0] == "aside" else Vector3(-27.0, 0.1, -10.0 if way[0] == "back" else 6.0)
+			p.velocity = Vector3.ZERO
+			p.heading = 0.0
+			p.want_walk = way[2]
+			p.want_crouch = way[3]
+			await frames(20)
+			p.move = way[1]
+			await frames(28)
+			got[id + " " + way[0]] = Vector2(p.velocity.x, p.velocity.z).length()
+			p.move = Vector2.ZERO
+			p.want_walk = false
+			p.want_crouch = false
+			await frames(20)
+	var rifle: float = Items.weapon("ironhorn")["move_speed"]
+	var right: bool = true
+	for id: String in ["swiftlet", "ironhorn"]:
+		var by: float = 1.0 if id == "swiftlet" else rifle
+		for what: Array in [["ahead", 4.8], ["aside", 4.8 * 0.9], ["back", 4.8], ["quiet", 2.4], ["crouched", 2.0]]:
+			right = right and absf(got[id + " " + what[0]] - what[1] * by) < 0.05
+	check("the player moves at 4.8, 2.4 and 2.0 m/s, 90 percent to the side, less with a rifle %s" % got, right)
+	var same: bool = true
+	for t: PracticeTarget in scene.targets:
+		var by: float = rifle if t.team == "ember" else 1.0
+		same = same and (is_equal_approx(t.speed, Player.RUN * by) or is_equal_approx(t.speed, Player.WALK * by))
+	check("bots have the speeds of the player", same)
+
+## What others see of a shot: the same fire, at the end of the barrel, gone at once.
+func _others_fire() -> void:
+	for who: PracticeTarget in [scene.targets[0], scene.targets[6]]:
+		var end: Array[Vector3] = who.muzzle()
+		var hand: Vector3 = who.skeleton.to_global(who.skeleton.get_bone_global_pose(who.skeleton.find_bone("hand_r")).origin)
+		var straight: float = end[1].dot((end[0] - hand).normalized())
+		who.show_shot(scene.effects)
+		await process_frame
+		await process_frame
+		var burning: Array[MuzzleFire] = scene.effects.fires.filter(func(f: MuzzleFire) -> bool: return f.visible)
+		var near: bool = burning.size() == 1 and (burning[0].get_child(0) as Node3D).global_position.distance_to(end[0]) < 0.12
+		await frames(8)
+		check("the flash of %s is at the end of the barrel, %.2f m from the hand, and gone after 8 pictures" % [who.nickname, end[0].distance_to(hand)], near and straight > 0.85 and end[0].distance_to(hand) > 0.25 and scene.effects.fires.all(func(f: MuzzleFire) -> bool: return not f.visible))
 
 func _follow(line: PackedVector3Array, limit: float) -> bool:
 	var p: Player = scene.player
@@ -276,13 +327,16 @@ func _handling(w: Weapons) -> void:
 		var moved: float = 0.0
 		var rest: Vector3 = _hand(w, "l")
 		var full: float = w.reloading
+		var most: float = maxf(w.hands.bent["l"], w.hands.bent["r"])
 		for i: int in 900:
 			await physics_frame
+			most = maxf(most, maxf(w.hands.bent["l"], w.hands.bent["r"]))
 			moved = maxf(moved, _hand(w, "l").distance_to(rest))
 			if i == 6:
 				early = w.ammo[id]
 			if w.reloading <= 0.0:
 				break
+		check("%s: no wrist of the player bends further than a wrist can, at rest and while reloading (%.0f degrees)" % [id, most], most < 40.0)
 		var h: Dictionary = Weapons.HANDLING[id]
 		var wanted: Array = ["shell", "pump"] if h["kind"] == "shells" else [h["out"], h["in"]]
 		check("%s reload: the hand moves, the sounds follow, the magazine fills late (%.2f s)" % [id, full], moved > 0.05 and early == 1 and w.ammo[id] == int(w.data["magazine"]) and w.reserve[id] == int(w.data["reserve"]) - int(w.data["magazine"]) + 1 and wanted.all(func(s: String) -> bool: return heard.has(s)))
@@ -328,13 +382,13 @@ func _steps(p: Player, t: PracticeTarget) -> void:
 	p.want_walk = false
 	check("walking quietly is much softer", loud.size() >= 2 and loud.max() < 0.4)
 	var others: Array[Vector3] = []
-	t.footstep.connect(func(where: Vector3) -> void: others.append(where))
+	t.footstep.connect(func(where: Vector3, _loudness: float) -> void: others.append(where))
 	t.frozen = false
 	t.progress = 6.0
 	t.position = t.point_at(6.0)
 	await frames(180)
 	t.frozen = true
-	check("others make steps where they walk (%d in 3 s)" % others.size(), others.size() >= 4 and others.all(func(o: Vector3) -> bool: return o.distance_to(t.global_position) < 12.0))
+	check("others make steps where they walk (%d in 3 s)" % others.size(), others.size() >= 4 and others.all(func(o: Vector3) -> bool: return o.distance_to(t.global_position) < t.speed * 3.0 + 3.0))
 
 func _fists_and_grenades() -> void:
 	var p: Player = scene.player
@@ -1101,7 +1155,10 @@ func _people() -> void:
 	slides.sort()
 	var usual: float = slides[slides.size() / 2]
 	PerfWalker.easy_from = PerfWalker.FULL
-	check("a planted foot stays put (usually %.2f m/s, 90%% below %.2f m/s, body 3 m/s)" % [usual, slides[int(slides.size() * 0.9)]], usual < 0.15 and slides[int(slides.size() * 0.9)] < 0.7)
+	# Bots run as fast as the player since December 2026 (3 m/s before), so the limit is a share of the speed: 23 percent, as it was.
+	var pace: float = scene.targets[1].speed
+	var ninth: float = slides[int(slides.size() * 0.9)]
+	check("a planted foot stays put (usually %.2f m/s, 90%% below %.2f m/s, body %.1f m/s)" % [usual, ninth, pace], usual < 0.15 and ninth < pace * 0.23)
 
 ## The walk itself: no limp, no jerk, no legs that touch. Straight ahead, and for a body that steps back or to the side.
 func _gait() -> void:
@@ -1134,7 +1191,7 @@ func _gait() -> void:
 	var who: PracticeTarget = scene.targets[0]
 	who.process_mode = Node.PROCESS_MODE_DISABLED
 	scene.targets.erase(who)   # moved by hand from here on
-	for way: Array in [["ahead", 0.0, 2.65], ["ahead, slowly", 0.0, 1.3], ["ahead, running", 0.0, 5.4], ["to the left", 90.0, 2.65], ["to the right", -90.0, 2.65], ["ahead and to the side", 45.0, 2.65], ["back", 180.0, 2.65], ["back and to the side", -135.0, 2.65]]:
+	for way: Array in [["ahead", 0.0, 2.65], ["ahead, slowly", 0.0, 1.3], ["ahead, running", 0.0, 5.4], ["to the left", 90.0, 2.65], ["to the right", -90.0, 2.65], ["ahead and to the side", 45.0, 2.65], ["back", 180.0, 2.65], ["back and to the side", -135.0, 2.65], ["to the left with a rifle, running", 90.0, 4.0], ["to the right, running", -90.0, 4.32], ["ahead and to the side, running", 45.0, 4.5], ["back, running", 180.0, 4.8]]:
 		who.global_position = Vector3(0, 0, 60)
 		who.rotation.y = 0.0
 		who._phase = 0.0

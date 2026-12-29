@@ -34,6 +34,10 @@ Setelah itu impor proyek satu kali: `sh tools/dev/import.sh`. Ulangi setiap kali
 | `sh tools/dev/shoot.sh fighters elias_marlow` | Karakter dari depan, samping, belakang, dan wajah. Tulis `menu` untuk seluruh layar Fighters |
 | `sh tools/dev/shoot.sh hands ironhorn` | Senjata di tangan saat diam dan saat inspect |
 | `sh tools/dev/shoot.sh holds elias_marlow:-,tern` | Cara tubuh memegang senjata di Fighters. `-` berarti tangan kosong |
+| `sh tools/dev/shoot.sh aim tern` | Senjata di tangan dari pinggul dan saat membidik |
+| `sh tools/dev/shoot.sh cover` | Berapa persen layar yang tertutup tangan dan senjata |
+| `sh tools/dev/shoot.sh reload tern` | Dua belas gambar isi ulang, dengan sudut tekuk pergelangan |
+| `sh tools/dev/shoot.sh effects` | Kilat laras, lubang peluru pada empat bahan, dan darah searah tembakan |
 | `sh tools/dev/shoot.sh wrists` | Sudut tekuk pergelangan untuk semua senjata |
 | `sh tools/dev/shoot.sh walk straight` | Dua belas gambar dari satu langkah, dari depan, samping, dan belakang. Tulis `turn` untuk belokan, atau arah dan kecepatan seperti `90,2.65` |
 | `sh tools/dev/shoot.sh weapon_cost ironhorn` | Waktu menggambar lengan dan senjata secara terpisah |

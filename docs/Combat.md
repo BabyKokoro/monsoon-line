@@ -142,14 +142,26 @@ Sembilan butir, masing-masing 15.
 - M84: layar putih sesuai jarak dan arah pandang. Pemain yang terkena hanya melihat layar putih. Dari luar, karakter yang terkena terlihat menutup mata dengan lengan, berhenti, dan menunduk.
 - Decoy: meniru suara senjata utama selama 12 detik.
 
+### Kecepatan
+
+Sama untuk pemain dan bot. Angkanya ada di `data/build_items.py` (blok `move`), lalu dikalikan `move_speed` dari senjata di tangan.
+
+| Gerak | Meter per detik |
+|---|---|
+| Berlari | 4,8 |
+| Pelan (Shift) | 2,4 |
+| Jongkok | 2,0 |
+| Menyamping | 90% dari maju. Mundur tetap 100% |
+| Membidik | 62% |
+
 ### Langkah kaki
 
 Mendengar langkah adalah cara utama menebak posisi lawan. Tidak ada penunjuk arah di layar.
 
 | Hal | Aturan |
 |---|---|
-| Berlari | Satu langkah tiap 2,05 m, terdengar sampai 36 m |
-| Berjalan pelan atau jongkok | Kerasnya 22% dari berlari |
+| Berlari (di atas 3,25 m/detik) | Satu langkah tiap 2,05 m, terdengar sampai 36 m |
+| Berjalan pelan, jongkok, atau membidik | Kerasnya 22% dari berlari. Berlaku juga untuk bot |
 | Terhalang dinding | Lebih pelan 6 dB |
 | Lantai | Kayu dan batu berbeda bunyinya |
 | Arah | Terdengar di telinga kiri atau kanan. Sebaiknya memakai headset |

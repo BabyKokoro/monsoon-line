@@ -168,7 +168,7 @@ func step(delta: float) -> void:
 	var ahead: Vector3 = _smooth_point(clampf(progress + going, 0.0, route.size() - 1.0))
 	aside *= exp(-delta * 0.9)
 	var before: Vector3 = position
-	var by: Vector3 = (here + aside - position) * minf(1.0, delta * 9.0)
+	var by: Vector3 = (here + aside - position) * minf(1.0, delta * maxf(9.0, speed * 3.6))   # who runs may not trail further behind
 	var height: float = by.y
 	by.y = 0.0
 	by = by.limit_length(speed * 1.2 * delta) + Vector3.UP * height
@@ -277,17 +277,17 @@ func stride(by: Vector3, delta: float) -> void:
 	# The hips turn half way towards a step to the side, and the chest does not. Backwards they turn the other way.
 	_backwards = _heading.z < (-0.1 if _backwards else -0.4)
 	var to_side: float = atan2(-_heading.x, -_heading.z) if _backwards else atan2(_heading.x, _heading.z)
-	_hip_turn = lerpf(_hip_turn, 0.6 * to_side * minf(1.0, _heading.length()), 1.0 - exp(-delta * 9.0))
+	_hip_turn = lerpf(_hip_turn, HIP_TURN * to_side * minf(1.0, _heading.length()), 1.0 - exp(-delta * 9.0))
 	var frame: Basis = Basis(Vector3.UP, _hip_turn * go)
 	var way: Vector3 = frame.inverse() * _heading
 	# Steps back and to the side are shorter, and as far to one side of the hips as to the other.
 	var other: float = clampf(1.0 - _heading.z, 0.0, 1.0)
-	var length: float = cycle_length(_v) * lerpf(1.0, 0.7, other)
+	var length: float = cycle_length(_v) * lerpf(1.0, lerpf(0.73, 0.68, sprint * absf(_heading.x)), other)
 	var last: float = _phase
 	_phase = fposmod(_phase + moved / length, 1.0)
 	var stay: float = planted(_v)
 	var travel: float = stay * length
-	var front: float = travel * lerpf(lerpf(0.40, 0.32, run), 0.5, other)
+	var front: float = travel * lerpf(lerpf(0.40, 0.32, run), 0.5, minf(1.0, other * 2.5))
 	var leave: float = lerpf(0.65, 0.85, run)
 	var land: float = -lerpf(0.28, 0.12, run)
 	var air: float = length * (1.0 - stay)
@@ -301,7 +301,11 @@ func stride(by: Vector3, delta: float) -> void:
 	var joints: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 	# Running, the body is lowest over the foot that carries. Walking, it is highest there.
 	var beat: float = cos((_phase - stay * 0.5) * TAU * 2.0)
-	var dip: float = go * (lerpf(0.042, 0.055, run) + 0.015 * sprint + 0.018 * absf(_heading.x) + lerpf(-0.024, 0.024, run) * beat) + sink
+	# Stepping aside it is highest there too, since both legs reach far out in between.
+	var side_step: float = smoothstep(0.35, 0.7, absf(_heading.x))
+	var dip: float = go * (lerpf(0.042, 0.055, run) + 0.015 * sprint + 0.018 * absf(_heading.x) + 0.030 * side_step + lerpf(-0.024, 0.024, run * (1.0 - side_step)) * (1.0 + 0.5 * side_step) * beat) + sink
+	# Wide enough that the foot that trails never comes under the other one.
+	var wide: float = maxf(STANCE + ASIDE * absf(way.x), CLOSEST + 0.035 + absf(way.x) * maxf(travel - front, front))
 	for side: int in 2:
 		var s: String = "_l" if side == 0 else "_r"
 		var out: float = 1.0 if side == 0 else -1.0
@@ -324,9 +328,9 @@ func stride(by: Vector3, delta: float) -> void:
 			z = (2.0 * kkk - 3.0 * kk + 1.0) * (front - travel) + (kkk - 2.0 * kk + k) * -0.70 * air + (3.0 * kk - 2.0 * kkk) * front + (kkk - kk) * -0.55 * air
 			lift = (lerpf(0.07, 0.22, run) + 0.12 * sprint) * pow(sin(PI * pow(k, 0.85)), 1.25) * (1.0 - 0.25 * k)
 			tip = lerpf(leave, land, smoothstep(0.1, 0.9, k)) + 0.45 * run * sin(PI * minf(k / 0.65, 1.0))
-		tip *= go * (way.z if way.z > 0.0 else way.z * 0.35)
+		tip *= go * (way.z if way.z > 0.0 else way.z * 0.35) * (1.0 - 0.55 * sprint * minf(1.0, other * 3.0))   # a fast step back or aside lands flatter
 		var ankle: Vector3 = _rest["foot" + s]
-		var ground: Vector3 = frame * Vector3(lerpf(ankle.x, out * (STANCE + 0.12 * absf(way.x)), go) + way.x * z * go, 0.0, ankle.z + way.z * z * go)
+		var ground: Vector3 = frame * Vector3(lerpf(ankle.x, out * wide, go) + way.x * z * go, 0.0, ankle.z + way.z * z * go)
 		ground = frame.inverse() * (ground + _hold_foot(side, u, stay, ground, turned, go))
 		ground.x = out * maxf(ground.x * out, CLOSEST)   # the legs never cross and never touch
 		feet[side] = frame * (ground + Vector3.UP * (ankle.y + lift * go) + _roll(side, tip))
@@ -355,6 +359,8 @@ func stride(by: Vector3, delta: float) -> void:
 		shade.position = Vector3(feet[side].x, 0.012, feet[side].z + 0.06)
 		shade.transparency = clampf((lifts[side] - 0.03) * 5.0, 0.0, 1.0)
 
+const HIP_TURN: float = 0.32     # share of the way to the side that the hips turn along: 29 degrees for a step straight to the side
+const ASIDE: float = 0.12        # metres that the feet are further apart while stepping to the side
 const STANCE: float = 0.135      # metres from the middle of the body to each foot while moving
 const CLOSEST: float = 0.03     # and never less than this
 const STRETCH: float = 0.993     # a leg is never quite straight
@@ -375,8 +381,9 @@ func _hold_foot(side: int, u: float, stay: float, wanted: Vector3, turned: Basis
 		if not _spot[side].is_finite():
 			_spot[side] = at + _pull[side]
 		var off: Vector3 = (_spot[side] - at) * Vector3(1, 0, 1)
-		if off.length() > LEASH:
-			off = off.limit_length(LEASH)
+		var leash: float = LEASH + 0.09 * smoothstep(3.0, 4.8, _v)   # a runner in a bend leans further away from the foot
+		if off.length() > leash:
+			off = off.limit_length(leash)
 			_spot[side] = at + off
 		_pull[side] = off
 		return turned.inverse() * off
