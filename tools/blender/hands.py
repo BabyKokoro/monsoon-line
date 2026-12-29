@@ -17,7 +17,7 @@ def place(n):
 # wrist, finger direction, palm direction in the frame of the weapon; which parts are held; which are only in the way
 def G(side,w,f,n,on,**k): return dict(side=side,w=w,f=f,n=n,on=on,**k)
 PG=dict(ironhorn=-.030,swiftlet=-.022,tern=-.024)
-def pistol(name,z): return G('r',(-.046,.127,z+.040),(.12,-.94,-.30),(1,.12,0),('_grip','_guard_a','_recv','_lower','_frame'),avoid=('_cover','_sel','_stock'),trigger=True)
+def pistol(name,z,**k): return G('r',(-.046,.127,z+.040),(.12,-.94,-.30),(1,.12,0),('_grip','_guard_a','_recv','_lower','_frame'),avoid=('_cover','_sel','_stock'),trigger=True,**k)
 def under(y,on,f=(-.85,-.50,.08),**k): return G('l',(.080,y+.062,-.03),f,(-.20,.05,.97),on,cap={f:(46,98,65) for f in FING},rest={f:(16,42,30) for f in FING},**k)
 def stockgrip(): return G('r',(-.052,.122,.030),(.18,-.80,-.55),(1,.10,.12),('_stock','_guard_a','_receiver'),trigger=True)
 MAGG=lambda w,on,**k:G('l',w,(-.22,-.95,-.12),(-1,.20,.05),on,**k)
@@ -27,12 +27,12 @@ def body(names): return G('r',(-.050,.075,-.012),(.22,-.95,.10),(1,.15,.02),name
 GRIPS=dict(
  ironhorn=dict(hold=pistol('ironhorn',-.030),fore=under(-.295,('_lowguard','_upguard','_ferrule')),mag=MAGG((.045,-.055,-.088),('_mag',),avoid=('_guard','_grip','_recv')),
    handle=G('r',(-.082,.030,.044),(.22,-.95,.10),(.96,.22,-.08),('_chg',),fixed=dict(index=(12,82,48),middle=(14,84,50),ring=(26,88,54),pinky=(34,86,52)),hook=(('index',2),('middle',2)),thumb0=(35,0,25,35),avoid=('_recv','_cover','_port'))),
- swiftlet=dict(hold=pistol('swiftlet',-.022),fore=under(-.250,('_hguard','_ctube','_barrel')),mag=MAGG((.042,-.050,-.092),('_mag','_mb'),avoid=('_well','_guard','_lower')),
+ swiftlet=dict(hold=pistol('swiftlet',-.022,firm=dict(pinky=(.02,(-6,34,32)))),fore=under(-.250,('_hguard','_ctube','_barrel')),mag=MAGG((.042,-.050,-.092),('_mag','_mb'),avoid=('_well','_guard','_lower')),
    handle=G('l',(.078,-.140,.084),(-.22,-.95,.10),(-.96,.22,-.08),('_chg',),fixed=dict(index=(12,82,48),middle=(14,84,50),ring=(26,88,54),pinky=(34,86,52)),hook=(('index',2),('middle',2)),thumb0=(35,0,25,35),avoid=('_ctube','_hguard','_recv'))),
  bulkhead=dict(hold=stockgrip(),fore=under(-.295,('_pump','_rib','_tube','_barrel')),shell=G('l',(.052,.106,-.058),(-.25,-.95,.12),(-.55,0,.83),('Loose',),thumb_to=(.010,-.036,-.006),avoid=('_receiver','_guard_a','shell'),stay=True,rest={f:(8,20,12) if f in('index','middle') else (45,60,40) for f in FING})),
  heron=dict(hold=stockgrip(),fore=under(-.310,('_stock','_barrel'),f=(-.95,-.30,.06),firm=dict(index=(.01,(-6,34,30)))),mag=MAGG((.045,-.050,-.034),('_mag',),avoid=('_stock','_guard')),
    bolt=G('r',(-.096,.195,.042),(.26,-.96,-.04),(.94,.28,-.20),('_boltk','_bolth'),fixed=dict(index=(12,82,48),middle=(14,84,50),ring=(26,88,54),pinky=(34,86,52)),hook=(('index',2),('middle',2)),thumb0=(35,0,25,35),avoid=('_stock','_receiver','_boltb','_scope','_eye'))),
- tern=dict(hold=G('r',(-.046,.128,.013),(.10,-.96,-.18),(1,.10,0),('_grip','_guard_a','_frame'),avoid=('_slide',),trigger=True,thumb_to=(.024,-.030,.052)),mag=G('l',(.052,.085,-.102),(-.25,-.95,.10),(-.97,.24,.05),('_clip',),avoid=('_grip',)),fore=G('l',(.070,.089,-.100),(-.80,-.58,.10),(-.10,.04,.99),('_clip',),avoid=('_grip','_guard_a'),over='hold',press=.0085,thumb_to=(.0185,.030,-.030),thumb0=(35,10,20,25),rest={f:(34,56,32) for f in FING}),slide=G('l',(.090,.030,.104),(-.97,-.22,-.02),(-.06,.05,-1),('_slide','_ser'),avoid=('_frame',))),
+ tern=dict(hold=G('r',(-.046,.128,.006),(.10,-.96,-.18),(1,.10,0),('_grip','_guard_a','_frame'),avoid=('_slide',),trigger=True,thumb_to=(.024,-.030,.047)),mag=G('l',(.052,.085,-.102),(-.25,-.95,.10),(-.97,.24,.05),('_clip',),avoid=('_grip',)),fore=G('l',(.070,.089,-.100),(-.80,-.58,.10),(-.10,.04,.99),('_clip',),avoid=('_grip','_guard_a'),over='hold',press=.0085,thumb_to=(.0185,.030,-.030),thumb0=(35,10,20,25),rest={f:(34,56,32) for f in FING}),slide=G('l',(.090,.030,.104),(-.97,-.22,-.02),(-.06,.05,-1),('_slide','_ser'),avoid=('_frame',))),
  knife=dict(hold=G('r',(-.028,.012,.078),(.06,-.10,-1),(1,.05,.04),('_handle','_g'))),
  **{k:dict(hold=body(('_body','_lever','_rim','_cage','_bar','_band')+(() if k=='grenade' else ('_seam',))),ring=RING(z)) for k,z in(('grenade',.050),('smoke',.076),('flash',.068),('decoy',.070))})
 class Hands:

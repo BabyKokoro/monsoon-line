@@ -816,10 +816,11 @@ func _place_view(delta: float) -> void:
 					mag = Transform3D(Basis.IDENTITY, _path(t, [[0.52, Vector3.ZERO], [0.70, pulled], [1.25, AWAY]]))
 					mag_seen = true
 	elif reloading > 0.0 and HANDLING[current]["kind"] == "shells":
-		# The gun turns its belly to the left; the hand brings shells from the belt, one by one, and the thumb pushes each into the tube.
-		var up: float = smoothstep(0.0, 0.30, _reload_time) if _finish <= 0.0 else 1.0 - smoothstep(0.50, 0.95, _finish)
-		tilt = Vector3(0.14, -0.14, 0.85) * up
-		shift = Vector3(-0.045, 0.105, -0.03) * up
+		# The gun lifts its muzzle and turns its belly to the left; the hand brings shells from below, one by one, and the thumb pushes each
+		# into the tube. It lies straight again before the hand is back on the pump, or the arm would have to come from above.
+		var up: float = smoothstep(0.0, 0.30, _reload_time) if _finish <= 0.0 else 1.0 - smoothstep(0.0, 0.26, _finish)
+		tilt = Vector3(0.46, -0.10, 0.62) * up
+		shift = Vector3(-0.050, 0.085, -0.075) * up
 		var low: Vector3 = down * 0.030 - ahead * 0.030
 		var pushed: Vector3 = -down * 0.030 + ahead * 0.030
 		if _shell_left > 0:

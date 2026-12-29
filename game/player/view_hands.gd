@@ -6,6 +6,9 @@ extends Node3D
 const FINGERS: Array[String] = ["index_01", "index_02", "index_03", "middle_01", "middle_02", "middle_03", "ring_01", "ring_02", "ring_03", "pinky_01", "pinky_02", "pinky_03", "thumb_01", "thumb_02", "thumb_03"]
 const POLE: Dictionary = {"r": Vector3(0.55, -0.80, 0.30), "l": Vector3(-0.50, -0.85, 0.10)}
 
+const EASY: float = deg_to_rad(18.0)    # a wrist bends this far without the elbow noticing
+const MOST: float = deg_to_rad(38.0)    # and never further than this
+
 ## One hand at one moment: where the wrist is, and how each finger joint is turned.
 class Pose:
 	var at: Transform3D
@@ -19,6 +22,8 @@ class Pose:
 var skeleton: Skeleton3D
 var mesh: MeshInstance3D
 var grips: Dictionary = {}      # weapon -> name -> Pose, in the space of the camera
+var bent: Dictionary = {"l": 0.0, "r": 0.0}   # degrees between each forearm and the hand on it, for the tests
+var _knuckle: Dictionary = {}
 var tuck: float = 0.0           # 1: the right elbow is tucked in, for a knife and while aiming
 var _open: Array[Quaternion] = []
 var _press: Array[Quaternion] = []
@@ -40,6 +45,7 @@ func setup(look: Material) -> void:
 		_bone[side] = {"upper": skeleton.find_bone("upperarm_" + side), "lower": skeleton.find_bone("lowerarm_" + side), "hand": skeleton.find_bone("hand_" + side), "fingers": []}
 		for f: String in FINGERS:
 			_bone[side]["fingers"].append(skeleton.find_bone("%s_%s" % [f, side]))
+		_knuckle[side] = skeleton.get_bone_rest(skeleton.find_bone("middle_01_" + side)).origin.normalized()
 		var a: Dictionary = data["arms"][side]
 		var shoulder: Vector3 = _point(a["shoulder"])
 		var elbow: Vector3 = _point(a["elbow"])
@@ -128,8 +134,17 @@ func put(side: String, pose: Pose) -> void:
 	var pole: Vector3 = (POLE[side] as Vector3).lerp(Vector3(0.36, -1.0, 0.10), tuck if side == "r" else 0.0)
 	pole = (pole - way * pole.dot(way)).normalized()
 	var elbow: Vector3 = from + way * along + pole * out
-	var upper: Basis = Basis(Quaternion(a["up_dir"], (elbow - from).normalized())) * (a["upper"] as Basis)
 	var low: Vector3 = (wrist - elbow).normalized()
+	# A wrist only gives so much. Beyond that the elbow goes where the hand needs it, and the shoulder, which nobody sees, comes along.
+	var palm: Vector3 = (pose.at.basis * (_knuckle[side] as Vector3)).normalized()
+	var bend: float = low.angle_to(palm)
+	if bend > EASY:
+		var kept: float = EASY + (MOST - EASY) * (1.0 - exp(-(bend - EASY) / (MOST - EASY)))
+		var up_arm: Vector3 = (elbow - from).normalized()
+		low = palm.rotated(palm.cross(low).normalized(), kept)
+		elbow = wrist - low * l2
+		from = elbow - up_arm * l1
+	var upper: Basis = Basis(Quaternion(a["up_dir"], (elbow - from).normalized())) * (a["upper"] as Basis)
 	var lower: Basis = Basis(Quaternion(a["low_dir"], low)) * (a["lower"] as Basis)
 	# The forearm turns with the hand, as the two bones in it do.
 	var off: Quaternion = (pose.at.basis * (lower * (a["twist"] as Basis)).inverse()).get_rotation_quaternion()
@@ -142,6 +157,7 @@ func put(side: String, pose: Pose) -> void:
 	_turn_to(b["lower"], into * upper, into * lower)
 	skeleton.set_bone_pose_position(b["lower"], (into * upper).inverse() * (into * (elbow - from)))
 	_turn_to(b["hand"], into * lower, into * pose.at.basis)
+	bent[side] = rad_to_deg(low.angle_to(pose.at.basis * (_knuckle[side] as Vector3)))
 	skeleton.set_bone_pose_position(b["hand"], (into * lower).inverse() * (into * (wrist - elbow)))
 	for i: int in FINGERS.size():
 		skeleton.set_bone_pose_rotation(b["fingers"][i], pose.fingers[i])
