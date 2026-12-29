@@ -15,7 +15,7 @@ void fragment() {
 	float body = smoothstep(0.0, 0.75, heat);
 	// The air around it glows. Only light, nothing to cover.
 	float r = length(UV - 0.5) * 2.0;
-	float glow = cell.y < 0.5 ? life * (0.36 * exp(-r * r * 14.0) + 0.17 * exp(-r * r * 3.6)) * (1.0 - smoothstep(0.7, 1.0, r)) : 0.0;
-	ALBEDO = fire * body * 0.85 + vec3(1.0, 0.60, 0.28) * glow;
-	ALPHA = body * 0.45;   // thin gas: what is behind it still shows
+	float glow = cell.y < 0.5 ? life * (0.20 * exp(-r * r * 20.0) + 0.11 * exp(-r * r * 4.0)) * (1.0 - smoothstep(0.7, 1.0, r)) : 0.0;
+	ALBEDO = fire * body * 0.75 + vec3(1.0, 0.60, 0.28) * glow;
+	ALPHA = body * 0.25;   // thin gas: what is behind it still shows
 }
