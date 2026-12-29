@@ -4,7 +4,7 @@ extends CanvasLayer
 ## graphics card need. The slowest thing is what has to be made lighter next.
 
 const ROUNDS: int = 2
-const STEPS: Array[Array] = [["Everything (Ultra)", "all"], ["Edges 2x", "msaa2"], ["Edges off", "msaa0"], ["Picture 70%", "small"], ["Without people", "people"], ["Without weapon", "weapon"], ["Without map", "map"], ["Without screen info", "hud"], ["Only the sky", "sky"]]
+const STEPS: Array[Array] = [["Everything (Ultra)", "all"], ["Edges 2x", "msaa2"], ["Edges off", "msaa0"], ["Picture 70%", "small"], ["Without people", "people"], ["Without arms and weapon", "weapon"], ["Without arms", "arms"], ["Without weapon", "gun"], ["Without map", "map"], ["Without screen info", "hud"], ["Only the sky", "sky"]]
 var scene: Practice
 var running: bool = false
 var results: Array[Vector3] = []   # processor, graphics card, pictures per second
@@ -81,6 +81,8 @@ func _show(what: String) -> void:
 	for t: PracticeTarget in scene.targets:
 		t.visible = what not in ["people", "sky"]
 	scene.weapons.scale = Vector3.ONE * (0.0001 if what in ["weapon", "sky"] else Weapons.VIEW_SCALE)
+	scene.weapons.arms_drawn = what != "arms"
+	scene.weapons.gun_drawn = what != "gun"
 	scene.map.visible = what not in ["map", "sky"]
 	scene.hud.visible = what not in ["hud", "sky"]
 

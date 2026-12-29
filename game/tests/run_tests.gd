@@ -27,6 +27,9 @@ func _init() -> void:
 		check("%s body stays under 16,000 triangles, its gun under 4,000, its helmet under 1,800" % team, _triangles_of(body.find_children("char_*", "MeshInstance3D", true, false)[0]) <= 16000 and gun_size <= 4000 and _triangles_of(helm) <= 1800)
 		check("%s has eyes and lids that bones can turn" % team, body.find_children("eyes_*", "MeshInstance3D", true, false).size() == 1 and Gaze.new(skeletons[0]).ready())
 		var close: MeshInstance3D = body.find_children("char_*", "MeshInstance3D", true, false)[0]
+		var far: Node = People.model(id, true).instantiate()
+		check("%s: nothing on one arm hangs on a bone of the other, near and far" % team, _crossed(close) == 0 and _crossed(far.find_children("*", "MeshInstance3D", true, false)[0]) == 0)
+		far.free()
 		var found: Dictionary = {}
 		for q: Vector2 in close.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2] as PackedVector2Array:
 			found[People.PARTS[int(q.x * 32.0)]] = true
@@ -71,7 +74,7 @@ func _init() -> void:
 	for id: String in Weapons.ALL:
 		var file: String = Items.VIEW[id]
 		var view: Node = (load("res://assets/view_%s.glb" % file) as PackedScene).instantiate()
-		check("%s view stays under 21,000 triangles" % id, _triangles(view) <= 21000)
+		check("%s view stays under 6,000 triangles" % id, _triangles(view) <= 6000)
 		var parts: Array[String] = ["body"]
 		if id != "kelp_knife":
 			parts.append("mag")
@@ -90,7 +93,7 @@ func _init() -> void:
 ## The arms are one model for all weapons. Every grip has a place and a turn for each finger joint.
 func _hands() -> void:
 	var arms: Node = (load("res://assets/hands.glb") as PackedScene).instantiate()
-	check("the arms stay under 21,000 triangles", _triangles(arms) <= 21000)
+	check("the arms stay under 6,500 triangles", _triangles(arms) <= 6500)
 	arms.free()
 	var h: ViewHands = ViewHands.new()
 	h.setup(null)
@@ -106,6 +109,28 @@ func _hands() -> void:
 				longest = maxf(longest, g.at.origin.length())
 	check("every weapon has its solved grips, and all are within reach (%.2f m)" % longest, whole and longest < 0.95)
 	h.free()
+
+## Points that follow the left and the right arm at once. They are drawn out into splinters when the arms part.
+func _crossed(m: MeshInstance3D) -> int:
+	var a: Array = m.mesh.surface_get_arrays(0)
+	var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	var count: int = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	var each: int = bones.size() / count
+	var side: Array[int] = []
+	for i: int in m.skin.get_bind_count():
+		var n: String = m.skin.get_bind_name(i)
+		var arm: bool = n.split("_")[0] in ["hand", "lowerarm", "upperarm", "index", "middle", "ring", "pinky", "thumb"]
+		side.append((1 if n.ends_with("_l") else 2) if arm else 0)
+	assert(side.has(1) and side.has(2))
+	var crossed: int = 0
+	for v: int in count:
+		var on: int = 0
+		for k: int in each:
+			if weights[v * each + k] > 0.004:
+				on |= side[bones[v * each + k]]
+		crossed += 1 if on == 3 else 0
+	return crossed
 
 func _triangles(root: Node) -> int:
 	var total: int = 0

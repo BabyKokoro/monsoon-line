@@ -175,6 +175,10 @@ static func look_of(file: String, metal: float) -> ShaderMaterial:
 	m.set_shader_parameter("metal", metal)
 	return m
 
+## For the graphics check: the arms or the weapon can be left out of the picture.
+var arms_drawn: bool = true
+var gun_drawn: bool = true
+
 ## Glass in the rear end of a scope.
 func _lens(meta: Dictionary) -> MeshInstance3D:
 	var disc: MeshInstance3D = MeshInstance3D.new()
@@ -762,7 +766,7 @@ func _place_view(delta: float) -> void:
 	_flash_mesh.visible = _flash > 0.0
 	_flash_material.albedo_color = Color(1, 1, 1, _flash)
 	var view: Node3D = _views[current]
-	view.visible = not scoped()
+	view.visible = not scoped() and gun_drawn
 	var turn: Quaternion = Quaternion(_vec(_meta[current]["forward"]).normalized(), Vector3.FORWARD)
 	var sight: Vector3 = turn * _vec(_meta[current]["sight"])
 	var k: float = smoothstep(0.0, 1.0, aim)
@@ -779,7 +783,7 @@ func _place_view(delta: float) -> void:
 	place.origin += Vector3(-_sway.x * 0.010, _sway.y * 0.008, 0.0) * (1.0 - k * 0.8)
 	if current == "tern":
 		place.origin += Vector3(-0.035, 0.050, -0.015) * (1.0 - k)   # higher, so that both hands are seen
-	hands.visible = view.visible
+	hands.visible = not scoped() and arms_drawn
 	hands.tuck = 1.0 if HANDLING[current]["kind"] == "knife" else (k * 3.0 if heavy else k)
 	var bolt: float = _bolt_kick * float(HANDLING[current].get("kick_travel", 0.0))
 	var lift: float = 0.0
