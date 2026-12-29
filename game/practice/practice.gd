@@ -33,7 +33,10 @@ var _shake: float = 0.0
 var _shake_time: float = 0.0
 var _shake_way: Vector3 = Vector3.ZERO
 var _groan: float = 0.0
+const FLASH_TIME: float = 0.065
 var _flash_left: float = 0.0
+var _flash_at: Vector3 = Vector3.ZERO
+var _flash_power: float = 0.0
 var _flash_shown: bool = false
 var _scale_top: float = 1.0
 var _slow: float = 0.0
@@ -179,8 +182,10 @@ func _warm_up() -> void:
 
 func _on_fired(id: String) -> void:
 	sounds.own("shot_" + id, {"ironhorn": -5.0, "swiftlet": -7.0, "bulkhead": -3.0, "heron": -3.0, "tern": -7.0}[id], 0.02)
-	map.set_flash(weapons.muzzle_place(), 8.0 if id in ["bulkhead", "heron"] else 5.2)
-	_flash_left = 0.05
+	_flash_at = weapons.muzzle_place()
+	_flash_power = 14.0 if id in ["bulkhead", "heron"] else 9.0
+	map.set_flash(_flash_at, _flash_power)
+	_flash_left = FLASH_TIME
 	_flash_shown = true
 
 ## Wood or stone under the feet.
@@ -585,6 +590,8 @@ func _process(delta: float) -> void:
 		if _flash_left <= 0.0:
 			_flash_shown = false
 			map.set_flash(Vector3.ZERO, 0.0)
+		else:
+			map.set_flash(_flash_at, _flash_power * _flash_left / FLASH_TIME)   # the light dies with the fire
 	if not playing:
 		return
 	_keep_smooth(delta)

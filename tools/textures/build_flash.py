@@ -1,18 +1,21 @@
-"""Muzzle flash: four different ones, each a hot core with uneven tongues of fire. Drawn by code, added to the picture (black: nothing).
-Usage: python3 build_flash.py"""
+"""How hot the burning gas at a muzzle is, seen from behind (upper row, four of them) and from the side (lower row, the muzzle on the left).
+Only the heat is painted here. shaders/flash.gdshader gives it its colour and lets it cool down.
+Usage: python3 tools/textures/build_flash.py"""
 import numpy as np,cv2,pathlib
-A=pathlib.Path(__file__).resolve().parents[2]/'game/assets'; N=256; rng=np.random.default_rng(11); out=np.zeros((N*2,N*2,3),np.float32)
-def noise(n,cells):
-    s=np.zeros((n,n),np.float32); w=1.
-    for c in cells: s+=w*cv2.resize(rng.random((c,c)).astype(np.float32),(n,n),interpolation=cv2.INTER_CUBIC); w*=.55
+A=pathlib.Path(__file__).resolve().parents[2]/'game/assets'; N=256; rng=np.random.default_rng(23); out=np.zeros((N*2,N*4),np.float32)
+def noise(cells):
+    s=np.zeros((N,N),np.float32); w=1.
+    for c in cells: s+=w*cv2.resize(rng.random((c,c)).astype(np.float32),(N,N),interpolation=cv2.INTER_CUBIC); w*=.55
     return (s-s.min())/(s.max()-s.min())
-y,x=np.mgrid[0:N,0:N].astype(np.float32); x=(x+.5)/N*2-1; y=(y+.5)/N*2-1
+y,x=np.mgrid[0:N,0:N].astype(np.float32); x=(x+.5)/N*2-1; y=(y+.5)/N*2-1; rim=np.clip((1-np.hypot(x,y))/.25,0,1)
 for k in range(4):
-    warp=(noise(N,(5,11,23))-.5)*.20; u,v=x+warp,y+(noise(N,(5,11,23))-.5)*.20; r=np.hypot(u,v); a=np.arctan2(v,u); heat=1.25*np.exp(-(r/.17)**2)+.42*np.exp(-(r/.34)**2)
-    n=rng.integers(5,8); base=rng.random()*6.283
-    for i in range(n):
-        t=base+6.283*(i+rng.uniform(-.28,.28))/n; long=rng.uniform(.50,.92); wide=rng.uniform(.10,.17); d=np.angle(np.exp(1j*(a-t))); along=r*np.cos(d); off=np.abs(r*np.sin(d))
-        taper=np.clip(1-along/long,0,1); heat+=(along>0)*np.exp(-(off/(wide*(.25+.75*taper)*np.clip(along*5+.35,0,1)+1e-3))**2)*taper**1.1*.95
-    heat*=.72+.55*noise(N,(9,21,45)); heat*=np.clip((1-np.hypot(x,y))/.16,0,1); heat=np.clip(heat,0,1.6)
-    c=np.stack([np.clip(heat*1.55,0,1),np.clip(heat*1.05-.10,0,1)**1.25,np.clip(heat*.95-.42,0,1)**1.3],-1); out[(k//2)*N:(k//2+1)*N,(k%2)*N:(k%2+1)*N]=c
-cv2.imwrite(str(A/'flash.png'),(out[...,::-1]*255).astype(np.uint8)); print('flash.png')
+    # from behind: a small hot middle and thin rays of gas, each of another length, torn by the air
+    u=x+(noise((5,11,23))-.5)*.10; v=y+(noise((5,11,23))-.5)*.10; r=np.hypot(u,v); a=np.arctan2(v,u); h=.95*np.exp(-(r/.11)**2)+.34*np.exp(-(r/.30)**2)
+    for i in range(int(rng.integers(11,16))):
+        d=np.angle(np.exp(1j*(a-rng.random()*6.283))); long=rng.uniform(.35,.95)*rng.uniform(.6,1); h+=rng.uniform(.28,.62)*np.exp(-(np.abs(d)*np.clip(r,.08,1)/rng.uniform(.018,.044))**2)*np.clip(1-r/long,0,1)**1.2*(np.cos(d)>0)
+    h*=.45+.85*noise((9,19,41,83)); out[:N,k*N:(k+1)*N]=np.clip(h,0,1)*rim
+    # from the side: a short narrow cone with a few streaks that run ahead of it
+    s=(x+1)/2; v=y+(noise((5,11,23))-.5)*.14*s; long=rng.uniform(.38,.52); q=s/long; h=.85*np.exp(-(v/(.035+.13*np.clip(q,0,1)))**2)*np.clip(1-q,0,1)**1.1
+    for i in range(int(rng.integers(4,7))): t=rng.uniform(-.24,.24); far=rng.uniform(.5,.98); h+=rng.uniform(.26,.52)*np.exp(-((v-t*s)/rng.uniform(.012,.028))**2)*np.clip(1-s/far,0,1)
+    h*=(.40+.90*noise((9,19,41,83)))*np.clip(s*16,0,1); out[N:,k*N:(k+1)*N]=np.clip(h,0,1)*np.clip((1-np.abs(y))/.2,0,1)
+cv2.imwrite(str(A/'flash.png'),(cv2.GaussianBlur(out,(0,0),.8)*255).astype(np.uint8)); print('flash.png')

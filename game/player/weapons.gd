@@ -103,7 +103,12 @@ var _sway: Vector2 = Vector2.ZERO
 var _views: Dictionary = {}
 var _meta: Dictionary = {}
 var _flash_mesh: MeshInstance3D = MeshInstance3D.new()
-var _flash_material: StandardMaterial3D = StandardMaterial3D.new()
+var _flash_material: ShaderMaterial = ShaderMaterial.new()
+var _jet_mesh: MeshInstance3D = MeshInstance3D.new()      # the same fire from the side, along the barrel
+var _jet_material: ShaderMaterial = ShaderMaterial.new()
+var _flash_size: float = 1.0
+var _flash_turn: float = 0.0
+var _lit: Array[ShaderMaterial] = []                      # what the fire shines on: the weapons and the hands
 var _clock: float = 0.0
 var effects: Effects
 var _parts: Dictionary = {}
@@ -132,6 +137,7 @@ func _ready() -> void:
 		var model: Node3D = (load("res://assets/view_%s.glb" % file) as PackedScene).instantiate()
 		model.rotation.y = PI
 		var mat: ShaderMaterial = look_of("view_" + file, 0.12)
+		_lit.append(mat)
 		_parts[id] = {}
 		for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 			m.material_override = mat
@@ -148,16 +154,18 @@ func _ready() -> void:
 	var arms: ShaderMaterial = look_of("hands", 0.0)
 	arms.set_shader_parameter("colour_map", load(People.sleeves(People.mine)))
 	hands.setup(arms)
+	_lit.append(arms)
 	scale = Vector3.ONE * VIEW_SCALE
-	var quad: QuadMesh = QuadMesh.new()
-	quad.size = Vector2(0.42, 0.42)
-	_flash_mesh.mesh = quad
-	_flash_material.albedo_texture = load("res://assets/flash.png")   # four different ones, see tools/textures/build_flash.py
-	_flash_material.uv1_scale = Vector3(0.5, 0.5, 1.0)
-	_flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_flash_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_flash_material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_flash_mesh.material_override = _flash_material
+	var fire: Shader = load("res://shaders/flash.gdshader")
+	for part: Array in [[_flash_mesh, _flash_material, Vector2(0.84, 0.84)], [_jet_mesh, _jet_material, Vector2(1.0, 1.0)]]:
+		var quad: QuadMesh = QuadMesh.new()
+		quad.size = part[2]
+		(part[1] as ShaderMaterial).shader = fire
+		(part[1] as ShaderMaterial).set_shader_parameter("heat_map", load("res://assets/flash.png"))   # see tools/textures/build_flash.py
+		(part[0] as MeshInstance3D).mesh = quad
+		(part[0] as MeshInstance3D).material_override = part[1]
+		(part[0] as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_jet_mesh)
 	add_child(_flash_mesh)
 	refill(ALL.slice(0, 5))
 	carried = Loadout.carried() if not Loadout.chosen.is_empty() else ALL.slice(0, 5)
@@ -273,8 +281,6 @@ func select(id: String, again: bool = false) -> void:
 	_bolt_kick = 0.0
 	data = Items.weapon(id)
 	(_views[id] as Node3D).visible = true
-	_flash_mesh.reparent(_views[id], false)
-	_flash_mesh.position = _vec(_meta[id]["muzzle"])
 	reloading = 0.0
 	_swap = DRAW
 	recoil = Vector2.ZERO
@@ -521,10 +527,11 @@ func _shoot() -> void:
 	_kick = 1.0
 	_flash = 1.0
 	_roll = rng.randf_range(-1.0, 1.0)
-	_flash_mesh.rotation.z = rng.randf() * TAU
+	_flash_turn = rng.randf() * TAU
 	# Never the same twice. Smaller while aiming, so that the target stays in sight.
-	_flash_material.uv1_offset = Vector3(0.5 * rng.randi_range(0, 1), 0.5 * rng.randi_range(0, 1), 0.0)
-	_flash_mesh.scale = Vector3.ONE * float(FLASH.get(data["class"], 0.9)) * rng.randf_range(0.85, 1.15) * lerpf(1.0, 0.55, aim)
+	_flash_material.set_shader_parameter("cell", Vector2(rng.randi_range(0, 3), 0))
+	_jet_material.set_shader_parameter("cell", Vector2(rng.randi_range(0, 3), 1))
+	_flash_size = float(FLASH.get(data["class"], 0.9)) * rng.randf_range(0.85, 1.15) * lerpf(1.0, 0.75, aim)
 	_bolt_kick = 1.0
 	_chambering = 0.0
 	_said.clear()
@@ -746,6 +753,29 @@ func _after_shot() -> void:
 	if HANDLING[current]["eject"] == 0.0:
 		_eject()
 
+## The fire at the muzzle: it faces the eye, the jet lies along the barrel, and both shine on the weapon and the hands.
+func _burn() -> void:
+	var on: bool = _flash > 0.0 and is_gun() and not scoped()
+	if not on and not _flash_mesh.visible:
+		return
+	_flash_mesh.visible = on
+	_jet_mesh.visible = on
+	var view: Node3D = _views[current]
+	var at: Vector3 = view.transform * _vec(_meta[current]["muzzle"])
+	if on:
+		var ahead: Vector3 = (view.transform.basis * _vec(_meta[current]["forward"])).normalized()
+		var back: Vector3 = -at.normalized()                    # this node sits in the eye
+		var long: float = 0.48 * _flash_size * lerpf(1.25, 1.0, _flash)
+		var across: Vector3 = back.cross(ahead)
+		var swell: float = _flash_size * lerpf(1.15, 0.9, _flash)
+		_flash_mesh.transform = Transform3D(Basis.looking_at(-back) * Basis(Vector3.BACK, _flash_turn) * Basis.from_scale(Vector3.ONE * swell), at + ahead * 0.05)
+		_jet_mesh.transform = Transform3D(Basis(ahead * long, across.normalized() * long * 0.62, back), at + ahead * long * 0.48) if across.length() > 0.05 else Transform3D(Basis.from_scale(Vector3.ONE * 0.001), at)
+		_flash_material.set_shader_parameter("life", _flash)
+		_jet_material.set_shader_parameter("life", _flash)
+	var seen: Vector3 = at * VIEW_SCALE
+	for m: ShaderMaterial in _lit:
+		m.set_shader_parameter("flash", Vector4(seen.x, seen.y, seen.z, _flash * _flash_size * 7.0 if on else 0.0))
+
 func muzzle_place() -> Vector3:
 	return _views[current].global_transform * _vec(_meta[current]["muzzle"])
 
@@ -761,9 +791,7 @@ func _place_view(delta: float) -> void:
 	var heavy: bool = data["class"] in ["Sniper", "Shotgun"]
 	_kick *= exp(-delta * (6.5 if heavy else 14.0))
 	_bolt_kick = maxf(0.0, _bolt_kick - delta * 13.0)
-	_flash = maxf(0.0, _flash - delta * 18.0)
-	_flash_mesh.visible = _flash > 0.0
-	_flash_material.albedo_color = Color(1, 1, 1, _flash)
+	_flash = maxf(0.0, _flash - delta * 24.0)
 	var view: Node3D = _views[current]
 	view.visible = not scoped() and gun_drawn
 	var turn: Quaternion = Quaternion(_vec(_meta[current]["forward"]).normalized(), Vector3.FORWARD)
@@ -921,6 +949,7 @@ func _place_view(delta: float) -> void:
 	place.origin += place.basis * (pivot - twist * pivot)
 	place.basis = place.basis * twist
 	view.transform = place
+	_burn()
 	# The turned bolt takes the hand along by its knob; the wrist only follows a little.
 	var hold_at: Transform3D = bolt_at
 	if lift > 0.0:

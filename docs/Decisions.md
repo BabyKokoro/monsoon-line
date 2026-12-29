@@ -135,6 +135,6 @@
 | 131 | Pergelangan orang pertama paling banyak menekuk 38 derajat, dan 46 derajat saat membidik. Selebihnya siku yang mengikuti tangan. Tes bermain memeriksanya saat diam dan selama isi ulang | Permintaan pemilik proyek. Isi ulang shotgun dulu menekuk 77 derajat |
 | 132 | Ban pangkat adalah satu lingkaran tersendiri yang mengikuti lengan atas, dengan sedikit jarak dari baju | Permintaan pemilik proyek. Dulu ban ikut titik-titik kain, sehingga putus, molor, dan tampak menyatu dengan baju |
 | 133 | Pinggul berputar paling banyak 29 derajat saat menyamping (dulu 54), kaki melangkah lebih lebar, dan badan sedikit turun | Rincian dari keputusan 123 |
-| 134 | Kilat laras memakai empat gambar buatan sendiri yang bergantian, dengan ukuran menurut jenis senjata, dan mengecil saat membidik | Permintaan pemilik proyek: lebih terasa, tetapi sasaran tetap terlihat |
+| 134 | Kilat laras tipis, tembus pandang, dan hilang dalam sekitar 0,04 detik: inti kecil yang terang, sinar-sinar gas, dan semburan pendek ke depan (`shaders/flash.gdshader`). Cahayanya mengenai map, senjata, dan tangan | Permintaan pemilik proyek: lebih terasa dan cahayanya wajar, tetapi sasaran tetap terlihat |
 | 135 | Lubang peluru lebih besar, bertepi timbul, dan dikelilingi jelaga. Darah terlempar ke arah tembakan dan meninggalkan jejak di lantai di belakang tubuh | Permintaan pemilik proyek |
 | 136 | Bot berlari secepat pemain. Satu dari empat bot berjalan pelan seperti dengan Shift, dan langkahnya juga pelan | Akibat keputusan 122 |

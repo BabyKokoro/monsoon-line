@@ -282,7 +282,7 @@ func stride(by: Vector3, delta: float) -> void:
 	var way: Vector3 = frame.inverse() * _heading
 	# Steps back and to the side are shorter, and as far to one side of the hips as to the other.
 	var other: float = clampf(1.0 - _heading.z, 0.0, 1.0)
-	var length: float = cycle_length(_v) * lerpf(1.0, lerpf(0.73, 0.66, sprint * absf(_heading.x)), other)
+	var length: float = cycle_length(_v) * lerpf(1.0, lerpf(0.73, 0.68, sprint * absf(_heading.x)), other)
 	var last: float = _phase
 	_phase = fposmod(_phase + moved / length, 1.0)
 	var stay: float = planted(_v)

@@ -40,7 +40,17 @@ func go() -> void:
 		s.weapons.trigger = false
 		for i: int in 2:
 			await snap("effects_flash_%s_%d" % [id, i], true)
+			for k: int in 2: await process_frame
+		s.weapons.want_aim = true
+		for i: int in 60: await process_frame
+		s.weapons.trigger = true
+		waited = 0
+		while s.weapons._flash < 0.5 and waited < 20:
 			await process_frame
+			waited += 1
+		s.weapons.trigger = false
+		await snap("effects_flash_%s_aim" % id, true)
+		s.weapons.want_aim = false
 	# Seven shots into whatever is ahead, seen from near by.
 	s.weapons.visible = false
 	var cam: Camera3D = Camera3D.new()
