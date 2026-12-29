@@ -9,8 +9,10 @@ func check(what: String, ok: bool) -> void:
 		failed += 1
 
 func _init() -> void:
-	for team: String in ["ember", "reef"]:
-		var body: Node = (load("res://assets/char_%s.glb" % team) as PackedScene).instantiate()
+	for id: String in People.ALL:
+		var side: String = People.ALL[id]["team"]
+		var team: String = People.ALL[id]["name"]
+		var body: Node = People.model(id).instantiate()
 		var skeletons: Array[Node] = body.find_children("*", "Skeleton3D", true, false)
 		check("%s has one skeleton" % team, skeletons.size() == 1)
 		var missing: Array[String] = []
@@ -29,7 +31,7 @@ func _init() -> void:
 		for q: Vector2 in close.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2] as PackedVector2Array:
 			found[People.PARTS[int(q.x * 32.0)]] = true
 		var wanted: Array[String] = ["Head", "Uniform", "Trousers", "Boots", "Gloves", "Belt", "Holster", "Knee pads", "Vest", "Badges", "Rank band"]
-		wanted.append_array(["Goggles", "Headset"] if team == "reef" else ["Mask", "Scarf"])
+		wanted.append_array(["Goggles", "Headset"] if side == "reef" else ["Mask", "Scarf"])
 		check("%s is made of %d separate parts" % [team, found.size() + 1], wanted.all(func(n: String) -> bool: return found.has(n)))
 		var band: Vector3 = Vector3.ZERO
 		var n: int = 0
@@ -41,6 +43,9 @@ func _init() -> void:
 		var skeleton: Skeleton3D = skeletons[0]
 		check("%s wears the rank on the right arm" % team, n > 0 and (band / n).distance_to(skeleton.get_bone_global_rest(skeleton.find_bone("upperarm_r")).origin) < 0.25)
 		body.free()
+	for side: String in People.SIDES:
+		var first: Array = People.ALL.keys().filter(func(id: String) -> bool: return People.ALL[id]["team"] == side and People.ALL[id].get("starter", false))
+		check("a new %s begins as %s" % [People.SIDES[side], People.starter(side)], first.size() == 1 and People.starter(side) == first[0] and not (People.ALL[first[0]]["folder"] as String).contains("trial"))
 	var map: Node = (load("res://assets/map_spice_depot.glb") as PackedScene).instantiate()
 	check("map stays under 60,000 triangles", _triangles(map) <= 60000)
 	map.free()

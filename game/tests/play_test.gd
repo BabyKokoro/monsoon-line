@@ -1426,7 +1426,7 @@ func _trial() -> void:
 		seen[t.character] = true
 	check("training shows all %d characters" % seen.size(), seen.size() == People.open().size() and seen.size() >= 4)
 	Trial.forced = 0
-	check("the real game has %d characters and no ghost key" % People.open().size(), People.open().size() == 2 and not Controls.shown().any(func(a: Array) -> bool: return a[0] == "ghost"))
+	check("the real game has %d characters and no ghost key" % People.open().size(), People.open().size() == 4 and not Controls.shown().any(func(a: Array) -> bool: return a[0] == "ghost"))
 	scene.haunt(Ghost.REAR)
 	check("the real game has no ghost mode", g.state == Ghost.OFF)
 	Trial.forced = -1

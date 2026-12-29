@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dj3ksijbuiog4"
-path.s3tc="res://.godot/imported/helmet_ember_surface.png-2c550e5b242dd575c0f1ba62e909cb18.s3tc.ctex"
+uid="uid://bdprbcptyg8y0"
+path.s3tc="res://.godot/imported/char_ember_colour.png-8c0d5945d18d2627a5d7d608033d8ead.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://trial/people/helmet_ember_surface.png"
-dest_files=["res://.godot/imported/helmet_ember_surface.png-2c550e5b242dd575c0f1ba62e909cb18.s3tc.ctex"]
+source_file="res://assets/starters/char_ember_colour.png"
+dest_files=["res://.godot/imported/char_ember_colour.png-8c0d5945d18d2627a5d7d608033d8ead.s3tc.ctex"]
 
 [params]
 

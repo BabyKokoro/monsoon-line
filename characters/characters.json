@@ -6,7 +6,7 @@
   "look": "Seragam hijau laut polos, balaclava, pelindung telinga, rompi pelat",
   "made_by": "tools/blender/human.py dan export_game.py chars",
   "licence": "Milik proyek. Tubuh dasar: MakeHuman, CC0",
-  "status": "Disimpan, belum dipakai",
+  "status": "Diganti oleh elias_marlow",
   "triangles": 11000,
   "separate_parts": false,
   "living_eyes": false,
@@ -28,7 +28,7 @@
   "look": "Jaket merah karat polos, balaclava, syal, helm baja berpita kuning",
   "made_by": "tools/blender/human.py dan export_game.py chars",
   "licence": "Milik proyek. Tubuh dasar: MakeHuman, CC0",
-  "status": "Disimpan, belum dipakai",
+  "status": "Diganti oleh luo_tieshan",
   "triangles": 10999,
   "separate_parts": false,
   "living_eyes": false,
@@ -131,6 +131,51 @@
    "helmet_ember_colour.png": "942a863946381699",
    "helmet_ember_normal.png": "2a42ffad7d2fc8ab",
    "helmet_ember_surface.png": "7e0ae500ee0208fd"
+  }
+ },
+ "elias_marlow": {
+  "team": "reef",
+  "name": "Elias Marlow",
+  "unit": "Reef Strike Regiment",
+  "look": "Seragam hijau laut polos, balaclava, kacamata tempur hitam di helm, pelindung telinga, rompi pelat",
+  "made_by": "tools/blender/outfits.py dan export_people.py",
+  "licence": "Milik proyek. Tubuh dasar: MakeHuman, CC0. Bentuk wajah: MakeHuman, CC0",
+  "status": "Dipakai sebagai karakter awal Counter Terrorist",
+  "triangles": 15456,
+  "separate_parts": true,
+  "living_eyes": true,
+  "files": {
+   "char_reef.glb": "393872ae1d3d6807",
+   "char_reef_far.glb": "95dffa90dabfa0e1",
+   "char_reef_colour.png": "083952396d463482",
+   "char_reef_normal.png": "0eb7928647aa1648",
+   "char_reef_surface.png": "830c4e8ec37125e2",
+   "helmet_reef_colour.png": "4d69864ab0a592d1",
+   "helmet_reef_normal.png": "c31da6e2f1d638cb",
+   "helmet_reef_surface.png": "3b048845883ee2d7",
+   "hands_colour.png": "524c375035266c2f"
+  }
+ },
+ "luo_tieshan": {
+  "team": "ember",
+  "name": "Luo Tieshan",
+  "unit": "Ember Syndicate",
+  "look": "Jaket merah karat polos, balaclava, syal, helm baja, chest rig",
+  "made_by": "tools/blender/outfits.py dan export_people.py",
+  "licence": "Milik proyek. Tubuh dasar: MakeHuman, CC0. Bentuk wajah: MakeHuman, CC0",
+  "status": "Dipakai sebagai karakter awal Terrorist",
+  "triangles": 15506,
+  "separate_parts": true,
+  "living_eyes": true,
+  "files": {
+   "char_ember.glb": "95e3eb6c0e868240",
+   "char_ember_far.glb": "7912b16505cd1ed2",
+   "char_ember_colour.png": "cedd2caf30379c73",
+   "char_ember_normal.png": "ce88cc948290c8f4",
+   "char_ember_surface.png": "aea6fb02de61616a",
+   "helmet_ember_colour.png": "ce13a0e9841754b6",
+   "helmet_ember_normal.png": "02999dec5fc6aaa8",
+   "helmet_ember_surface.png": "eaf4ca2c2b10e4da"
   }
  }
 }

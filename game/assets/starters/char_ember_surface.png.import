@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c4eph1a1xv5mw"
-path.s3tc="res://.godot/imported/helmet_reef_colour.png-70353bc42aad183a885d15446c24ecb1.s3tc.ctex"
+uid="uid://d4h6j5n5emmv"
+path.s3tc="res://.godot/imported/char_ember_surface.png-80228a577cd9185965360eb0b06c5027.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://trial/people/helmet_reef_colour.png"
-dest_files=["res://.godot/imported/helmet_reef_colour.png-70353bc42aad183a885d15446c24ecb1.s3tc.ctex"]
+source_file="res://assets/starters/char_ember_surface.png"
+dest_files=["res://.godot/imported/char_ember_surface.png-80228a577cd9185965360eb0b06c5027.s3tc.ctex"]
 
 [params]
 

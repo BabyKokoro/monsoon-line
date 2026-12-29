@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d4h6j5n5emmv"
-path.s3tc="res://.godot/imported/char_ember_surface.png-0355f329f8c1cddc9a66aea0b7f9c110.s3tc.ctex"
+uid="uid://ci77diah52wvd"
+path.s3tc="res://.godot/imported/helmet_reef_normal.png-4fbc2d591d332c2f854b3991dde9ff42.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://trial/people/char_ember_surface.png"
-dest_files=["res://.godot/imported/char_ember_surface.png-0355f329f8c1cddc9a66aea0b7f9c110.s3tc.ctex"]
+source_file="res://assets/starters/helmet_reef_normal.png"
+dest_files=["res://.godot/imported/helmet_reef_normal.png-4fbc2d591d332c2f854b3991dde9ff42.s3tc.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
@@ -40,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=1024
 detect_3d/compress_to=0

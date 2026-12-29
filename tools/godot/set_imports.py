@@ -4,7 +4,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2] / 'game/assets'
 # map_light and sky stay whole: the better block format (BC7) made a picture 4 to 5 times slower wherever no graphics card unpacks it.
 EXACT = {'map_light'}                        # read back by the game
 SMOOTH = {'marks', 'puff', 'sky'}            # soft gradients, which block compression would break up
-for f in sorted(glob.glob(str(ROOT / '*.import')) + glob.glob(str(ROOT.parent / 'trial/people/*.import'))):
+for f in sorted(glob.glob(str(ROOT / '*.import')) + glob.glob(str(ROOT / 'starters/*.import')) + glob.glob(str(ROOT.parent / 'trial/people/*.import'))):
     name = pathlib.Path(f).name
     if not re.search(r'\.(png|jpg)\.import$', name):
         continue

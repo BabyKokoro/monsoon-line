@@ -1,6 +1,6 @@
 # Progress: Monsoon Line
 
-Terakhir diperbarui: 27 Desember 2026
+Terakhir diperbarui: 29 Desember 2026
 
 ## Selesai
 
@@ -34,7 +34,9 @@ Terakhir diperbarui: 27 Desember 2026
 
 - Masukan uji main kesepuluh: penggambaran map dipecah menjadi tiga shader (720 menjadi 538 ms per gambar pada penggambar perangkat lunak, belum diukur di laptop acuan), batas fps yang dijadwalkan menurut waktu dan punya tes sendiri (`tools/web/test_limit.js`), bagian karakter yang mengawang ditempelkan dan diperiksa otomatis, granat hanya membuat goyah, telapak kaki terkunci di lantai saat melangkah, bot memutari pemain, Exit Game, ghost mode (tombol N), pilihan karakter di Fighters, Graphics check, dan versi trial yang isinya terpisah dari versi utama.
 
-- Update 2 (di branch, menunggu uji main): inspect dengan Alt untuk semua senjata, pilihan senjata dan tangan kosong di Fighters dengan pegangan yang dihitung untuk seluruh tubuh (`game/core/hold.gd`, nanti dipakai bot juga), bagian Body berkaus dan bercelana pendek, dua karakter awal dibuat ulang per bagian dengan nama usulan Elias Marlow dan Luo Tieshan (hanya di versi trial sampai disetujui), bahan senjata dan karakter lebih ringan, dan Graphics check yang mengukur dua putaran.
+- Update 2: inspect dengan Alt untuk semua senjata, pilihan senjata dan tangan kosong di Fighters dengan pegangan yang dihitung untuk seluruh tubuh (`game/core/hold.gd`, nanti dipakai bot juga), bagian Body berkaus dan bercelana pendek, dua karakter awal dibuat ulang per bagian dengan nama Elias Marlow dan Luo Tieshan, bahan senjata dan karakter lebih ringan, dan Graphics check yang mengukur dua putaran.
+
+- PR penutup setelah Update 2: Elias dan Luo masuk ke versi utama (`game/assets/starters`) sebagai karakter awal pemain baru dan bot hidup, keduanya disimpan di pustaka karakter, dan alat bantu pengembangan disimpan di `tools/dev`.
 
 ## Belum ada
 
@@ -44,9 +46,13 @@ Terakhir diperbarui: 27 Desember 2026
 
 ## Berikutnya
 
-1. Pemilik proyek mencoba versi baru.
-2. Pemilik proyek menyetujui atau mengubah Elias Marlow dan Luo Tieshan. Setelah itu keduanya disimpan ke `characters/` dan masuk ke versi utama.
-3. Bagian D2: bot yang menembak dan melempar, animasi seluruh tubuh, dan bot yang mencari tempat berlindung saat buta.
+1. Lengan dan senjata di tangan diringankan. Ukur dulu masing-masing: `sh tools/dev/shoot.sh weapon_cost ironhorn`. Pada penggambar perangkat lunak, lengan memakan 33 ms dan AKM 25 ms per gambar (hanya untuk perbandingan). Lengan terdiri dari sekitar 17 ribu segitiga, AKM 13 ribu. Graphics check juga perlu baris terpisah untuk lengan dan senjata.
+2. Update 3 (2D2 di Roadmap): bot yang menembak dan melempar, bot buta yang mencari tempat berlindung (AI_Behavior 4b), animasi seluruh tubuh, dan pasang C4.
+3. Sesi khusus inspect per senjata, lalu beberapa pose Holds.
+
+Hasil uji main Update 2: karakter, bagian Body, nama, cerita, dan durasi inspect diterima. Holds diterima untuk sementara. Gerak inspect belum alami karena lengannya masih meliuk.
+
+Sebelum bekerja di tempat baru, pasang alat menurut [Tools](Tools.md).
 
 Patokan fps mulai sekarang adalah pengaturan Ultra. Pemilik proyek mencatat 50 sampai 57 fps di Ultra pada versi a3be3296666b, lalu 37 sampai 50 fps pada versi ac3907329c3c, dan 28 sampai 61 fps dengan gambar 70 sampai 80% pada versi 5f9652c3caea, dan 38 sampai 62 fps (CPU 6 sampai 11 ms, GPU 11 sampai 19 ms) dengan gambar 60 sampai 90% pada versi bb35d9820995. Penyebabnya GPU.
 
@@ -65,6 +71,22 @@ Graphics check pertama di laptop acuan (27 Desember 2026, 1365 x 768, Ultra, ver
 | Hanya langit | 7,1 ms |
 
 Yang termahal adalah senjata di tangan. FPS saat main 40 sampai 61 tanpa batas.
+
+Graphics check kedua (29 Desember 2026, laptop dan pengaturan yang sama, Update 2, versi b85dab47f2d2):
+
+| Isi gambar | GPU | FPS |
+|---|---|---|
+| Semua | 20,6 ms | 45 |
+| Tepi 2x | 15,6 ms | 48 |
+| Tepi mati | 15,3 ms | 61 |
+| Gambar 70% | 15,9 ms | 60 |
+| Tanpa karakter | 14,8 ms | 61 |
+| Tanpa senjata | 9,8 ms | 61 |
+| Tanpa map | 15,7 ms | 61 |
+| Tanpa HUD | 20,7 ms | 46 |
+| Hanya langit | 7,2 ms | 61 |
+
+FPS saat main 40 sampai 61 tanpa batas dan 38 sampai 60 dengan batas 60. Penyaring tekstur biasa (keputusan 111) tidak terbukti membantu di laptop acuan. Senjata di tangan masih yang termahal.
 
 ## Uji performa laptop acuan, 26 Desember 2026
 

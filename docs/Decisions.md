@@ -115,4 +115,10 @@
 | 111 | Senjata di tangan dan karakter memakai penyaring tekstur biasa, bukan anisotropic | Biaya menggambar senjata turun 20 sampai 35% pada penggambar perangkat lunak, dan beda gambarnya di bawah 0,1% piksel layar |
 | 112 | Semua karakter memegang senjata dengan pegangan yang sama seperti tangan pemain | Satu sumber pegangan untuk pemain, Fighters, dan nanti bot |
 | 113 | Satu tubuh berkaus dan bercelana pendek untuk semua karakter, hanya warna kulitnya yang berbeda. Bagian tubuh baru terlihat jika pakaian di atasnya dilepas | Ukuran badan semua karakter sama, dan kulit tidak menembus kain |
-| 114 | Dua karakter awal bernama Elias Marlow dan Luo Tieshan (usulan). Keduanya baru ada di versi trial | Menunggu persetujuan pemilik proyek |
+| 114 | Dua karakter awal bernama Elias Marlow (Counter Terrorist) dan Luo Tieshan (Terrorist). Keduanya masuk ke versi utama | Disetujui pemilik proyek, 29 Desember 2026 |
+| 115 | Pemain baru dan bot hidup yang baru mulai sebagai Elias atau Luo, sesuai pihaknya (`People.starter`). Reid dan Wei nanti dibeli di Shop | Permintaan pemilik proyek |
+| 116 | Fokus ke PC dulu. Versi mobile dikerjakan nanti | Permintaan pemilik proyek |
+| 117 | Inspect dengan durasi 3,6 detik sudah pas. Gerakannya diperbaiki pada sesi tersendiri: setiap senjata punya gerak sendiri, tangan kiri ikut memegang pisau, dan lengan tidak meliuk | Permintaan pemilik proyek |
+| 118 | Sebagian pose Holds di Fighters perlu disesuaikan, tetapi tidak mendesak | Masukan pemilik proyek |
+| 119 | Usulan kerja sama dengan AI lain: AI gambar membuat konsep karakter (depan, samping, belakang), corak kain, lambang, dan cerita. Alat 3D membuat benda kaku. Tubuh, rangka, mata, pakaian, pemasangan, dan tes dikerjakan di repo ini. Dicoba dulu dengan satu karakter | Usulan, belum diputuskan pemilik proyek |
+| 120 | Alat bantu pengembangan disimpan di `tools/dev` dan dijelaskan di `docs/Tools.md` | Supaya sesi kerja baru dapat langsung melanjutkan |
