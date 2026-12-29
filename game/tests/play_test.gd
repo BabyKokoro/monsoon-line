@@ -312,13 +312,16 @@ func _handling(w: Weapons) -> void:
 		var moved: float = 0.0
 		var rest: Vector3 = _hand(w, "l")
 		var full: float = w.reloading
+		var most: float = maxf(w.hands.bent["l"], w.hands.bent["r"])
 		for i: int in 900:
 			await physics_frame
+			most = maxf(most, maxf(w.hands.bent["l"], w.hands.bent["r"]))
 			moved = maxf(moved, _hand(w, "l").distance_to(rest))
 			if i == 6:
 				early = w.ammo[id]
 			if w.reloading <= 0.0:
 				break
+		check("%s: no wrist of the player bends further than a wrist can, at rest and while reloading (%.0f degrees)" % [id, most], most < 40.0)
 		var h: Dictionary = Weapons.HANDLING[id]
 		var wanted: Array = ["shell", "pump"] if h["kind"] == "shells" else [h["out"], h["in"]]
 		check("%s reload: the hand moves, the sounds follow, the magazine fills late (%.2f s)" % [id, full], moved > 0.05 and early == 1 and w.ammo[id] == int(w.data["magazine"]) and w.reserve[id] == int(w.data["reserve"]) - int(w.data["magazine"]) + 1 and wanted.all(func(s: String) -> bool: return heard.has(s)))
@@ -364,13 +367,13 @@ func _steps(p: Player, t: PracticeTarget) -> void:
 	p.want_walk = false
 	check("walking quietly is much softer", loud.size() >= 2 and loud.max() < 0.4)
 	var others: Array[Vector3] = []
-	t.footstep.connect(func(where: Vector3) -> void: others.append(where))
+	t.footstep.connect(func(where: Vector3, _loudness: float) -> void: others.append(where))
 	t.frozen = false
 	t.progress = 6.0
 	t.position = t.point_at(6.0)
 	await frames(180)
 	t.frozen = true
-	check("others make steps where they walk (%d in 3 s)" % others.size(), others.size() >= 4 and others.all(func(o: Vector3) -> bool: return o.distance_to(t.global_position) < 12.0))
+	check("others make steps where they walk (%d in 3 s)" % others.size(), others.size() >= 4 and others.all(func(o: Vector3) -> bool: return o.distance_to(t.global_position) < t.speed * 3.0 + 3.0))
 
 func _fists_and_grenades() -> void:
 	var p: Player = scene.player
@@ -1137,7 +1140,10 @@ func _people() -> void:
 	slides.sort()
 	var usual: float = slides[slides.size() / 2]
 	PerfWalker.easy_from = PerfWalker.FULL
-	check("a planted foot stays put (usually %.2f m/s, 90%% below %.2f m/s, body 3 m/s)" % [usual, slides[int(slides.size() * 0.9)]], usual < 0.15 and slides[int(slides.size() * 0.9)] < 0.7)
+	# Bots run as fast as the player since December 2026 (3 m/s before), so the limit is a share of the speed: 23 percent, as it was.
+	var pace: float = scene.targets[1].speed
+	var ninth: float = slides[int(slides.size() * 0.9)]
+	check("a planted foot stays put (usually %.2f m/s, 90%% below %.2f m/s, body %.1f m/s)" % [usual, ninth, pace], usual < 0.15 and ninth < pace * 0.23)
 
 ## The walk itself: no limp, no jerk, no legs that touch. Straight ahead, and for a body that steps back or to the side.
 func _gait() -> void:

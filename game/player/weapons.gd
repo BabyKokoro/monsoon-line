@@ -97,6 +97,8 @@ var _swap: float = 0.0
 var _kick: float = 0.0
 var _roll: float = 0.0
 var _flash: float = 0.0
+## How large the fire at the muzzle is.
+const FLASH: Dictionary = {"Rifle": 1.0, "SMG": 0.8, "Shotgun": 1.35, "Sniper": 1.4, "Pistol": 0.8, "Revolver": 1.0, "LMG": 1.15, "Marksman rifle": 1.15}
 var _sway: Vector2 = Vector2.ZERO
 var _views: Dictionary = {}
 var _meta: Dictionary = {}
@@ -148,18 +150,10 @@ func _ready() -> void:
 	hands.setup(arms)
 	scale = Vector3.ONE * VIEW_SCALE
 	var quad: QuadMesh = QuadMesh.new()
-	quad.size = Vector2(0.34, 0.34)
+	quad.size = Vector2(0.42, 0.42)
 	_flash_mesh.mesh = quad
-	var g: Gradient = Gradient.new()
-	g.set_color(0, Color(1.0, 0.95, 0.78, 1.0))
-	g.set_color(1, Color(1.0, 0.42, 0.10, 0.0))
-	g.add_point(0.28, Color(1.0, 0.70, 0.30, 0.75))
-	var tex: GradientTexture2D = GradientTexture2D.new()
-	tex.gradient = g
-	tex.fill = GradientTexture2D.FILL_RADIAL
-	tex.fill_from = Vector2(0.5, 0.5)
-	tex.fill_to = Vector2(0.5, 0.0)
-	_flash_material.albedo_texture = tex
+	_flash_material.albedo_texture = load("res://assets/flash.png")   # four different ones, see tools/textures/build_flash.py
+	_flash_material.uv1_scale = Vector3(0.5, 0.5, 1.0)
 	_flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flash_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_flash_material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
@@ -528,6 +522,9 @@ func _shoot() -> void:
 	_flash = 1.0
 	_roll = rng.randf_range(-1.0, 1.0)
 	_flash_mesh.rotation.z = rng.randf() * TAU
+	# Never the same twice. Smaller while aiming, so that the target stays in sight.
+	_flash_material.uv1_offset = Vector3(0.5 * rng.randi_range(0, 1), 0.5 * rng.randi_range(0, 1), 0.0)
+	_flash_mesh.scale = Vector3.ONE * float(FLASH.get(data["class"], 0.9)) * rng.randf_range(0.85, 1.15) * lerpf(1.0, 0.55, aim)
 	_bolt_kick = 1.0
 	_chambering = 0.0
 	_said.clear()
@@ -764,7 +761,7 @@ func _place_view(delta: float) -> void:
 	var heavy: bool = data["class"] in ["Sniper", "Shotgun"]
 	_kick *= exp(-delta * (6.5 if heavy else 14.0))
 	_bolt_kick = maxf(0.0, _bolt_kick - delta * 13.0)
-	_flash = maxf(0.0, _flash - delta * 20.0)
+	_flash = maxf(0.0, _flash - delta * 18.0)
 	_flash_mesh.visible = _flash > 0.0
 	_flash_material.albedo_color = Color(1, 1, 1, _flash)
 	var view: Node3D = _views[current]

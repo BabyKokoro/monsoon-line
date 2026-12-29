@@ -8,7 +8,7 @@ const BITS: int = 260
 const CASINGS: int = 18
 const TRACERS: int = 6
 const CELLS: Dictionary = {"stone": [0, 1], "brick": [2, 2], "wood": [4, 5], "metal": [6, 7], "glass": [8, 8], "soft": [9, 9]}
-const SIZES: Dictionary = {"stone": 0.20, "brick": 0.19, "wood": 0.20, "metal": 0.15, "glass": 0.62, "soft": 0.10}
+const SIZES: Dictionary = {"stone": 0.29, "brick": 0.28, "wood": 0.27, "metal": 0.21, "glass": 0.62, "soft": 0.13}
 
 var map: SpiceDepot
 var sounds: SoundBank
@@ -422,19 +422,34 @@ func wound(point: Vector3, dir: Vector3, head: bool) -> void:
 		_puff(point, -dir, Color(0.5, 0.48, 0.45, 0.4), 0.12, 0.35)
 		return
 	# A fine mist that is gone at once, and drops that fly on with the bullet.
-	for i: int in (6 if head else 4):
-		_puff(point, (dir * 1.1 + _random() * 0.55).normalized(), Color(0.24, 0.010, 0.010, 0.34), randf_range(0.03, 0.07), randf_range(0.16, 0.34))
+	var out: Vector3 = point + dir * 0.16   # it leaves on the far side of the body
+	for i: int in (9 if head else 6):
+		var way: Vector3 = (dir + _random() * 0.26).normalized()
+		_emit(out + way * 0.05 * i, way * randf_range(2.2, 6.5), randf_range(0.16, 0.36), randf_range(0.04, 0.08), 0.20, Color(0.27, 0.010, 0.010, 0.55), 1.2, false, 5.0)
+	for i: int in (22 if head else 13):
+		var way: Vector3 = (dir + _random() * 0.30 + Vector3.UP * 0.08).normalized()
+		_emit(out, way * randf_range(2.8, 8.5), randf_range(0.35, 0.70), randf_range(0.010, 0.028), 0.0, Color(0.20, 0.006, 0.006), 9.8, true, 1.1)
+	# A little comes back out where the shot went in.
 	_puff(point, -dir, Color(0.28, 0.012, 0.012, 0.36), 0.04, 0.2)
-	_burst(point, dir, 16 if head else 9, "drop", Color(0.20, 0.006, 0.006))
+	_burst(point, -dir, 3, "drop", Color(0.20, 0.006, 0.006))
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	# One larger stain where the shot comes out, small ones around it.
 	for i: int in (6 if head else 4):
 		var way: Vector3 = (dir + _random() * (0.05 if i == 0 else 0.34) + Vector3.DOWN * (0.10 if i == 0 else 0.28)).normalized()
-		var hit: Dictionary = space.intersect_ray(Ray.make(point, point + way * (3.6 if i == 0 else 3.0)))
+		var hit: Dictionary = space.intersect_ray(Ray.make(point, point + way * (4.6 if i == 0 else 3.6)))
 		if hit.is_empty() or (i == 0 and not head and randf() > 0.75):
 			continue
 		var far: float = point.distance_to(hit["position"])
 		_stain(hit, way, (randf_range(0.42, 0.68) * (1.25 if head else 1.0) if i == 0 else randf_range(0.12, 0.26)) * clampf(1.15 - far * 0.10, 0.7, 1.1), i == 0)
+	# And a trail on the floor behind the body, longer the further it flew.
+	var flat: Vector3 = Vector3(dir.x, 0.0, dir.z).normalized()
+	for i: int in (3 if head else 2):
+		var over: Vector3 = flat * randf_range(0.7 + i * 0.8, 1.4 + i * 0.8) + flat.cross(Vector3.UP) * randf_range(-0.25, 0.25)
+		if not space.intersect_ray(Ray.make(point, point + over)).is_empty():
+			break   # a wall stopped it
+		var floor_hit: Dictionary = space.intersect_ray(Ray.make(point + over, point + over + Vector3.DOWN * 2.6))
+		if not floor_hit.is_empty():
+			_stain(floor_hit, (flat + Vector3.DOWN * 0.55).normalized(), randf_range(0.24, 0.44) * (1.2 if head else 1.0), false)
 
 ## Head-on the drops make a round pattern; at a slant they stretch along their way.
 func _stain(hit: Dictionary, way: Vector3, size: float, may_run: bool) -> void:

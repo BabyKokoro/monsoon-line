@@ -179,7 +179,7 @@ func _warm_up() -> void:
 
 func _on_fired(id: String) -> void:
 	sounds.own("shot_" + id, {"ironhorn": -5.0, "swiftlet": -7.0, "bulkhead": -3.0, "heron": -3.0, "tern": -7.0}[id], 0.02)
-	map.set_flash(weapons.muzzle_place(), 5.5 if id in ["bulkhead", "heron"] else 3.4)
+	map.set_flash(weapons.muzzle_place(), 8.0 if id in ["bulkhead", "heron"] else 5.2)
 	_flash_left = 0.05
 	_flash_shown = true
 
