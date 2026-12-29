@@ -35,7 +35,7 @@ func begin(player: Player, helmet: bool, from: Vector3, with: String, head: bool
 	var ahead: Vector3 = Basis(Vector3.UP, -deg_to_rad(player.heading)) * Vector3.FORWARD
 	body.global_position = player.global_position
 	body.rotation = Vector3(0.0, atan2(ahead.x, ahead.z), 0.0)
-	body.stride(0.0, 0.016)
+	body.stride(Vector3.ZERO, 0.016)
 	body._speed = player.velocity
 	body.has_helmet = helmet
 	if body.helmet:

@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c16peoshcdu4f"
-path.s3tc="res://.godot/imported/helmet_ember_normal.png-fa88f51af3a61c049b5deff2c0ce9180.s3tc.ctex"
+uid="uid://dptah63sas7qc"
+path.s3tc="res://.godot/imported/hands_colour.png-9f61199df3f6110a7718f83cf1794e0f.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://trial/people/helmet_ember_normal.png"
-dest_files=["res://.godot/imported/helmet_ember_normal.png-fa88f51af3a61c049b5deff2c0ce9180.s3tc.ctex"]
+source_file="res://assets/starters/hands_colour.png"
+dest_files=["res://.godot/imported/hands_colour.png-9f61199df3f6110a7718f83cf1794e0f.s3tc.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=1
+compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
@@ -40,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=1024
+process/size_limit=0
 detect_3d/compress_to=0

@@ -94,7 +94,7 @@ func tick(delta: float) -> void:
 	_before = global_position
 	stunned = maxf(0.0, stunned - delta)
 	if frozen or stunned > 0.0:
-		stride(0.0, delta)
+		stride(Vector3.ZERO, delta)
 		if stunned > 0.0:
 			# Blinded: the head goes down and the body curls up a little.
 			pose("head", Vector3.RIGHT, 0.45 * minf(1.0, stunned))
@@ -394,6 +394,7 @@ func _begin_fall(dir: Vector3, where: Vector3, power: float) -> void:
 		places.append(skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone(b)).origin))
 	places[Ragdoll.HEAD] = skeleton.global_transform * (skeleton.get_bone_global_pose(_bones["head"][0]) * Vector3(0, 0.085, 0))
 	# How the hips and the chest sit in the model while it stands, to turn points back into bones.
+	pose_by("pelvis", Basis.IDENTITY)   # from here on the fall turns the whole body instead
 	var rest: PackedVector3Array = []
 	for b: String in Ragdoll.BONES:
 		rest.append(skeleton.get_bone_global_rest(skeleton.find_bone(b)).origin)

@@ -15,10 +15,11 @@ var drift: Vector3 = Vector3.ZERO    # metres per second to the side, while goin
 var sink: float = 0.0            # metres the knees give way
 var aside: Vector3 = Vector3.ZERO
 var map: SpiceDepot             # given: this one has a solid body and never enters a thing
-static var easy_from: float = 17.0
+const FULL: float = 34.0         # metres up to which the legs move in every frame
+static var easy_from: float = FULL
 var easy: bool = false          # far from the eye
 var _owed: bool = false
-var _saved_way: float = 0.0
+var _saved_way: Vector3 = Vector3.ZERO
 var _saved_time: float = 0.0
 var _girth: PhysicsShapeQueryParameters3D
 var _blocked: float = 0.0
@@ -33,7 +34,7 @@ var _rest: Dictionary = {}
 var _bone_length: Dictionary = {}
 var _soles: Array[MeshInstance3D] = []
 var _bones: Dictionary = {}     # name -> index, axis to the right, rest turn, way from the body into the bone, place in the parent
-var _hips: Basis                 # the hips never turn, so both legs start from here
+var _hips: Basis                 # how the pelvis bone lies at rest
 
 var folder: String = "res://assets/"   # where the pictures of this character are
 func setup(model: PackedScene, path: PackedVector3Array, start: float, direction: float, pictures: String = "res://assets/") -> void:
@@ -46,7 +47,7 @@ func setup(model: PackedScene, path: PackedVector3Array, start: float, direction
 	body.add_child(model.instantiate())
 	_dress()
 	skeleton = body.find_children("*", "Skeleton3D", true, false)[0]
-	for bone_name: String in ["thigh_l", "thigh_r", "calf_l", "calf_r", "spine_02", "head", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "hand_l", "hand_r", "spine_01", "foot_l", "foot_r", "ball_l", "ball_r", "neck_01"]:
+	for bone_name: String in ["pelvis", "thigh_l", "thigh_r", "calf_l", "calf_r", "spine_02", "head", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "hand_l", "hand_r", "spine_01", "foot_l", "foot_r", "ball_l", "ball_r", "neck_01"]:
 		var index: int = skeleton.find_bone(bone_name)
 		if index < 0:
 			push_error("Missing bone " + bone_name)
@@ -54,7 +55,7 @@ func setup(model: PackedScene, path: PackedVector3Array, start: float, direction
 		var axis: Vector3 = skeleton.get_bone_global_rest(index).basis.orthonormalized().inverse() * Vector3.RIGHT
 		_bones[bone_name] = [index, axis.normalized(), skeleton.get_bone_rest(index).basis.get_rotation_quaternion(), skeleton.get_bone_global_rest(index).basis.orthonormalized().inverse(), skeleton.get_bone_rest(index).origin]
 	_hips = skeleton.get_bone_global_rest(skeleton.get_bone_parent(skeleton.find_bone("thigh_l"))).basis.orthonormalized()
-	for n: String in ["thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r", "ball_l", "ball_r"]:
+	for n: String in ["pelvis", "thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r", "ball_l", "ball_r"]:
 		_rest[n] = skeleton.get_bone_global_rest(skeleton.find_bone(n)).origin
 	for s: String in ["_l", "_r"]:
 		_bone_length["thigh" + s] = (_rest["calf" + s] as Vector3).distance_to(_rest["thigh" + s])
@@ -141,31 +142,45 @@ func point_at(metres: float) -> Vector3:
 	return route[i].lerp(route[i + 1], clampf(metres - i, 0.0, 1.0))
 
 ## One full cycle, left and right, covers this distance at the given speed.
-const PLANTED: float = 0.42   # share of the cycle that a foot spends on the ground
 func cycle_length(v: float) -> float:
-	return 1.15 + 0.27 * v
+	return lerpf(0.70 + 0.45 * v, 0.75 + 0.5 * v, smoothstep(1.4, 2.4, v)) - 0.25 * maxf(0.0, v - 4.0)
+
+## Share of the cycle that a foot spends on the ground: over half while walking, so that one foot always carries, less while running.
+static func planted(v: float) -> float:
+	return 0.62 - 0.26 * smoothstep(1.4, 2.4, v) - 0.10 * smoothstep(2.9, 5.4, v)
+
+## The route has a point for about each metre. Corners are rounded, so that nobody lurches from point to point.
+func _smooth_point(at: float) -> Vector3:
+	var last: float = route.size() - 1.0
+	return point_at(at) * 0.5 + (point_at(clampf(at - 0.8, 0.0, last)) + point_at(clampf(at + 0.8, 0.0, last))) * 0.25
 
 func step(delta: float) -> void:
-	var pace: float = speed * hold_back
-	progress += pace * delta * going
+	# Whoever fell behind is waited for, and catches up at a brisk pace instead of a leap.
+	var behind: Vector3 = (point_at(progress) + aside - position) * Vector3(1, 0, 1)
+	var pace: float = speed * hold_back * (1.0 - smoothstep(0.45, 1.0, behind.length()))
+	# Slanted pieces of the route are longer than a metre: the pace is the same on all of them.
+	var piece: int = clampi(int(progress), 0, route.size() - 2)
+	progress += pace * delta * going / maxf(0.5, route[piece].distance_to(route[piece + 1]))
 	if progress > route.size() - 1.5 or progress < 0.5:
 		going = -going
 		progress = clampf(progress, 0.5, route.size() - 1.5)
-	var here: Vector3 = point_at(progress)
-	var ahead: Vector3 = point_at(clampf(progress + going, 0.0, route.size() - 1.0))
+	var here: Vector3 = _smooth_point(progress)
+	var ahead: Vector3 = _smooth_point(clampf(progress + going, 0.0, route.size() - 1.0))
 	aside *= exp(-delta * 0.9)
 	var before: Vector3 = position
-	var to: Vector3 = position.lerp(here + aside, minf(1.0, delta * 9.0))
+	var by: Vector3 = (here + aside - position) * minf(1.0, delta * 9.0)
+	var height: float = by.y
+	by.y = 0.0
+	by = by.limit_length(speed * 1.2 * delta) + Vector3.UP * height
 	if map:
-		glide(to - position)
+		glide(by)
 		_wait_if_blocked(here, delta)
 	else:
-		position = to
+		position += by
 	var dir: Vector3 = ahead - here + drift / maxf(speed, 0.1)
 	if dir.length_squared() > 0.001:
 		rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), minf(1.0, delta * 7.0))
-	var moved: float = Vector2(position.x - before.x, position.z - before.z).length()
-	stride(minf(moved, speed * delta * 1.6), delta)
+	stride((position - before).limit_length(speed * delta * 1.6), delta)
 
 const GIRTH: float = 0.29
 ## Moves like a solid body: up to the first thing in the way, then along it. Where the route is wide nothing has to be asked.
@@ -233,79 +248,144 @@ func _wait_if_blocked(here: Vector3, delta: float) -> void:
 	else:
 		_blocked = 0.0
 
-## Legs follow the ground that was really covered, so a planted foot stays where it is.
-func stride(moved: float, delta: float) -> void:
+## Legs follow the ground that was really covered, so a planted foot stays where it is. by: the way of the body in the world.
+var _hip_turn: float = 0.0
+var _backwards: bool = false
+var _heading: Vector3 = Vector3.BACK   # where the steps go, seen from the body: forward, but also back or to the side
+func stride(by: Vector3, delta: float) -> void:
 	# Far away the legs are worked out in every second frame. The body itself still glides in every frame.
 	if easy and may_skip():
 		_owed = not _owed
 		if _owed:
-			_saved_way = moved
+			_saved_way = by
 			_saved_time = delta
 			return
-	moved += _saved_way
+	by += _saved_way
 	delta += _saved_time
 	_owed = false
-	_saved_way = 0.0
+	_saved_way = Vector3.ZERO
 	_saved_time = 0.0
-	var v: float = moved / maxf(delta, 0.0001)
-	_v = lerpf(_v, v, minf(1.0, delta * 8.0))
-	var length: float = cycle_length(_v)
+	by.y = 0.0
+	var moved: float = by.length()
+	_v = lerpf(_v, moved / maxf(delta, 0.0001), 1.0 - exp(-delta * 8.0))
+	var turned: Basis = Basis(Vector3.UP, rotation.y)
+	if moved > 0.0005:
+		_heading = _heading.lerp(turned.inverse() * by / moved, 1.0 - exp(-delta * 12.0))
+	var go: float = smoothstep(0.15, 1.1, _v)
+	var run: float = smoothstep(1.6, 2.6, _v)
+	var sprint: float = smoothstep(3.0, 5.4, _v)
+	# The hips turn half way towards a step to the side, and the chest does not. Backwards they turn the other way.
+	_backwards = _heading.z < (-0.1 if _backwards else -0.4)
+	var to_side: float = atan2(-_heading.x, -_heading.z) if _backwards else atan2(_heading.x, _heading.z)
+	_hip_turn = lerpf(_hip_turn, 0.6 * to_side * minf(1.0, _heading.length()), 1.0 - exp(-delta * 9.0))
+	var frame: Basis = Basis(Vector3.UP, _hip_turn * go)
+	var way: Vector3 = frame.inverse() * _heading
+	# Steps back and to the side are shorter, and as far to one side of the hips as to the other.
+	var other: float = clampf(1.0 - _heading.z, 0.0, 1.0)
+	var length: float = cycle_length(_v) * lerpf(1.0, 0.7, other)
 	var last: float = _phase
 	_phase = fposmod(_phase + moved / length, 1.0)
-	var go: float = smoothstep(0.15, 1.1, _v)
-	var reach: float = PLANTED * length * 0.5
-	# The hips sink a little and rise twice in each cycle.
-	var dip: float = go * (0.058 + 0.020 * cos(_phase * TAU * 2.0 - 0.9)) + sink
-	body.position.y = -dip
-	pose("spine_02", Vector3.RIGHT, 0.10 * go)
-	pose("spine_01", Vector3.UP, 0.10 * sin(_phase * TAU) * go)
-	pose("head", Vector3.RIGHT, -0.07 * go)
+	var stay: float = planted(_v)
+	var travel: float = stay * length
+	var front: float = travel * lerpf(lerpf(0.40, 0.32, run), 0.5, other)
+	var leave: float = lerpf(0.65, 0.85, run)
+	var land: float = -lerpf(0.28, 0.12, run)
+	var air: float = length * (1.0 - stay)
+	# The hips swing with the legs: forward with the leading leg, down on the side of the free leg, and over the foot that carries.
+	var carries: float = cos((_phase - stay * 0.5) * TAU) * go
+	var twist: float = -0.11 * cos(_phase * TAU) * go * way.z
+	var hips: Basis = frame * Basis(Vector3.UP, twist) * Basis(Vector3.BACK, 0.040 * carries)
+	var feet: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	var tips: Array[float] = [0.0, 0.0]
+	var lifts: Array[float] = [0.0, 0.0]
+	var joints: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	# Running, the body is lowest over the foot that carries. Walking, it is highest there.
+	var beat: float = cos((_phase - stay * 0.5) * TAU * 2.0)
+	var dip: float = go * (lerpf(0.042, 0.055, run) + 0.015 * sprint + 0.018 * absf(_heading.x) + lerpf(-0.024, 0.024, run) * beat) + sink
 	for side: int in 2:
+		var s: String = "_l" if side == 0 else "_r"
+		var out: float = 1.0 if side == 0 else -1.0
 		var u: float = fposmod(_phase + 0.5 * side, 1.0)
-		var was: float = fposmod(last + 0.5 * side, 1.0)
-		if u < was and moved > 0.0 and go > 0.3:
+		if u < fposmod(last + 0.5 * side, 1.0) and moved > 0.0 and go > 0.3:
 			_touch(side)
 		var z: float
 		var lift: float = 0.0
 		var tip: float
-		if u < PLANTED:
-			var k: float = u / PLANTED
-			z = lerpf(reach, -reach, k)
+		if u < stay:
+			var k: float = u / stay
+			z = front - travel * k
 			# Heel first, flat, then up on the toes.
-			var toes: float = smoothstep(0.62, 1.0, k)
-			tip = -0.26 * (1.0 - smoothstep(0.0, 0.20, k)) + 0.72 * toes
+			tip = land * (1.0 - smoothstep(0.0, 0.22, k)) + leave * smoothstep(0.55, 1.0, k)
 		else:
-			var k: float = (u - PLANTED) / (1.0 - PLANTED)
-			z = lerpf(-reach, reach, k * k * (3.0 - 2.0 * k)) - 0.06 * sin(k * PI)
-			lift = 0.16 * sin(k * PI) * (1.0 - 0.35 * k)
-			tip = lerpf(0.72, -0.26, smoothstep(0.0, 0.85, k))
-		var roll: Vector3 = _roll(side, tip * go)
-		var shift: Vector3 = _hold_foot(side, u, z * go, go)
-		_leg(side, Vector3(shift.x, lift * go + dip + roll.y, z * go + roll.z + shift.z), tip * go, go)
+			# Through the air: it leaves and lands with the speed of the ground, so nothing jerks.
+			var k: float = (u - stay) / (1.0 - stay)
+			var kk: float = k * k
+			var kkk: float = kk * k
+			z = (2.0 * kkk - 3.0 * kk + 1.0) * (front - travel) + (kkk - 2.0 * kk + k) * -0.70 * air + (3.0 * kk - 2.0 * kkk) * front + (kkk - kk) * -0.55 * air
+			lift = (lerpf(0.07, 0.22, run) + 0.12 * sprint) * pow(sin(PI * pow(k, 0.85)), 1.25) * (1.0 - 0.25 * k)
+			tip = lerpf(leave, land, smoothstep(0.1, 0.9, k)) + 0.45 * run * sin(PI * minf(k / 0.65, 1.0))
+		tip *= go * (way.z if way.z > 0.0 else way.z * 0.35)
+		var ankle: Vector3 = _rest["foot" + s]
+		var ground: Vector3 = frame * Vector3(lerpf(ankle.x, out * (STANCE + 0.12 * absf(way.x)), go) + way.x * z * go, 0.0, ankle.z + way.z * z * go)
+		ground = frame.inverse() * (ground + _hold_foot(side, u, stay, ground, turned, go))
+		ground.x = out * maxf(ground.x * out, CLOSEST)   # the legs never cross and never touch
+		feet[side] = frame * (ground + Vector3.UP * (ankle.y + lift * go) + _roll(side, tip))
+		tips[side] = tip
+		lifts[side] = lift * go
+		joints[side] = (_rest["pelvis"] as Vector3) + hips * ((_rest["thigh" + s] as Vector3) - (_rest["pelvis"] as Vector3))
+		# No leg is longer than it is: where a foot is far away the hips come down to it.
+		var reach: float = (_bone_length["thigh" + s] + _bone_length["calf" + s]) * STRETCH
+		var off: Vector3 = feet[side] - joints[side] - Vector3(SWING * carries, 0.0, 0.0)
+		var need: float = -off.y - sqrt(maxf(0.04, reach * reach - off.x * off.x - off.z * off.z))
+		var near: float = maxf(0.0, 0.03 - absf(dip - need)) / 0.03 * go
+		dip = maxf(dip, need * go) + near * near * 0.0075
+	body.position = Vector3(SWING * carries, -dip, 0.0)
+	# The chest stays towards the front, leans into the run, and turns a little against the hips.
+	var lean: float = go * (0.05 + 0.03 * _v) * lerpf(0.2, 1.0, clampf(way.z, 0.0, 1.0))
+	var chest_turn: float = 0.055 * cos(_phase * TAU) * go
+	var chest: Basis = Basis(Vector3.UP, chest_turn) * Basis(Vector3.RIGHT, lean)
+	var middle: Basis = Basis(hips.get_rotation_quaternion().slerp(chest.get_rotation_quaternion(), 0.5))
+	pose_by("pelvis", hips)
+	pose_by("spine_01", hips.transposed() * middle)
+	pose_by("spine_02", middle.transposed() * chest)
+	pose_by("head", Basis(Vector3.RIGHT, -lean * 0.8) * Basis(Vector3.UP, -chest_turn))
+	for side: int in 2:
+		_leg(side, feet[side] - body.position, joints[side], hips, frame, tips[side], go)
+		var shade: MeshInstance3D = _soles[side]
+		shade.position = Vector3(feet[side].x, 0.012, feet[side].z + 0.06)
+		shade.transparency = clampf((lifts[side] - 0.03) * 5.0, 0.0, 1.0)
+
+const STANCE: float = 0.135      # metres from the middle of the body to each foot while moving
+const CLOSEST: float = 0.03     # and never less than this
+const STRETCH: float = 0.993     # a leg is never quite straight
+const SWING: float = 0.018       # metres the hips move over the foot that carries
 
 ## A foot on the ground stays on its spot in the world, also while the body turns or steps aside. In the air it finds its way back.
+## wanted: where the walk wants the foot, seen from the body. Returns how far it is kept from there.
 const LEASH: float = 0.15       # metres a foot may be away from where the walk wants it
 var _spot: Array[Vector3] = [Vector3.INF, Vector3.INF]
 var _pull: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
-func _hold_foot(side: int, u: float, z: float, go: float) -> Vector3:
+func _hold_foot(side: int, u: float, stay: float, wanted: Vector3, turned: Basis, go: float) -> Vector3:
 	if easy or go < 0.3:
 		_spot[side] = Vector3.INF
-		_pull[side] = Vector3.ZERO
-		return Vector3.ZERO
-	var s: String = "_l" if side == 0 else "_r"
-	var turned: Basis = Basis(Vector3.UP, rotation.y)
-	if u < PLANTED:
-		var wanted: Vector3 = position + turned * Vector3((_rest["foot" + s] as Vector3).x * lerpf(1.0, 0.55, go), 0.0, (_rest["foot" + s] as Vector3).z + z)
+		_pull[side] = _pull[side] * 0.8
+		return turned.inverse() * _pull[side]
+	if u < stay:
+		var at: Vector3 = position + turned * wanted
 		if not _spot[side].is_finite():
-			_spot[side] = wanted + _pull[side]
-		var off: Vector3 = (_spot[side] - wanted) * Vector3(1, 0, 1)
+			_spot[side] = at + _pull[side]
+		var off: Vector3 = (_spot[side] - at) * Vector3(1, 0, 1)
 		if off.length() > LEASH:
 			off = off.limit_length(LEASH)
-			_spot[side] = wanted + off
+			_spot[side] = at + off
 		_pull[side] = off
 		return turned.inverse() * off
-	_spot[side] = Vector3.INF
-	return turned.inverse() * (_pull[side] * (1.0 - smoothstep(PLANTED, 0.92, u)))
+	if _spot[side].is_finite():
+		_left[side] = _pull[side]
+		_spot[side] = Vector3.INF
+	_pull[side] = _left[side] * (1.0 - smoothstep(0.0, 0.8, (u - stay) / (1.0 - stay)))
+	return turned.inverse() * _pull[side]
+var _left: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]   # how far the foot was away when it left the ground
 
 ## A foot rolls over its heel when it lands and over its toes when it leaves: how far the ankle moves then.
 func _roll(side: int, tip: float) -> Vector3:
@@ -318,26 +398,22 @@ func _roll(side: int, tip: float) -> Vector3:
 func may_skip() -> bool:
 	return true
 
-## Places one ankle, bends the knee forward to suit, and tips the foot.
-func _leg(side: int, offset: Vector3, tip: float, go: float) -> void:
+## Places one ankle, bends the knee forward and a little outward to suit, and tips the foot. hips: how the pelvis is turned, frame: where the feet point.
+func _leg(side: int, ankle: Vector3, hip: Vector3, hips: Basis, frame: Basis, tip: float, go: float) -> void:
 	var s: String = "_l" if side == 0 else "_r"
-	var rest: Vector3 = _rest["foot" + s]
-	var hip: Vector3 = _rest["thigh" + s]
-	var ankle: Vector3 = Vector3(rest.x * lerpf(1.0, 0.55, go), rest.y, rest.z) + offset
+	var out: float = 1.0 if side == 0 else -1.0
 	var a: float = _bone_length["thigh" + s]
 	var b: float = _bone_length["calf" + s]
 	var line: Vector3 = ankle - hip
 	var far: float = minf(line.length(), (a + b) * 0.999)
 	var along: Vector3 = line.normalized()
 	var bend: float = acos(clampf((a * a + far * far - b * b) / (2.0 * a * far), -1.0, 1.0))
-	var knee_side: Vector3 = (Vector3.BACK - along * along.z).normalized()
+	var front: Vector3 = frame * Vector3(out * 0.12 * go, 0.0, 1.0)
+	var knee_side: Vector3 = (front - along * along.dot(front)).normalized()
 	var knee: Vector3 = hip + (along * cos(bend) + knee_side * sin(bend)) * a
-	var thigh: Basis = _swing("thigh" + s, "calf" + s, knee - hip, _hips)
+	var thigh: Basis = _swing("thigh" + s, "calf" + s, knee - hip, hips * _hips)
 	var calf: Basis = _swing("calf" + s, "foot" + s, hip + along * far - knee, thigh)
-	_swing("foot" + s, "ball" + s, Basis(Vector3.RIGHT, tip) * (_rest["ball" + s] - rest), calf)
-	var shade: MeshInstance3D = _soles[side]
-	shade.position = Vector3(ankle.x, 0.012, ankle.z + 0.06)
-	shade.transparency = clampf((offset.y - 0.05) * 5.0, 0.0, 1.0)
+	_swing("foot" + s, "ball" + s, frame * Basis(Vector3.UP, out * 0.07 * go) * Basis(Vector3.RIGHT, tip) * ((_rest["ball" + s] as Vector3) - (_rest["foot" + s] as Vector3)), calf)
 
 ## A foot has just met the ground.
 func _touch(_side: int) -> void:
@@ -409,6 +485,12 @@ func pose(bone_name: String, around: Vector3, angle: float) -> void:
 	if b.size() == 5:
 		var axis: Vector3 = ((b[3] as Basis) * around).normalized()
 		skeleton.set_bone_pose_rotation(b[0], (b[2] as Quaternion) * Quaternion(axis, angle))
+
+## Turns a bone by a rotation given in the axes of the body, on top of what its parent does.
+func pose_by(bone_name: String, by: Basis) -> void:
+	var b: Array = _bones[bone_name]
+	var into: Basis = b[3]
+	skeleton.set_bone_pose_rotation(b[0], (b[2] as Quaternion) * (into * by * into.transposed()).orthonormalized().get_rotation_quaternion())
 
 ## Turns a bone a little further than it already is.
 func bend(bone_name: String, around: Vector3, angle: float) -> void:

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://54oxilueiank"
-path="res://.godot/imported/char_reef_far.glb-4da3880eba9cce809a1686d7c3486e89.scn"
+uid="uid://cfa6fikr8ugop"
+path="res://.godot/imported/char_ember.glb-2979fa7af892e3642a397875b66b7ea8.scn"
 
 [deps]
 
-source_file="res://trial/people/char_reef_far.glb"
-dest_files=["res://.godot/imported/char_reef_far.glb-4da3880eba9cce809a1686d7c3486e89.scn"]
+source_file="res://assets/starters/char_ember.glb"
+dest_files=["res://.godot/imported/char_ember.glb-2979fa7af892e3642a397875b66b7ea8.scn"]
 
 [params]
 

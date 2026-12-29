@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cfa6fikr8ugop"
-path="res://.godot/imported/char_ember.glb-b607f0654dd0585515dfec141465fe00.scn"
+uid="uid://bnj2pgbhk4byh"
+path="res://.godot/imported/char_ember_far.glb-fb7f37eeb98a77c6e1a54eee8038d8de.scn"
 
 [deps]
 
-source_file="res://trial/people/char_ember.glb"
-dest_files=["res://.godot/imported/char_ember.glb-b607f0654dd0585515dfec141465fe00.scn"]
+source_file="res://assets/starters/char_ember_far.glb"
+dest_files=["res://.godot/imported/char_ember_far.glb-fb7f37eeb98a77c6e1a54eee8038d8de.scn"]
 
 [params]
 

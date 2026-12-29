@@ -670,7 +670,7 @@ func _keep_smooth(delta: float) -> void:
 	if _slow > 1.2:
 		_slow = 0.0
 		if not card_is_slow(work, frame):
-			PerfWalker.easy_from = 8.0   # the processor is the slow one: fewer leg movements far away
+			PerfWalker.easy_from = 20.0   # the processor is the slow one: fewer leg movements far away
 			return
 		_quick = 0.0
 		# Smoother edges go first. They cost a lot, and nobody misses them as much as a sharp picture.

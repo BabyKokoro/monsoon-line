@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://dkpc86igknb72"
-path="res://.godot/imported/char_reef.glb-a61fbc02e222209269dc8c01159b91ac.scn"
+path="res://.godot/imported/char_reef.glb-ec6a269cc7b3679ad7d7e39951a47e47.scn"
 
 [deps]
 
-source_file="res://trial/people/char_reef.glb"
-dest_files=["res://.godot/imported/char_reef.glb-a61fbc02e222209269dc8c01159b91ac.scn"]
+source_file="res://assets/starters/char_reef.glb"
+dest_files=["res://.godot/imported/char_reef.glb-ec6a269cc7b3679ad7d7e39951a47e47.scn"]
 
 [params]
 

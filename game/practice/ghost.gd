@@ -83,8 +83,7 @@ func _carry_body(delta: float) -> void:
 	var ahead: Vector3 = Basis(Vector3.UP, -deg_to_rad(_heading)) * Vector3.FORWARD
 	body.rotation.y = lerp_angle(body.rotation.y, atan2(ahead.x, ahead.z), 1.0 - exp(-delta * 14.0))
 	body.sink = clampf((1.69 - player.eye) * 0.62, 0.0, 0.36)
-	var moved: float = Vector2(body.global_position.x - before.x, body.global_position.z - before.z).length()
-	body.stride(minf(moved, delta * 7.0), delta)
+	body.stride((body.global_position - before).limit_length(delta * 7.0), delta)
 	body.look_at_point = Vector3.INF
 	body.gaze.tick(delta, Vector3.INF)
 

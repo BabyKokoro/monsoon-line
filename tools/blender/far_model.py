@@ -1,7 +1,7 @@
 """A light copy of a character for the distance. Every vertex of a character is moved by its bones in each frame, so
 people far away should not cost as much as those close by. Same skeleton, same pictures.
 Usage: python3 far_model.py char_ember char_reef      (then run add_rest.py on the *_far files)
-A name may start with a folder, seen from game/assets: ../trial/people/char_reef"""
+A name may start with a folder, seen from game/assets: starters/char_reef"""
 import bpy,sys,pathlib
 A=pathlib.Path(__file__).parents[2]/'game/assets'
 for n in [a for a in sys.argv[1:] if pathlib.Path(a).name.startswith('char_')]:

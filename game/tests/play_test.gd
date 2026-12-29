@@ -65,6 +65,7 @@ func _run() -> void:
 	await _drop_and_take()
 	await _glass()
 	await _people()
+	await _gait()
 	await _next_life()
 	await _screen()
 	await _going_down()
@@ -1093,14 +1094,100 @@ func _people() -> void:
 		for s: String in ["_l", "_r"]:
 			var u: float = fposmod(w._phase + (0.0 if s == "_l" else 0.5), 1.0)
 			var f: Vector3 = w.skeleton.to_global(w.skeleton.get_bone_global_pose(w.skeleton.find_bone("ball" + s)).origin)
-			if last.has(s) and u > 0.10 and u < 0.40 and last[s][1] < u and last[s][1] > 0.09:
+			if last.has(s) and u > 0.10 and u < PerfWalker.planted(w._v) - 0.02 and last[s][1] < u and last[s][1] > 0.09:
 				slides.append(Vector2(f.x - last[s][0].x, f.z - last[s][0].z).length() * 60.0)
 			last[s] = [f, u]
 	check("nobody walks into anybody in 25 s (closest %.2f m)" % closest, closest > 0.58)
 	slides.sort()
 	var usual: float = slides[slides.size() / 2]
-	PerfWalker.easy_from = 17.0
+	PerfWalker.easy_from = PerfWalker.FULL
 	check("a planted foot stays put (usually %.2f m/s, 90%% below %.2f m/s, body 3 m/s)" % [usual, slides[int(slides.size() * 0.9)]], usual < 0.15 and slides[int(slides.size() * 0.9)] < 0.7)
+
+## The walk itself: no limp, no jerk, no legs that touch. Straight ahead, and for a body that steps back or to the side.
+func _gait() -> void:
+	scene.every_frame = true
+	PerfWalker.easy_from = 999.0
+	var paces: Array[float] = []
+	var all: int = 0
+	var leaps: int = 0
+	for t: PracticeTarget in scene.targets:
+		t.frozen = false
+		t.position = t.point_at(t.progress)
+	await frames(120)
+	var before: Dictionary = {}
+	for i: int in 900:
+		await process_frame
+		for t: PracticeTarget in scene.targets:
+			if before.has(t.nickname):
+				all += 1
+				leaps += 1 if Vector2(t.position.x - before[t.nickname].x, t.position.z - before[t.nickname].z).length() * 60.0 > t.speed * 1.3 else 0
+			if before.has(t.nickname) and t.hold_back > 0.99 and t.aside.length() < 0.02 and t._round == 0.0:
+				paces.append(Vector2(t.position.x - before[t.nickname].x, t.position.z - before[t.nickname].z).length() * 60.0 / t.speed)
+			before[t.nickname] = t.position
+	paces.sort()
+	var low: float = paces[paces.size() / 20]
+	var high: float = paces[paces.size() * 19 / 20]
+	check("the pace is even, also on slanted pieces of the way (%.2f to %.2f of what it should be)" % [low, high], low > 0.85 and high < 1.12)
+	check("nobody leaps ahead (%d of %d pictures)" % [leaps, all], leaps < all / 200)
+	for t: PracticeTarget in scene.targets:
+		t.frozen = true
+	var who: PracticeTarget = scene.targets[0]
+	who.process_mode = Node.PROCESS_MODE_DISABLED
+	scene.targets.erase(who)   # moved by hand from here on
+	for way: Array in [["ahead", 0.0, 2.65], ["ahead, slowly", 0.0, 1.3], ["ahead, running", 0.0, 5.4], ["to the left", 90.0, 2.65], ["to the right", -90.0, 2.65], ["ahead and to the side", 45.0, 2.65], ["back", 180.0, 2.65], ["back and to the side", -135.0, 2.65]]:
+		who.global_position = Vector3(0, 0, 60)
+		who.rotation.y = 0.0
+		who._phase = 0.0
+		var go: Vector3 = Basis(Vector3.UP, deg_to_rad(way[1])) * Vector3.BACK * float(way[2]) / 60.0
+		var at: Dictionary = {}
+		var speed: Dictionary = {}
+		var closest: float = 9.0
+		var jerk: float = 0.0
+		var slide: float = 0.0
+		var longest: float = 0.0
+		var turns: int = 0
+		var hip: float = 0.0
+		var hip_speed: float = 0.0
+		var cycles: float = 0.0
+		var high_of: Dictionary = {"_l": 0.0, "_r": 0.0}
+		for i: int in 300:
+			var last_phase: float = who._phase
+			who.position += go
+			who.stride(go, 1.0 / 60.0)
+			if i < 60:
+				at.clear()
+				continue
+			cycles += fposmod(who._phase - last_phase, 1.0)
+			var bones: Skeleton3D = who.skeleton
+			var foot: Dictionary = {}
+			for s: String in ["_l", "_r"]:
+				var ankle: Vector3 = bones.to_global(bones.get_bone_global_pose(bones.find_bone("foot" + s)).origin)
+				var ball: Vector3 = bones.to_global(bones.get_bone_global_pose(bones.find_bone("ball" + s)).origin)
+				var top: Vector3 = bones.to_global(bones.get_bone_global_pose(bones.find_bone("thigh" + s)).origin)
+				foot[s] = ankle
+				high_of[s] = maxf(high_of[s], ankle.y)
+				longest = maxf(longest, ankle.distance_to(top) / (who._bone_length["thigh" + s] + who._bone_length["calf" + s]))
+				var u: float = fposmod(who._phase + (0.0 if s == "_l" else 0.5), 1.0)
+				if at.has(s):
+					var now: Vector3 = ankle - at[s][0]
+					if speed.has(s):
+						jerk = maxf(jerk, now.distance_to(speed[s]))
+					speed[s] = now
+					if u > 0.08 and u < PerfWalker.planted(who._v) - 0.03:
+						slide = maxf(slide, Vector2(ball.x - at[s][1].x, ball.z - at[s][1].z).length() * 60.0)
+				at[s] = [ankle, ball]
+			closest = minf(closest, Vector2(foot["_l"].x - foot["_r"].x, foot["_l"].z - foot["_r"].z).length() if absf(way[1]) > 1.0 and absf(way[1]) < 179.0 else (foot["_l"] - foot["_r"]).x)
+			var rises: float = who.body.position.y - hip
+			if signf(rises) != signf(hip_speed) and absf(rises) > 0.0002:
+				turns += 1
+				hip_speed = rises
+			hip = who.body.position.y
+		var beats: float = turns / cycles
+		var limp: float = absf(high_of["_l"] - high_of["_r"])
+		check("walking %s: feet %.0f cm apart or more, hips turn %.1f times a cycle, planted foot slides %.2f m/s, legs reach %.3f, both feet lift alike (%.1f cm), no jerk (%.1f cm)" % [way[0], closest * 100.0, beats, slide, longest, limp * 100.0, jerk * 100.0], closest > 0.14 and beats < 4.6 and slide < 0.25 and longest < 0.9995 and limp < 0.012 and jerk < 0.012 + 0.012 * float(way[2]))
+	who.process_mode = Node.PROCESS_MODE_INHERIT
+	scene.targets.push_front(who)
+	PerfWalker.easy_from = PerfWalker.FULL
 
 func _next_life() -> void:
 	var w: Weapons = scene.weapons
@@ -1426,7 +1513,7 @@ func _trial() -> void:
 		seen[t.character] = true
 	check("training shows all %d characters" % seen.size(), seen.size() == People.open().size() and seen.size() >= 4)
 	Trial.forced = 0
-	check("the real game has %d characters and no ghost key" % People.open().size(), People.open().size() == 2 and not Controls.shown().any(func(a: Array) -> bool: return a[0] == "ghost"))
+	check("the real game has %d characters and no ghost key" % People.open().size(), People.open().size() == 4 and not Controls.shown().any(func(a: Array) -> bool: return a[0] == "ghost"))
 	scene.haunt(Ghost.REAR)
 	check("the real game has no ghost mode", g.state == Ghost.OFF)
 	Trial.forced = -1
