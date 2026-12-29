@@ -1,6 +1,6 @@
 #!/bin/sh
 # Puts everything that builds, bakes and photographs the game into $WORK (default /tmp/ml). Safe to run again: what is there is kept.
-# Usage: sh tools/dev/setup.sh [godot] [characters] [browser]        without a word: all three
+# Usage: sh tools/dev/setup.sh [godot] [characters] [browser] [models]        without a word: all of them
 set -e
 WORK=${WORK:-/tmp/ml}; mkdir -p "$WORK"; HERE=$(cd "$(dirname "$0")" && pwd)
 want() { [ -z "$LIST" ] || echo " $LIST " | grep -q " $1 "; }
@@ -26,5 +26,8 @@ fi
 if want browser; then
 	command -v google-chrome > /dev/null || echo "Chrome is missing: the scripts in tools/dev/browser need it"
 	[ -d "$WORK/node_modules/puppeteer-core" ] || (cd "$WORK" && npm init -y > /dev/null && npm install --silent puppeteer-core@26 > /dev/null)
+fi
+if want models; then   # takes triangles out of models, for tools/meshes
+	[ -d "$WORK/node_modules/meshoptimizer" ] || (cd "$WORK" && { [ -f package.json ] || npm init -y > /dev/null; } && npm install --silent meshoptimizer@1.3.0 @gltf-transform/core@4.5.1 > /dev/null)
 fi
 echo "READY. Before anything else in a new shell:  . tools/dev/env.sh"
