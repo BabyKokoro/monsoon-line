@@ -1043,6 +1043,21 @@ func _solid_world() -> void:
 	for t: PracticeTarget in scene.targets:
 		t.frozen = true
 		t.position = Vector3(0, 60.0 + t.number * 4.0, 0)
+	# A place on a seam of the pier where the floor itself held the feet, found on 30 December 2026.
+	p.want_crouch = true
+	p.global_position = Vector3(5.2, 0.05, 20.8)
+	p.move = Vector2.ZERO
+	await frames(60)
+	var got: Array[float] = []
+	for d: int in 8:
+		p.global_position = Vector3(5.2643, 0.000941, 20.164)
+		p.velocity = Vector3.ZERO
+		p.heading = d * 45.0
+		p.move = Vector2(0, -1)
+		await frames(50)
+		got.append(snappedf(p.global_position.distance_to(Vector3(5.2643, 0.0, 20.164)), 0.01))
+	check("a seam in the floor does not hold the player: metres in 8 directions %s" % [got], got.all(func(m: float) -> bool: return m > 0.4))
+	p.want_crouch = false
 	var shut_in: Array[String] = []
 	var tried: int = 0
 	for c: Vector3 in [Vector3(-13, 0, 18.5), Vector3(13, 0, 14.5), Vector3(-6.5, 0, 13.2), Vector3(6.5, 0, 18.4), Vector3(-3.4, 0, 18.9)]:
