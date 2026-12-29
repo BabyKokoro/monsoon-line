@@ -129,5 +129,5 @@
 | 125 | Pada Update 3, C4 hanya bisa dipasang di Training, tanpa hitung mundur dan penjinakan | Disetujui pemilik proyek. Mode Bomb tetap setelah R3 |
 | 126 | Karakter buatan GPT ditunda sampai pemilik proyek mengirim filenya | Permintaan pemilik proyek. Baru bagian kepala yang dikerjakan |
 | 127 | Lengan orang pertama paling banyak 6.500 segitiga, dan setiap senjata di tangan 6.000. Segitiga yang tertutup benda lain dibuang lebih dulu (`tools/meshes`) | Mengganti batas senjata pada keputusan 25. Lengan dan senjata hanya menutup sekitar 9,5% layar tetapi berisi 30 ribu segitiga, dan sepertiganya tidak pernah terlihat |
-| 128 | Pergelangan tidak boleh menekuk lebih dari 30 derajat pada semua pegangan di Fighters. Tes bermain memeriksanya | Permintaan pemilik proyek. Sebelumnya pistol 66, pisau 68, shotgun 50, dan sniper 48 derajat |
+| 128 | Pergelangan tidak boleh menekuk lebih dari 30 derajat pada semua pegangan di Fighters. Tes bermain memeriksanya | Permintaan pemilik proyek. Sebelumnya pistol 66, pisau 68, shotgun 50, dan sniper 48 derajat. Siku juga tidak boleh menempel di badan |
 | 129 | Perbaikan bentuk kecil pada karakter yang sudah jadi dikerjakan langsung pada filenya (`tools/blender/mend_arms.py`) dan disimpan dengan id baru | Teksturnya tetap sama, jadi tidak perlu bake ulang yang lama |
