@@ -49,6 +49,7 @@ Terakhir diperbarui: 29 Desember 2026
 1. Lengan dan senjata di tangan diringankan. Ukur dulu masing-masing: `sh tools/dev/shoot.sh weapon_cost ironhorn`. Pada penggambar perangkat lunak, lengan memakan 33 ms dan AKM 25 ms per gambar (hanya untuk perbandingan). Lengan terdiri dari sekitar 17 ribu segitiga, AKM 13 ribu. Graphics check juga perlu baris terpisah untuk lengan dan senjata.
 2. Update 3 (2D2 di Roadmap): bot yang menembak dan melempar, bot buta yang mencari tempat berlindung (AI_Behavior 4b), animasi seluruh tubuh, dan pasang C4.
 3. Sesi khusus inspect per senjata, lalu beberapa pose Holds.
+4. Sebelum karakter kelima masuk, pecah file unduhan. Dengan empat karakter, `index.pck.gz` berukuran 87 MB pada versi utama dan 89 MB pada versi trial, sedangkan GitHub menolak file di atas 100 MB. Satu karakter menambah sekitar 6,5 MB.
 
 Hasil uji main Update 2: karakter, bagian Body, nama, cerita, dan durasi inspect diterima. Holds diterima untuk sementara. Gerak inspect belum alami karena lengannya masih meliuk.
 
