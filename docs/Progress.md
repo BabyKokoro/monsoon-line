@@ -38,6 +38,8 @@ Terakhir diperbarui: 29 Desember 2026
 
 - PR penutup setelah Update 2: Elias dan Luo masuk ke versi utama (`game/assets/starters`) sebagai karakter awal pemain baru dan bot hidup, keduanya disimpan di pustaka karakter, dan alat bantu pengembangan disimpan di `tools/dev`.
 
+- Cara jalan ditulis ulang setelah laporan kaki pincang, patah-patah, dan merapat: kaki melangkah ke arah gerak yang sebenarnya (maju, mundur, menyamping), pinggul ikut berayun, telapak lebih renggang, kecepatan tetap pada jalur miring, dan kaki digerakkan pada setiap gambar sampai jarak 34 m. Play test memeriksanya untuk delapan arah dan kecepatan (`_gait`). Gambarnya diambil dengan `sh tools/dev/shoot.sh walk`.
+
 ## Belum ada
 
 - Lawan yang menembak balik, sehingga tanda arah tembakan dan helm hilang baru terlihat dari granat sendiri dan tes otomatis.

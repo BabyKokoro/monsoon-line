@@ -230,7 +230,7 @@ func show_person(which: String) -> void:
 	_table.add_child(who)
 	who.setup(People.model(id), PackedVector3Array([Vector3.ZERO, Vector3(0, 0, 1), Vector3(0, 0, 2)]), 0.0, 1.0, People.ALL[id]["folder"])
 	who.position = Vector3.ZERO
-	who.stride(0.0, 0.1)
+	who.stride(Vector3.ZERO, 0.1)
 	who.gun.visible = false   # replaced by the detailed one
 	held = null
 	holds = "ironhorn" if People.ALL[id]["team"] == "ember" else "swiftlet"
@@ -468,7 +468,7 @@ func _process(delta: float) -> void:
 	_shown_spread = lerpf(_shown_spread, spread, quick)
 	_shown_far = lerpf(_shown_far, far + 1.5 * spread * (1.0 if alone.is_empty() else 0.0), quick)
 	who.rotation.y = lerp_angle(who.rotation.y, turn, quick)
-	who.stride(0.0, delta)
+	who.stride(Vector3.ZERO, delta)
 	if _again > 0:
 		_again -= 1
 		Hold.take(who.skeleton, holds)

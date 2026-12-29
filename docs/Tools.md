@@ -32,6 +32,7 @@ Setelah itu impor proyek satu kali: `sh tools/dev/import.sh`. Ulangi setiap kali
 |---|---|
 | `sh tools/dev/shoot.sh fighters elias_marlow` | Karakter dari depan, samping, belakang, dan wajah. Tulis `menu` untuk seluruh layar Fighters |
 | `sh tools/dev/shoot.sh hands ironhorn` | Senjata di tangan saat diam dan saat inspect |
+| `sh tools/dev/shoot.sh walk straight` | Dua belas gambar dari satu langkah, dari depan, samping, dan belakang. Tulis `turn` untuk belokan, atau arah dan kecepatan seperti `90,2.65` |
 | `sh tools/dev/shoot.sh weapon_cost ironhorn` | Waktu menggambar lengan dan senjata secara terpisah |
 | `sh tools/dev/serve.sh` lalu `node tools/dev/browser/measure.cjs` | Menjalankan versi trial di Chrome, mencatat waktu per gambar dan error |
 

@@ -122,3 +122,4 @@
 | 118 | Sebagian pose Holds di Fighters perlu disesuaikan, tetapi tidak mendesak | Masukan pemilik proyek |
 | 119 | Usulan kerja sama dengan AI lain: AI gambar membuat konsep karakter (depan, samping, belakang), corak kain, lambang, dan cerita. Alat 3D membuat benda kaku. Tubuh, rangka, mata, pakaian, pemasangan, dan tes dikerjakan di repo ini. Dicoba dulu dengan satu karakter | Usulan, belum diputuskan pemilik proyek |
 | 120 | Alat bantu pengembangan disimpan di `tools/dev` dan dijelaskan di `docs/Tools.md` | Supaya sesi kerja baru dapat langsung melanjutkan |
+| 121 | Kaki dihitung setiap gambar sampai 34 m, sebelumnya 17 m. Jika CPU lambat, batasnya 20 m, sebelumnya 8 m | Jalan yang patah-patah lebih mengganggu daripada tambahan sekitar 0,13 ms CPU untuk sembilan orang (diukur di Linux tanpa browser) |
