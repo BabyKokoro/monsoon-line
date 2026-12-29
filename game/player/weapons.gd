@@ -41,6 +41,8 @@ const THROW: float = 0.50       # seconds for the arm to follow through
 const DRAW: float = 0.46
 const INSPECT: float = 3.6      # seconds to look at both sides of what is in the hands
 const GRIP: Vector3 = Vector3(0.10, -0.19, -0.37)
+const PISTOL_AT: Vector3 = Vector3(0.100, -0.012, -0.055)   # the pistol from the hip: to the right, up, back
+const PISTOL_TURN: Vector2 = Vector2(0.10, 0.15)           # and how far it is lifted and turned to the left
 ## How far the weapon turns while the magazine is changed: up, sideways, around its barrel.
 const RELOAD_TILT: Dictionary = {"ironhorn": Vector3(0.24, -0.26, 0.34), "swiftlet": Vector3(0.26, -0.30, 0.36), "heron": Vector3(0.24, -0.26, 0.38), "tern": Vector3(0.34, -0.16, 0.30)}
 const RELOAD_SHIFT: Dictionary = {"ironhorn": Vector3(-0.03, 0.075, -0.05), "swiftlet": Vector3(-0.03, 0.085, -0.05), "heron": Vector3(-0.03, 0.07, -0.05), "tern": Vector3(-0.03, 0.075, -0.02)}
@@ -771,7 +773,7 @@ func _place_view(delta: float) -> void:
 	var sight: Vector3 = turn * _vec(_meta[current]["sight"])
 	var k: float = smoothstep(0.0, 1.0, aim)
 	var hip: Transform3D = Transform3D(Basis.IDENTITY, Vector3(0.0, -0.012, 0.0))
-	var ads: Transform3D = Transform3D(Basis(turn), Vector3(-sight.x, -sight.y, 0.05))
+	var ads: Transform3D = Transform3D(Basis(turn), Vector3(-sight.x, -sight.y, -0.11 if current == "tern" else 0.05))   # a pistol is held out
 	var place: Transform3D = hip.interpolate_with(ads, k)
 	var flat: float = Vector2(player.velocity.x, player.velocity.z).length()
 	var bob: float = (0.0 if player.stance == "air" else flat / Player.RUN) * lerpf(1.0, 0.12, k)
@@ -782,9 +784,13 @@ func _place_view(delta: float) -> void:
 	_sway = _sway.lerp(Vector2(player.turn_rate.x, player.turn_rate.y).limit_length(1.0), 1.0 - exp(-delta * 9.0))
 	place.origin += Vector3(-_sway.x * 0.010, _sway.y * 0.008, 0.0) * (1.0 - k * 0.8)
 	if current == "tern":
-		place.origin += Vector3(-0.035, 0.050, -0.015) * (1.0 - k)   # higher, so that both hands are seen
+		# Low on the right and turned towards the crosshair, so that the hands leave the middle of the picture open.
+		var aside: Basis = Basis(Vector3.UP, PISTOL_TURN.y * (1.0 - k)) * Basis(Vector3.RIGHT, PISTOL_TURN.x * (1.0 - k))
+		place.origin += PISTOL_AT * (1.0 - k) + place.basis * (GRIP - aside * GRIP)
+		place.basis = place.basis * aside
 	hands.visible = not scoped() and arms_drawn
 	hands.tuck = 1.0 if HANDLING[current]["kind"] == "knife" else (k * 3.0 if heavy else k)
+	hands.under = 1.0 if current == "tern" else 0.0
 	var bolt: float = _bolt_kick * float(HANDLING[current].get("kick_travel", 0.0))
 	var lift: float = 0.0
 	var tilt: Vector3 = Vector3.ZERO

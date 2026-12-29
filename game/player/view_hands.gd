@@ -25,6 +25,7 @@ var grips: Dictionary = {}      # weapon -> name -> Pose, in the space of the ca
 var bent: Dictionary = {"l": 0.0, "r": 0.0}   # degrees between each forearm and the hand on it, for the tests
 var _knuckle: Dictionary = {}
 var tuck: float = 0.0           # 1: the right elbow is tucked in, for a knife and while aiming
+var under: float = 0.0          # 1: both elbows hang straight below the hands, for a pistol
 var _open: Array[Quaternion] = []
 var _press: Array[Quaternion] = []
 var _bone: Dictionary = {}
@@ -121,6 +122,7 @@ func put(side: String, pose: Pose) -> void:
 	var from: Vector3 = a["shoulder"]
 	var l1: float = a["l1"]
 	var l2: float = a["l2"]
+	from.x = lerpf(from.x, wrist.x + (0.05 if side == "r" else -0.05), under)   # so the forearms come up from below, not across the picture
 	var way: Vector3 = wrist - from
 	var far: float = way.length()
 	var reach: float = (l1 + l2) * 0.985
@@ -131,7 +133,7 @@ func put(side: String, pose: Pose) -> void:
 	way /= far
 	var along: float = (l1 * l1 - l2 * l2 + far * far) / (2.0 * far)
 	var out: float = sqrt(maxf(0.0, l1 * l1 - along * along))
-	var pole: Vector3 = (POLE[side] as Vector3).lerp(Vector3(0.36, -1.0, 0.10), tuck if side == "r" else 0.0)
+	var pole: Vector3 = (POLE[side] as Vector3).lerp(Vector3(0.36, -1.0, 0.10), tuck if side == "r" else 0.0).lerp(Vector3(0.10 if side == "r" else -0.10, -1.0, 0.05), under)
 	pole = (pole - way * pole.dot(way)).normalized()
 	var elbow: Vector3 = from + way * along + pole * out
 	var low: Vector3 = (wrist - elbow).normalized()
