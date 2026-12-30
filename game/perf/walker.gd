@@ -14,6 +14,9 @@ var hold_back: float = 1.0
 var drift: Vector3 = Vector3.ZERO    # metres per second to the side, while going round someone
 var sink: float = 0.0            # metres the knees give way
 var aside: Vector3 = Vector3.ZERO
+var nav: BotNav = null           # given: this one walks where it wants, not along the route
+var lunge: float = 0.0           # metres that the weight is over the front foot, or behind it
+var split: float = 0.0           # metres that the left foot stands further ahead than the middle, and the right one further back
 var map: SpiceDepot             # given: this one has a solid body and never enters a thing
 const FULL: float = 34.0         # metres up to which the legs move in every frame
 static var easy_from: float = FULL
@@ -187,12 +190,15 @@ const GIRTH: float = 0.29
 func glide(by: Vector3) -> float:
 	if by.length_squared() < 0.0000001:
 		return 0.0
-	# The body trails a little behind the place on the route it follows.
 	var after: Vector3 = position + by
+	if nav and nav.room(after) >= 1.0:
+		position += by
+		return by.length()
+	# The body trails a little behind the place on the route it follows.
 	var lead: Vector3 = point_at(progress)
 	var half: float = roundf((progress - going * minf(1.0, Vector2(lead.x - after.x, lead.z - after.z).length())) * 2.0) * 0.5
 	var near: Vector3 = point_at(clampf(half, 0.0, route.size() - 1.0))
-	if Vector2(after.x - near.x, after.z - near.z).length() + GIRTH < map.room_at(near):
+	if nav == null and Vector2(after.x - near.x, after.z - near.z).length() + GIRTH < map.room_at(near):
 		position += by
 		return by.length()
 	if _girth == null:
@@ -330,7 +336,7 @@ func stride(by: Vector3, delta: float) -> void:
 			tip = lerpf(leave, land, smoothstep(0.1, 0.9, k)) + 0.45 * run * sin(PI * minf(k / 0.65, 1.0))
 		tip *= go * (way.z if way.z > 0.0 else way.z * 0.35) * (1.0 - 0.55 * sprint * minf(1.0, other * 3.0))   # a fast step back or aside lands flatter
 		var ankle: Vector3 = _rest["foot" + s]
-		var ground: Vector3 = frame * Vector3(lerpf(ankle.x, out * wide, go) + way.x * z * go, 0.0, ankle.z + way.z * z * go)
+		var ground: Vector3 = frame * Vector3(lerpf(ankle.x, out * wide, go) + way.x * z * go, 0.0, ankle.z + way.z * z * go + out * split * (1.0 - go))
 		ground = frame.inverse() * (ground + _hold_foot(side, u, stay, ground, turned, go))
 		ground.x = out * maxf(ground.x * out, CLOSEST)   # the legs never cross and never touch
 		feet[side] = frame * (ground + Vector3.UP * (ankle.y + lift * go) + _roll(side, tip))
@@ -343,7 +349,7 @@ func stride(by: Vector3, delta: float) -> void:
 		var need: float = -off.y - sqrt(maxf(0.04, reach * reach - off.x * off.x - off.z * off.z))
 		var near: float = maxf(0.0, 0.03 - absf(dip - need)) / 0.03 * go
 		dip = maxf(dip, need * go) + near * near * 0.0075
-	body.position = Vector3(SWING * carries, -dip, 0.0)
+	body.position = Vector3(SWING * carries, -dip, -0.22 * sink + lunge)
 	# The chest stays towards the front, leans into the run, and turns a little against the hips.
 	var lean: float = go * (0.05 + 0.03 * _v) * lerpf(0.2, 1.0, clampf(way.z, 0.0, 1.0))
 	var chest_turn: float = 0.055 * cos(_phase * TAU) * go
@@ -352,12 +358,23 @@ func stride(by: Vector3, delta: float) -> void:
 	pose_by("pelvis", hips)
 	pose_by("spine_01", hips.transposed() * middle)
 	pose_by("spine_02", middle.transposed() * chest)
+	chest_now = chest
+	_hips_now = hips
 	pose_by("head", Basis(Vector3.RIGHT, -lean * 0.8) * Basis(Vector3.UP, -chest_turn))
 	for side: int in 2:
 		_leg(side, feet[side] - body.position, joints[side], hips, frame, tips[side], go)
 		var shade: MeshInstance3D = _soles[side]
 		shade.position = Vector3(feet[side].x, 0.012, feet[side].z + 0.06)
 		shade.transparency = clampf((lifts[side] - 0.03) * 5.0, 0.0, 1.0)
+
+## Another way for the chest than the walk gave it. Both and the head are given in the axes of the body and of the chest.
+var chest_now: Basis = Basis.IDENTITY
+var _hips_now: Basis = Basis.IDENTITY
+func pose_chest(chest: Basis, head: Basis) -> void:
+	var middle: Basis = Basis(_hips_now.get_rotation_quaternion().slerp(chest.get_rotation_quaternion(), 0.5))
+	pose_by("spine_01", _hips_now.transposed() * middle)
+	pose_by("spine_02", middle.transposed() * chest)
+	pose_by("head", head)
 
 const HIP_TURN: float = 0.32     # share of the way to the side that the hips turn along: 29 degrees for a step straight to the side
 const ASIDE: float = 0.12        # metres that the feet are further apart while stepping to the side

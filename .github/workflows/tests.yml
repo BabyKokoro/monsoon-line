@@ -28,4 +28,5 @@ jobs:
       - run: /tmp/godot --headless --path game --import
       - run: /tmp/godot --headless --path game -s res://tests/run_tests.gd
       - run: /tmp/godot --headless --fixed-fps 60 --path game -s res://tests/play_test.gd
+      - run: /tmp/godot --headless --fixed-fps 60 --path game -s res://tests/bot_test.gd
       - run: /tmp/godot --headless --path game -s res://tests/sound_test.gd

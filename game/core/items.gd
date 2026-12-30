@@ -8,12 +8,16 @@ const VIEW: Dictionary = {"ironhorn": "ironhorn", "swiftlet": "swiftlet", "bulkh
 static var _weapons: Dictionary = {}
 static var helmet_share: float = 0.5
 static var _move: Dictionary = {}
+static var _bots: Dictionary = {}
+static var _tempers: Dictionary = {}
 
 static func weapon(id: String) -> Dictionary:
 	if _weapons.is_empty():
 		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/items.json"))
 		helmet_share = data["helmet"]["damage_share"]
 		_move = data["move"]
+		_bots = data["bots"]
+		_tempers = data["tempers"]
 		for w: Dictionary in data["weapons"]:
 			_weapons[w["id"]] = w
 	return _weapons[id]
@@ -23,6 +27,18 @@ static func pace(what: String) -> float:
 	if _weapons.is_empty():
 		weapon("ironhorn")
 	return _move[what]
+
+## How good bots of this level are: easy, normal or hard.
+static func skill(level: String) -> Dictionary:
+	if _weapons.is_empty():
+		weapon("ironhorn")
+	return _bots[level]
+
+## What kind of person a bot is: rusher, flanker, anchor or support.
+static func temper(kind: String) -> Dictionary:
+	if _weapons.is_empty():
+		weapon("ironhorn")
+	return _tempers[kind]
 
 static func is_gun(w: Dictionary) -> bool:
 	return w.has("rpm")

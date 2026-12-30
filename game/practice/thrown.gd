@@ -14,6 +14,8 @@ var speed: Vector3 = Vector3.ZERO
 var fuse: float = 2.0
 var life: float = 0.0
 var resting: bool = false
+var by: int = -1                # who threw it: the line in the score book
+var team: String = ""
 var map: SpiceDepot
 var _spin: Vector3 = Vector3.ZERO
 var _model: Node3D = Node3D.new()

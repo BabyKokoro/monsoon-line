@@ -1,6 +1,15 @@
 # AI Behavior: Monsoon Line
 
-Status: draf 0.1. Dikerjakan pada Tahap 4 dan Tahap 6.
+Status: versi 0.2. Bagian 2, 3, 4a (M67 dan flashbang), 4b, dan 5 sudah berjalan di Training (`game/bots/`). Bagian 6 dan 7 menyusul.
+
+| File | Isi |
+|---|---|
+| `bot_squad.gd` | Siapa terlihat oleh siapa, suara, laporan rekan, granat di dekatnya, jalannya peluru, tempat hidup kembali |
+| `bot.gd` | Ingatan, keputusan, langkah, bidikan, dan lemparan satu bot |
+| `bot_nav.gd` | Peta jalan setengah meter per kotak, rute, dan tempat berlindung |
+| `bot_arms.gd` | Lengan, dada, dan kepala: membawa, membidik, mengisi peluru, melempar |
+
+Batas yang diketahui: bot belum naik ke loteng, belum memakai smoke dan decoy, dan belum memungut senjata.
 
 ## 1. Tujuan
 
@@ -20,7 +29,7 @@ Keahlian naik bersama pangkat, tetapi tidak ada bot yang bodoh:
 | Indra | Aturan |
 |---|---|
 | Mata | Sudut 110 derajat, garis pandang ke kepala dan dada. Musuh di tepi pandangan lebih lambat disadari |
-| Mata, kilat laras | Kilat yang masuk ke sudut pandang dan tidak terhalang memberi tahu arah penembak, juga jika orangnya sendiri belum dikenali. Belum dibuat, dikerjakan pada Update 3 |
+| Mata, kilat laras | Kilat yang masuk ke sudut pandang dan tidak terhalang memberi tahu arah penembak, juga jika orangnya sendiri belum dikenali |
 | Telinga | Mendengar tembakan, langkah, dan isi ulang. Hanya memperoleh lokasi perkiraan |
 | Laporan rekan | Datang setelah jeda 0,3 sampai 0,8 detik |
 
@@ -80,6 +89,8 @@ Bot tidak berdiri diam. Urutannya:
 - Bidikan bergerak ke sasaran, melewatinya sedikit, lalu dikoreksi.
 - Bot memakai model recoil yang sama. Kontrol recoil: mudah 0,25, normal 0,50, sulit 0,75.
 - Pada jarak jauh bot menembak pendek. Saat panik, bot cenderung menahan pelatuk.
+- Tangan bot ikut arah lari sasaran, lalu tertipu sebentar setiap kali arah itu berganti. Itu sebabnya orang yang bergerak ke kiri dan kanan lebih sulit kena.
+- Bot tidak menembak jika ada rekan di garis tembaknya.
 - Kesulitan tidak mengubah kesehatan atau kerusakan.
 
 ## 6. Senjata di lantai
@@ -93,5 +104,7 @@ Bot tidak berdiri diam. Urutannya:
 Bot memiliki pangkat, Points, title, senjata, clan, jadwal online, dan pendapat tentang pemain lain. Kejadian dihitung saat pemain berada di lobby, tidak dengan pertandingan 3D sungguhan.
 
 ## 8. Batas beban
+
+Terukur di mesin pengembangan: sekitar 0,3 ms per frame untuk sembilan bot, 0,9 ms pada 5% frame terberat. Laptop acuan belum diukur.
 
 Perangkat acuan hanya memiliki 2 inti CPU. Penglihatan dihitung bergiliran, paling banyak 3 bot per frame. Sasaran waktu untuk seluruh AI adalah di bawah 3 ms per frame.

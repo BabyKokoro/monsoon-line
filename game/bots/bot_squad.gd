@@ -1,0 +1,307 @@
+class_name BotSquad
+extends RefCounted
+## What all bots share: who can be seen, what can be heard, what mates tell each other, and where their bullets go.
+## A bot only learns about others through saw(), heard() and told(). Nothing else may give away where the player is.
+
+const LOOKS: int = 3             # bots that may look at somebody in one frame
+const EYES: float = 60.0         # metres
+const ANGLE: float = 0.574       # cosine of half of 110 degrees
+const PROTECTED: float = 1.5     # seconds after coming back in which bots leave the player alone, unless he fires
+
+var scene: Practice
+var nav: BotNav = BotNav.new()
+var bots: Array[Bot] = []
+var level: String = "normal"
+var awake: bool = true           # false: they walk about and notice nobody, as behind the menu
+var clock: float = 0.0
+var spared: float = 0.0          # seconds that the player is still left alone
+var looks: int = 0               # rays used in the last frame, for the tests
+var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _pairs: Array[Array] = []    # bot, number of the other
+var _next: int = 0
+var _tales: Array[Dictionary] = []
+var _seen_fire: Dictionary = {}
+var _threw: Dictionary = {}      # team -> when somebody last threw
+
+func _init(practice: Practice) -> void:
+	scene = practice
+
+func add(body: PracticeTarget, kind: String) -> Bot:
+	var b: Bot = Bot.new(body, self, kind)
+	bots.append(b)
+	body.brain = b
+	return b
+
+func ready() -> void:
+	_pairs.clear()
+	var teams: Dictionary = {scene.me: scene.weapons.team}
+	for t: PracticeTarget in scene.targets:
+		teams[t.number] = t.team
+	for b: Bot in bots:
+		for n: int in teams:
+			if teams[n] != b.body.team:
+				_pairs.append([b, n])
+	# One after the other, so that nobody is looked at by all in the same frame.
+	_pairs.sort_custom(func(a: Array, b: Array) -> bool: return (a[1] * 7 + (a[0] as Bot).body.number * 3) % 11 < (b[1] * 7 + (b[0] as Bot).body.number * 3) % 11)
+
+# ---------- people ----------
+func body_of(n: int) -> PracticeTarget:
+	for t: PracticeTarget in scene.targets:
+		if t.number == n:
+			return t
+	return null
+
+func team_of(n: int) -> String:
+	return scene.weapons.team if n == scene.me else (body_of(n).team if body_of(n) else "")
+
+func alive(n: int) -> bool:
+	if n == scene.me:
+		return scene.away < 0.0 and scene.ghost.state == Ghost.OFF
+	var t: PracticeTarget = body_of(n)
+	return t != null and t.down < 0.0
+
+func feet(n: int) -> Vector3:
+	return scene.player.global_position if n == scene.me else body_of(n).global_position
+
+func head_of(n: int) -> Vector3:
+	if n == scene.me:
+		return scene.player.global_position + Vector3.UP * scene.player.eye
+	var t: PracticeTarget = body_of(n)
+	return t.global_position + Vector3.UP * (t.eye_height() + 0.06)
+
+func chest_of(n: int) -> Vector3:
+	return feet(n) + Vector3.UP * (head_of(n).y - feet(n).y) * 0.74
+
+func speed_of(n: int) -> Vector3:
+	return scene.player.velocity if n == scene.me else body_of(n).velocity
+
+# ---------- every frame ----------
+func tick(delta: float) -> void:
+	clock += delta
+	spared = maxf(0.0, spared - delta)
+	looks = 0
+	if not awake:
+		return
+	_tell()
+	var tried: int = 0
+	while looks < LOOKS and tried < _pairs.size():
+		_next = (_next + 1) % _pairs.size()
+		tried += 1
+		_look(_pairs[_next][0], _pairs[_next][1])
+
+func _look(b: Bot, n: int) -> void:
+	if not b.body.fights or b.body.down >= 0.0:
+		return
+	if b.blind > 0.6 or not alive(n) or (n == scene.me and spared > 0.0):
+		b.not_seen(n)
+		return
+	var eyes: Vector3 = b.eyes()
+	var head: Vector3 = head_of(n)
+	var to: Vector3 = head - eyes
+	var far: float = to.length()
+	var ahead: float = Vector3(to.x, 0, to.z).normalized().dot(b.gaze_way())
+	# A blinded eye first gets back what is close.
+	if far > (EYES if b.blind <= 0.0 else 7.0) or (ahead < ANGLE and far > 0.8):
+		b.not_seen(n)
+		return
+	looks += 1
+	var space: PhysicsDirectSpaceState3D = scene.get_world_3d().direct_space_state
+	var head_free: bool = space.intersect_ray(Ray.make(eyes, head)).is_empty()
+	var chest_free: bool = space.intersect_ray(Ray.make(eyes, chest_of(n))).is_empty()
+	if not (head_free or chest_free) or scene.effects.smoke_between(eyes, head) > 0.5:
+		b.not_seen(n)
+		return
+	b.saw(n, chest_free, far, ahead)
+
+# ---------- ears ----------
+## at: where it was, reach: metres at which it can still be heard, by: who made it (-1: nobody can say), team: whose side makes it.
+func noise(at: Vector3, reach: float, by: int, team: String, kind: String) -> void:
+	if not awake:
+		return
+	for b: Bot in bots:
+		if b.body.fights and b.body.down < 0.0 and b.body.team != team:
+			var far: float = b.body.global_position.distance_to(at)
+			if far < reach:
+				b.heard(at, far, by, kind)
+
+## The fire at a muzzle can be seen by whoever looks that way, also when the shooter himself is not recognised.
+func fire_seen(at: Vector3, by: int, team: String) -> void:
+	if not awake or clock - float(_seen_fire.get(by, -9.0)) < 0.35:
+		return
+	_seen_fire[by] = clock
+	for b: Bot in bots:
+		if not b.body.fights or b.body.down >= 0.0 or b.body.team == team or b.blind > 0.0 or b.sees(by):
+			continue
+		var to: Vector3 = at - b.eyes()
+		if to.length() < EYES and Vector3(to.x, 0, to.z).normalized().dot(b.gaze_way()) > ANGLE and scene.get_world_3d().direct_space_state.intersect_ray(Ray.make(b.eyes(), at)).is_empty() and scene.effects.smoke_between(b.eyes(), at) < 0.5:
+			b.saw_fire(at)
+
+# ---------- what mates say ----------
+func report(from: Bot, n: int, at: Vector3) -> void:
+	for b: Bot in bots:
+		if b != from and b.body.team == from.body.team and b.body.fights and b.body.down < 0.0:
+			_tales.append({"when": clock + rng.randf_range(0.3, 0.8), "to": b, "who": n, "at": at})
+
+func _tell() -> void:
+	while not _tales.is_empty() and _tales[0]["when"] <= clock:
+		var tale: Dictionary = _tales.pop_front()
+		(tale["to"] as Bot).told(tale["who"], tale["at"])
+	if _tales.size() > 60:
+		_tales = _tales.slice(-60)
+
+## The player is back at his start, and nobody knows where he is.
+func forget_player() -> void:
+	spared = PROTECTED
+	gone(scene.me)
+
+## Where a fallen bot comes back: on its own side of the map, away from enemies and out of their sight.
+func birthplace(team: String) -> Vector3:
+	var best: Vector3 = Vector3.ZERO
+	var most: float = -1e9
+	for name: String in scene.map.paths:
+		var line: PackedVector3Array = scene.map.paths[name]
+		for i: int in 4:
+			var k: int = rng.randi_range(1, 14)
+			var at: Vector3 = nav.place(nav.nearest(line[k] if team == "reef" else line[line.size() - 1 - k]))
+			var score: float = rng.randf() * 4.0
+			for n: int in bots.size() + 1:
+				var who: int = scene.me if n == bots.size() else bots[n].body.number
+				if not alive(who):
+					continue
+				var far: float = feet(who).distance_to(at)
+				if team_of(who) == team:
+					score -= maxf(0.0, 2.0 - far) * 10.0
+				else:
+					score -= maxf(0.0, 22.0 - far)
+					if far < 45.0 and scene.get_world_3d().direct_space_state.intersect_ray(Ray.make(head_of(who), at + Vector3.UP * 1.5)).is_empty():
+						score -= 14.0
+			if score > most:
+				most = score
+				best = at
+	return best
+
+## Somebody has fallen: the list of kills tells everybody.
+func gone(n: int) -> void:
+	for b: Bot in bots:
+		b.forget(n)
+
+# ---------- grenades ----------
+func may_throw(team: String) -> bool:
+	return clock - float(_threw.get(team, -99.0)) > 5.0
+
+func thrown(team: String) -> void:
+	_threw[team] = clock
+
+## The nearest live grenade that this one can know about.
+func danger(b: Bot) -> Thrown:
+	for g: Thrown in scene.in_the_air():
+		if g.data["class"] == "Grenade" and g.life > 0.35 and (g.team != b.body.team or g.by == b.body.number) and g.global_position.distance_to(b.body.global_position) < 6.5:
+			return g
+	return null
+
+func flash_near(b: Bot) -> Thrown:
+	for g: Thrown in scene.in_the_air():
+		var to: Vector3 = g.global_position - b.eyes()
+		if g.data["class"] == "Flashbang" and g.life > 0.3 and to.length() < 12.0 and (g.team == b.body.team or Vector3(to.x, 0, to.z).normalized().dot(b.gaze_way()) > ANGLE):
+			return g
+	return null
+
+# ---------- bullets ----------
+## Is a friend on the line, nearer than what is aimed at?
+func mate_in_line(b: Bot, dir: Vector3, far: float) -> bool:
+	var from: Vector3 = b.eyes()
+	for t: PracticeTarget in scene.targets:
+		if t != b.body and t.team == b.body.team and t.down < 0.0 and _on_line(from, dir, t.global_position + Vector3.UP * 1.2, far):
+			return true
+	return b.body.team == scene.weapons.team and alive(scene.me) and _on_line(from, dir, scene.player.global_position + Vector3.UP * 1.2, far)
+
+func _on_line(from: Vector3, dir: Vector3, at: Vector3, far: float) -> bool:
+	var along: float = (at - from).dot(dir)
+	return along > 0.2 and along < far and ((at - from - dir * along) * Vector3(1, 0.4, 1)).length() < 0.55
+
+## The same shape as everybody else, seen from a shooter.
+func trace_player(from: Vector3, dir: Vector3) -> Dictionary:
+	var p: Vector3 = scene.player.global_position
+	var eye: float = scene.player.eye
+	var head: Vector3 = p + Vector3.UP * (eye + 0.02)
+	var best: Dictionary = {}
+	for part: Array in [["head", head, head, 0.13], ["body", p + Vector3.UP * eye * 0.65, p + Vector3.UP * eye * 0.84, 0.23], ["legs", p + Vector3.UP * 0.18, p + Vector3.UP * eye * 0.51, 0.20]]:
+		var points: PackedVector3Array = Geometry3D.get_closest_points_between_segments(from, from + dir * 120.0, part[1], part[2] + Vector3.UP * 0.001)
+		if points[0].distance_to(points[1]) <= part[3] and best.is_empty():
+			best = {"distance": from.distance_to(points[0]), "part": part[0], "point": points[0]}
+	return best
+
+## One shot of a bot. The same rules as for the player: the map stops it, glass breaks, friends are never hurt, a helmet may save the head.
+func fire(b: Bot, yaw: float, pitch: float, cone: float) -> void:
+	var me: PracticeTarget = b.body
+	var data: Dictionary = b.data
+	var from: Vector3 = b.eyes()
+	var muzzle: Array[Vector3] = me.muzzle()
+	var eye: Vector3 = scene.camera.global_position
+	var space: PhysicsDirectSpaceState3D = scene.get_world_3d().direct_space_state
+	var stopped: Dictionary = {}   # one roll for each helmet and shot
+	var marks: int = 0
+	for i: int in int(data["pellets"]):
+		var angle: float = rng.randf() * TAU
+		var off: float = deg_to_rad(cone * sqrt(rng.randf()))
+		var dir: Vector3 = Bot.way_of(yaw + off * cos(angle), pitch + off * sin(angle))
+		var wall: Dictionary = space.intersect_ray(Ray.make(from, from + dir * 120.0))
+		var end: float = from.distance_to(wall["position"]) if not wall.is_empty() else 120.0
+		var who: int = -1
+		var found: Dictionary = {}
+		for t: PracticeTarget in scene.targets:
+			if t == me or t.down >= 0.0:
+				continue
+			var r: Dictionary = t.trace(from, dir)
+			if not r.is_empty() and r["distance"] < end:
+				end = r["distance"]
+				who = t.number
+				found = r
+		if alive(scene.me):
+			var r: Dictionary = trace_player(from, dir)
+			if not r.is_empty() and r["distance"] < end:
+				end = r["distance"]
+				who = scene.me
+				found = r
+		scene.weapons._through_glass(from, dir, end, i < 2)
+		if i == 0 and rng.randf() < 0.5:
+			scene.effects.tracer(muzzle[0], from + dir * end)
+		if found.is_empty():
+			if not wall.is_empty() and (eye.distance_to(wall["position"]) < 30.0 or i < 2):
+				scene.effects.bullet(wall, dir, i < 1 and eye.distance_to(wall["position"]) < 30.0)
+			continue
+		var head: bool = found["part"] == "head"
+		var amount: float = Ballistics.damage(data, end, head)
+		var target: PracticeTarget = body_of(who)
+		if team_of(who) == me.team:
+			if target and marks < 2:
+				scene.effects.tap(found["point"], dir)
+				target.flinch(dir, 0.55)
+				marks += 1
+			continue
+		var saved: bool = false
+		if head and (target.has_helmet if target else scene.hud.helmet):
+			if not stopped.has(who):
+				stopped[who] = rng.randf() < float(data["helmet_stops"])
+			if stopped[who]:
+				saved = true
+				head = false
+				amount = Ballistics.damage(data, end, false) * Items.helmet_share
+		if head and int(data["pellets"]) == 1:
+			amount = maxf(amount, target.health if target else scene.health)
+		b.landed += 1
+		if target:
+			if saved:
+				scene.effects.glance(found["point"], dir)
+				target.lose_helmet(dir)
+			elif marks < 3:
+				target.mark(from, dir, found["point"], Vector3.ZERO, false)
+				scene.effects.wound(found["point"], dir, head)
+				marks += 1
+			target.blame(me.number, me.weapon_id)
+			target.hurt(amount, head, dir, found["point"], Weapons.PUSH.get(data["class"], 1.0))
+		else:
+			scene.hurt_player(amount, saved, from, me.number, me.weapon_id, head)
+	scene.bot_fired(me, muzzle[0])
+	noise(from, 45.0, me.number, me.team, "shot")
+	fire_seen(muzzle[0], me.number, me.team)

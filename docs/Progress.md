@@ -48,15 +48,17 @@ Terakhir diperbarui: 30 Desember 2026
 
 - Pembaruan dan unduhan web (2D1c): file besar dikirim dalam potongan 8 MB, unduhan yang terputus dilanjutkan, versi baru selalu masuk dan diberitahukan saat game terbuka, dan nomor versi tampil di layar awal dan di menu.
 
+- Bot yang bertarung (2D2a): bot melihat, mendengar, mengingat, memberi tahu rekan, menembak dengan recoil yang sama, mengisi peluru di balik tempat berlindung, melempar M67 dan flash, lari dari granat, memalingkan muka dari flash, dan bergerak dari ingatan saat buta. Badannya ikut membidik, berlutut, mengisi peluru, dan melempar. Di menu Training ada pilihan Enemies shoot, Friends shoot, dan Bot skill.
+
 ## Belum ada
 
-- Lawan yang menembak balik, sehingga tanda arah tembakan dan helm hilang baru terlihat dari granat sendiri dan tes otomatis.
+- Bot yang naik ke loteng, memakai smoke dan decoy, atau memungut senjata.
 - Batas skor dan layar hasil. Pencatat skornya sudah ada.
 - Model untuk senjata Shop.
 
 ## Berikutnya
 
-1. Update 3 (2D2): bot yang menembak dan melempar (kilatnya sudah siap: `PracticeTarget.show_shot`), bot yang bereaksi pada kilat laras, bot buta yang mencari tempat berlindung (AI_Behavior 4b), animasi seluruh tubuh, dan pasang C4 di Training.
+1. Update 3 bagian kedua (2D2b): pasang C4 di Training. Sekalian menempelkan radio di dada Luo Tieshan yang melayang sekitar 8 cm.
 2. Sesi khusus inspect per senjata.
 
 Graphics check di laptop acuan perlu diulang untuk melihat hasil Bagian A.

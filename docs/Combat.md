@@ -138,7 +138,7 @@ Sembilan butir, masing-masing 15.
 - Tahan tombol tembak untuk bersiap, lepas untuk melempar jauh. Tombol bidik melempar pelan dari bawah.
 - M67: meledak 1,8 detik setelah lepas dari tangan, 140 di pusat, turun sampai nol di 5 m. Dinding melindungi. Pelempar ikut terluka. Teman tidak kehilangan HP, tetapi terguncang sampai sekitar 14 m. Flashbang, smoke, dan decoy memengaruhi teman sama seperti lawan. Layar berguncang sampai sekitar 22 m, makin dekat makin kuat, lalu mereda dalam satu detik.
 - Granat dan utility memantul saat mengenai tubuh siapa pun dan tidak berhenti di atas kepala.
-- M18: asap 14 detik dengan radius 5 m, menutup pandangan pemain dan nanti bot.
+- M18: asap 14 detik dengan radius 5 m, menutup pandangan pemain dan bot.
 - M84: layar putih sesuai jarak dan arah pandang. Pemain yang terkena hanya melihat layar putih. Dari luar, karakter yang terkena terlihat menutup mata dengan lengan, berhenti, dan menunduk.
 - Decoy: meniru suara senjata utama selama 12 detik.
 
@@ -166,7 +166,7 @@ Mendengar langkah adalah cara utama menebak posisi lawan. Tidak ada penunjuk ara
 | Lantai | Kayu dan batu berbeda bunyinya |
 | Arah | Terdengar di telinga kiri atau kanan. Sebaiknya memakai headset |
 
-Pada Tahap 4, bot memakai sinyal langkah yang sama, dengan lokasi perkiraan seperti di `docs/AI_Behavior.md`.
+Bot memakai sinyal langkah yang sama, dengan lokasi perkiraan seperti di `docs/AI_Behavior.md`.
 
 ## 4. Hasil uji model
 
