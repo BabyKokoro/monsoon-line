@@ -106,8 +106,9 @@ func _look(b: Bot, n: int) -> void:
 	var to: Vector3 = head - eyes
 	var far: float = to.length()
 	var ahead: float = Vector3(to.x, 0, to.z).normalized().dot(b.gaze_way())
+	# Whoever stands right beside somebody is felt, also behind the back.
 	# A blinded eye first gets back what is close.
-	if far > (EYES if b.blind <= 0.0 else 7.0) or (ahead < ANGLE and far > 0.8):
+	if far > (EYES if b.blind <= 0.0 else 7.0) or (ahead < ANGLE and far > 1.7):
 		b.not_seen(n)
 		return
 	looks += 1

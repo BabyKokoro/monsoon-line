@@ -1,6 +1,6 @@
 # AI Behavior: Monsoon Line
 
-Status: versi 0.2. Bagian 2, 3, 4a (M67 dan flashbang), 4b, dan 5 sudah berjalan di Training (`game/bots/`). Bagian 6 dan 7 menyusul.
+Status: versi 0.2. Bagian 2, 3, 4a (M67 dan flashbang), 4b, dan 5 sudah berjalan di Training (`game/bots/`). Bagian 6 sudah berjalan, bagian 7 menyusul.
 
 | File | Isi |
 |---|---|
@@ -9,7 +9,11 @@ Status: versi 0.2. Bagian 2, 3, 4a (M67 dan flashbang), 4b, dan 5 sudah berjalan
 | `bot_nav.gd` | Peta jalan setengah meter per kotak, rute, dan tempat berlindung |
 | `bot_arms.gd` | Lengan, dada, dan kepala: membawa, membidik, mengisi peluru, melempar |
 
-Batas yang diketahui: bot belum naik ke loteng, belum memakai smoke dan decoy, dan belum memungut senjata.
+Batas yang diketahui: bot belum naik ke loteng, dan belum memakai smoke dan decoy.
+
+Jarak dengar: tembakan 45 m, langkah berlari 15 m, langkah pelan 3,5 m, isi ulang bot 9 m, isi ulang pemain 11 m, ledakan 30 m. Yang terdengar hanya lokasi perkiraan.
+
+Jenis kelima selain empat kepribadian di bagian 4 adalah penembak runduk: menunggu lama di tempat dengan pandangan panjang, berdiri diam untuk menembak, dan mencabut pistol jika musuh mendekat.
 
 ## 1. Tujuan
 
@@ -85,11 +89,12 @@ Bot tidak berdiri diam. Urutannya:
 
 ## 5. Menembak seperti manusia
 
-- Waktu reaksi awal: mudah 420 ms, normal 300 ms, sulit 220 ms, dengan variasi.
+- Waktu reaksi awal: mudah 420 ms, normal 300 ms, sulit 220 ms, expert 180 ms, dengan variasi.
 - Bidikan bergerak ke sasaran, melewatinya sedikit, lalu dikoreksi.
-- Bot memakai model recoil yang sama. Kontrol recoil: mudah 0,25, normal 0,50, sulit 0,75.
+- Bot memakai model recoil yang sama. Kontrol recoil: mudah 0,25, normal 0,50, sulit 0,75, expert 0,86.
 - Pada jarak jauh bot menembak pendek. Saat panik, bot cenderung menahan pelatuk.
 - Tangan bot ikut arah lari sasaran, lalu tertipu sebentar setiap kali arah itu berganti. Itu sebabnya orang yang bergerak ke kiri dan kanan lebih sulit kena.
+- Kecerdikan (`wits`): mudah 0,05, normal 0,35, sulit 0,7, expert 1. Makin tinggi, makin sering bot berhenti dulu untuk menembak, memutar lewat jalur lain, menyerbu orang yang mengisi peluru, dan memeriksa tempat musuh biasa menembak.
 - Bot tidak menembak jika ada rekan di garis tembaknya.
 - Kesulitan tidak mengubah kesehatan atau kerusakan.
 

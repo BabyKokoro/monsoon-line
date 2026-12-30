@@ -756,11 +756,11 @@ func _around_others(dir: Vector3) -> Vector3:
 		var at: Vector3
 		if n < squad.scene.targets.size():
 			var t: PracticeTarget = squad.scene.targets[n]
-			if t == body or t.down >= 0.0:
+			if t == body or t.down >= 0.0 or (t.number == _target and not has_gun()):
 				continue
 			at = t.global_position
 		else:
-			if not squad.alive(squad.scene.me):
+			if not squad.alive(squad.scene.me) or (squad.scene.me == _target and not has_gun()):
 				continue
 			at = squad.scene.player.global_position
 		var to: Vector3 = (at - body.global_position) * Vector3(1, 0, 1)
@@ -1083,6 +1083,8 @@ func _choose_weapon(m: Dictionary, far: float) -> bool:
 	_pace = Player.RUN
 	_way = PackedVector3Array([m["at"]]) if squad.nav.straight(squad.nav.nearest(body.global_position), squad.nav.nearest(m["at"])) else squad.nav.way(body.global_position, m["at"])
 	_step = 0
+	if far < 1.15:
+		_way = []   # near enough: not past them
 	return true
 
 func _behind(far: float) -> bool:

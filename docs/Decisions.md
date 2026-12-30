@@ -149,3 +149,11 @@
 | 145 | Bot membiarkan pemain selama 1,5 detik setelah pemain hidup lagi, kecuali pemain menembak lebih dulu. Bot sendiri hidup lagi di sisi timnya, jauh dari musuh dan tidak terlihat. Saat latihan dimulai, kedua tim berangkat dari ujungnya masing-masing | Tidak ada yang langsung mati saat muncul |
 | 146 | Granat musuh melukai pemain. Granat teman hanya mengguncang, tetapi flash teman tetap bisa membutakan, dan nama pelemparnya muncul di layar | Lanjutan aturan tanpa friendly fire |
 | 147 | Dua dari sembilan bot membawa shotgun, satu di setiap tim | Pertarungan jarak dekat terasa berbeda |
+| 148 | Setelah hidup lagi, pemain dan bot kebal 1 detik penuh, juga kalau menembak. Badannya tembus pandang dan berkedip. Bot tidak menembak orang yang sedang berkedip. Mengganti keputusan 49 dan 145 soal kebal | Permintaan pemilik proyek: ada keuntungan bagi yang baru hidup jika musuh menyerbu markasnya |
+| 149 | Training: senjata langsung berganti dari Inventory. Di mode lain baru berganti di kehidupan berikutnya | Permintaan pemilik proyek |
+| 150 | Tingkat Expert di atas Hard. Setiap tingkat punya angka kecerdikan (`wits`): berhenti dulu sebelum menembak, memutar lewat jalur lain, menyerbu orang yang mengisi peluru, dan mengingat tempat musuh biasa menembak. Di versi akhir, kemampuan bot mengikuti pangkatnya, dan bisa melebihi Expert | Permintaan pemilik proyek: bot terbaik harus lebih cerdik, bukan hanya lebih tepat |
+| 151 | Setiap tim punya satu sniper dan satu shotgun. Bot mencabut Glock saat magazennya habis dan musuh dekat, memakai pisau kalau tidak ada peluru lagi atau musuh membelakangi, dan memungut senjata di lantai | Permintaan pemilik proyek |
+| 152 | Bot yang menghindari flash tetap berjalan ke balik benda sambil memalingkan muka | Permintaan pemilik proyek: bot yang diam terlihat seperti bot |
+| 153 | Jumlah musuh (1 sampai 5) dan rekan (0 sampai 4) dipilih di menu Training | Supaya pendengaran bot bisa diuji saat sepi |
+| 154 | Voice over berbahasa Inggris. Radio karakter hanya terdengar oleh tim, dan suaranya mengikuti jenis kelamin karakter. Komentatornya perempuan, tegas seperti militer, dan hanya untuk kill pemain | Permintaan pemilik proyek. Isi lengkapnya di Combat.md bagian 7 |
+| 155 | Kill beruntun berarti kill tanpa mati, tanpa batas waktu. Hitungannya kembali nol saat mati | Permintaan pemilik proyek |
