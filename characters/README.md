@@ -17,9 +17,11 @@ Semua karakter yang sudah jadi disimpan di sini sebagai aset proyek, termasuk ya
 | `elias_marlow_2` | Counter Terrorist | Elias Marlow | Diganti oleh `elias_marlow_3` | Ya | Ya |
 | `luo_tieshan_2` | Terrorist | Luo Tieshan | Diganti oleh `luo_tieshan_3` | Ya | Ya |
 | `reid_hollis_4` | Counter Terrorist | Reid Hollis | Dipakai di game | Ya | Ya |
-| `wei_zhentao_4` | Terrorist | Wei Zhentao | Dipakai di game | Ya | Ya |
+| `wei_zhentao_4` | Terrorist | Wei Zhentao | Diganti oleh `wei_zhentao_5` | Ya | Ya |
 | `elias_marlow_3` | Counter Terrorist | Elias Marlow | Dipakai di game, karakter awal | Ya | Ya |
-| `luo_tieshan_3` | Terrorist | Luo Tieshan | Dipakai di game, karakter awal | Ya | Ya |
+| `luo_tieshan_3` | Terrorist | Luo Tieshan | Diganti oleh `luo_tieshan_4` | Ya | Ya |
+| `wei_zhentao_5` | Terrorist | Wei Zhentao | Dipakai di game | Ya | Ya |
+| `luo_tieshan_4` | Terrorist | Luo Tieshan | Dipakai di game, karakter awal | Ya | Ya |
 
 Setiap folder berisi model dekat, model jauh, tekstur tubuh, tekstur helm, dan foto (`picture.webp`). Keterangan lengkapnya ada di `characters.json`.
 
