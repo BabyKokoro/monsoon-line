@@ -5,6 +5,8 @@ extends SceneTree
 var failed: int = 0
 var scene: Practice
 var squad: BotSquad
+## Who has which gun in the tests that need a certain one. In a fight everybody chooses for himself.
+const GUNS: Array[String] = ["ironhorn", "heron", "ironhorn", "bulkhead", "ironhorn", "swiftlet", "heron", "swiftlet", "bulkhead"]
 var spot: Vector3              # open ground, free to the east for 15 metres
 
 func check(what: String, ok: bool) -> void:
@@ -34,6 +36,7 @@ func _run() -> void:
 	scene.menu.friends_shoot = true
 	scene.menu.skill = 1
 	scene._apply_settings()
+	_hand_out(GUNS)
 	_paths()
 	spot = _open_line(15.0)
 	await _hands()
@@ -45,11 +48,17 @@ func _run() -> void:
 	await _blind()
 	await _first_second()
 	await _other_weapons()
+	await _tactics()
 	await _calls()
 	await _switch()
 	await _battle()
 	await _numbers()
 	quit(1 if failed > 0 else 0)
+
+func _hand_out(guns: Array[String]) -> void:
+	for i: int in scene.targets.size():
+		scene.targets[i].brain.fixed = guns[i] if not guns.is_empty() else ""
+		scene.targets[i].brain.reborn()
 
 ## Everybody away, except those who are needed.
 func _alone(who: Array) -> void:
@@ -131,7 +140,7 @@ func _paths() -> void:
 		for c: int in squad.nav._wide:
 			if squad.nav.can_stand(squad.nav.place(Vector2i(c, r))):
 				cells += 1
-				q.transform = Transform3D(Basis.IDENTITY, squad.nav.place(Vector2i(c, r)) + Vector3.UP * 1.1)
+				q.transform = Transform3D(Basis.IDENTITY, squad.nav.place(Vector2i(c, r)) + Vector3.UP * (1.1 + squad.nav.floor_at(squad.nav.place(Vector2i(c, r)))))   # the feet of the ramps belong to the upper floor
 				blocked += scene.get_world_3d().direct_space_state.intersect_shape(q, 1).size()
 	check("a body fits on all %d cells of the grid (%d do not)" % [cells, blocked], blocked == 0 and cells > 6000)
 	var danger: Vector3 = Vector3(0, 0, -4)
@@ -198,7 +207,7 @@ func _eyes() -> void:
 	await frames(180)
 	check("nobody is seen behind the back", not b.brain.known.has(scene.me) or not b.brain.sees(scene.me))
 	# The time until somebody in plain view is known.
-	for level: Array in [["easy", 0.42], ["normal", 0.30], ["hard", 0.22], ["expert", 0.18]]:
+	for level: Array in [["easy", 0.42], ["normal", 0.30], ["hard", 0.22], ["expert", 0.18], ["legend", 0.155]]:
 		squad.level = level[0]
 		var sum: float = 0.0
 		for i: int in 8:
@@ -290,10 +299,10 @@ func _aim() -> void:
 	var got: Array[float] = []
 	for level: String in ["easy", "normal", "hard", "expert"]:
 		squad.level = level
-		got.append(await _duel(b, 14.0, false, 25))
+		got.append(await _duel(b, 14.0, false, 50))   # enough turns that luck does not decide
 	check("a player who stands still 14 m away lives %.1f s on easy, %.1f s on normal, %.1f s on hard and %.1f s on expert" % got, got[0] > got[1] and got[1] > got[2] and got[2] > got[3] and got[0] > 2.0 and got[0] < 6.0 and got[1] > 1.1 and got[1] < 3.4 and got[2] > 0.7)
 	squad.level = "normal"
-	var running: float = await _duel(b, 14.0, true, 15)
+	var running: float = await _duel(b, 14.0, true, 60)
 	check("who runs from side to side lives longer (%.1f s)" % running, running > got[1] * 1.4)
 	# Friends in between are not shot at.
 	var mate: PracticeTarget = scene.targets[1]
@@ -543,10 +552,14 @@ func _other_weapons() -> void:
 		b.brain._way = PackedVector3Array()
 		var from: Vector3 = b.position
 		var g: Thrown = scene._let_fly("whiteout", spot + Vector3(8, 1.0, 0), Vector3.ZERO, spot + Vector3(8, 1.0, 0), scene.me, "reef")
-		await frames(int(g.fuse * 60.0) - 2)
+		var walked: float = 0.0   # all the way, for some turn round and pass the place where they were
+		for f: int in int(g.fuse * 60.0) - 2:
+			await physics_frame
+			walked += b.position.distance_to(from)
+			from = b.position
 		var to: Vector3 = (g.global_position - b.position) * Vector3(1, 0, 1)
 		turned += 1 if to.normalized().dot(Vector3(sin(b.rotation.y), 0, cos(b.rotation.y))) < 0.2 or not _clear(g.global_position, b.position, 0.0) else 0
-		went.append(b.position.distance_to(from))
+		went.append(walked)
 	went.sort()
 	check("bots leave a flash with their back to it (%d of 6), and do not stand there (%.1f m)" % [turned, went[2]], turned >= 5 and went[2] > 1.0)
 	# The player's own magazine can be heard.
@@ -564,6 +577,116 @@ func _other_weapons() -> void:
 		await physics_frame
 		heard = heard or not b.brain.rumours.is_empty()
 	check("a bot with its back turned hears the player change the magazine 7 m away", heard)
+
+## Each gun wants to be used in its own way, and nobody has to keep one that does not serve him.
+func _tactics() -> void:
+	# The loft: a way there over a ramp, in steps that somebody can walk.
+	var from: Vector3 = squad.nav.place(squad.nav.nearest(Vector3(16, 0, -10)))
+	var line: PackedVector3Array = squad.nav.way(from, Vector3(0, BotNav.LOFT, -20))
+	var steep: float = 0.0
+	var rises: bool = false
+	var last: Vector3 = from
+	for p: Vector3 in line:
+		var flat: float = Vector2(p.x - last.x, p.z - last.z).length()
+		steep = maxf(steep, absf(p.y - last.y) / maxf(flat, 0.1))
+		rises = rises or p.y > 3.0
+		last = p
+	check("there is a way up to the loft, nowhere steeper than its ramp (%.2f)" % steep, rises and steep < 0.75)
+	# The marksman looks for a place with a view, waits with the eye to the scope, and shoots at who comes past.
+	squad.level = "expert"
+	var m: PracticeTarget = scene.targets[1]
+	_alone([m])
+	scene.away = 0.1
+	m.frozen = false
+	_put(m, spot, spot + Vector3(5, 0, 0))
+	var t: float = 0.0
+	while t < 25.0 and not (m.brain.doing == Bot.Doing.WATCH and m.arms.aim > 0.95 and m.position.distance_to(m.brain._post["at"]) < 1.2 and m.brain._off_target() < 0.03):
+		t += 1.0 / 60.0
+		scene.away = 0.1
+		scene.player.global_position = Vector3(0, -40, 0)
+		await physics_frame
+	check("the marksman picks a place and waits there with the scope up (after %.1f s)" % t, t < 25.0)
+	var hits: int = 0
+	var spots: Array = m.brain._post["spots"]
+	for i: int in 4:
+		_alone([m])
+		m.frozen = false
+		m.brain._post = {"at": m.brain._post["at"], "spots": spots, "kills": 99} if not m.brain._post.is_empty() else {"at": squad.nav.posts[0]["at"], "spots": squad.nav.posts[0]["spots"], "kills": 99}
+		_put(m, m.brain._post["at"], m.brain._post["spots"][0])
+		_player(m.brain._post["spots"][0])
+		m.brain.fired = 0
+		t = 0.0
+		while t < 14.0 and m.brain.fired == 0 and scene.away < 0.0:
+			t += 1.0 / 60.0
+			await physics_frame
+		hits += 1 if m.brain.fired > 0 else 0
+	check("and shoots at whoever steps out where he watches (%d of 4)" % hits, hits >= 3)
+	# The shotgun comes close before it speaks, and then one shell is enough most of the time.
+	var b: PracticeTarget = scene.targets[3]
+	var first: Array[float] = []
+	var down: int = 0
+	for i: int in 12:
+		_alone([b])
+		_player(spot + Vector3(11, 0, 0))
+		scene.player.heading = 180.0
+		b.frozen = false
+		_put(b, spot + Vector3(1, 0, 0), spot + Vector3(9, 0, 0))
+		b.brain.fired = 0
+		t = 0.0
+		while t < 10.0 and scene.away < 0.0 and not (b.weapon_id == "bulkhead" and b.brain.fired > 0):
+			t += 1.0 / 60.0
+			await physics_frame
+		if b.weapon_id == "bulkhead" and b.brain.fired > 0:
+			first.append(b.position.distance_to(scene.player.global_position))
+	first.sort()
+	check("the shotgun comes near before it fires %s" % [first.map(func(f: float) -> float: return snappedf(f, 0.1))], first.size() >= 6 and first[first.size() / 2] < 9.5)
+	for i: int in 12:
+		_alone([b])
+		_player(spot + Vector3(4, 0, 0))
+		_put(b, spot, spot + Vector3(9, 0, 0))
+		b.brain.fired = 0
+		t = 0.0
+		while t < 4.0 and scene.away < 0.0 and b.brain.fired == 0:
+			t += 1.0 / 60.0
+			await physics_frame
+		await frames(2)
+		down += 1 if scene.away >= 0.0 else 0
+	check("and four metres away one shell is enough (%d of 12)" % down, down >= 8)
+	# A gun that brings nothing is left behind. One that works is kept.
+	var other: int = 0
+	var same: int = 0
+	b.brain.fixed = ""
+	for i: int in 20:
+		b.brain.record = {}
+		b.brain.main = "bulkhead"
+		for life: int in 4:
+			b.brain.fell()
+		other += 1 if b.brain._choose_main() != "bulkhead" else 0
+		b.brain.record = {}
+		for life: int in 4:
+			for k: int in 4:
+				b.brain.scored("bulkhead")
+			b.brain.fell()
+		same += 1 if b.brain._choose_main() == "bulkhead" else 0
+	b.brain.record = {}
+	b.brain.fixed = "bulkhead"
+	check("four lives without a kill, and he takes another gun (%d of 20); with kills he keeps it (%d of 20)" % [other, same], other >= 15 and same >= 17)
+	# Away from the flash only for as long as it matters.
+	var a: PracticeTarget = scene.targets[0]
+	var longest: float = 0.0
+	for i: int in 6:
+		_alone([a])
+		scene.away = 0.1   # held in the open: whoever can run is behind something before it goes off
+		_put(a, spot + Vector3(2, 0, 0), spot + Vector3(9, 0, 0))
+		scene._let_fly("whiteout", spot + Vector3(8, 1.0, 0), Vector3.ZERO, spot + Vector3(8, 1.0, 0), scene.me, "reef")
+		var off: float = 0.0
+		for f: int in 180:
+			scene.away = 0.1
+			await physics_frame
+			off += 1.0 / 60.0 if a.brain._look_off > 0.0 else 0.0
+		longest = maxf(longest, off)
+	check("they look away from a flash for %.2f s at most" % longest, longest > 0.2 and longest < 0.8)
+	squad.level = "normal"
 
 ## The commentator, the radio, and what a call for help does.
 func _calls() -> void:
@@ -609,7 +732,7 @@ func _calls() -> void:
 	scene.radio._last.clear()
 	scene.voices.said.clear()
 	scene.hud.radio.clear()
-	var start: float = helper.position.distance_to(foe.position)
+	var start: float = BotNav.length_of(squad.nav.way(helper.position, foe.position), helper.position)
 	friend.blame(foe.number, "ironhorn")
 	friend.hurt(65.0, false)
 	var place: String = SpiceDepot.zone_at(friend.position)
@@ -618,7 +741,8 @@ func _calls() -> void:
 		await physics_frame
 	var called: bool = scene.voices.said.any(func(f: String) -> bool: return f.contains("help_" + place.to_lower().replace(" ", "_")))
 	check("whoever is hurt and alone calls for help and says where %s" % [scene.voices.said], called)
-	check("and a mate answers and comes (%.0f m, then %.0f m)" % [start, helper.position.distance_to(foe.position)], scene.voices.said.any(func(f: String) -> bool: return f.contains("_coming_")) and (helper.position.distance_to(foe.position) < start - 3.0 or helper.brain.fired > 0))
+	var left: float = BotNav.length_of(squad.nav.way(helper.position, foe.position), helper.position)
+	check("and a mate answers and comes (%.0f m to walk, then %.0f m)" % [start, left], scene.voices.said.any(func(f: String) -> bool: return f.contains("_coming_")) and (left < start - 3.0 or helper.brain.fired > 0))
 	# The other side is not heard.
 	_alone([scene.targets[2], scene.targets[4]])
 	scene.away = 0.1
@@ -670,6 +794,7 @@ func _switch() -> void:
 
 ## Everybody against everybody for a minute and a half.
 func _battle() -> void:
+	_hand_out([])
 	scene.menu.enemies_shoot = true
 	scene.menu.friends_shoot = true
 	scene._apply_settings()
@@ -698,6 +823,10 @@ func _battle() -> void:
 	var inside: int = 0
 	var times: Array[float] = []
 	var looks: int = 0
+	var up: int = 0            # frames in the loft
+	var close: Array[int] = [0, 0]   # frames with a mate within three metres, and all
+	var stands: Array[int] = [0, 0]  # frames in a fight without a step, and all
+	var guns: Dictionary = {}
 	var shape: CapsuleShape3D = CapsuleShape3D.new()
 	shape.radius = 0.2
 	shape.height = 1.2
@@ -732,9 +861,21 @@ func _battle() -> void:
 				last[t] = t.position
 				still[t] = 0.0
 			still[t] += 1.0 / 60.0
+			if t.brain.doing == Bot.Doing.WATCH:
+				still[t] = 0.0   # he waits there on purpose
 			longest = maxf(longest, still[t])
+			up += 1 if t.position.y > 2.8 else 0
+			guns[t.brain.main] = true
+			close[1] += 1
+			for m: PracticeTarget in scene.targets:
+				if m != t and m.team == t.team and m.down < 0.0 and m.position.distance_to(t.position) < 3.0:
+					close[0] += 1
+					break
+			if t.brain.doing == Bot.Doing.FIGHT:
+				stands[1] += 1
+				stands[0] += 1 if t.velocity.length() < 0.3 else 0
 			if f % 15 == 0:
-				outside += 0 if squad.nav.can_stand(t.position) or squad.nav.place(squad.nav.nearest(t.position)).distance_to(t.position) < 0.9 else 1
+				outside += 0 if squad.nav.can_stand(t.position) or ((squad.nav.place(squad.nav.nearest(t.position)) - t.position) * Vector3(1, 0, 1)).length() < 0.9 else 1
 				q.transform = Transform3D(Basis.IDENTITY, t.position + Vector3.UP * 1.1)
 				inside += scene.get_world_3d().direct_space_state.intersect_shape(q, 1).size()
 	var kills: Dictionary = {"ember": 0, "reef": 0}
@@ -743,6 +884,8 @@ func _battle() -> void:
 	times.sort()
 	check("both sides win fights in a minute and a half %s" % kills, kills["ember"] >= 4 and kills["reef"] >= 4)
 	check("nobody gets stuck (%.1f s on one spot at most)" % longest, longest < 14.0)
+	check("they use the loft too (%.0f s of all together), and choose their guns themselves %s" % [up / 60.0, guns.keys()], up > 180 and guns.size() >= 3)
+	check("mates keep apart (within three metres %.0f%% of the time), and few stand still in a fight (%.0f%%)" % [100.0 * close[0] / close[1], 100.0 * stands[0] / stands[1]], close[0] < close[1] * 0.20 and stands[0] < stands[1] * 0.60)
 	check("nobody comes back in front of an enemy (%d of %d births in sight)" % [born[1], born[0]], born[0] > 8 and born[1] <= born[0] * 0.15)
 	check("nobody leaves the floor or stands in a thing (%d, %d)" % [outside, inside], outside == 0 and inside == 0)
 	check("at most %d looks in one frame, and all thinking takes %.2f ms (%.2f at 95 percent)" % [looks, times[times.size() / 2], times[int(times.size() * 0.95)]], looks <= BotSquad.LOOKS and times[int(times.size() * 0.95)] < 3.0)

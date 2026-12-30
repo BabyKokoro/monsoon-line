@@ -84,7 +84,7 @@ func show_word(line: String) -> void:
 	_word = line
 	_word_left = 1.4
 
-## firm: 0 is said often, 2 is the rarest.
+## firm: 0 is said often, 3 hardly ever.
 func praise(lines: Array, firm: int) -> void:
 	praises = lines
 	_praise_firm = firm
@@ -98,19 +98,26 @@ func add_radio(who: String, line: String) -> void:
 func _draw_praise(u: float) -> void:
 	var age: float = PRAISE_STAYS + 0.35 * _praise_firm - _praise_left
 	var a: float = minf(1.0, _praise_left * 3.0)
-	var fs: int = int([40, 50, 62][_praise_firm] * u)
-	var pop: float = 1.0 + [0.10, 0.22, 0.45][_praise_firm] * exp(-age * 16.0)
+	var fs: int = int([40, 50, 62, 82][_praise_firm] * u)
+	var pop: float = 1.0 + [0.10, 0.22, 0.45, 0.9][_praise_firm] * exp(-age * 16.0)
 	var word: String = praises[0]
 	var wide: float = _title.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	draw_set_transform(Vector2(size.x * 0.5, 176 * u), 0.0, Vector2(pop, pop))
+	if _praise_firm == 3:
+		# A beam of light behind the words that hardly anybody ever sees.
+		var beam: float = minf(1.0, age * 7.0) * a
+		for k: int in 4:
+			var long: float = size.x * (0.46 - 0.07 * k) * minf(1.0, 0.25 + age * 4.0)
+			var thick: float = (64.0 - 15.0 * k) * u
+			draw_rect(Rect2(size.x * 0.5 - long * 0.5, 150 * u - thick * 0.5, long, thick), Color(1.0, 0.42, 0.10, 0.10 * beam))
+	draw_set_transform(Vector2(size.x * 0.5, (176 if _praise_firm < 3 else 180) * u), 0.0, Vector2(pop, pop))
 	draw_string_outline(_title, Vector2(-wide * 0.5, 0), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(7 * u), Color(0.03, 0.02, 0.01, 0.75 * a))
-	draw_string(_title, Vector2(-wide * 0.5, 0), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color([INK, YELLOW, Color("ff7a2e")][_praise_firm], a))
+	draw_string(_title, Vector2(-wide * 0.5, 0), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color([INK, YELLOW, Color("ff7a2e"), Color("ff4a26")][_praise_firm], a))
 	draw_set_transform(Vector2.ZERO)
 	if praises.size() > 1:
 		var rest: String = "     ".join(praises.slice(1, 4))
 		wide = _title.get_string_size(rest, HORIZONTAL_ALIGNMENT_LEFT, -1, int(21 * u)).x
-		draw_string_outline(_title, Vector2(size.x * 0.5 - wide * 0.5, 202 * u), rest, HORIZONTAL_ALIGNMENT_LEFT, -1, int(21 * u), int(4 * u), Color(0.03, 0.02, 0.01, 0.7 * a))
-		draw_string(_title, Vector2(size.x * 0.5 - wide * 0.5, 202 * u), rest, HORIZONTAL_ALIGNMENT_LEFT, -1, int(21 * u), Color(INK, 0.92 * a))
+		draw_string_outline(_title, Vector2(size.x * 0.5 - wide * 0.5, (202 if _praise_firm < 3 else 214) * u), rest, HORIZONTAL_ALIGNMENT_LEFT, -1, int(21 * u), int(4 * u), Color(0.03, 0.02, 0.01, 0.7 * a))
+		draw_string(_title, Vector2(size.x * 0.5 - wide * 0.5, (202 if _praise_firm < 3 else 214) * u), rest, HORIZONTAL_ALIGNMENT_LEFT, -1, int(21 * u), Color(INK, 0.92 * a))
 
 ## Below the small map: who said what.
 func _draw_radio(u: float) -> void:
@@ -195,6 +202,8 @@ func _draw() -> void:
 		pass   # no crosshair without hands
 	elif weapons.scoped():
 		pass   # the ring of the scope is a picture of its own
+	elif weapons.data.get("class", "") == "Sniper":
+		pass   # without the scope this rifle only guesses, so there is nothing to show
 	elif not weapons.is_gun():
 		_dot(c, 2.6 * u, Color(0, 0, 0, 0.5))
 		_dot(c, 1.7 * u, Color.WHITE)

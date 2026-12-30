@@ -48,7 +48,7 @@ func go() -> void:
 			b.reborn()
 			var n: int = 90
 			var way: String = pose[0]
-			t.hold("tern" if way == "pistol" else ("kelp_knife" if way.begins_with("cut") or way.begins_with("stab") else ("heron" if way.begins_with("bolt") else Practice.CARRY[who])))
+			t.hold("tern" if way == "pistol" else ("kelp_knife" if way.begins_with("cut") or way.begins_with("stab") else ("heron" if way.begins_with("bolt") else ["ironhorn", "heron", "ironhorn", "bulkhead", "ironhorn", "swiftlet"][who])))
 			t.arms.stabs = way.begins_with("stab")
 			if way == "safe": Fading.put_on(t)
 			t.arms.start_throw("squall", String(pose[0]).begins_with("low")) if float(pose[1]) > 0.5 and not String(pose[0]).begins_with("bolt") else null

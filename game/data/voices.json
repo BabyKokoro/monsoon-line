@@ -1,79 +1,100 @@
 {
  "announcer": {
   "headshot": {
+   "word": 0.69,
    "text": "HEADSHOT",
    "firm": 0,
    "seconds": 0.81
   },
   "double_kill": {
+   "word": 0.72,
    "text": "DOUBLE KILL",
    "firm": 0,
    "seconds": 0.84
   },
   "chain_headshot": {
+   "word": 1.02,
    "text": "CHAIN HEADSHOT",
    "firm": 1,
    "seconds": 1.32
   },
   "triple_kill": {
+   "word": 0.82,
    "text": "TRIPLE KILL",
    "firm": 1,
    "seconds": 1.12
   },
   "last_round": {
+   "word": 0.9,
    "text": "LAST ROUND",
    "firm": 1,
    "seconds": 1.2
   },
   "long_shot": {
+   "word": 0.82,
    "text": "LONG SHOT",
    "firm": 1,
    "seconds": 1.12
   },
   "revenge": {
+   "word": 0.75,
    "text": "REVENGE",
    "firm": 1,
    "seconds": 1.05
   },
   "first_blood": {
+   "word": 0.9,
    "text": "FIRST BLOOD",
    "firm": 1,
    "seconds": 1.2
   },
+  "helmet_protection": {
+   "word": 1.11,
+   "text": "HELMET PROTECTION",
+   "firm": 1,
+   "seconds": 1.41
+  },
   "chain_killer": {
+   "word": 0.84,
    "text": "CHAIN KILLER",
-   "firm": 2,
-   "seconds": 1.7
+   "firm": 1,
+   "seconds": 1.14
   },
   "chain_slugger": {
+   "word": 0.99,
    "text": "CHAIN SLUGGER",
    "firm": 2,
    "seconds": 1.74
   },
   "chain_stopper": {
+   "word": 1.08,
    "text": "CHAIN STOPPER",
    "firm": 2,
    "seconds": 1.83
   },
   "piercing_shot": {
+   "word": 1.07,
    "text": "PIERCING SHOT",
    "firm": 2,
    "seconds": 1.82
   },
   "mass_kill": {
+   "word": 1.16,
    "text": "MASS KILL",
-   "firm": 2,
-   "seconds": 1.61
+   "firm": 3,
+   "seconds": 2.86
   },
   "unstoppable": {
+   "word": 1.41,
    "text": "UNSTOPPABLE",
-   "firm": 2,
-   "seconds": 1.76
+   "firm": 3,
+   "seconds": 3.11
   },
   "monsoon": {
+   "word": 1.11,
    "text": "MONSOON",
-   "firm": 2,
-   "seconds": 1.63
+   "firm": 3,
+   "seconds": 2.81
   }
  },
  "radio": {
@@ -82,14 +103,16 @@
    "Fire in the hole!"
   ],
   "flash": [
-   "Flashbang!",
+   "Throwing flashbang!",
    "Flashbang out!"
   ],
   "smoke": [
-   "Smoke out!"
+   "Throwing smoke!",
+   "Smoke grenade out!"
   ],
   "decoy": [
-   "Decoy out!"
+   "Throwing decoy!",
+   "Decoy grenade out!"
   ],
   "kill": [
    "Enemy down!",
@@ -108,16 +131,16 @@
    "Hold on, coming!"
   ],
   "help_pier": [
-   "Help at Pier!"
+   "Help at the Pier!"
   ],
   "help_yard": [
-   "Help at Yard!"
+   "Help at the Yard!"
   ],
   "help_warehouse": [
-   "Help at Warehouse!"
+   "Help at the Warehouse!"
   ],
   "help_loft": [
-   "Help at Loft!"
+   "Help at the Loft!"
   ],
   "help_ct_base": [
    "Help at CT Base!"

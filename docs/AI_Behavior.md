@@ -1,19 +1,21 @@
 # AI Behavior: Monsoon Line
 
-Status: versi 0.2. Bagian 2, 3, 4a (M67 dan flashbang), 4b, dan 5 sudah berjalan di Training (`game/bots/`). Bagian 6 sudah berjalan, bagian 7 menyusul.
+Status: versi 0.3. Bagian 2, 3, 4a (M67 dan flashbang), 4b, dan 5 sudah berjalan di Training (`game/bots/`). Bagian 6 sudah berjalan, bagian 7 menyusul.
 
 | File | Isi |
 |---|---|
 | `bot_squad.gd` | Siapa terlihat oleh siapa, suara, laporan rekan, granat di dekatnya, jalannya peluru, tempat hidup kembali |
 | `bot.gd` | Ingatan, keputusan, langkah, bidikan, dan lemparan satu bot |
-| `bot_nav.gd` | Peta jalan setengah meter per kotak, rute, dan tempat berlindung |
+| `bot_nav.gd` | Peta jalan setengah meter per kotak untuk lantai dasar dan loteng, rute, tempat berlindung, dan tempat berjaga |
 | `bot_arms.gd` | Lengan, dada, dan kepala: membawa, membidik, mengisi peluru, melempar |
 
-Batas yang diketahui: bot belum naik ke loteng, dan belum memakai smoke dan decoy.
+Batas yang diketahui: bot belum memakai smoke dan decoy.
 
 Jarak dengar: tembakan 45 m, langkah berlari 15 m, langkah pelan 3,5 m, isi ulang bot 9 m, isi ulang pemain 11 m, ledakan 30 m. Yang terdengar hanya lokasi perkiraan.
 
-Jenis kelima selain empat kepribadian di bagian 4 adalah penembak runduk: menunggu lama di tempat dengan pandangan panjang, berdiri diam untuk menembak, dan mencabut pistol jika musuh mendekat.
+Jenis kelima selain empat kepribadian di bagian 4 adalah penembak runduk: sabar, hati-hati, dan paling suka sniper.
+
+Tingkat bot (Easy, Normal, Hard, Expert, Legend) hanya dipilih di training ground. Di dunia Monsoon, kemampuan bot mengikuti pangkatnya.
 
 ## 1. Tujuan
 
@@ -54,6 +56,28 @@ Beberapa kali per detik bot menilai pilihan: menyerang, berlindung, memutar, men
 | Anchor | Menahan titik penting, sabar |
 | Support | Dekat dengan rekan, sering memakai utilitas |
 
+### Bergerak dalam pertarungan
+
+- Bot menembak sambil melangkah: menyamping, mendekat, atau mundur, dengan waktu yang berbeda-beda. Yang berhenti hanya sniper dan orang yang menembak pendek dari jauh.
+- Rekan yang berada dalam 4 m saling menjauh. Kalau ada yang sudah maju ke satu tempat, yang lain memutar atau menunggu sebentar.
+- Loteng adalah salah satu jalur patroli. Bot naik lewat dua tanjakannya.
+
+### Setiap senjata punya caranya
+
+| Senjata | Cara |
+|---|---|
+| Sniper | Memilih satu dari 30 tempat berjaga (4 di loteng), membidik lewat scope ke tempat orang biasa keluar dari balik benda, dan menembak siapa pun yang lewat. Setelah menembak ia bergeser ke balik benda selama tuas ditarik. Ia pindah setelah 12 sampai 24 detik, setelah kena tembak, atau setelah posisinya ketahuan |
+| Shotgun | Menyusuri dinding dan gudang supaya tidak terlihat dari jauh, menunggu di sudut yang dilewati orang, dan baru menembak setelah pola pelurunya tepat di badan. Musuh yang lebih jauh dari 12 m dihadapi dengan Glock |
+| Rifle dan SMG | Bertarung di jaraknya, sambil bergerak |
+| Pistol | Saat magazen habis dan musuh dalam 24 m, saat sniper didekati, atau saat shotgun tidak menjangkau |
+| Pisau | Saat musuh dekat dan membelakangi, atau saat semua peluru habis |
+
+Tempat berjaga dihitung dari map oleh `tools/dev/nav_trim.gd`, bukan ditulis tangan.
+
+### Memilih senjata
+
+Setiap kali hidup lagi, bot memilih sendiri senjata utamanya. Yang dinilai: senjata kesukaan kepribadiannya, jumlah kill per kehidupan dengan senjata itu, dan berapa rekan yang sudah membawanya. Senjata yang tidak menghasilkan ditinggalkan. Kalau menemukan senjata yang nilainya jelas lebih baik di lantai, bot mengambilnya.
+
 ## 4a. Granat dan utility
 
 Bot tidak perlu melihat musuh untuk melempar. Cukup ada alasan, misalnya mau masuk ke tempat yang mungkin dijaga.
@@ -72,7 +96,8 @@ Bot tidak perlu melihat musuh untuk melempar. Cukup ada alasan, misalnya mau mas
 Menghadapi lemparan lawan:
 
 - Melihat atau mendengar granat jatuh di dekatnya, bot lari menjauh atau ke balik dinding. Waktu reaksinya sama seperti reaksi lain, jadi bisa terlambat.
-- Melihat flashbang datang, bot memalingkan muka dan mundur dari sudut. Kalau terlambat, bot buta seperti pemain.
+- Melihat flashbang datang, bot langsung lari ke balik benda. Mukanya baru dipalingkan pada setengah detik terakhir sebelum flash meledak, lalu ia langsung kembali siap. Kalau terlambat, bot buta seperti pemain.
+- Flash yang dilempar bot sendiri diikuti serbuan, dan bot yang cerdik mengajak rekannya.
 - Setelah flash atau smoke lawan, bot menduga serangan akan datang dan berpindah atau menjaga sudutnya.
 
 ### 4b. Saat bot terkena flash
@@ -89,12 +114,12 @@ Bot tidak berdiri diam. Urutannya:
 
 ## 5. Menembak seperti manusia
 
-- Waktu reaksi awal: mudah 420 ms, normal 300 ms, sulit 220 ms, expert 180 ms, dengan variasi.
+- Waktu reaksi awal: mudah 420 ms, normal 300 ms, sulit 220 ms, expert 180 ms, legend 155 ms, dengan variasi.
 - Bidikan bergerak ke sasaran, melewatinya sedikit, lalu dikoreksi.
-- Bot memakai model recoil yang sama. Kontrol recoil: mudah 0,25, normal 0,50, sulit 0,75, expert 0,86.
+- Bot memakai model recoil yang sama. Kontrol recoil: mudah 0,25, normal 0,50, sulit 0,75, expert 0,86, legend 0,94.
 - Pada jarak jauh bot menembak pendek. Saat panik, bot cenderung menahan pelatuk.
 - Tangan bot ikut arah lari sasaran, lalu tertipu sebentar setiap kali arah itu berganti. Itu sebabnya orang yang bergerak ke kiri dan kanan lebih sulit kena.
-- Kecerdikan (`wits`): mudah 0,05, normal 0,35, sulit 0,7, expert 1. Makin tinggi, makin sering bot berhenti dulu untuk menembak, memutar lewat jalur lain, menyerbu orang yang mengisi peluru, dan memeriksa tempat musuh biasa menembak.
+- Kecerdikan (`wits`): mudah 0,05, normal 0,35, sulit 0,7, expert 0,86, legend 1. Makin tinggi, makin sering bot berhenti dulu untuk menembak, memutar lewat jalur lain, menyerbu orang yang mengisi peluru, dan memeriksa tempat musuh biasa menembak.
 - Bot tidak menembak jika ada rekan di garis tembaknya.
 - Kesulitan tidak mengubah kesehatan atau kerusakan.
 
@@ -102,7 +127,7 @@ Bot tidak berdiri diam. Urutannya:
 
 - Bot yang tumbang menjatuhkan senjatanya beserta sisa peluru, sama seperti pemain.
 - Bot yang slot senjatanya kosong atau kehabisan peluru mencari senjata di lantai yang pernah ia lihat, paling jauh 12 m, dan hanya bila jalannya tidak terlihat musuh.
-- Bot tidak membuang senjata yang masih berpeluru, kecuali menemukan senjata yang lebih cocok dengan kepribadiannya saat keadaan aman.
+- Bot tidak membuang senjata yang masih berpeluru, kecuali menemukan senjata yang nilainya jelas lebih baik baginya saat keadaan aman.
 
 ## 7. Kehidupan di luar pertandingan
 
@@ -110,6 +135,6 @@ Bot memiliki pangkat, Points, title, senjata, clan, jadwal online, dan pendapat 
 
 ## 8. Batas beban
 
-Terukur di mesin pengembangan: sekitar 0,3 ms per frame untuk sembilan bot, 0,9 ms pada 5% frame terberat. Laptop acuan belum diukur.
+Terukur di mesin pengembangan: sekitar 0,35 ms per frame untuk sembilan bot, 0,9 ms pada 5% frame terberat. Laptop acuan belum diukur.
 
 Perangkat acuan hanya memiliki 2 inti CPU. Penglihatan dihitung bergiliran, paling banyak 3 bot per frame. Sasaran waktu untuk seluruh AI adalah di bawah 3 ms per frame.

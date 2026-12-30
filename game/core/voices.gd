@@ -15,7 +15,7 @@ var _host_left: float = 0.0
 var _radio_left: float = 0.0
 var _files: Dictionary = {}
 const HOST_DB: float = -3.0
-const RADIO_DB: float = -6.5
+const RADIO_DB: float = -3.0
 
 func _ready() -> void:
 	add_child(_host)
@@ -45,7 +45,8 @@ func announce(line: String) -> bool:
 	if _host_left > 0.15 and rank > _host_rank:
 		return false
 	_host_rank = rank
-	_host_left = _play(_host, "announcer_" + line, HOST_DB)
+	_play(_host, "announcer_" + line, HOST_DB)
+	_host_left = float(book["announcer"][line]["word"]) + 0.2   # the echo may go on under what comes next
 	return true
 
 func speaking() -> bool:

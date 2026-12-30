@@ -21,7 +21,7 @@ var friends_walk: bool = true
 var enemies_shoot: bool = true   # and who fights
 var friends_shoot: bool = true
 var skill: int = 1
-const SKILLS: Array[String] = ["easy", "normal", "hard", "expert"]
+const SKILLS: Array[String] = ["easy", "normal", "hard", "expert", "legend"]
 var enemies: int = 5            # how many take part
 var friends: int = 4
 var controls: ControlsPanel
@@ -332,7 +332,7 @@ func _load() -> void:
 		friends_walk = file.get_value("training", "friends_walk", true)
 		enemies_shoot = file.get_value("training", "enemies_shoot", true)
 		friends_shoot = file.get_value("training", "friends_shoot", true)
-		skill = clampi(int(file.get_value("training", "skill", 1)), 0, 3)
+		skill = clampi(int(file.get_value("training", "skill", 1)), 0, 4)
 		enemies = clampi(int(file.get_value("training", "enemies", 5)), 1, 5)
 		friends = clampi(int(file.get_value("training", "friends", 4)), 0, 4)
 		quality = clampi(file.get_value("play", "quality", 2), 0, 3)

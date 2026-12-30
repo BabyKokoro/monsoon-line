@@ -11,6 +11,7 @@ var scene: Practice
 var nav: BotNav = BotNav.new()
 var bots: Array[Bot] = []
 var level: String = "normal"
+var lanes: Dictionary = {}       # the ways across the map, the one over the loft among them
 var awake: bool = true           # false: they walk about and notice nobody, as behind the menu
 var clock: float = 0.0
 var looks: int = 0               # rays used in the last frame, for the tests
@@ -31,6 +32,14 @@ func add(body: PracticeTarget, kind: String) -> Bot:
 	return b
 
 func ready() -> void:
+	lanes = scene.map.paths.duplicate()
+	var over: PackedVector3Array = []
+	var corners: PackedVector3Array = [Vector3(-13.5, 0, -20.7), Vector3(-10.7, 0, -20.7), Vector3(-5.0, 3.2, -20.7), Vector3(-4.0, 3.2, -17.0), Vector3(-2.0, 3.2, -15.2), Vector3(2.0, 3.2, -15.2), Vector3(4.0, 3.2, -17.0), Vector3(5.0, 3.2, -20.7), Vector3(10.7, 0, -20.7), Vector3(13.5, 0, -20.7)]
+	for i: int in corners.size() - 1:
+		for k: int in ceili(corners[i].distance_to(corners[i + 1])):
+			over.append(corners[i].lerp(corners[i + 1], float(k) / ceili(corners[i].distance_to(corners[i + 1]))))
+	over.append(corners[-1])
+	lanes["loft"] = over
 	_pairs.clear()
 	var teams: Dictionary = {scene.me: scene.weapons.team}
 	for t: PracticeTarget in scene.targets:
@@ -200,7 +209,12 @@ func help(who: int, team: String, at: Vector3, by: int) -> int:
 	return free[0].body.number if not free.is_empty() else -1
 
 ## Somebody has fallen: the list of kills tells everybody.
-func gone(n: int) -> void:
+func gone(n: int, by: int = -1, with: String = "") -> void:
+	for b: Bot in bots:
+		if b.body.number == n:
+			b.fell()
+		elif b.body.number == by:
+			b.scored(with)
 	for b: Bot in bots:
 		b.forget(n)
 
@@ -214,7 +228,7 @@ func thrown(team: String) -> void:
 ## The nearest live grenade that this one can know about.
 func danger(b: Bot) -> Thrown:
 	for g: Thrown in scene.in_the_air():
-		if g.data["class"] == "Grenade" and g.life > 0.35 and (g.team != b.body.team or g.by == b.body.number) and g.global_position.distance_to(b.body.global_position) < 6.5:
+		if g.data["class"] == "Grenade" and g.life > 0.35 and (g.team != b.body.team or g.by == b.body.number) and g.global_position.distance_to(b.body.global_position) < 6.5 and absf(g.global_position.y - b.body.global_position.y) < 2.6:
 			return g
 	return null
 

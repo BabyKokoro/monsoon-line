@@ -15,6 +15,7 @@ var drift: Vector3 = Vector3.ZERO    # metres per second to the side, while goin
 var sink: float = 0.0            # metres the knees give way
 var aside: Vector3 = Vector3.ZERO
 var nav: BotNav = null           # given: this one walks where it wants, not along the route
+var slope: Vector3 = Vector3.ZERO   # how steep the floor is, seen from the body: metres up for each metre
 var lunge: float = 0.0           # metres that the weight is over the front foot, or behind it
 var split: float = 0.0           # metres that the left foot stands further ahead than the middle, and the right one further back
 var map: SpiceDepot             # given: this one has a solid body and never enters a thing
@@ -340,6 +341,7 @@ func stride(by: Vector3, delta: float) -> void:
 		ground = frame.inverse() * (ground + _hold_foot(side, u, stay, ground, turned, go))
 		ground.x = out * maxf(ground.x * out, CLOSEST)   # the legs never cross and never touch
 		feet[side] = frame * (ground + Vector3.UP * (ankle.y + lift * go) + _roll(side, tip))
+		feet[side].y += feet[side].x * slope.x + feet[side].z * slope.z   # on a ramp one foot stands higher than the other
 		tips[side] = tip
 		lifts[side] = lift * go
 		joints[side] = (_rest["pelvis"] as Vector3) + hips * ((_rest["thigh" + s] as Vector3) - (_rest["pelvis"] as Vector3))
