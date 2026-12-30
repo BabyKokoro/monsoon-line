@@ -578,6 +578,8 @@ func _in_picture(at: Vector3) -> bool:
 
 func start() -> void:
 	playing = true
+	if score.seconds <= 0.0 and not player.remote:
+		line_up()
 	if inventory.visible:
 		close_inventory()
 	_capture_wait = 1.2
@@ -588,6 +590,15 @@ func start() -> void:
 	hud.visible = true
 	menu.paused()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+## Both sides begin at their own end of the map.
+func line_up() -> void:
+	squad.forget_player()
+	for t: PracticeTarget in targets:
+		if t.fights and not t.frozen and t.down < 0.0:
+			t.position = squad.birthplace(t.team)
+			t.rotation.y = PI * 0.5 if t.team == "reef" else -PI * 0.5
+			t.brain.reborn()
 
 func pause() -> void:
 	playing = false

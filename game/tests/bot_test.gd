@@ -472,6 +472,12 @@ func _battle() -> void:
 		t.position = squad.nav.place(squad.nav.nearest(Vector3(-24.0 if t.team == "reef" else 24.0, 0, -9 + (i % 5) * 4)))
 		t.brain.reborn()
 		i += 1
+	scene.line_up()
+	var apart: bool = true
+	for a: PracticeTarget in scene.targets:
+		for b: PracticeTarget in scene.targets:
+			apart = apart and (a.team == b.team or a.position.distance_to(b.position) > 22.0)
+	check("both sides begin at their own end", apart)
 	var before: Array[int] = []
 	for p: Dictionary in scene.score.people:
 		before.append(p["kills"])
