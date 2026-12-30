@@ -589,7 +589,7 @@ func _cut() -> void:
 	var best: PracticeTarget = null
 	var close: float = reach + 0.25
 	for t: PracticeTarget in targets:
-		if t.down >= 0.0:
+		if t.down >= 0.0 or t.safe > 0.0:
 			continue
 		var to: Vector3 = t.global_position + Vector3.UP * 1.2 - from
 		var level: Vector3 = Vector3(to.x, 0, to.z)

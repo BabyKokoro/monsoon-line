@@ -50,16 +50,20 @@ Terakhir diperbarui: 30 Desember 2026
 
 - Bot yang bertarung (2D2a): bot melihat, mendengar, mengingat, memberi tahu rekan, menembak dengan recoil yang sama, mengisi peluru di balik tempat berlindung, melempar M67 dan flash, lari dari granat, memalingkan muka dari flash, dan bergerak dari ingatan saat buta. Badannya ikut membidik, berlutut, mengisi peluru, dan melempar. Di menu Training ada pilihan Enemies shoot, Friends shoot, dan Bot skill.
 
+- Masukan uji main bot (2D2a+): kebal 1 detik dengan badan tembus pandang yang berkedip, satu sniper per tim, pistol saat magazen habis, pisau, memungut senjata, menghindari flash sambil berjalan ke balik benda, mendengar isi ulang pemain, tingkat Expert, dan jumlah bot di menu. Tangan bot di magazen dan di tuas sniper memakai genggaman yang sama dengan tangan pemain.
+
 ## Belum ada
 
-- Bot yang naik ke loteng, memakai smoke dan decoy, atau memungut senjata.
+- Bot yang naik ke loteng atau memakai smoke dan decoy.
+- Voice over. Isinya sudah disepakati, lihat Combat.md bagian 7.
 - Batas skor dan layar hasil. Pencatat skornya sudah ada.
 - Model untuk senjata Shop.
 
 ## Berikutnya
 
-1. Update 3 bagian kedua (2D2b): pasang C4 di Training. Sekalian menempelkan radio di dada Luo Tieshan yang melayang sekitar 8 cm.
-2. Sesi khusus inspect per senjata.
+1. Voice over (2D2v): radio karakter dan komentator. Contoh suara dikirim ke pemilik proyek lebih dulu.
+2. Update 3 bagian kedua (2D2b): pasang C4 di Training, radio Luo Tieshan yang melayang sekitar 8 cm, serta bot yang naik ke loteng dan memakai smoke dan decoy.
+3. Sesi khusus inspect per senjata.
 
 Graphics check di laptop acuan perlu diulang untuk melihat hasil Bagian A.
 

@@ -47,6 +47,7 @@ var _sway_way: Vector3 = Vector3.FORWARD
 var _sway_age: float = 0.0
 var shaken: float = 0.0         # seconds until the aim is steady again after a blast
 var seen: float = 0.0           # seconds this one stays on the small map of the other side
+var safe: float = 0.0           # seconds in which this one cannot be hurt, after coming back
 var last_by: int = -1           # who hurt them last, and with what
 var last_with: String = "ironhorn"
 var dents: int = 0              # cuts the helmet has taken
@@ -94,6 +95,10 @@ func tick(delta: float) -> void:
 	_tumble(delta)
 	_quiet = maxf(0.0, _quiet - delta)
 	seen = maxf(0.0, seen - delta)
+	if safe > 0.0:
+		safe -= delta
+		if safe <= 0.0:
+			Fading.take_off(self)
 	shaken = maxf(0.0, shaken - delta)
 	_sway_age += delta
 	if _sway_age > 0.95:
@@ -135,10 +140,10 @@ func _go(delta: float) -> void:
 	aside = Vector3.ZERO
 	drift = Vector3.ZERO
 	velocity = velocity.move_toward(brain.wish * hold_back, QUICK * delta)
-	var throws: bool = arms.throwing >= 0.0
+	var throws: bool = arms.throwing >= 0.0 or arms.slashing >= 0.0
 	sink = move_toward(sink, maxf(brain.crouch_by(), 0.07 if throws else 0.0), delta * 1.9)
 	# Whoever throws steps into it: the left foot goes ahead, the weight first back and then over it.
-	split = move_toward(split, 0.24 if throws else 0.10 * arms.aim + 0.32 * sink, delta * 0.8)
+	split = move_toward(split, 0.24 if throws else 0.10 * arms.aim + 0.32 * sink, delta * (0.8 if arms.slashing < 0.0 else 1.6))
 	lunge = arms.weight()
 	var before: Vector3 = position
 	nav = brain.squad.nav
@@ -154,7 +159,7 @@ func eye_height() -> float:
 	return 1.62 - sink
 
 func may_skip() -> bool:
-	if arms.aim > 0.0 or arms.loading >= 0.0 or arms.throwing >= 0.0:
+	if arms.aim > 0.0 or arms.loading >= 0.0 or arms.throwing >= 0.0 or arms.slashing >= 0.0:
 		return false
 	return _jolt <= 0.01 and _cover <= 0.0 and stunned <= 0.0 and shaken <= 0.0 and sway <= 0.0 and down < 0.0
 
@@ -345,7 +350,14 @@ func shake(at: Vector3, strength: float) -> void:
 			_sway_age = 0.0
 			_sway_way = Vector3(away.x, 0.0, away.z).normalized()
 
+## A new life begins with a moment in which nothing can hurt. Everybody sees it: the body is see-through and blinks.
+func spare() -> void:
+	safe = Items.rule("safe")
+	Fading.put_on(self)
+
 func stun(seconds: float) -> void:
+	if safe > 0.0:
+		return
 	if brain and fights and down < 0.0:
 		brain.blinded(seconds)
 	stunned = maxf(stunned, seconds)
@@ -394,10 +406,12 @@ func _stand_up() -> void:
 			position = brain.squad.birthplace(team)
 			rotation.y = PI * 0.5 if team == "reef" else -PI * 0.5
 		brain.reborn()
+		if fights:
+			spare()
 
 ## Distance along the ray and the part that was hit. Same body proportions as the reference model.
 func trace(from: Vector3, dir: Vector3) -> Dictionary:
-	if down >= 0.0:
+	if down >= 0.0 or safe > 0.0:
 		return {}
 	var p: Vector3 = global_position
 	if (p + Vector3.UP - from - dir * (p + Vector3.UP - from).dot(dir)).length() > 1.4:
@@ -464,7 +478,7 @@ func blow(at: Vector3, strength: float) -> void:
 			strike({"part": "helmet_off", "which": i, "point": n.global_transform * n.get_aabb().get_center() - way.normalized() * 0.1}, way.normalized() * 1.6 * strength)
 
 func hurt(amount: float, head: bool, dir: Vector3 = Vector3.FORWARD, where: Vector3 = Vector3.INF, power: float = 1.0) -> void:
-	if down >= 0.0:
+	if down >= 0.0 or safe > 0.0:
 		return
 	harmed.emit(self, minf(amount, maxf(health, 0.0)))
 	health -= amount

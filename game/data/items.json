@@ -17,7 +17,8 @@
    "error": 2.3,
    "turn": 8.0,
    "pause": 0.62,
-   "throw": 6.0
+   "throw": 6.0,
+   "wits": 0.05
   },
   "normal": {
    "reaction": 0.3,
@@ -25,7 +26,8 @@
    "error": 1.55,
    "turn": 10.5,
    "pause": 0.42,
-   "throw": 3.5
+   "throw": 3.5,
+   "wits": 0.35
   },
   "hard": {
    "reaction": 0.22,
@@ -33,7 +35,17 @@
    "error": 0.95,
    "turn": 13.0,
    "pause": 0.28,
-   "throw": 1.8
+   "throw": 1.8,
+   "wits": 0.7
+  },
+  "expert": {
+   "reaction": 0.18,
+   "control": 0.86,
+   "error": 0.74,
+   "turn": 14.5,
+   "pause": 0.22,
+   "throw": 1.2,
+   "wits": 1.0
   }
  },
  "tempers": {
@@ -42,29 +54,45 @@
    "care": 0.25,
    "patience": 0.2,
    "throws": 0.35,
-   "quiet": 0.1
+   "quiet": 0.1,
+   "likes": "bulkhead"
   },
   "flanker": {
    "near": 10,
    "care": 0.5,
    "patience": 0.4,
    "throws": 0.4,
-   "quiet": 0.5
+   "quiet": 0.5,
+   "likes": "swiftlet"
   },
   "anchor": {
    "near": 16,
    "care": 0.65,
    "patience": 0.9,
    "throws": 0.4,
-   "quiet": 0.35
+   "quiet": 0.35,
+   "likes": "ironhorn"
   },
   "support": {
    "near": 12,
    "care": 0.5,
    "patience": 0.5,
    "throws": 0.8,
-   "quiet": 0.25
+   "quiet": 0.25,
+   "likes": "ironhorn"
+  },
+  "marksman": {
+   "near": 26,
+   "care": 0.7,
+   "patience": 1.0,
+   "throws": 0.15,
+   "quiet": 0.45,
+   "likes": "heron"
   }
+ },
+ "rules": {
+  "respawn": 5.0,
+  "safe": 1.0
  },
  "helmet": {
   "damage_share": 0.5

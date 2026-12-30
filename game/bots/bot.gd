@@ -3,11 +3,16 @@ extends RefCounted
 ## The mind of one fighter. It keeps what it has seen and heard, decides ten times a second what to do, and moves the aim like a hand does.
 ## The rules are in docs/AI_Behavior.md. All it knows about others comes in through saw(), heard(), told() and saw_fire().
 
-enum Doing {PATROL, FIGHT, COVER, HUNT, HOLD, THROW, FLEE}
+enum Doing {PATROL, FIGHT, COVER, HUNT, HOLD, THROW, FLEE, TAKE}
 const THINK: float = 0.1
 const CROUCH: float = 0.44       # metres the knees give way
 const FADE: float = 11.0         # seconds until a sure memory is gone
 const CHEST: float = 1.25
+const DRAW: float = 0.46         # seconds to change what is in the hands, as for the player
+const SECOND: String = "tern"
+const KNIFE: String = "kelp_knife"
+const SLASH: float = 0.52
+const STAB: float = 0.62
 
 var body: PracticeTarget
 var squad: BotSquad
@@ -30,6 +35,19 @@ var fired: int = 0
 var rounds: int = 0
 var spare: int = 0
 var grenades: Array[String] = []
+var _first: String = ""          # what it comes back with
+var main: String = ""            # the big gun, in the hands or not
+var bag: Dictionary = {}         # gun -> rounds and spare rounds, of those that are not in the hands
+var _drawing: float = 0.0
+var _slash: float = -1.0         # seconds since the knife began to move
+var _slash_done: bool = false
+var _stab: bool = false
+var _rest: float = 0.0
+var _gun: Pickup = null          # the gun on the ground it is on its way to
+var _took: bool = false          # one better gun in a life is enough
+var _open_until: float = -1.0    # until when somebody near is known to be loading
+var _haunts: Array[Vector3] = [] # where enemies have fired from, the last ones
+var _watch: float = 0.0          # the way to look while waiting for nobody in particular
 var _clock: float = 0.0
 var _think: float = 0.0
 var _since: float = 0.0          # seconds in what it does now
@@ -78,6 +96,7 @@ var _throw_speed: Vector3 = Vector3.ZERO
 var _thrown: bool = false
 var _look_off: float = 0.0       # seconds to keep the eyes away from a flash
 var _look_off_from: Vector3 = Vector3.ZERO
+var _own_flash: bool = false
 
 func _init(who: PracticeTarget, group: BotSquad, kind: String) -> void:
 	body = who
@@ -87,14 +106,37 @@ func _init(who: PracticeTarget, group: BotSquad, kind: String) -> void:
 	_think = rng.randf() * THINK
 	_arm()
 
+func wits() -> float:
+	return skill()["wits"]
+
+func has_gun() -> bool:
+	return data.has("rpm")
+
+func left_in(id: String) -> Array:
+	return [rounds, spare] if id == body.weapon_id else bag.get(id, [0, 0])
+
 func skill() -> Dictionary:
 	return Items.skill(squad.level)
 
 func _arm() -> void:
-	data = Items.weapon(body.weapon_id)
-	rounds = int(data["magazine"])
-	spare = int(data["reserve"])
+	if main.is_empty():
+		main = body.weapon_id
+		_first = main
+	main = _first
+	bag = {KNIFE: [0, 0]}
+	for id: String in [main, SECOND]:
+		bag[id] = [int(Items.weapon(id)["magazine"]), int(Items.weapon(id)["reserve"])]
+	if body.weapon_id != main:
+		body.hold(main)
+	data = Items.weapon(main)
+	rounds = bag[main][0]
+	spare = bag[main][1]
 	_loading = 0.0
+	_drawing = 0.0
+	_slash = -1.0
+	_gun = null
+	_took = false
+	_open_until = -1.0
 	grenades = []
 	if rng.randf() < 0.35 + float(temper["throws"]) * 0.6:
 		grenades.append("squall")
@@ -107,11 +149,15 @@ func reborn() -> void:
 	rumours.clear()
 	blind = 0.0
 	_look_off = 0.0
+	_own_flash = false
 	_covered_at = -99.0
 	_covers_asked = -99.0
 	recoil = Vector2.ZERO
 	_heat = 0.0
 	_burst = 0
+	_pause = 0.0
+	_since_shot = 9.0
+	_rest = 0.0
 	crouched = false
 	wish = Vector3.ZERO
 	yaw = body.rotation.y
@@ -127,6 +173,11 @@ func reborn() -> void:
 
 ## The brain has been switched off away from the route.
 func dismiss() -> void:
+	_drawing = 0.0
+	_switch(main)
+	_drawing = 0.0
+	_slash = -1.0
+	body.arms.slashing = -1.0
 	known.clear()
 	rumours.clear()
 	blind = 0.0
@@ -187,6 +238,9 @@ func not_seen(n: int) -> void:
 			m["at"] = m["at"] + (squad.speed_of(n) * Vector3(1, 0, 1)).limit_length(4.0) * 0.35
 
 func heard(at: Vector3, far: float, by: int, kind: String) -> void:
+	# Whoever is loading cannot shoot: the clever ones know what that is worth.
+	if kind == "reload" and rng.randf() < 0.25 + 0.75 * wits():
+		_open_until = _clock + 2.2
 	if sees(by):
 		return
 	var wrong: float = 0.7 + far * 0.10
@@ -197,6 +251,9 @@ func saw_fire(at: Vector3) -> void:
 	# The direction is clear, the distance is a guess.
 	var to: Vector3 = at - eyes()
 	_suspect(eyes() + to * rng.randf_range(0.85, 1.15), 0.8)
+	_haunts.append(Vector3(at.x, 0.0, at.z))
+	if _haunts.size() > 5:
+		_haunts.pop_front()
 
 func told(n: int, at: Vector3) -> void:
 	if sees(n):
@@ -255,7 +312,12 @@ func tick(delta: float) -> void:
 	_clock += delta
 	_since += delta
 	blind = maxf(0.0, blind - delta)
-	_look_off = maxf(0.0, _look_off - delta)
+	if _look_off > 0.0:
+		_look_off -= delta
+		if _look_off <= 0.0 and _own_flash:
+			_own_flash = false   # it has gone off: in, while they see nothing
+			_way = []
+			_do(Doing.HUNT, 0.0)
 	_look_way = 0.55 * sin(_clock * 0.9 + body.number)   # who walks about looks to both sides
 	_since_shot += delta
 	if not squad.awake or not body.fights:
@@ -268,6 +330,8 @@ func tick(delta: float) -> void:
 	for r: Dictionary in rumours:
 		r["sure"] = float(r["sure"]) - delta / FADE
 	rumours = rumours.filter(func(r: Dictionary) -> bool: return r["sure"] > 0.05)
+	_drawing = maxf(0.0, _drawing - delta)
+	_rest = maxf(0.0, _rest - delta)
 	_load(delta)
 	_think -= delta
 	if _think <= 0.0:
@@ -279,7 +343,10 @@ func tick(delta: float) -> void:
 	while left > 0.0:
 		_point(minf(left, 1.0 / 60.0))
 		left -= 1.0 / 60.0
-	_shoot(delta)
+	if has_gun():
+		_shoot(delta)
+	else:
+		_cut(delta)
 	body.arms.pitch = pitch
 	body.look_at_point = _track + Vector3.UP * 0.2 if sees(_target) else Vector3.INF
 
@@ -288,7 +355,7 @@ func crouch_by() -> float:
 
 ## Where the gun (or, with the gun down, the body) turns to.
 func facing() -> float:
-	if body.arms.aim > 0.05 or body.arms.want_aim or doing == Doing.THROW:
+	if body.arms.aim > 0.05 or body.arms.want_aim or doing == Doing.THROW or (not has_gun() and sees(_target)):
 		return yaw
 	if _look_off > 0.0:
 		return atan2(body.global_position.x - _look_off_from.x, body.global_position.z - _look_off_from.z)
@@ -355,11 +422,12 @@ func _decide() -> void:
 			_look_off = maxf(0.1, bright.fuse - bright.life + 0.12)
 			_look_off_from = bright.global_position
 			_burst = 0
+			_away_from(bright.global_position)
 	if _look_off > 0.0 and not sees(_target):
-		# Waiting for the flash, with the back to it.
-		_way = []
+		# The face turns away, and the feet go on: behind something, or at least to the side.
 		body.arms.want_aim = false
-		_do(Doing.HOLD, 0.3)
+		if _way.is_empty() and _loading <= 0.0 and has_gun() and rounds < int(data["magazine"]) * 0.8 and spare > 0:
+			_reload()
 		return
 	if blind > 0.0:
 		body.arms.want_aim = false
@@ -372,12 +440,23 @@ func _decide() -> void:
 	if seen:
 		_fight()
 		return
+	if _wants_gun():
+		return
 	if not _spot.is_finite():
+		if doing == Doing.HOLD and _since < _for:
+			_stand_watch()
+			return
 		_patrol()
 		return
 	# Something is there, but not to be seen.
-	if _loading <= 0.0 and rounds < int(data["magazine"]) * 0.45 and spare > 0:
+	_back_to_main()
+	if has_gun() and _loading <= 0.0 and rounds < int(data["magazine"]) * 0.45 and spare > 0:
 		_reload()
+	if _clock < _open_until and body.global_position.distance_to(_spot) < 14.0:
+		# Now, before the magazine is in.
+		_hunt()
+		_pace = Player.RUN
+		return
 	if _may_throw():
 		return
 	if doing == Doing.HOLD and _since < _for:
@@ -392,7 +471,7 @@ func _decide() -> void:
 func _stand_watch() -> void:
 	_way = []
 	crouched = crouched or (_since < 0.2 and rng.randf() < 0.25)
-	body.arms.want_aim = _loading <= 0.0
+	body.arms.want_aim = _loading <= 0.0 and has_gun()
 
 func _fight() -> void:
 	var m: Dictionary = known[_target]
@@ -403,12 +482,14 @@ func _fight() -> void:
 		_side_left = 0.0
 		if rng.randf() < 0.5:
 			_side = -_side
-	body.arms.want_aim = _loading <= 0.0
+	body.arms.want_aim = _loading <= 0.0 and has_gun()
+	if _choose_weapon(m, far):
+		return
 	var hurt: bool = _clock - _hurt_at < 1.2 and body.health < 30.0 + 45.0 * float(temper["care"])
-	if (_loading > 0.0 or rounds <= 0 or hurt) and _clock - _covers_asked > 1.0 and not body.frozen:
+	if (_loading > 0.0 or (has_gun() and rounds <= 0) or hurt) and _clock - _covers_asked > 1.0 and not body.frozen:
 		if _go_behind(m["at"], 0.0):
 			return
-	if rounds <= 0 and _loading <= 0.0:
+	if has_gun() and rounds <= 0 and _loading <= 0.0:
 		_reload()
 	if body.frozen:
 		return
@@ -417,6 +498,8 @@ func _fight() -> void:
 	if _side_left > 0.0:
 		return
 	_side_left = rng.randf_range(0.45, 1.25)
+	if data["class"] == "Sniper" and far > 9.0:
+		_side_left += 1.2   # one good shot, then another place
 	var to: Vector3 = ((m["at"] as Vector3) - body.global_position) * Vector3(1, 0, 1)
 	to = to.normalized()
 	var across: Vector3 = Vector3.UP.cross(to)
@@ -446,12 +529,13 @@ func _free_line(height: float, feet: Vector3) -> bool:
 func _in_cover(seen: bool) -> void:
 	if _arrived():
 		crouched = _low_cover
-		if _loading <= 0.0 and rounds < int(data["magazine"]) * 0.7 and spare > 0:
+		_back_to_main()
+		if has_gun() and _loading <= 0.0 and rounds < int(data["magazine"]) * 0.7 and spare > 0:
 			_reload()
-		body.arms.want_aim = _loading <= 0.0
+		body.arms.want_aim = _loading <= 0.0 and has_gun()
 	else:
 		crouched = false
-		body.arms.want_aim = seen and _loading <= 0.0
+		body.arms.want_aim = seen and _loading <= 0.0 and has_gun()
 
 ## To the nearest place where something stands between this one and the danger. wrong: metres that memory may be off by.
 func _go_behind(danger: Vector3, wrong: float) -> bool:
@@ -512,7 +596,7 @@ func _run_from(at: Vector3) -> bool:
 func _hunt() -> void:
 	var far: float = Vector2(body.global_position.x - _spot.x, body.global_position.z - _spot.z).length()
 	crouched = false
-	body.arms.want_aim = far < 17.0 and _loading <= 0.0
+	body.arms.want_aim = far < 17.0 and _loading <= 0.0 and has_gun()
 	_pace = Player.RUN if far > 15.0 else Player.WALK
 	if body.frozen:
 		return
@@ -527,6 +611,8 @@ func _hunt() -> void:
 			return
 	if _way.is_empty() or _way[_way.size() - 1].distance_to(_spot) > 3.0:
 		_walk_to(_spot)
+		if far > 12.0 and rng.randf() < 0.55 * wits():
+			_go_round()
 
 func _doubt(by: float) -> void:
 	for n: int in known:
@@ -546,11 +632,23 @@ func _patrol() -> void:
 		_do(Doing.PATROL, 0.0)
 		_way = []
 		_lane = ""
-	if _loading <= 0.0 and rounds < int(data["magazine"]) * 0.7 and spare > 0:
+	_back_to_main()
+	if has_gun() and _loading <= 0.0 and rounds < int(data["magazine"]) * 0.7 and spare > 0:
 		_reload()
 	if not _way.is_empty():
 		return
 	var lanes: Dictionary = squad.scene.map.paths
+	# The patient ones stay a while and watch, the marksman most of all.
+	if not _lane.is_empty() and doing == Doing.PATROL and rng.randf() < float(temper["patience"]) * 0.45 - 0.12:
+		_watch = _long_view()
+		_do(Doing.HOLD, 2.0 + 4.0 * float(temper["patience"]) * rng.randf())
+		return
+	# Who remembers from where the others like to shoot looks there again.
+	if not _haunts.is_empty() and rng.randf() < 0.3 * wits():
+		var place: Vector3 = _haunts.pop_at(rng.randi() % _haunts.size())
+		_pace = Player.WALK if body.global_position.distance_to(place) < 14.0 else Player.RUN
+		_walk_to(place)
+		return
 	if _lane.is_empty():
 		# The nearest place on one of the lanes, and on towards the far side.
 		var names: Array = lanes.keys()
@@ -623,7 +721,7 @@ func _walk(delta: float) -> void:
 		if doing in [Doing.PATROL, Doing.HUNT]:
 			_think = minf(_think, 0.02)
 		return
-	if doing == Doing.THROW:
+	if doing == Doing.THROW or _steady():
 		return
 	var to: Vector3 = (_way[_step] - here) * Vector3(1, 0, 1)
 	var aiming: bool = body.arms.aim > 0.4
@@ -658,11 +756,11 @@ func _around_others(dir: Vector3) -> Vector3:
 		var at: Vector3
 		if n < squad.scene.targets.size():
 			var t: PracticeTarget = squad.scene.targets[n]
-			if t == body or t.down >= 0.0:
+			if t == body or t.down >= 0.0 or (t.number == _target and not has_gun()):
 				continue
 			at = t.global_position
 		else:
-			if not squad.alive(squad.scene.me):
+			if not squad.alive(squad.scene.me) or (squad.scene.me == _target and not has_gun()):
 				continue
 			at = squad.scene.player.global_position
 		var to: Vector3 = (at - body.global_position) * Vector3(1, 0, 1)
@@ -683,7 +781,7 @@ func _around_others(dir: Vector3) -> Vector3:
 
 # ---------- hands ----------
 func _reload() -> void:
-	if _loading > 0.0 or rounds >= int(data["magazine"]) or spare <= 0:
+	if not has_gun() or _loading > 0.0 or _drawing > 0.0 or rounds >= int(data["magazine"]) or spare <= 0:
 		return
 	_burst = 0
 	_load_time = float(data["reload"])
@@ -706,8 +804,6 @@ func _load(delta: float) -> void:
 		rounds += more
 		spare -= more
 		body.arms.loading = -1.0
-		if more == 0 and rounds == 0:
-			spare = int(data["magazine"])
 
 func _off_target() -> float:
 	var to: Vector3 = _aim_point() - eyes()
@@ -716,7 +812,8 @@ func _off_target() -> float:
 func _aim_point() -> Vector3:
 	if sees(_target):
 		return _track
-	return _spot + Vector3.UP * CHEST if _spot.is_finite() else eyes() + Vector3(sin(yaw), 0, cos(yaw)) * 5.0
+	var ahead: float = _watch if doing == Doing.HOLD else yaw
+	return _spot + Vector3.UP * CHEST if _spot.is_finite() else eyes() + Vector3(sin(ahead), 0, cos(ahead)) * 5.0
 
 ## The aim swings to its goal, goes a little too far, and comes back, as a hand on a mouse does. It never quite rests.
 func _point(delta: float) -> void:
@@ -729,7 +826,7 @@ func _point(delta: float) -> void:
 			_run = Vector3.ZERO
 			_head = rng.randf() < 0.05 + 0.30 * float(k["control"])
 			_off_left = 0.0
-		_on_target += delta
+		_on_target = _on_target + delta if not squad.is_safe(_target) else 0.01   # no taking aim at somebody who blinks
 		# The hand goes along with whoever runs, and is fooled for a moment by every change of direction.
 		_run = _run.lerp(squad.speed_of(_target), 1.0 - exp(-delta * 1.6 / float(k["reaction"])))
 		_track += _run * delta * (0.55 + 0.5 * float(k["control"]))
@@ -740,6 +837,8 @@ func _point(delta: float) -> void:
 	if _off_left <= 0.0:
 		_off_left = rng.randf_range(0.26, 0.50)
 		var wide: float = float(k["error"]) * lerpf(1.35, 0.62, smoothstep(0.0, 1.3, _on_target))
+		if data["class"] == "Sniper" and body.arms.aim > 0.9:
+			wide *= 0.42   # through the scope
 		wide *= 1.0 + 0.45 * minf(1.0, body.velocity.length() / Player.RUN) + minf(1.0, body.shaken)
 		if seen:
 			var to: Vector3 = (_track - eyes()).normalized()
@@ -757,7 +856,7 @@ func _point(delta: float) -> void:
 	elif doing == Doing.THROW:
 		goal_yaw = atan2(_throw_speed.x, _throw_speed.z)
 		goal_pitch = 0.0
-	elif not body.arms.want_aim:
+	elif not body.arms.want_aim and has_gun():
 		# With the gun down the aim goes where the body goes.
 		goal_yaw = body.rotation.y
 		goal_pitch = 0.0
@@ -772,6 +871,15 @@ func _point(delta: float) -> void:
 	yaw = wrapf(yaw + _turning.x * delta, -PI, PI)
 	pitch = clampf(pitch + _turning.y * delta, -1.2, 1.2)
 
+## Those who know better stand still for the shot: a running gun scatters.
+func _steady() -> bool:
+	if doing != Doing.FIGHT or not has_gun() or not sees(_target) or _loading > 0.0 or rounds <= 0:
+		return false
+	var far: float = eyes().distance_to(_track)
+	if data["class"] == "Sniper":
+		return far > 9.0 and _since_shot > 0.8 and _on_target < 3.5
+	return far > 9.0 and wits() > 0.5 and (_burst > 0 or (_pause < 0.12 and _pause > -0.6))
+
 func _stance() -> String:
 	var v: float = body.velocity.length()
 	return "crouch" if crouched and v < 0.6 else ("stand" if v < 0.6 else ("walk" if v < Player.LOUD else "run"))
@@ -783,7 +891,7 @@ func _shoot(delta: float) -> void:
 	if _since_shot > 60.0 / float(data["rpm"]) + 0.24:
 		_in_a_row = 0
 	_pause -= delta
-	if not body.fights or not squad.awake or rounds <= 0 or _loading > 0.0 or body.arms.throwing >= 0.0 or _look_off > 0.0:
+	if not body.fights or not squad.awake or rounds <= 0 or _loading > 0.0 or _drawing > 0.0 or body.arms.throwing >= 0.0 or _look_off > 0.0:
 		_burst = 0
 		return
 	var gap: float = 60.0 / float(data["rpm"])
@@ -792,12 +900,15 @@ func _shoot(delta: float) -> void:
 	var far: float = eyes().distance_to(_aim_point())
 	# Right after somebody has gone behind a corner the burst still goes on for a moment.
 	var just_gone: bool = not seen and _target >= 0 and known.has(_target) and _clock - float(known[_target]["last"]) < 0.35
-	if blind > 0.0:
-		seen = false
+	if blind > 0.0 or (seen and squad.is_safe(_target)):
+		seen = false   # nobody wastes a round on somebody who blinks
+	var scoped: bool = data["class"] == "Sniper"
+	if scoped and (body.velocity.length() > 0.6 or _on_target < 0.85 - 0.45 * wits()) and far > 5.0:
+		return   # a rifle like this is only true from a still hand
 	if _burst <= 0:
 		if not seen or _pause > 0.0 or body.arms.aim < (0.85 if far > 5.0 else 0.35):
 			return
-		if _off_target() > maxf(atan(0.45 / maxf(far, 0.5)), deg_to_rad(float(skill()["error"]) * (1.2 if _run.length() < 1.0 else 1.8))):
+		if _off_target() > maxf(atan(0.45 / maxf(far, 0.5)), deg_to_rad(float(skill()["error"]) * (1.2 if _run.length() < 1.0 else 1.8))) * (1.0 + maxf(0.0, _on_target - 1.2) if scoped else 1.0):
 			return
 		if single:
 			_burst = 1
@@ -830,12 +941,14 @@ func _one_shot() -> void:
 	_burst -= 1
 	rounds -= 1
 	fired += 1
+	if data["class"] == "Sniper":
+		body.arms.bolting = 0.0
 	body.arms.kick = minf(1.6, body.arms.kick + (1.0 if data["class"] != "Shotgun" else 1.6))
 
 # ---------- throwing ----------
 ## Is it worth a grenade, and does the arc reach the place?
 func _may_throw() -> bool:
-	if grenades.is_empty() or _loading > 0.0 or body.frozen or not squad.may_throw(body.team) or _clock - _hurt_at < 0.8:
+	if grenades.is_empty() or _loading > 0.0 or _drawing > 0.0 or not has_gun() or body.frozen or not squad.may_throw(body.team) or _clock - _hurt_at < 0.8:
 		return false
 	var far: float = Vector2(body.global_position.x - _spot.x, body.global_position.z - _spot.z).length()
 	if far < 7.0 or far > 17.0 or rng.randf() > 0.12 * float(temper["throws"]):
@@ -905,4 +1018,202 @@ func _throwing() -> void:
 	squad.scene.bot_throws(body, body.arms.item, eyes() + ahead * 0.35 - Vector3.UP.cross(ahead).normalized() * 0.18, _throw_speed)
 	if body.arms.item == "whiteout":
 		_look_off = 1.75
+		_own_flash = true
 		_look_off_from = _spot
+		_away_from(_spot)
+
+# ---------- what is in the hands ----------
+func _switch(id: String) -> void:
+	if id == body.weapon_id or _drawing > 0.0:
+		return
+	bag[body.weapon_id] = [rounds, spare]
+	_loading = 0.0
+	_burst = 0
+	_slash = -1.0
+	recoil = Vector2.ZERO
+	_heat = 0.0
+	body.arms.loading = -1.0
+	body.hold(id)
+	data = Items.weapon(id)
+	rounds = bag[id][0]
+	spare = bag[id][1]
+	_drawing = DRAW
+	body.arms.aim = 0.0
+	squad.scene.bot_draws(body)
+
+func _back_to_main() -> void:
+	var second: Array = left_in(SECOND)
+	if left_in(main)[0] + left_in(main)[1] > 0:
+		_switch(main)
+	else:
+		_switch(SECOND if second[0] + second[1] > 0 else KNIFE)   # nobody walks about with an empty rifle
+
+## With an enemy in sight: is this the right thing to hold? Returns true when the knife decides about the feet.
+func _choose_weapon(m: Dictionary, far: float) -> bool:
+	if _drawing > 0.0:
+		return false
+	var second: Array = left_in(SECOND)
+	if body.weapon_id == main:
+		# An empty magazine and somebody near: the pistol is quicker than a new one.
+		if rounds <= 0 and far < 16.0 and second[0] > 0 and (_loading <= 0.0 or _loading > _load_time * 0.35):
+			_switch(SECOND)
+		elif data["class"] == "Sniper" and far < 7.0 and second[0] > 0 and _loading <= 0.0:
+			_switch(SECOND)
+		elif rounds + spare <= 0:
+			_switch(SECOND if second[0] + second[1] > 0 else KNIFE)
+		elif _behind(far) and not body.frozen and _since < 0.3 and rng.randf() < 0.45 - float(temper["near"]) * 0.02:
+			_switch(KNIFE)   # they have not noticed anything
+	elif body.weapon_id == SECOND:
+		if rounds <= 0:
+			if far < 2.6 and not body.frozen:
+				_switch(KNIFE)
+			elif left_in(main)[0] > 0:
+				_switch(main)
+			elif second[1] <= 0 and left_in(main)[1] <= 0:
+				_switch(KNIFE)
+		elif Items.weapon(main)["class"] == "Sniper" and far > 13.0 and left_in(main)[0] > 0:
+			_switch(main)
+	if body.weapon_id != KNIFE:
+		return false
+	# With the knife there is only one way: to them. Unless they are too far and there is something to shoot with.
+	if (far > 6.5 or (far > 3.0 and not _behind(far))) and left_in(main)[0] + left_in(main)[1] + second[0] > 0:
+		_switch(main if left_in(main)[0] > 0 or second[0] <= 0 else SECOND)
+		return false
+	crouched = false
+	_pace = Player.RUN
+	_way = PackedVector3Array([m["at"]]) if squad.nav.straight(squad.nav.nearest(body.global_position), squad.nav.nearest(m["at"])) else squad.nav.way(body.global_position, m["at"])
+	_step = 0
+	if far < 1.15:
+		_way = []   # near enough: not past them
+	return true
+
+func _behind(far: float) -> bool:
+	var to: Vector3 = ((known[_target]["at"] as Vector3) - body.global_position) * Vector3(1, 0, 1)
+	return far < 6.0 and squad.faces(_target).dot(to.normalized()) > 0.6
+
+func _cut(delta: float) -> void:
+	if _slash >= 0.0:
+		_slash += delta
+		body.arms.slashing = _slash
+		if _slash > (0.20 if _stab else 0.17) and not _slash_done:
+			_slash_done = true
+			squad.cut(self, _stab)
+		if _slash > (STAB if _stab else SLASH):
+			_slash = -1.0
+			body.arms.slashing = -1.0
+		return
+	if not body.fights or not squad.awake or _drawing > 0.0 or _rest > 0.0 or blind > 0.0 or not sees(_target) or squad.is_safe(_target):
+		return
+	var far: float = Vector2(squad.feet(_target).x - body.global_position.x, squad.feet(_target).z - body.global_position.z).length()
+	if far < float(data["reach"]) + 0.15 and _off_target() < 0.6:
+		_slash = 0.0
+		_slash_done = false
+		_stab = _behind(far) or rng.randf() < 0.3
+		_rest = float(data["stab_delay"]) if _stab else 0.0
+		body.arms.stabs = _stab
+
+## A gun on the ground, seen on the way: worth it when nothing is left to shoot, or when it is the kind this one likes.
+func _wants_gun() -> bool:
+	if body.frozen:
+		return false
+	if doing == Doing.TAKE:
+		if not is_instance_valid(_gun) or not squad.scene.guns_on_ground().has(_gun) or _since > 6.0:
+			_gun = null
+			_do(Doing.PATROL, 0.0)
+			return false
+		if Vector2(_gun.global_position.x - body.global_position.x, _gun.global_position.z - body.global_position.z).length() < 0.9:
+			_take_gun()
+		elif _way.is_empty():
+			_walk_to(_gun.global_position)
+		return doing == Doing.TAKE
+	var empty: bool = left_in(main)[0] + left_in(main)[1] <= 0
+	if not empty and (_took or _spot.is_finite() or main == temper["likes"]):
+		return false
+	var space: PhysicsDirectSpaceState3D = body.get_world_3d().direct_space_state
+	for p: Pickup in squad.scene.guns_on_ground():
+		var far: float = p.global_position.distance_to(body.global_position)
+		if not p.resting or far > 12.0 or p.global_position.y > 0.5 or p.ammo + p.reserve <= 0 or p.id == SECOND or not (empty or p.id == temper["likes"]):
+			continue
+		if not space.intersect_ray(Ray.make(eyes(), p.global_position + Vector3.UP * 0.25)).is_empty():
+			continue
+		_gun = p
+		_do(Doing.TAKE, 6.0)
+		_pace = Player.RUN
+		crouched = false
+		body.arms.want_aim = false
+		_walk_to(p.global_position)
+		return true
+	return false
+
+func _take_gun() -> void:
+	var old: String = main
+	var left: Array = left_in(old)
+	bag.erase(old)
+	squad.scene.bot_takes(body, _gun, old, left[0], left[1])
+	main = _gun.id
+	bag[main] = [_gun.ammo, _gun.reserve]
+	_gun = null
+	_took = true
+	if body.weapon_id == old:
+		bag[old] = [0, 0]
+	if body.weapon_id == main:
+		rounds = bag[main][0]
+		spare = bag[main][1]
+	else:
+		_drawing = 0.0
+		_loading = 0.0
+		var kept: Dictionary = {main: bag[main], SECOND: left_in(SECOND)}
+		_switch(main)
+		bag = {KNIFE: [0, 0], SECOND: kept[SECOND], main: kept[main]}
+	_do(Doing.PATROL, 0.0)
+
+# ---------- cleverness ----------
+## Behind something, away from a bright light. With nothing near, a few steps to the side.
+func _away_from(at: Vector3) -> void:
+	if body.frozen or _go_behind(at, 0.0):
+		return
+	var out: Vector3 = ((body.global_position - at) * Vector3(1, 0, 1)).normalized()
+	for turn: float in [0.0, 0.7, -0.7, 1.4, -1.4]:
+		var to: Vector3 = body.global_position + Basis(Vector3.UP, turn) * out * 3.0
+		if squad.nav.can_stand(to):
+			_pace = Player.RUN
+			_walk_to(to)
+			return
+
+## Not the way the others take: over another lane, so that the enemy is reached from the side.
+func _go_round() -> void:
+	var lanes: Dictionary = squad.scene.map.paths
+	var straight: float = BotNav.length_of(_way, body.global_position)
+	var name: String = lanes.keys()[rng.randi() % lanes.size()]
+	var line: PackedVector3Array = lanes[name]
+	var middle: Vector3 = (body.global_position + _spot) * 0.5
+	var best: Vector3 = Vector3.INF
+	var score: float = 1e9
+	for i: int in range(0, line.size(), 2):
+		var far: float = line[i].distance_to(middle)
+		if far < score and far > 5.0:
+			score = far
+			best = line[i]
+	if not best.is_finite():
+		return
+	var first: PackedVector3Array = squad.nav.way(body.global_position, best)
+	var then: PackedVector3Array = squad.nav.way(best, _spot)
+	if first.is_empty() or then.is_empty() or BotNav.length_of(first, body.global_position) + BotNav.length_of(then, best) > straight * 1.7 + 4.0:
+		return
+	first.append_array(then)
+	_way = first
+	_step = 0
+
+## Of eight ways, the one with the longest free view: that is where somebody who waits looks.
+func _long_view() -> float:
+	var space: PhysicsDirectSpaceState3D = body.get_world_3d().direct_space_state
+	var best: float = body.rotation.y
+	var most: float = 0.0
+	for i: int in 8:
+		var a: float = TAU * i / 8.0
+		var hit: Dictionary = space.intersect_ray(Ray.make(eyes(), eyes() + Vector3(sin(a), 0, cos(a)) * 60.0))
+		var far: float = (60.0 if hit.is_empty() else eyes().distance_to(hit["position"])) * rng.randf_range(0.8, 1.2)
+		if far > most:
+			most = far
+			best = a
+	return best

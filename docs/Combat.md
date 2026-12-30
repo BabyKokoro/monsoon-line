@@ -203,3 +203,30 @@ Target uji setinggi 1,8 meter dan tidak bergerak. Bidikan awal selalu tepat di d
 ## 6. Bot
 
 Bot memakai fungsi tembakan yang sama. Mereka mengalami recoil, menahannya sesuai kemampuan, dan ikut meleset. Rinciannya di AI_Behavior.md.
+
+## 7. Voice over (rencana, PR berikutnya)
+
+Semua berbahasa Inggris. Suara karakter mengikuti jenis kelaminnya.
+
+| Radio karakter, hanya terdengar oleh tim | Ucapan |
+|---|---|
+| Granat | "Grenade out!", "Fire in the hole!" |
+| Flash, smoke, decoy | "Flashbang!", "Smoke out!", "Decoy out!" |
+| Kill | "Enemy down!", "Enemy has fallen!", "Target down!" |
+| Terdesak | "Help at Pier!" dan tempat lain. Rekan yang mendengarnya datang membantu |
+| Mengisi peluru | "Reloading!" |
+| Awal ronde Bomb | "Go go go!" |
+
+Saat mati ada teriakan "Arkhh!" yang terdengar oleh siapa pun di dekatnya.
+
+| Komentator, hanya untuk kill pemain | Syarat |
+|---|---|
+| "Headshot!" | Kill kepala |
+| "Chain Headshot!" | Kill kepala beruntun |
+| "Double Kill!", "Triple Kill!" | Kill beruntun kedua dan ketiga |
+| "Chain Killer!" | Kill beruntun keempat dan seterusnya |
+| "Piercing Shot!" | Satu peluru sniper menewaskan lebih dari satu orang |
+| "Chain Slugger!" | Kill pisau beruntun, mulai yang kedua |
+| "Chain Stopper!" | Menewaskan musuh yang sudah lebih dari 3 kill beruntun |
+
+Jika beberapa syarat terpenuhi sekaligus, yang paling langka diucapkan dan sisanya tampil sebagai tulisan. Volume suara dan komentator bisa diatur di menu.

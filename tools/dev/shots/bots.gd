@@ -37,24 +37,30 @@ func go() -> void:
 	s.set_process(false)
 	s.weapons.set_process(false)
 	var at: Vector3 = _open_place(4.0)
-	for who: int in [0, 5, 3]:
+	for who: int in [0, 5, 3] if OS.get_environment("ONLY") != "new" else [0, 5]:
 		var t: PracticeTarget = s.targets[who]
-		for pose: Array in [["carry", 0], ["aim", 0], ["crouch", 0], ["up", 0], ["load", 0.42], ["pull", 0.56], ["swing", 0.67], ["let_go", 0.735], ["follow", 0.84], ["after", 0.93], ["low", 0.56], ["low_go", 0.735], ["low_after", 0.9]]:
+		for pose: Array in [["carry", 0], ["aim", 0], ["crouch", 0], ["up", 0], ["load", 0.42], ["load_mag", 0.14], ["pull", 0.56], ["swing", 0.67], ["let_go", 0.735], ["follow", 0.84], ["after", 0.93], ["low", 0.56], ["low_go", 0.735], ["low_after", 0.9], ["pistol", 0], ["cut_from", 0.09], ["cut_to", 0.26], ["stab_from", 0.09], ["stab_to", 0.26], ["bolt", 0.35], ["bolt_back", 0.54], ["safe", 0]]:
 			var ask: String = OS.get_environment("ONLY")
-			if ask and not String(pose[0]).contains(ask) and not (ask == "throw" and float(pose[1]) > 0.5): continue
+			if ask and not String(pose[0]).contains(ask) and not (ask == "throw" and float(pose[1]) > 0.5) and not (ask == "new" and pose[0] in ["pistol", "cut_from", "cut_to", "stab_from", "stab_to", "bolt", "bolt_back", "safe", "load", "load_mag"]): continue
 			t._stand_up(); t.fights = true
 			t.position = at; t.rotation.y = 0.0
 			var b: Bot = t.brain
 			b.reborn()
 			var n: int = 90
-			t.arms.start_throw("squall", String(pose[0]).begins_with("low")) if float(pose[1]) > 0.5 else null
+			var way: String = pose[0]
+			t.hold("tern" if way == "pistol" else ("kelp_knife" if way.begins_with("cut") or way.begins_with("stab") else ("heron" if way.begins_with("bolt") else Practice.CARRY[who])))
+			t.arms.stabs = way.begins_with("stab")
+			if way == "safe": Fading.put_on(t)
+			t.arms.start_throw("squall", String(pose[0]).begins_with("low")) if float(pose[1]) > 0.5 and not String(pose[0]).begins_with("bolt") else null
 			for i: int in n:
 				b.crouched = pose[0] == "crouch"
-				t.arms.want_aim = pose[0] in ["aim", "crouch", "up"]
+				t.arms.want_aim = pose[0] in ["aim", "crouch", "up", "pistol", "bolt", "bolt_back", "safe", "load", "load_mag"]
 				b.yaw = 0.0; b.pitch = 0.35 if pose[0] == "up" else 0.0
 				t.arms.pitch = b.pitch
-				if pose[0] == "load": t.arms.loading = pose[1]
+				if way.begins_with("load"): t.arms.loading = pose[1]
 				if t.arms.throwing >= 0.0: t.arms.throwing = pose[1]
+				if way.begins_with("cut") or way.begins_with("stab"): t.arms.slashing = pose[1]
+				if way.begins_with("bolt"): t.arms.bolting = pose[1]
 				t.arms.tick(1.0 / 60.0)
 				t._go(1.0 / 60.0)
 				t.arms.lean()
@@ -65,5 +71,6 @@ func go() -> void:
 				cam.global_position = at + side[1]
 				cam.look_at(at + Vector3(0, 1.0, 0))
 				await snap("bots_%d_%s_%s" % [who, pose[0], side[0]])
+			Fading.take_off(t)
 			t.fights = false; t.position = Vector3(0, -30, 0)
 	quit()

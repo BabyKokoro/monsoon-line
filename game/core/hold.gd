@@ -52,6 +52,10 @@ static func _load() -> void:
 			_open[side].append(bones.get_bone_rest(bones.find_bone("%s_%s" % [f, side])).basis.get_rotation_quaternion())
 	model.free()
 
+static func has_grip(id: String, key: String) -> bool:
+	_load()
+	return _grips[_name_of(id)].has(key)
+
 static func _name_of(id: String) -> String:
 	return Weapons.HANDS_OF.get(id, id)
 
@@ -75,7 +79,8 @@ static func between(id: String, k: float) -> Array:
 
 ## A skeleton that was made in this very frame does not take the pose over yet, so call it again in the next frames.
 ## Bends both arms around the thing and returns how far the hands are from where they should be, in metres.
-static func take(skeleton: Skeleton3D, id: String, place: Array = []) -> float:
+## other: side -> another grip than the usual one and how far it is moved, as {"l": ["mag", Vector3.ZERO]} for the hand at the magazine.
+static func take(skeleton: Skeleton3D, id: String, place: Array = [], other: Dictionary = {}) -> float:
 	_load()
 	if place.is_empty() and id != NOTHING:
 		place = PLACE[id]
@@ -84,9 +89,13 @@ static func take(skeleton: Skeleton3D, id: String, place: Array = []) -> float:
 	var grips: Dictionary = _grips[_name_of(id)] if id != NOTHING else {}
 	for side: String in ["r", "l"]:
 		var key: String = "hold" if side == "r" else "fore"
+		var moved: Vector3 = Vector3.ZERO
+		if other.has(side):
+			key = other[side][0]
+			moved = other[side][1]
 		if grips.has(key):
 			var g: Dictionary = grips[key]
-			var hand: Transform3D = by * Transform3D(ViewHands.HALF * Basis(ViewHands._turn(g["turn"])), ViewHands._point(g["at"]))
+			var hand: Transform3D = by * Transform3D(ViewHands.HALF * Basis(ViewHands._turn(g["turn"])), ViewHands._point(g["at"]) + moved)
 			var out: float = deg_to_rad((place[2] as Vector2).x if side == "r" else (place[2] as Vector2).y)
 			var pole: Vector3 = Vector3(-sin(out), -cos(out), -0.25) if side == "r" else Vector3(sin(out), -cos(out), -0.05)
 			worst = maxf(worst, _reach(skeleton, side, hand, by.basis, pole))
