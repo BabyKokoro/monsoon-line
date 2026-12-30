@@ -119,7 +119,7 @@ func _look(b: Bot, n: int) -> void:
 	# A blinded eye first gets back what is close.
 	if far > (EYES if b.blind <= 0.0 else 7.0) or (ahead < ANGLE and far > 1.7):
 		# Something that moves beside him, not far away: the corner of the eye says where, but not who.
-		if far < 15.0 and ahead > -0.15 and b.blind <= 0.0 and b.body.arms.aim < 0.6 and speed_of(n).length() > 2.0 and b.may_glimpse():
+		if far < 15.0 and ahead > -0.15 and b.blind <= 0.0 and not (b.body.arms.aim > 0.6 and b.has_scope()) and speed_of(n).length() > 2.0 and b.may_glimpse():
 			looks += 1
 			if scene.get_world_3d().direct_space_state.intersect_ray(Ray.make(eyes, head)).is_empty() and scene.effects.smoke_between(eyes, head) < 0.5:
 				b.glimpse(feet(n))

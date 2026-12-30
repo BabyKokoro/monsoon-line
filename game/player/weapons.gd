@@ -873,7 +873,8 @@ func _place_view(delta: float) -> void:
 				right.append([KEYS[i], "press", key])
 				right.append([KEYS[i] + 0.03, "press", key + off * 0.7])
 			right.append([0.80, "hold", Vector3.ZERO, "", Vector3(0.03, 0.02, 0.02)])
-			hands.straight["r"] = _there_and_back(t, 0.08, 0.20, 0.64, 0.78)   # forearm, wrist and back of the hand in one line
+			hands.straight["r"] = lerpf(0.6, 1.0, _there_and_back(t, 0.02, 0.12, 0.66, 0.90))   # forearm, wrist and back of the hand in one line
+			hands.straight["l"] = 0.6
 		if HANDLING[current]["kind"] == "throw":
 			_parts[current]["body"].visible = not _let_go
 			mag_seen = _pin < PIN * 0.56 and not _let_go

@@ -242,6 +242,7 @@ func reborn() -> void:
 	_guards = false
 	_ground_until = 0.0
 	_glimpsed = -9.0
+	_look_way = 0.0
 	_hidden = false
 	_arm()
 	_do(Doing.PATROL, 0.0)
@@ -304,6 +305,9 @@ func saw(n: int, chest: bool, far: float, ahead: float) -> void:
 		if _clock - float(m["told"]) > 1.6:
 			m["told"] = _clock
 			squad.report(self, n, m["at"])
+
+func has_scope() -> bool:
+	return data["class"] == "Sniper"
 
 func may_glimpse() -> bool:
 	return _clock - _glimpsed > 0.7
@@ -416,7 +420,7 @@ func tick(delta: float) -> void:
 			_do(Doing.HUNT, 0.0)
 			_hurry = 3.0
 	# Who walks about looks to both sides, and keeps an eye on where somebody might be.
-	var sweep: float = 0.95 * sin(_clock * 1.7 + body.number)
+	var sweep: float = (0.95 if body.velocity.length() > 0.5 else 0.55) * sin(_clock * 1.7 + body.number)
 	if _spot.is_finite() and _far_to(_spot) < 26.0:
 		var to: Vector3 = _spot - body.global_position
 		sweep = clampf(angle_difference(body.rotation.y, atan2(to.x, to.z)), -1.3, 1.3) + sweep * 0.35
