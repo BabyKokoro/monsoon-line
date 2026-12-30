@@ -324,7 +324,11 @@ func hurt_player(amount: float, on_helmet: bool = false, from: Vector3 = Vector3
 	if safe > 0.0:
 		return
 	if on_helmet and away < 0.0 and ghost.state == Ghost.OFF:
-		sounds.own("helmet", -3.0)
+		sounds.own("helmet", SoundBank.OWN_HELMET)
+		sounds.own("ears", SoundBank.EARS, 0.0)
+		if amount < health:   # it has just saved a life
+			voices.announce("helmet_protection")
+			hud.praise([voices.book["announcer"]["helmet_protection"]["text"]], 1)
 		hud.helmet = false   # it saved a life and is gone
 	if away < 0.0 and from.is_finite() and (amount > 0.0 or on_helmet):
 		hud.struck(from)

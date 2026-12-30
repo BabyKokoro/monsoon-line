@@ -3,7 +3,7 @@ extends RefCounted
 ## What the commentator has to say about the kills of one person. "In a row" means without going down in between, however long it takes.
 
 ## The rarest first: that one is spoken, the others are only written.
-const RANK: Array[String] = ["monsoon", "unstoppable", "mass_kill", "piercing_shot", "chain_stopper", "chain_slugger", "chain_killer", "first_blood", "revenge", "long_shot", "last_round", "triple_kill", "chain_headshot", "double_kill", "headshot"]
+const RANK: Array[String] = ["monsoon", "unstoppable", "mass_kill", "piercing_shot", "chain_stopper", "chain_slugger", "first_blood", "revenge", "helmet_protection", "long_shot", "last_round", "chain_headshot", "headshot", "chain_killer", "triple_kill", "double_kill"]
 const LONG: float = 34.0         # metres of a long shot
 const STOPPER: int = 4           # kills in a row of somebody whose end is worth a word
 
@@ -75,8 +75,4 @@ func judge(kills: Array[Dictionary], first: bool) -> Array[String]:
 	for line: String in RANK:
 		if found.has(line):
 			lines.append(line)
-	# After the fourth, one more in a row is no longer the rarest thing about a kill.
-	if row > 4 and lines.has("chain_killer") and lines.size() > 1:
-		lines.erase("chain_killer")
-		lines.append("chain_killer")
 	return lines

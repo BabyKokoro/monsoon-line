@@ -69,14 +69,17 @@ func _balance() -> void:
 	voices.volume = 0.9
 	var host: float = await _peak(func() -> void: voices.announce("double_kill"))
 	var rare: float = await _peak(func() -> void: voices.announce("monsoon"))
+	var mass: float = await _peak(func() -> void: voices.announce("mass_kill"))
+	var firm: float = await _peak(func() -> void: voices.announce("piercing_shot"))
 	var radio: float = await _peak(func() -> void: voices.over_radio("george", "kill", 0, true))
-	print("  shots %s  own hit %.1f  own cry %.1f  a fall at 5 m %.1f  MP5 at 10 m %.1f  AKM at 30 m %.1f  commentator %.1f and %.1f  radio %.1f" % [shot, hit, cry, fall, near, far, host, rare, radio])
+	print("  shots %s  own hit %.1f  own cry %.1f  a fall at 5 m %.1f  MP5 at 10 m %.1f  AKM at 30 m %.1f  commentator %.1f, %.1f, %.1f and %.1f  radio %.1f" % [shot, hit, cry, fall, near, far, host, firm, mass, rare, radio])
 	var least: float = shot.values().min()
 	check("every shot of the player is at least 5 dB louder than any cry", least > maxf(maxf(hit, cry), fall) + 5.0)
 	check("a shot at 10 m is louder than somebody who falls at 5 m", near > fall)
 	check("a rifle can be heard over 30 m", far > -32.0)
 	check("the commentator stands between the shots and the cries, and the rare words are firmer", host > fall + 2.0 and host < shot["heron"] + 1.0 and rare > host + 1.5)
-	check("the radio is below the commentator, but above the cries", radio < host and radio > fall)
+	check("the radio is clearly above the cries, and no louder than the commentator", radio > fall + 3.0 and radio < host + 1.0)
+	check("mass kill and monsoon are the mightiest words", mass > firm + 0.5 and rare > firm + 0.5)
 
 ## The loudest tenth of a second, in dB, of both ears together. The loudest of three tries, since pieces are chosen at random.
 func _peak(play: Callable) -> float:
