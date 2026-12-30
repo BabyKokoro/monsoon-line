@@ -55,6 +55,7 @@ var _quick: float = 0.0
 var _pickups: Array[Pickup] = []
 var charge: Charge = null        # the C4 on the floor
 var charge_near: bool = false    # and close enough to take it back
+var loose: Pickup = null         # the C4 that somebody dropped. It is not one of the guns, so no bot goes for it, and it waits for ever.
 var _tested: int = -1           # 1 when the browser test is watching
 var _turn: int = 0
 var _waited: Dictionary = {}    # time not yet given to someone out of sight
@@ -133,6 +134,8 @@ func _ready() -> void:
 		hud.show_hit(part, down)
 		if part == "helmet":
 			hud.show_word("HELMET")
+		if weapons.is_gun():
+			get_tree().create_timer(SoundBank.LANDED_AFTER, false, true).timeout.connect(_landed_shot.bind(part))
 		if down:
 			sounds.own("confirm", -7.0))
 	weapons.impact.connect(func(hit: Dictionary, dir: Vector3, loud: bool) -> void:
@@ -153,7 +156,8 @@ func _ready() -> void:
 		sounds.own("throw", -12.0)
 		sounds.own(weapons.draw_sound(), -9.0))
 	weapons.site_here = func() -> String: return SpiceDepot.site_at(player.global_position) if player.is_on_floor() else ""
-	weapons.charge_free = func() -> bool: return charge == null
+	weapons.charge_place = charge_place
+	weapons.charge_free = func() -> bool: return charge == null and loose == null
 	weapons.no_site.connect(func() -> void: hud.show_word("The C4 goes on site A or B"))
 	weapons.keyed.connect(func(step: int) -> void:
 		sounds.own("c4_key" if step < 5 else "c4_armed", -13.0, 0.0)
@@ -266,6 +270,13 @@ func respawn() -> void:
 	weapons.equip(_kit())
 	spare()
 
+## Heard by the shooter alone, as loud from far away as from close by. The place where it lands has its own sound for everybody.
+func _landed_shot(part: String) -> void:
+	match part:
+		"head": sounds.own("own_head", SoundBank.LANDED_HEAD, 0.04)
+		"helmet": sounds.own("helmet_hit", SoundBank.LANDED, 0.04)
+		_: sounds.own("own_hit", SoundBank.LANDED, 0.05)
+
 ## The first second of a life: nothing hurts, and the weapon in the hands blinks. Shooting does not end it.
 func spare() -> void:
 	safe = Items.rule("safe")
@@ -282,11 +293,24 @@ func put_down(id: String, rounds: int, spare: int, place: Transform3D, speed: Ve
 	p.ammo = rounds
 	p.reserve = spare
 	p.sank.connect(func(where: Vector3) -> void: effects.splash(where, 1.3))
-	p.landed.connect(func(where: Vector3) -> void: sounds.at("gun_drop", where, -8.0, 4.0, 30.0))
+	p.landed.connect(func(where: Vector3) -> void: sounds.at("c4_down" if id == "c4" else "gun_drop", where, -8.0, 4.0, 30.0))
+	if id == "c4":
+		p.wear(weapons.lying_code("----"))
+		p.sank.connect(func(_where: Vector3) -> void: _charge_back())
+		loose = p
+		return p
 	_pickups.append(p)
 	if _pickups.size() > ON_GROUND:
 		(_pickups.pop_front() as Pickup).queue_free()
 	return p
+
+## The sea does not keep it: it is in the bag again, now or in the next life.
+func _charge_back() -> void:
+	loose.queue_free()
+	loose = null
+	if away < 0.0:
+		weapons.ammo["c4"] = 1
+		hud.show_word("The C4 is back in your bag")
 
 ## What was chosen, and the C4 as the sixth thing. There is only one: while it lies somewhere the bag has none.
 func _kit() -> Array[String]:
@@ -294,21 +318,24 @@ func _kit() -> Array[String]:
 	list.append("c4")
 	return list
 
-func _on_planted(site: String) -> void:
-	var ahead: Vector3 = (-camera.global_basis.z * Vector3(1, 0, 1)).normalized()
+## Where the case stands when it is put down now: an arm's length ahead, but never in a wall.
+func charge_place() -> Transform3D:
+	var ahead: Vector3 = Basis(Vector3.UP, -deg_to_rad(player.heading)) * Vector3.FORWARD
 	var from: Vector3 = player.global_position + Vector3.UP * 0.35
-	var at: Vector3 = from + ahead * 0.80
+	var at: Vector3 = from + ahead * 0.72
 	var wall: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.make(from, at + ahead * 0.2))
 	if not wall.is_empty():
 		at = (wall["position"] as Vector3) - ahead * 0.2
 	var floor: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.make(at, at + Vector3.DOWN * 0.8))
+	return Transform3D(Basis.looking_at(-ahead, Vector3.UP), floor.get("position", at + Vector3.DOWN * 0.35))
+
+func _on_planted(site: String) -> void:
 	charge = Charge.new()
 	charge.site = site
 	charge.sounds = sounds
 	add_child(charge)
 	var parts: Dictionary = weapons.parts_of("c4")
-	charge.setup(weapons.lying_shape("c4"), Fading.solid(parts["body"]), floor.get("position", at + Vector3.DOWN * 0.35), player.global_position, weapons.lying_code())
-	sounds.own("c4_down", -9.0)
+	charge.setup(weapons.lying_shape("c4"), Fading.solid(parts["body"]), weapons._floor_at if weapons._floor_known else charge_place(), weapons.lying_code())
 	hud.show_word("C4 set on site " + site)
 
 ## The gun on the ground the player looks at, close enough to reach.
@@ -317,7 +344,7 @@ func _aimed_gun() -> Pickup:
 	var close: float = 0.34
 	var eye: Vector3 = camera.global_position
 	var ahead: Vector3 = -camera.global_basis.z
-	for p: Pickup in _pickups:
+	for p: Pickup in _pickups + ([loose] as Array[Pickup] if loose else [] as Array[Pickup]):
 		var to: Vector3 = p.global_position + Vector3.UP * 0.05 - eye
 		var along: float = to.dot(ahead)
 		if along < 0.2 or to.length() > Pickup.REACH or p.age < 0.25:
@@ -336,6 +363,7 @@ func _pick_up(_delta: float) -> void:
 	aimed = _aimed_gun() if playing or player.remote else null
 	if away >= 0.0:
 		aimed = null
+	hud.minimap.charge = loose if loose else charge
 	charge_near = false
 	if charge and away < 0.0 and aimed == null and (playing or player.remote):
 		var to: Vector3 = charge.global_position + Vector3.UP * 0.05 - camera.global_position
@@ -343,7 +371,15 @@ func _pick_up(_delta: float) -> void:
 	if charge_near:
 		hud.offer = "%s   Take back the C4" % Controls.label("take")
 		return
+	if aimed and aimed == loose:
+		hud.offer = "%s   Take the C4" % Controls.label("take")
+		return
 	hud.offer = "" if aimed == null else "%s   %s %s" % [Controls.label("take"), "Take" if weapons.carried[Weapons.slot_of(aimed.id)].is_empty() else "Swap for", Items.weapon(aimed.id)["name"]]
+
+func _hold_charge() -> void:
+	weapons.ammo["c4"] = 1
+	weapons.select("c4", true)
+	sounds.own(weapons.draw_sound(), -6.0)
 
 ## Takes the gun in front of the crosshair.
 func take_aimed() -> bool:
@@ -351,9 +387,13 @@ func take_aimed() -> bool:
 		charge.queue_free()
 		charge = null
 		charge_near = false
-		weapons.ammo["c4"] = 1
-		weapons.select("c4", true)
-		sounds.own(weapons.draw_sound(), -6.0)
+		_hold_charge()
+		return true
+	if aimed and aimed == loose and away < 0.0:
+		loose.queue_free()
+		loose = null
+		aimed = null
+		_hold_charge()
 		return true
 	if aimed == null or away >= 0.0 or not weapons.can_take(aimed.id):
 		return false
@@ -411,6 +451,9 @@ func hurt_player(amount: float, on_helmet: bool = false, from: Vector3 = Vector3
 		squad.gone(me, by, with)
 		hud.add_feed(by if by != me else -1, with, head, me)
 		hud.fallen = {"by": by, "with": with, "head": head, "taken": taken}
+		if weapons.has("c4"):   # it stays where its carrier went down
+			weapons.ammo["c4"] = 0
+			put_down("c4", 1, 0, Transform3D(player.global_basis, player.global_position + Vector3.UP * 0.75), player.velocity * 0.4 + Vector3.UP * 0.6)
 		death.begin(player, hud.helmet, from, with, head, amount)
 
 ## One line for each person and weapon, the last one first.
@@ -966,7 +1009,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			take_aimed()
 		elif Controls.matches(event, "drop"):
 			if not weapons.drop() and not weapons.is_gun():
-				hud.show_word("Only guns can be dropped")
+				hud.show_word("Only guns and the C4 can be dropped")
 		else:
 			for i: int in weapons.carried.size():
 				if Controls.matches(event, "slot%d" % (i + 1)):

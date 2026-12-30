@@ -9,7 +9,7 @@ Status: versi 0.4. Bagian 2, 3, 4a (semua benda lempar), 4b, dan 5 sudah berjala
 | `bot_nav.gd` | Peta jalan setengah meter per kotak untuk lantai dasar dan loteng, rute, tempat berlindung, dan tempat berjaga |
 | `bot_arms.gd` | Lengan, dada, dan kepala: membawa, membidik, mengisi peluru, melempar |
 
-Batas yang diketahui: bot belum memasang C4, dan belum menembak ke dalam smoke dengan menebak.
+Batas yang diketahui: bot belum memasang, membawa, atau mengambil C4 (rencananya di [Bomb_Mission.md](Bomb_Mission.md) bagian 6), dan belum menembak ke dalam smoke dengan menebak.
 
 Jarak dengar: tembakan 45 m, langkah berlari 15 m, langkah pelan 3,5 m, isi ulang bot 9 m, isi ulang pemain 11 m, ledakan 30 m. Yang terdengar hanya lokasi perkiraan.
 

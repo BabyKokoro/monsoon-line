@@ -137,11 +137,15 @@ Sembilan butir, masing-masing 15.
 
 ### C4
 
-- Tombol 6 mengambilnya. Tahan tombol tembak selama 3,2 detik di lokasi A atau B. Pemain berlutut, tidak bisa berjalan, dan melepas tombol membatalkannya.
-- Lokasi A di lorong rak gudang barat, lokasi B di dermaga barat. Hurufnya dicat di lantai dan tertulis di minimap. Keduanya sedikit lebih dekat ke markas Counter Terrorist, yang nanti menjaganya.
+- Tombol 6 mengambilnya. Tahan tombol tembak selama 3,2 detik di lokasi A atau B. Pemain berlutut dan menunduk, dan tidak bisa berjalan. Yang membatalkannya hanya melepas tombol atau tumbang. Terkena tembakan tidak membatalkannya.
+- Lokasi A di lorong rak gudang barat, lokasi B di dermaga tengah (kotak E9) dengan dua pasang peti rendah. Hurufnya dicat di lantai dan tertulis di minimap. Huruf dan panah semprotan di 16 tempat menunjukkan arahnya.
+- Tombolnya bertulisan 1 2 3, 4 5 6, 7 8 9, dan * 0 #, dihitung dari baris yang paling jauh dari pemain.
 - Kodenya empat angka acak. Telunjuk menekan tombol angka itu, dan angkanya muncul satu per satu di layar C4. Kode yang sama tetap menyala di C4 yang terpasang.
 - Bunyi tombolnya terdengar oleh bot dalam 12 m.
 - Di training tidak ada hitung mundur, ledakan, atau penjinakan. C4 yang terpasang berkedip dan berbunyi pelan, dan bisa diambil lagi dengan E. Hanya ada satu: selama masih terpasang, kehidupan baru tidak membawa yang kedua.
+- G menjatuhkannya, E mengambilnya. C4 yang jatuh tidak pernah hilang dan terlihat di minimap. Kalau pembawanya tumbang, C4 tertinggal di situ. Bot tidak mengambilnya. Yang jatuh ke laut kembali ke tas.
+- Di Fighters, tombol Plant C4 memperlihatkan seluruh tubuh yang memasangnya.
+- Aturan lengkap modenya ada di [Bomb_Mission.md](Bomb_Mission.md).
 
 ### Granat
 
@@ -255,6 +259,10 @@ Perempuan, tegas seperti militer, dan hanya untuk kill pemain. "Beruntun" berart
 | "Triple Kill!", "Double Kill!" | Kill beruntun ketiga dan kedua |
 
 Di luar kill, ada satu ucapan lagi: "Helmet Protection!", saat helm pemain menahan peluru yang seharusnya menumbangkannya. Pemain mendengar pelat baja dipukul peluru, lalu telinganya berdenging sebentar.
+
+### Peluru yang mengenai musuh
+
+Penembak mendengar pelurunya masuk ke badan (tumpul, dengan tepukan kain) atau ke kepala (pendek, keras, dan lebih tajam). Helm yang menahan peluru tetap berbunyi baja. Suaranya sama keras pada jarak berapa pun, dan bunyinya 0,045 detik setelah tembakan, saat suara tembakan sendiri sudah turun. Satu tembakan hanya berbunyi sekali, juga untuk shotgun. Orang lain mendengar suara benturan biasa dari tempat kejadian.
 
 ### Keras suara
 

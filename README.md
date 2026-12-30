@@ -6,7 +6,7 @@ FPS taktis offline untuk PC, dengan bot yang hidup seperti pemain. Game orisinal
 
 **[Mainkan di browser](https://babykokoro.github.io/monsoon-line/)** (Chrome atau Edge di PC)
 
-Status: latihan bergerak dan menembak di Spice Depot. Lawan belum menembak balik. Lihat [Progress](docs/Progress.md).
+Status: latihan melawan bot di Spice Depot, dengan C4 di dua lokasi. Lihat [Progress](docs/Progress.md).
 
 ## Isi
 
@@ -37,4 +37,4 @@ Penjelasannya ada di [Tools](docs/Tools.md).
 
 ## Dokumen
 
-[PRD](docs/PRD.md), [Flow](docs/Flow.md), [Design](docs/Design.md), [Progression](docs/Progression.md), [Economy](docs/Economy.md), [Combat](docs/Combat.md), [AI Behavior](docs/AI_Behavior.md), [Architecture](docs/Architecture.md), [Schema](docs/Schema.md), [Rules](docs/Rules.md), [Test Plan](docs/Test_Plan.md), [Roadmap](docs/Roadmap.md), [Assets](docs/Assets.md), [Decisions](docs/Decisions.md), [Tools](docs/Tools.md), [Progress](docs/Progress.md)
+[PRD](docs/PRD.md), [Flow](docs/Flow.md), [Design](docs/Design.md), [Progression](docs/Progression.md), [Economy](docs/Economy.md), [Combat](docs/Combat.md), [Bomb Mission](docs/Bomb_Mission.md), [AI Behavior](docs/AI_Behavior.md), [Architecture](docs/Architecture.md), [Schema](docs/Schema.md), [Rules](docs/Rules.md), [Test Plan](docs/Test_Plan.md), [Roadmap](docs/Roadmap.md), [Assets](docs/Assets.md), [Decisions](docs/Decisions.md), [Tools](docs/Tools.md), [Progress](docs/Progress.md)

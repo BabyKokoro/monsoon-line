@@ -36,6 +36,10 @@ Setelah itu impor proyek satu kali: `sh tools/dev/import.sh`. Ulangi setiap kali
 | `python3 tools/audio/build_helmet.py` | Bunyi helm sendiri yang tertembak, dan telinga yang berdenging |
 | `python3 tools/audio/build_charge.py` | Tombol, tanda siap, dan bunyi pelan C4 |
 | `python3 tools/textures/build_sites.py` | Huruf A dan B di lantai |
+| `python3 tools/audio/build_hits.py` | Suara peluru yang mengenai badan dan kepala, untuk telinga penembak, beserta ukurannya terhadap tembakan |
+| `python3 tools/textures/build_signs.py` | Semprotan A dan B dengan panah, dan tulisan tombol C4 |
+| `sh tools/dev/shoot.sh signs` | Semua tanda arah di dinding |
+| `sh tools/dev/shoot.sh plant` | Tubuh yang memasang C4, dari samping dan depan, beserta sudut pergelangan |
 | `sh tools/dev/shoot.sh charge` | C4 di tangan, saat dipasang, dan di lantai kedua lokasi, beserta sudut pergelangan |
 | `python3 tools/characters/seat_radio.py <file.glb>` | Memasukkan radio ke kantongnya pada model karakter Terrorist yang sudah jadi |
 | `python3 tools/audio/check_voices.py` | Pengenal suara memeriksa apakah setiap ucapan masih terdengar benar |

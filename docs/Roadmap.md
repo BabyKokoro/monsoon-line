@@ -21,10 +21,11 @@
 | 2D2v | Suara: radio karakter dan komentator (keputusan 154, 155, 157), tembakan lebih tegas, tanda X di radar, kebal 1,5 detik | Selesai |
 | 2D2L | Bot tingkat Legend dan taktik baru (keputusan 161 dan 162), termasuk bot di loteng, serta sepuluh masukan suara (keputusan 163 sampai 167) | Selesai |
 | 2D2b | Training: pasang C4 di lokasi A dan B tanpa hitung mundur dan tanpa penjinakan, radio Luo dan Wei masuk ke kantongnya, bot memakai smoke dan decoy, bot memegang seluruh map, dan jangkauan shotgun ditambah | Selesai, menunggu uji main |
+| 2D2b+ | C4 disempurnakan: B di E9, tanda arah A dan B, tulisan tombol, animasi memasang yang halus untuk pemain dan orang lain, C4 bisa dijatuhkan, dan suara peluru yang mengenai musuh | Selesai, menunggu uji main |
 | 2D2c | Perapian kode tanpa perubahan yang terlihat: aturan pertandingan dipisah dari `practice.gd` supaya bisa dipakai Team Deathmatch, otak bot (`bot.gd`), senjata (`weapons.gd`), dan efek (`effects.gd`) dipecah per tugas, tes berulang disatukan, dan beban per frame diukur sebelum dan sesudahnya | Berikutnya |
-| 2D3 | Sesi khusus inspect: gerak tiap senjata berbeda, tangan kiri memegang pisau, lengan tidak meliuk. Beberapa pose Holds disesuaikan | |
-| 3 | Aturan Team Deathmatch: skor, waktu, muncul di markas, pilihan 60/120/240 eliminasi dan 8/15 menit, hasil | Setelah 2D3 |
-| 4 | Bot | |
+| 2D3 | Sesi khusus inspect: gerak tiap senjata berbeda, tangan kiri memegang pisau, lengan tidak meliuk. Beberapa pose Holds disesuaikan | Ditunda (keputusan 186) |
+| 3 | Aturan Team Deathmatch: skor, waktu, muncul di markas, pilihan 60/120/240 eliminasi dan 8/15 menit, hasil | Setelah 2D2c |
+| 4 | Bomb Mission: ronde, ledakan, penjinakan, Defuse Kit, komentator, serta Kapten dan peran bot ([aturannya](Bomb_Mission.md)) | Setelah 3 |
 | R1 | **Rilis Match** | |
 | 5 | Nickname, lobby, Points, Shop, pangkat, title 1 sampai 3 | |
 | R2 | **Rilis Lobby** | |
@@ -34,7 +35,7 @@
 
 ## Setelah versi pertama
 
-Mode Deathmatch dengan titik muncul jauh dari musuh, mode Bomb dengan C4, map kedua, medkit, versi Android.
+Mode Deathmatch dengan titik muncul jauh dari musuh, map kedua, medkit, versi Android.
 
 ## Aset berikutnya
 

@@ -32,6 +32,14 @@ func go() -> void:
 		await snap(site + "_0_hold")
 		s.player.position = Vector3(c.x + 1.2, 0.1, c.y + 0.2)
 		for i: int in 10: await process_frame
+		if site == "A":
+			# Given up half way: the hands go straight back.
+			s.weapons.trigger = true
+			for i: int in 110: await process_frame
+			s.weapons.trigger = false
+			for i: int in 9: await process_frame
+			await snap("A_8_back")
+			for i: int in 60: await process_frame
 		s.weapons.trigger = true
 		var bent: float = 0.0
 		var last: int = 0
@@ -40,7 +48,7 @@ func go() -> void:
 			if s.weapons._plant > 0.0:
 				bent = maxf(bent, s.weapons.hands.bent["r"])
 			for k: int in 7:
-				var at: float = [0.16, 0.275, 0.375, 0.475, 0.575, 0.66, 0.88][k]
+				var at: float = [0.12, 0.42, 0.74, 0.80, 0.86, 0.91, 0.96][k]
 				if site == "A" and last == k and s.weapons._plant / 3.2 > at:
 					last += 1
 					await snap("A_%d" % (k + 1))

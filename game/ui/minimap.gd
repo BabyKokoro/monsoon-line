@@ -14,6 +14,7 @@ const LOST: Color = Color("ff2a1f")   # a cross where a friend went down, until 
 var weapons: Weapons
 var player: Player
 var targets: Array[PracticeTarget] = []
+var charge: Node3D = null       # the C4, while it lies somewhere
 var zoom: int = 1
 var _shown: float = 20.0
 var _turn: bool = false
@@ -86,6 +87,13 @@ func _draw() -> void:
 			var a: float = minf(1.0, t.seen * 2.5)
 			_dot(at, 5.2 * u, Color(0.1, 0.0, 0.0, 0.55 * a))
 			_dot(at, 3.7 * u, Color(FOE, a))
+	if is_instance_valid(charge):
+		var lies: Vector2 = (Vector2(charge.global_position.x, charge.global_position.z) - here) * per
+		lies *= minf(1.0, (middle.x - 7.0 * u) / maxf(0.001, maxf(absf(lies.x), absf(lies.y))))   # it waits at the rim
+		lies += middle
+		draw_rect(Rect2(lies - Vector2(5.4, 4.2) * u, Vector2(10.8, 8.4) * u), Color(0.05, 0.04, 0.02, 0.9))
+		draw_rect(Rect2(lies - Vector2(4.2, 3.0) * u, Vector2(8.4, 6.0) * u), Color("ff7a1f"))
+		draw_rect(Rect2(lies - Vector2(2.6, 1.5) * u, Vector2(3.0, 1.6) * u), Color(0.05, 0.04, 0.02))
 	_arrow(middle, Vector2.from_angle(ahead), 7.6 * u, Color("f2a81d"))
 	draw_rect(box, Color(INK, 0.35), false, 1.5 * u)
 	# Where this is, and the keys that zoom.

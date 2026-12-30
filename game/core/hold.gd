@@ -24,6 +24,7 @@ const AIM: Dictionary = {
 }
 ## Empty hands: the way of the upper arm and of the forearm. Nearly one line, with the elbow a little loose.
 const HANG: Dictionary = {"r": [Vector3(-0.29, -1.0, 0.0), Vector3(-0.25, -1.0, 0.08)], "l": [Vector3(0.29, -1.0, 0.0), Vector3(0.25, -1.0, 0.08)]}
+const STRAIGHT: float = deg_to_rad(12.0)   # a wrist at the side of the case may bend this far along it
 ## Degrees that the three joints of a finger bend in a hand that does nothing: most at the ring finger.
 const LOOSE: Dictionary = {"index": [14.0, 22.0, 12.0], "middle": [18.0, 27.0, 15.0], "ring": [20.0, 28.0, 15.0], "pinky": [18.0, 22.0, 12.0], "thumb": [4.0, 8.0, 12.0]}
 
@@ -105,6 +106,59 @@ static func take(skeleton: Skeleton3D, id: String, place: Array = [], other: Dic
 		else:
 			_hang(skeleton, side)
 	return worst
+
+## The C4 in both hands while it is set. by: the picture seen by the eyes, in the space of the skeleton. typing: 0 both hands at the sides of the case,
+## 1 the right one over the keys. key: where its finger is, seen from the 8. open: 0 to 1, the hands let go and move away by off (left, right).
+## Returns how far the hands are from where they should be.
+static func set_charge(skeleton: Skeleton3D, by: Transform3D, typing: float, key: Vector3, out: Vector2, open: float = 0.0, off: Vector3 = Vector3.ZERO) -> float:
+	_load()
+	var g: Dictionary = _grips["charge"]
+	var worst: float = 0.0
+	for side: String in ["r", "l"]:
+		var k: float = typing if side == "r" else 0.0
+		var a: Dictionary = g["hold" if side == "r" else "fore"]
+		var b: Dictionary = g["press"]
+		var at: Vector3 = ViewHands._point(a["at"]).lerp(ViewHands._point(b["at"]) + key, k)
+		var turn: Quaternion = ViewHands._turn(a["turn"]).slerp(ViewHands._turn(b["turn"]), k)
+		var hand: Transform3D = by * Transform3D(ViewHands.HALF * Basis(turn), at)
+		var away: float = -1.0 if side == "r" else 1.0
+		hand.origin += Vector3(off.x * away, off.y, off.z)
+		var wide: float = deg_to_rad(out.x if side == "r" else out.y)
+		var pole: Vector3 = Vector3(away * sin(wide), -cos(wide), -0.25)
+		var far: float = _reach(skeleton, side, hand, by.basis, pole)
+		# A hand at the side of the case turns along that side until it goes on from the forearm. So no wrist breaks when the arms come from above.
+		var axis: Vector3 = by.basis.x.normalized()
+		var knuckle: Vector3 = skeleton.get_bone_rest(skeleton.find_bone("middle_01_" + side)).origin
+		for n: int in 3:
+			var low: Vector3 = hand.origin - skeleton.get_bone_global_pose(skeleton.find_bone("lowerarm_" + side)).origin
+			var palm: Vector3 = hand.basis * knuckle
+			var turned: float = (palm - axis * palm.dot(axis)).signed_angle_to(low - axis * low.dot(axis), axis) * (1.0 - k)
+			var over: float = signf(turned) * maxf(0.0, absf(turned) - STRAIGHT)
+			var pivot: Vector3 = hand * knuckle
+			hand = Transform3D(Basis(axis, over) * hand.basis, pivot + Basis(axis, over) * (hand.origin - pivot))
+			far = _reach(skeleton, side, hand, by.basis, pole)
+		worst = maxf(worst, far)
+		for i: int in ViewHands.FINGERS.size():
+			var f: String = ViewHands.FINGERS[i]
+			var bent: Quaternion = ViewHands._turn(a["fingers"][f]).slerp(ViewHands._turn(b["fingers"][f]), k)
+			skeleton.set_bone_pose_rotation(skeleton.find_bone("%s_%s" % [f, side]), bent.slerp(_open[side][i], open * 0.7))
+	return worst
+
+## From the pose that the arms have now towards hanging down.
+static func let_hang(skeleton: Skeleton3D, k: float) -> void:
+	_load()
+	for side: String in ["r", "l"]:
+		var bones: Array[int] = []
+		for n: String in ["upperarm_", "lowerarm_", "hand_"]:
+			bones.append(skeleton.find_bone(n + side))
+		for f: String in ViewHands.FINGERS:
+			bones.append(skeleton.find_bone("%s_%s" % [f, side]))
+		var was: Array[Quaternion] = []
+		for b: int in bones:
+			was.append(skeleton.get_bone_pose_rotation(b))
+		_hang(skeleton, side)
+		for i: int in bones.size():
+			skeleton.set_bone_pose_rotation(bones[i], was[i].slerp(skeleton.get_bone_pose_rotation(bones[i]), k))
 
 static func _reach(skeleton: Skeleton3D, side: String, hand: Transform3D, seen: Basis, pole: Vector3) -> float:
 	var a: Dictionary = _arms[side]
