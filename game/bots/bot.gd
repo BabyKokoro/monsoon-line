@@ -40,6 +40,7 @@ var _pace: float = 0.0
 var _target: int = -1
 var _spot: Vector3 = Vector3.INF      # the place of interest: where the enemy is, was, or may be
 var _low_cover: bool = false
+var _duck: bool = false          # sinks down when blinded, once there
 var _hurt_at: float = -99.0
 var _covered_at: float = -99.0
 var _covers_asked: float = -99.0
@@ -105,6 +106,9 @@ func reborn() -> void:
 	known.clear()
 	rumours.clear()
 	blind = 0.0
+	_look_off = 0.0
+	_covered_at = -99.0
+	_covers_asked = -99.0
 	recoil = Vector2.ZERO
 	_heat = 0.0
 	_burst = 0
@@ -126,6 +130,7 @@ func dismiss() -> void:
 	known.clear()
 	rumours.clear()
 	blind = 0.0
+	_look_off = 0.0
 	crouched = false
 	body.arms.want_aim = false
 	body.arms.loading = -1.0
@@ -227,6 +232,8 @@ func struck(dir: Vector3, _amount: float) -> void:
 		_think = 0.0
 
 func blinded(seconds: float) -> void:
+	if blind <= 0.0:
+		_duck = rng.randf() < 0.5
 	blind = maxf(blind, seconds)
 	for n: int in known:
 		not_seen(n)
@@ -234,7 +241,7 @@ func blinded(seconds: float) -> void:
 	_think = 0.0
 	# From memory to the next cover, and sometimes to the wrong side of it.
 	var from: Vector3 = _spot if _spot.is_finite() else body.global_position + gaze_way() * 8.0
-	if doing != Doing.THROW and not _go_behind(from, float(skill()["error"]) * 0.28):
+	if doing != Doing.THROW and not _go_behind(from, float(skill()["error"]) * 0.16):
 		_walk_to(body.global_position - gaze_way() * 3.0 + Vector3(rng.randfn(0.0, 1.2), 0, rng.randfn(0.0, 1.2)))
 		_do(Doing.COVER, seconds)
 	for b: Bot in squad.bots:
@@ -355,7 +362,7 @@ func _decide() -> void:
 	if blind > 0.0:
 		body.arms.want_aim = false
 		if _arrived():
-			crouched = _low_cover or rng.randf() < 0.4
+			crouched = _low_cover or _duck
 		return
 	if doing == Doing.COVER and _since < _for and not (seen and _arrived() and _loading <= 0.0):
 		_in_cover(seen)

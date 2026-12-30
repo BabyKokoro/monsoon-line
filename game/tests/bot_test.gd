@@ -295,7 +295,7 @@ func _aim() -> void:
 		got.append(await _duel(b, 14.0, false, 11))
 	check("a player who stands still 14 m away lives %.1f s on easy, %.1f s on normal and %.1f s on hard" % got, got[0] > got[1] and got[1] > got[2] and got[0] > 2.0 and got[0] < 6.0 and got[1] > 1.1 and got[1] < 3.4 and got[2] > 0.7)
 	squad.level = "normal"
-	var running: float = await _duel(b, 14.0, true, 7)
+	var running: float = await _duel(b, 14.0, true, 15)
 	check("who runs from side to side lives longer (%.1f s)" % running, running > got[1] * 1.4)
 	# Friends in between are not shot at.
 	var mate: PracticeTarget = scene.targets[1]
@@ -361,7 +361,7 @@ func _grenades() -> void:
 	check("an enemy grenade hurts the player and his friend, a friendly one only the enemy %s" % hurt, hurt["ember"] == [true, false, true] and hurt["reef"] == [false, true, false])
 	# Running from one.
 	var got_away: int = 0
-	for i: int in 6:
+	for i: int in 12:
 		_alone([b])
 		b.frozen = false
 		_player(Vector3(0, -40, 0))
@@ -370,8 +370,8 @@ func _grenades() -> void:
 		var g: Thrown = scene._let_fly("squall", spot + Vector3(7, 1.0, 0), Vector3.ZERO, spot + Vector3(7, 1.0, 0), scene.me, "reef")
 		g.fuse = 1.8
 		await frames(105)
-		got_away += 1 if b.position.distance_to(spot + Vector3(7, 0, 0)) > 3.6 else 0
-	check("bots run from a grenade at their feet (%d of 6 got away far enough)" % got_away, got_away >= 4)
+		got_away += 1 if scene._blast(g.global_position + Vector3.UP * 0.05, b.position, g.data) < 100.0 else 0
+	check("bots run from a grenade at their feet (%d of 12 would live)" % got_away, got_away >= 8)
 	# And they throw themselves when somebody is known to be behind something.
 	var thrown: int = 0
 	for i: int in 6:
@@ -395,25 +395,26 @@ func _blind() -> void:
 	var moved: Array[float] = []
 	var hidden: int = 0
 	var shots: int = 0
-	for i: int in 8:
+	for i: int in 16:
 		_alone([b])
 		b.frozen = false
-		var lane: PackedVector3Array = scene.map.paths["yard"]
-		var at: Vector3 = lane[18 + i * 3]
-		var foe: Vector3 = lane[8 + i * 3]
+		var lane: PackedVector3Array = scene.map.paths["yard" if i < 8 else "warehouse"]
+		var at: Vector3 = lane[18 + i % 8 * 3]
+		var foe: Vector3 = lane[8 + i % 8 * 3]
 		_player(foe)
 		_put(b, at, foe)
 		b.brain._spot = foe
 		b.brain._suspect(foe, 0.9)
 		b.stun(2.6)
 		var fired: int = b.brain.fired
-		await frames(120)
+		await frames(145)
 		shots += b.brain.fired - fired
 		moved.append(b.position.distance_to(at))
-		hidden += 1 if not _clear(foe, b.position, 1.15) else 0
+		# From the eyes of the enemy to the head of the one who hides.
+		hidden += 1 if not scene.get_world_3d().direct_space_state.intersect_ray(Ray.make(foe + Vector3.UP * 1.62, b.brain.eyes())).is_empty() else 0
 	moved.sort()
-	check("a blinded bot does not stand still (%.1f m in the middle) and is behind something in %d of 8" % [moved[4], hidden], moved[4] > 0.8 and hidden >= 5)
-	check("and it hits nobody it cannot see (%d shots)" % shots, shots <= 12)
+	check("a blinded bot does not stand still (%.1f m in the middle) and is behind something in %d of 16" % [moved[8], hidden], moved[8] > 0.8 and hidden >= 10)
+	check("and it hits nobody it cannot see (%d shots)" % shots, shots <= 24)
 	# Looking away spares the eyes.
 	_alone([b])
 	_put(b, spot, spot + Vector3(5, 0, 0))

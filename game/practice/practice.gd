@@ -435,6 +435,9 @@ func bot_throws(who: PracticeTarget, id: String, from: Vector3, speed: Vector3) 
 func _go_off(g: Thrown) -> void:
 	_air.erase(g)
 	var at: Vector3 = g.global_position + Vector3.UP * 0.05
+	if g.team.is_empty():   # nobody else threw it, so it is the player's
+		g.by = me
+		g.team = weapons.team
 	var w: Dictionary = g.data
 	if w["class"] in ["Grenade", "Flashbang"]:
 		for side: String in ["ember", "reef"]:

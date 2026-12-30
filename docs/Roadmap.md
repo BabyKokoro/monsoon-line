@@ -16,9 +16,10 @@
 | 2D1a | Gerak dan efek: kecepatan bot dan pemain sama, menyamping 90%, langkah menyamping, kilat laras, bekas peluru, arah darah, rumah derek di minimap, genggaman pistol, isi ulang shotgun, dan ban pangkat | Selesai |
 | 2D1b | Tata letak baru Spice Depot menurut denah (keputusan 124) | Selesai, menunggu uji main |
 | 2D1c | File unduhan dipecah dalam potongan 8 MB yang bisa dilanjutkan (keputusan 140). Batas 100 MB per file tidak lagi berlaku. Paket per karakter, supaya unduhan pertama lebih kecil, bisa menyusul jika diperlukan | Selesai, menunggu uji main |
-| 2D2 | Training: bot penembak dan pelempar, bot yang mencari tempat berlindung saat buta, animasi seluruh tubuh, pasang C4 di Training | Berikutnya |
+| 2D2a | Training: bot yang melihat, mendengar, menembak, mengisi peluru, melempar, berlindung, dan bergerak saat buta, dengan animasi seluruh tubuh | Selesai, menunggu uji main |
+| 2D2b | Training: pasang C4 tanpa hitung mundur dan tanpa penjinakan. Sekalian: radio di dada Luo Tieshan melayang sekitar 8 cm dari talinya | Berikutnya |
 | 2D3 | Sesi khusus inspect: gerak tiap senjata berbeda, tangan kiri memegang pisau, lengan tidak meliuk. Beberapa pose Holds disesuaikan | |
-| 3 | Aturan Team Deathmatch: skor, waktu, muncul di markas, pilihan 60/120/240 eliminasi dan 8/15 menit, hasil | Setelah 2D2 |
+| 3 | Aturan Team Deathmatch: skor, waktu, muncul di markas, pilihan 60/120/240 eliminasi dan 8/15 menit, hasil | Setelah 2D2b |
 | 4 | Bot | |
 | R1 | **Rilis Match** | |
 | 5 | Nickname, lobby, Points, Shop, pangkat, title 1 sampai 3 | |
