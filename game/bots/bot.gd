@@ -348,7 +348,7 @@ func _suspect(at: Vector3, sure: float) -> void:
 ## A mate needs help: no more waiting and watching.
 func called(at: Vector3) -> void:
 	_suspect(at, 0.95)
-	if doing in [Doing.HOLD, Doing.PATROL, Doing.HUNT]:
+	if doing in [Doing.HOLD, Doing.PATROL, Doing.HUNT, Doing.WATCH]:
 		_do(Doing.HUNT, 0.0)
 		_way = []
 		_think = 0.0
@@ -768,7 +768,7 @@ func _hunt() -> void:
 		# One in front is enough. The others wait a moment and cover, or come from another side.
 		var mate: Vector3 = _nearest_mate()
 		var follows: bool = mate.is_finite() and mate.distance_to(body.global_position) < 5.0 and mate.distance_to(_spot) < far
-		if far > 10.0 and rng.randf() < (0.35 + 0.5 * wits() if follows else 0.5 * wits()):
+		if far > 10.0 and _hurry <= 0.0 and rng.randf() < (0.35 + 0.5 * wits() if follows else 0.5 * wits()):
 			_go_round()
 		elif follows and rng.randf() < 0.4:
 			_do(Doing.HOLD, rng.randf_range(0.6, 1.3))

@@ -3,7 +3,7 @@ extends SceneTree
 ## things of the real game, such as thin posts, adds the loft with its two ramps, chooses the places from where a marksman can watch,
 ## and writes the file again.
 ## Run: cp tools/dev/nav_trim.gd game/_trim.gd; $GODOT --headless --path game -s res://_trim.gd; rm game/_trim.gd*
-const GIRTH: float = 0.27
+const GIRTH: float = 0.29   # the body is 0.2 wide each way and may drift up to 0.09 off the middle of a cell
 
 func _initialize() -> void:
 	_run()
@@ -28,7 +28,7 @@ func _run() -> void:
 			if row[c] != "1":
 				continue
 			q.transform = Transform3D(Basis.IDENTITY, Vector3(data["x0"] + c * data["step"], 1.1, data["z0"] + r * data["step"]))
-			if map.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+			if map.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty() and not _inside(map, q.transform.origin):
 				left += 1
 			else:
 				row[c] = "0"
@@ -44,6 +44,20 @@ func _run() -> void:
 	print("LOFT %d cells, %d places to watch from, %d of them up there, %d corners to wait in" % [("".join(data["up"]) as String).count("1"), data["posts"].size(), data["posts"].filter(func(p: Array) -> bool: return p[1] > 1.0).size(), data["nooks"].size()])
 	print("TRIM %d cells taken out, %d left" % [gone, left])
 	quit()
+
+## In the middle of a wall or a crate? Their faces only stop what comes from outside, so a body in there touches nothing. But a look from there gets
+## out, while a look from the same place outside does not get in.
+func _inside(map: SpiceDepot, at: Vector3) -> bool:
+	var space: PhysicsDirectSpaceState3D = map.get_world_3d().direct_space_state
+	var odd: int = 0
+	for i: int in 8:
+		var out: Vector3 = at + Vector3(cos(TAU * i / 8.0), 0, sin(TAU * i / 8.0)) * 1.2
+		var there: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(at, out, Ray.MAP)
+		there.hit_back_faces = false
+		var back: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(out, at, Ray.MAP)
+		back.hit_back_faces = false
+		odd += 1 if space.intersect_ray(there).is_empty() and not space.intersect_ray(back).is_empty() else 0
+	return odd >= 2
 
 ## The upper floor has rows of its own on the same grid: the loft, and the ramps that lead to it.
 func _loft(map: SpiceDepot, data: Dictionary, q: PhysicsShapeQueryParameters3D) -> void:
