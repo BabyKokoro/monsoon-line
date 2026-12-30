@@ -10,6 +10,32 @@
   "aiming": 0.62,
   "loud_from": 3.25
  },
+ "bots": {
+  "easy": {
+   "reaction": 0.42,
+   "control": 0.25,
+   "error": 2.3,
+   "turn": 8.0,
+   "pause": 0.62,
+   "throw": 6.0
+  },
+  "normal": {
+   "reaction": 0.3,
+   "control": 0.5,
+   "error": 1.55,
+   "turn": 10.5,
+   "pause": 0.42,
+   "throw": 3.5
+  },
+  "hard": {
+   "reaction": 0.22,
+   "control": 0.75,
+   "error": 0.95,
+   "turn": 13.0,
+   "pause": 0.28,
+   "throw": 1.8
+  }
+ },
  "helmet": {
   "damage_share": 0.5
  },

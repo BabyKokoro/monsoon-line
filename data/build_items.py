@@ -116,9 +116,12 @@ POINTS=dict(finish=60,elimination=3,assist=1,win=40,rank_up_per_tier=200,skill_m
 # How fast everybody moves, player and bots alike, in metres per second. The weapon in the hands multiplies it (move_speed).
 # Steps above loud_from are heard from far away. It lies below the slowest run to the side (M249: 4.8 x .78 x .9 = 3.37) and above the fastest run while aiming (4.8 x .62 x 1.05 = 3.12).
 MOVE=dict(run=4.8,walk=2.4,crouch=2.0,sideways=.90,aiming=.62,loud_from=3.25)
+# How good bots are. reaction: seconds until they know whom they see. control: share of the recoil they hold down. error: degrees the aim
+# wanders. turn: how quickly the aim follows. pause: seconds between bursts. throw: degrees a throw may miss by. Never their health or damage.
+BOTS=dict(easy=dict(reaction=.42,control=.25,error=2.3,turn=8.,pause=.62,throw=6.),normal=dict(reaction=.30,control=.50,error=1.55,turn=10.5,pause=.42,throw=3.5),hard=dict(reaction=.22,control=.75,error=.95,turn=13.,pause=.28,throw=1.8))
 HAND_SPEED={'Knife':1.06,'Hatchet':1.03,'Grenade':1.02,'Smoke':1.02,'Decoy':1.02,'Flashbang':1.02,'Incendiary':1.02,'Mission charge':.95}
 for w in weapons: w.setdefault('move_speed',HAND_SPEED.get(w['class'],1.))
-data=dict(version='0.2',currency='Points',health=100,move=MOVE,helmet=dict(damage_share=.5),points=POINTS,shop_rank_by_tier=RANK,weapons=weapons,gear=gear)
+data=dict(version='0.2',currency='Points',health=100,move=MOVE,bots=BOTS,helmet=dict(damage_share=.5),points=POINTS,shop_rank_by_tier=RANK,weapons=weapons,gear=gear)
 (H/'items.json').write_text(json.dumps(data,indent=1))
 if __name__=='__main__':
     def ok(n,c): print(('PASS ' if c else 'FAIL ')+n); assert c,n
@@ -135,6 +138,7 @@ if __name__=='__main__':
     start={w['id']:(w['magazine'],w['reserve']) for w in weapons if w['source']=='start' and 'magazine' in w}; ok(f'OWNER RULE starting ammunition {start}',start==dict(ironhorn=(30,90),swiftlet=(30,90),bulkhead=(6,24),heron=(5,25),tern=(12,24)))
     sn={w['id']:(w['pierce'],w['pierce_most']) for w in weapons if w['class']=='Sniper'}; ok(f'OWNER RULE sniper rounds go through people {sn}',sn['heron']==(.70,2) and any(v[0]==1. and v[1]>2 for v in sn.values()))
     ok(f"OWNER RULE everybody runs {MOVE['run']}, walks {MOVE['walk']} and crouches {MOVE['crouch']} m/s, {MOVE['sideways']:.0%} of it to the side",(MOVE['run'],MOVE['walk'],MOVE['crouch'],MOVE['sideways'])==(4.8,2.4,2.0,.90)); ms=[w['move_speed'] for w in weapons if 'rpm' in w]
+    ok('OWNER RULE bots react after 420, 300 and 220 ms and hold down 25, 50 and 75 percent of the recoil',[(b['reaction'],b['control']) for b in BOTS.values()]==[(.42,.25),(.30,.50),(.22,.75)])
     ok('a run is always heard and a walk or a run while aiming never is',MOVE['run']*min(ms)*MOVE['sideways']>MOVE['loud_from']>max(MOVE['run']*max(ms)*MOVE['aiming'],MOVE['walk']*1.06))
     guns=[w for w in weapons if 'rpm' in w]; ok('every rating is between 1 and 100',all(1<=v<=100 for w in weapons for v in w.get('rating',{}).values()))
     best=lambda k:max(guns,key=lambda w:w['rating'][k])['class']; ok('ratings match what each type is for',best('accuracy')=='Sniper' and best('range')=='Sniper' and best('fire_rate') in('SMG','Machine pistol') and min(guns,key=lambda w:w['rating']['range'])['class']=='Shotgun')
