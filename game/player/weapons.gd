@@ -1100,8 +1100,8 @@ func _inspect_pose() -> Array:
 			right_side = Vector3(0.05, 0.75, -1.30)
 		"plant":
 			near = Vector3(0.010, 0.050, -0.080)
-			left_side = Vector3(0.15, -0.45, 0.15)
-			right_side = Vector3(0.10, 0.45, -0.15)
+			left_side = Vector3(0.10, -0.70, 0.12)
+			right_side = Vector3(0.45, 0.70, -0.12)
 		"throw":
 			near = Vector3(-0.050, 0.055, 0.010)
 			left_side = Vector3(0.15, -0.80, 0.20)
