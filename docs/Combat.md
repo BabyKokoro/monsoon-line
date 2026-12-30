@@ -139,6 +139,7 @@ Sembilan butir, masing-masing 15.
 
 - Tombol 6 mengambilnya. Tahan tombol tembak selama 3,2 detik di lokasi A atau B. Pemain berlutut, tidak bisa berjalan, dan melepas tombol membatalkannya.
 - Lokasi A di lorong rak gudang barat, lokasi B di dermaga barat. Hurufnya dicat di lantai dan tertulis di minimap. Keduanya sedikit lebih dekat ke markas Counter Terrorist, yang nanti menjaganya.
+- Kodenya empat angka acak. Telunjuk menekan tombol angka itu, dan angkanya muncul satu per satu di layar C4. Kode yang sama tetap menyala di C4 yang terpasang.
 - Bunyi tombolnya terdengar oleh bot dalam 12 m.
 - Di training tidak ada hitung mundur, ledakan, atau penjinakan. C4 yang terpasang berkedip dan berbunyi pelan, dan bisa diambil lagi dengan E. Hanya ada satu: selama masih terpasang, kehidupan baru tidak membawa yang kedua.
 

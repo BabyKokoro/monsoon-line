@@ -1635,15 +1635,20 @@ func _charge() -> void:
 		w.trigger = true
 		var time: float = 0.0
 		var bent: float = 0.0
+		var shown: Array[String] = []
 		while scene.charge == null and time < 6.0:
 			time += 1.0 / 60.0
 			await physics_frame
 			await process_frame
 			if w.current == "c4":   # not the rifle that comes up afterwards
 				bent = maxf(bent, w.hands.bent["r"])
+				if shown.is_empty() or shown[-1] != w._displayed:
+					shown.append(w._displayed)
 		w.trigger = false
 		await frames(5)
 		check("then it lies on the floor of site %s after %.1f s, and the bag is empty" % [site, time], scene.charge != null and scene.charge.site == site and absf(scene.charge.global_position.y) < 0.12 and absf(time - float(Items.weapon("c4")["plant"])) < 0.2 and not w.has("c4") and w.current != "c4")
+		var digits: RegEx = RegEx.create_from_string("^[0-9]{4}$")
+		check("the display showed one more digit with every key %s, those of the code %s" % [shown, w.code], shown == ["----", w.code.left(1) + "---", w.code.left(2) + "--", w.code.left(3) + "-", w.code] and digits.search(w.code) != null)
 		check("the wrist that types bends %.0f degrees at most" % bent, bent > 1.0 and bent < 25.0)
 		await frames(200)
 		check("nothing else happens: no countdown and no harm", scene.charge != null and scene.health == 100.0)

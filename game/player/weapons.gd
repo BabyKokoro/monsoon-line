@@ -82,6 +82,9 @@ var charge_free: Callable = func() -> bool: return true   # false while the C4 l
 var _plant: float = 0.0         # seconds of work on the C4 so far; it runs back when the player lets go
 var _planting: bool = false
 var _keys_down: int = 0
+var code: String = "0000"        # what is typed this time
+var _display: MeshInstance3D = MeshInstance3D.new()
+var _displayed: String = ""
 var _asked: bool = false
 var _press: float = 0.0         # how far the trigger finger is pulled
 var _calm_shift: Vector3 = Vector3.ZERO
@@ -151,6 +154,11 @@ func _ready() -> void:
 		add_child(holder)
 		_views[id] = holder
 		_meta[id] = _meta[file]
+		if _meta[id].has("screen"):
+			_display.material_override = Charge.display_look()
+			_display.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			holder.add_child(_display)
+			_show_code("----")
 		if _meta[id].has("lens"):
 			holder.add_child(_lens(_meta[id]))
 	add_child(hands)
@@ -594,6 +602,8 @@ func _work_on_charge(delta: float) -> void:
 	if not trigger:
 		_asked = false
 	if trigger and not locked and _swap <= 0.0 and int(ammo[current]) > 0 and not (site_here.call() as String).is_empty():
+		if not _planting:
+			code = "%04d" % rng.randi_range(0, 9999)
 		_planting = true
 		player.kneeling = true
 		_plant += delta
@@ -603,12 +613,14 @@ func _work_on_charge(delta: float) -> void:
 		if step > _keys_down:
 			keyed.emit(step)
 		_keys_down = maxi(_keys_down, step)
+		_show_code(code.left(mini(_keys_down, 4)).rpad(4, "-"))
 		if _plant >= needs:
 			var site: String = site_here.call()
 			ammo[current] = 0
 			_stop_planting()
 			_plant = 0.0
 			planted.emit(site)
+			_show_code("----")
 			previous()
 		return
 	if trigger and not _asked and not locked and _swap <= 0.0:
@@ -618,10 +630,34 @@ func _work_on_charge(delta: float) -> void:
 	_plant = maxf(0.0, _plant - delta * 5.0)
 
 func _stop_planting() -> void:
+	if _planting and int(ammo.get("c4", 0)) > 0:
+		_show_code("----")   # given up
 	_planting = false
 	_keys_down = 0
 	if player:
 		player.kneeling = false
+
+func _show_code(text: String) -> void:
+	if text == _displayed:
+		return
+	_displayed = text
+	var m: Dictionary = _meta["c4"]
+	_display.mesh = Charge.display(text, _vec(m["screen"]), _vec(m["screen_right"]), _vec(m["screen_up"]))
+
+## The same display on the case that lies on the floor.
+func lying_code() -> ArrayMesh:
+	var m: Dictionary = _meta["c4"]
+	var half: Basis = Basis(Vector3.UP, PI)
+	var turn: Basis = Basis.looking_at(half * _vec(m["forward"]), half * _vec(m["up"])).inverse()
+	var middle: Vector3 = (_parts["c4"]["body"] as MeshInstance3D).get_aabb().get_center()
+	return Charge.display(code, turn * (half * _vec(m["screen"]) - middle), turn * half * _vec(m["screen_right"]), turn * half * _vec(m["screen_up"]))
+
+## Where a key lies, seen from the one in the middle that the grip was made for: the 8.
+func _key_place(digit: int) -> Vector3:
+	var column: int = 1 if digit == 0 else (digit - 1) % 3
+	var row: int = 3 if digit == 0 else (digit - 1) / 3
+	var m: Dictionary = _meta["c4"]
+	return _vec(m["screen_right"]) * 0.0185 * (column - 1) - _vec(m["screen_up"]) * 0.0170 * (row - 2)
 
 ## 0 to 1 while the C4 is being set.
 func plant_progress() -> float:
@@ -867,9 +903,8 @@ func _place_view(delta: float) -> void:
 			t = _plant / float(data["plant"])
 			var off: Vector3 = -down * 0.026
 			right = [[0.0, "hold"], [0.10, "hold"], [KEYS[0] - 0.05, "press", off, "", Vector3(0.03, 0.03, 0.02)]]
-			var along: Vector3 = Vector3(0.0185, 0.0, 0.0)
 			for i: int in 4:
-				var key: Vector3 = along * [0.0, -1.0, 1.0, 0.0][i] + ahead * [0.0, 0.016, 0.0, -0.016][i]
+				var key: Vector3 = _key_place(int(code[i]))   # the key that then shows on the display
 				right.append([KEYS[i], "press", key])
 				right.append([KEYS[i] + 0.03, "press", key + off * 0.7])
 			right.append([0.80, "hold", Vector3.ZERO, "", Vector3(0.03, 0.02, 0.02)])

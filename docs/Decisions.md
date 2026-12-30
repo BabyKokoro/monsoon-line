@@ -174,3 +174,4 @@
 | 170 | Lokasi C4: A di lorong rak gudang barat, B di dermaga barat. Memasang butuh 3,2 detik | Usulan, menunggu persetujuan pemilik proyek. Keduanya terbuka dari dua sisi dan sedikit lebih dekat ke markas CT |
 | 171 | Saat mengetik di C4, lengan, pergelangan, dan punggung tangan hampir segaris (12 derajat), dan hanya telunjuk yang turun | Permintaan pemilik proyek: percobaan pertama terlalu melengkung |
 | 172 | Radio Wei Zhentao ikut diperbaiki, karena melayang sama seperti radio Luo Tieshan. Versi lama keduanya tetap di pustaka karakter | Cacatnya berasal dari pakaian yang sama |
+| 173 | Kode C4 empat angka acak. Telunjuk menekan tombol angkanya, dan setiap angka langsung muncul di layar C4 | Permintaan pemilik proyek |

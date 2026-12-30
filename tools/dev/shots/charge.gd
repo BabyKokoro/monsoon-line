@@ -51,4 +51,14 @@ func go() -> void:
 		for i: int in 130: await process_frame
 		s.charge._next = 0.0
 		await snap(site + "_9_set")
+		# From close by: the code on the display.
+		s.hud.visible = false; s.weapons.visible = false
+		s.player.global_position = s.charge.global_position + s.charge.global_basis.z * -0.75 + Vector3.UP * 0.05
+		s.player.want_crouch = true
+		var way: Vector3 = s.charge.global_basis.z
+		s.player.heading = rad_to_deg(atan2(way.x, -way.z)); s.player.elevation = -56.0
+		s.camera.fov = 35
+		for i: int in 40: await process_frame
+		await snap(site + "_9_code")
+		s.player.want_crouch = false; s.hud.visible = true; s.weapons.visible = true
 	quit()

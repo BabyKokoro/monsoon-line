@@ -307,7 +307,7 @@ func _on_planted(site: String) -> void:
 	charge.sounds = sounds
 	add_child(charge)
 	var parts: Dictionary = weapons.parts_of("c4")
-	charge.setup(weapons.lying_shape("c4"), Fading.solid(parts["body"]), floor.get("position", at + Vector3.DOWN * 0.35), player.global_position)
+	charge.setup(weapons.lying_shape("c4"), Fading.solid(parts["body"]), floor.get("position", at + Vector3.DOWN * 0.35), player.global_position, weapons.lying_code())
 	sounds.own("c4_down", -9.0)
 	hud.show_word("C4 set on site " + site)
 
