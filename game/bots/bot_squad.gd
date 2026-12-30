@@ -186,6 +186,19 @@ func birthplace(team: String) -> Vector3:
 				best = at
 	return best
 
+## A mate is in trouble and says where. The two nearest who have nothing better to do run there. Returns who answers, or -1.
+func help(who: int, team: String, at: Vector3, by: int) -> int:
+	var free: Array[Bot] = []
+	for b: Bot in bots:
+		if b.body.team == team and b.body.number != who and b.body.fights and not b.body.frozen and b.body.down < 0.0 and b.blind <= 0.0 and not b.sees(b._target) and b.body.global_position.distance_to(at) < 42.0:
+			free.append(b)
+	free.sort_custom(func(a: Bot, b: Bot) -> bool: return a.body.global_position.distance_squared_to(at) < b.body.global_position.distance_squared_to(at))
+	# Whoever is shot at knows roughly where it comes from, and says so.
+	var from: Vector3 = feet(by) + Vector3(rng.randfn(0.0, 1.8), 0.0, rng.randfn(0.0, 1.8))
+	for b: Bot in free.slice(0, 2):
+		b.called(from)
+	return free[0].body.number if not free.is_empty() else -1
+
 ## Somebody has fallen: the list of kills tells everybody.
 func gone(n: int) -> void:
 	for b: Bot in bots:

@@ -6,14 +6,15 @@ extends RefCounted
 
 const PARTS: Array[String] = ["Head", "Uniform", "Trousers", "Boots", "Gloves", "Belt", "Holster", "Knee pads", "Vest", "Badges", "Rank band", "Scarf", "Mask", "Helmet", "Headset", "Goggles"]   # the order of tools/blender/export_people.py
 const SIDES: Dictionary = {"reef": "Counter Terrorist", "ember": "Terrorist"}
+## voice: who speaks for them over the radio (tools/audio/build_voices.py). A woman gets the voice of a woman.
 const ALL: Dictionary = {
-	"elias_marlow": {"starter": true, "skin": "74492f", "iris": ["2e1a0b", "4f2f13"], "team": "reef", "folder": "res://assets/starters/", "name": "Elias Marlow", "unit": "Reef Strike Regiment", "born": "Broome, Australia", "badge": "res://assets/badge_reef.png", "vest": "Plate carrier", "mask": "Balaclava",
+	"elias_marlow": {"voice": "george", "starter": true, "skin": "74492f", "iris": ["2e1a0b", "4f2f13"], "team": "reef", "folder": "res://assets/starters/", "name": "Elias Marlow", "unit": "Reef Strike Regiment", "born": "Broome, Australia", "badge": "res://assets/badge_reef.png", "vest": "Plate carrier", "mask": "Balaclava",
 		"story": "Dived for pearls before he was old enough to drive, and learned to work by touch in water where nobody sees a hand. The regiment gave him the mines. He goes in first, and he is still counting on his fingers when he comes out."},
-	"luo_tieshan": {"starter": true, "skin": "b07e58", "iris": ["2a180e", "4a2b14"], "team": "ember", "folder": "res://assets/starters/", "name": "Luo Tieshan", "unit": "Ember Syndicate", "born": "a ship breaking town on the coast of China", "badge": "res://assets/badge_ember.png", "vest": "Chest rig", "mask": "Balaclava",
+	"luo_tieshan": {"voice": "onyx", "starter": true, "skin": "b07e58", "iris": ["2a180e", "4a2b14"], "team": "ember", "folder": "res://assets/starters/", "name": "Luo Tieshan", "unit": "Ember Syndicate", "born": "a ship breaking town on the coast of China", "badge": "res://assets/badge_ember.png", "vest": "Chest rig", "mask": "Balaclava",
 		"story": "Took dead ships apart with a cutting torch until the yard stopped paying. The Syndicate had doors that needed opening. He wore the balaclava against the smoke of the steel, and never got used to going without it."},
-	"reid_hollis": {"skin": "c08a6c", "goggles": true, "iris": ["55686b", "7d7048"], "team": "reef", "folder": "res://assets/", "name": "Reid Hollis", "unit": "Reef Strike Regiment", "born": "Darwin, Australia", "badge": "res://assets/badge_reef.png", "vest": "Plate carrier",
+	"reid_hollis": {"voice": "lewis", "skin": "c08a6c", "goggles": true, "iris": ["55686b", "7d7048"], "team": "reef", "folder": "res://assets/", "name": "Reid Hollis", "unit": "Reef Strike Regiment", "born": "Darwin, Australia", "badge": "res://assets/badge_reef.png", "vest": "Plate carrier",
 		"story": "Grew up on his father's fishing boat, where he learned that a saltwater crocodile shows itself only when it is too late. The regiment works the same way: it takes back ships, harbours and platforms from the water."},
-	"wei_zhentao": {"skin": "bd8d66", "iris": ["35200f", "5a3516"], "team": "ember", "folder": "res://assets/", "name": "Wei Zhentao", "unit": "Ember Syndicate", "born": "a port city on the coast of China", "badge": "res://assets/badge_ember.png", "vest": "Chest rig",
+	"wei_zhentao": {"voice": "fenrir", "skin": "bd8d66", "iris": ["35200f", "5a3516"], "team": "ember", "folder": "res://assets/", "name": "Wei Zhentao", "unit": "Ember Syndicate", "born": "a port city on the coast of China", "badge": "res://assets/badge_ember.png", "vest": "Chest rig",
 		"story": "Loaded freight by night until he knew every lock of the harbour. The Syndicate, a smuggling ring that serves no country, gave him a crew and a price list. The scar is from the first man who did not want to pay."},
 }
 const FILE: String = "user://people.cfg"
