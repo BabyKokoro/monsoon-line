@@ -54,9 +54,11 @@ Terakhir diperbarui: 30 Desember 2026
 
 - Suara (2D2v): 15 ucapan komentator dan 20 ucapan radio dengan empat suara karakter, panggilan bantuan yang dijawab rekan, tembakan yang lebih tegas daripada teriakan, tanda X merah di radar, kebal 1,5 detik, serta pengatur Voices dan Commentator di menu.
 
+- Bot Legend (2D2L): tingkat Legend, bot yang bergerak sambil menembak dan menjaga jarak, sniper yang memilih tempat berjaga dan terus membidik, shotgun yang menyusuri dinding dan menunggu di sudut, bot di loteng, memilih senjata menurut hasilnya, serta pistol dan pisau yang lebih sering dipakai. Suara: bunyi helm baru dengan telinga berdenging, "Helmet Protection!", Monsoon, Unstoppable, dan Mass Kill yang lebih dahsyat, radio lebih keras dan jelas, dan sniper tanpa crosshair di pinggang.
+
 ## Belum ada
 
-- Bot yang naik ke loteng atau memakai smoke dan decoy.
+- Bot yang memakai smoke dan decoy.
 - Batas skor dan layar hasil. Pencatat skornya sudah ada.
 - Model untuk senjata Shop.
 

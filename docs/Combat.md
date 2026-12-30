@@ -212,10 +212,12 @@ Bahasa Inggris, hanya terdengar oleh tim sendiri, dan tertulis di bawah radar. S
 
 | Kejadian | Ucapan |
 |---|---|
-| Granat | "Grenade out!", "Fire in the hole!" |
-| Flash, smoke, decoy | "Flashbang!", "Flashbang out!", "Smoke out!", "Decoy out!" |
+| M67 | "Grenade out!", "Fire in the hole!" |
+| Flashbang | "Throwing flashbang!", "Flashbang out!" |
+| Smoke | "Throwing smoke!", "Smoke grenade out!" |
+| Decoy | "Throwing decoy!", "Decoy grenade out!" |
 | Kill | "Enemy down!", "Enemy has fallen!", "Target down!" |
-| Terluka parah (42 HP ke bawah) dan tidak ada rekan dalam 6 m | "Help at Pier!", Yard, Warehouse, Loft, CT Base, atau T Base |
+| Terluka parah (42 HP ke bawah) dan tidak ada rekan dalam 6 m | "Help at the Pier!", Yard, Warehouse, Loft, CT Base, atau T Base |
 | Menjawab panggilan | "On my way!", "Hold on, coming!" |
 | Mengisi peluru | "Reloading!", "Cover me, reloading!" |
 | Awal ronde Bomb | "Go go go!" (suaranya sudah ada, dipakai saat mode Bomb dibuat) |
@@ -234,13 +236,15 @@ Perempuan, tegas seperti militer, dan hanya untuk kill pemain. "Beruntun" berart
 | "Piercing Shot!" | Satu peluru sniper menewaskan lebih dari satu orang |
 | "Chain Stopper!" | Menewaskan musuh yang sudah lebih dari 3 kill beruntun |
 | "Chain Slugger!" | Kill pisau beruntun, mulai yang kedua |
-| "Chain Killer!" | Kill beruntun keempat dan seterusnya |
 | "First Blood!" | Kill pertama di pertandingan |
 | "Revenge!" | Membalas orang yang terakhir membunuh pemain |
 | "Long Shot!" | Dari 34 m ke atas |
 | "Last Round!" | Dengan peluru terakhir di magazen |
-| "Triple Kill!", "Double Kill!" | Kill beruntun ketiga dan kedua |
 | "Chain Headshot!", "Headshot!" | Kill kepala beruntun, dan satu kill kepala |
+| "Chain Killer!" | Kill beruntun keempat dan seterusnya |
+| "Triple Kill!", "Double Kill!" | Kill beruntun ketiga dan kedua |
+
+Di luar kill, ada satu ucapan lagi: "Helmet Protection!", saat helm pemain menahan peluru yang seharusnya menumbangkannya. Pemain mendengar pelat baja dipukul peluru, lalu telinganya berdenging sebentar.
 
 ### Keras suara
 
