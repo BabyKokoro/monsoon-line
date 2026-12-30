@@ -1,6 +1,6 @@
 #!/bin/sh
 # Puts everything that builds, bakes and photographs the game into $WORK (default /tmp/ml). Safe to run again: what is there is kept.
-# Usage: sh tools/dev/setup.sh [godot] [characters] [browser] [models]        without a word: all of them
+# Usage: sh tools/dev/setup.sh [godot] [characters] [browser] [models] [voices]        without a word: all of them
 set -e
 WORK=${WORK:-/tmp/ml}; mkdir -p "$WORK"; HERE=$(cd "$(dirname "$0")" && pwd)
 want() { [ -z "$LIST" ] || echo " $LIST " | grep -q " $1 "; }
@@ -31,3 +31,10 @@ if want models; then   # takes triangles out of models, for tools/meshes
 	[ -d "$WORK/node_modules/meshoptimizer" ] || (cd "$WORK" && { [ -f package.json ] || npm init -y > /dev/null; } && npm install --silent meshoptimizer@1.3.0 @gltf-transform/core@4.5.1 > /dev/null)
 fi
 echo "READY. Before anything else in a new shell:  . tools/dev/env.sh"
+if want voices; then   # speaks the lines of the commentator and the radio, for tools/audio/build_voices.py
+	python3 -c 'import kokoro_onnx, soundfile, scipy' 2>/dev/null || pip install -q --break-system-packages kokoro-onnx soundfile scipy
+	mkdir -p "$WORK/voices"
+	from=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0
+	[ -s "$WORK/voices/model.onnx" ] || curl -sSL -o "$WORK/voices/model.onnx" $from/kokoro-v1.0.onnx
+	[ -s "$WORK/voices/voices.bin" ] || curl -sSL -o "$WORK/voices/voices.bin" $from/voices-v1.0.bin
+fi

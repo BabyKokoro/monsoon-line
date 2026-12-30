@@ -13,6 +13,7 @@
 | Kaca pecah: rekaman cmusounddesign (Freesound 71947), Tomlija (97669), lsprice (88808), dipotong dan dicampur ulang | Lewat repositori minetest_game | CC BY 3.0, disebut di Credits |
 | Dermaga, kapal, dan perahu | Dibuat untuk proyek ini di `tools/blender/quay.py` | Milik proyek |
 | Langit, laut, bekas peluru, darah, terpal, suara akhir | Dibuat untuk proyek ini di `tools/textures` dan `tools/audio` | Milik proyek |
+| Suara komentator (`af_sarah`) dan radio karakter (`bm_george`, `bm_lewis`, `am_onyx`, `am_fenrir`) | Diucapkan oleh Kokoro-82M v1.0 (hexgrad), file model dari rilis `model-files-v1.0` di thewh1teagle/kokoro-onnx, lalu diolah di `tools/audio/build_voices.py` | Apache 2.0, disebut di Credits |
 | Engine Godot 4.8 | godotengine.org | MIT |
 | Saira, Saira Extra Condensed | Fontsource dan Google Fonts | OFL 1.1 |
 

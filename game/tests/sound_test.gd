@@ -38,6 +38,7 @@ func _run() -> void:
 	check("a step straight ahead is even in both ears", absf(ahead.x - ahead.y) < ahead.x * 0.15)
 	check("a step at 26 m is softer than at 8 m, but can be heard", far.x < ahead.x * 0.5 and far.x > 0.002)
 	check("a step at 40 m cannot be heard", out.x < 0.0005)
+	await _balance()
 	quit(1 if failed > 0 else 0)
 
 func _hear(where: Vector3, db: float) -> Vector2:
@@ -52,3 +53,44 @@ func _hear(where: Vector3, db: float) -> Vector2:
 			sum += Vector2(s.x * s.x, s.y * s.y)
 		count += got.size()
 	return Vector2(sqrt(sum.x / maxi(1, count)), sqrt(sum.y / maxi(1, count)))
+
+## Shots stand out, cries stay below them, and the voices are heard through both.
+func _balance() -> void:
+	var shot: Dictionary = {}
+	for id: String in SoundBank.SHOT:
+		shot[id] = await _peak(func() -> void: bank.own("shot_" + id, SoundBank.SHOT[id], 0.0))
+	var hit: float = await _peak(func() -> void: bank.own("hurt", SoundBank.OWN_HIT))
+	var cry: float = await _peak(func() -> void: bank.own("grunt_hurt", SoundBank.OWN_CRY))
+	var fall: float = await _peak(func() -> void: bank.at("grunt_fall", Vector3(0, 0, -5), SoundBank.CRY_FALL, 5.0, 38.0))
+	var near: float = await _peak(func() -> void: bank.at("shot_swiftlet", Vector3(0, 0, -10), SoundBank.SHOT_NEAR, 9.0, 120.0))
+	var far: float = await _peak(func() -> void: bank.at("far_ironhorn", Vector3(0, 0, -30), SoundBank.SHOT_FAR, 13.0, 120.0))
+	var voices: Voices = Voices.new()
+	root.add_child(voices)
+	voices.volume = 0.9
+	var host: float = await _peak(func() -> void: voices.announce("double_kill"))
+	var rare: float = await _peak(func() -> void: voices.announce("monsoon"))
+	var radio: float = await _peak(func() -> void: voices.over_radio("george", "kill", 0, true))
+	print("  shots %s  own hit %.1f  own cry %.1f  a fall at 5 m %.1f  MP5 at 10 m %.1f  AKM at 30 m %.1f  commentator %.1f and %.1f  radio %.1f" % [shot, hit, cry, fall, near, far, host, rare, radio])
+	var least: float = shot.values().min()
+	check("every shot of the player is at least 5 dB louder than any cry", least > maxf(maxf(hit, cry), fall) + 5.0)
+	check("a shot at 10 m is louder than somebody who falls at 5 m", near > fall)
+	check("a rifle can be heard over 30 m", far > -32.0)
+	check("the commentator stands between the shots and the cries, and the rare words are firmer", host > fall + 2.0 and host < shot["heron"] + 1.0 and rare > host + 1.5)
+	check("the radio is below the commentator, but above the cries", radio < host and radio > fall)
+
+## The loudest tenth of a second, in dB, of both ears together. The loudest of three tries, since pieces are chosen at random.
+func _peak(play: Callable) -> float:
+	var best: float = -99.0
+	for i: int in 3:
+		await create_timer(0.25).timeout
+		capture.clear_buffer()
+		play.call()
+		await create_timer(1.1).timeout
+		var got: PackedVector2Array = capture.get_buffer(capture.get_frames_available())
+		var n: int = int(AudioServer.get_mix_rate() * 0.1)
+		for k: int in range(0, got.size() - n, n / 2):
+			var sum: float = 0.0
+			for j: int in range(k, k + n):
+				sum += (got[j].x * got[j].x + got[j].y * got[j].y) * 0.5
+			best = maxf(best, 10.0 * log(sum / n + 1e-10) / log(10.0))
+	return best
