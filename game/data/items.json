@@ -929,8 +929,8 @@
    "spread_move": 0.5,
    "bloom": 0.18,
    "recovery": 4.0,
-   "range_near": 5,
-   "range_far": 15,
+   "range_near": 8,
+   "range_far": 20,
    "damage_far": 0.18,
    "pellets": 9,
    "move_speed": 0.95,
@@ -940,7 +940,7 @@
     "damage": 100,
     "accuracy": 10,
     "fire_rate": 12,
-    "range": 5,
+    "range": 18,
     "control": 7,
     "mobility": 66
    }
@@ -968,8 +968,8 @@
    "spread_move": 0.5,
    "bloom": 0.18,
    "recovery": 4.0,
-   "range_near": 5,
-   "range_far": 15,
+   "range_near": 8,
+   "range_far": 20,
    "damage_far": 0.18,
    "pellets": 9,
    "move_speed": 0.95,
@@ -979,7 +979,7 @@
     "damage": 100,
     "accuracy": 10,
     "fire_rate": 31,
-    "range": 5,
+    "range": 18,
     "control": 2,
     "mobility": 66
    }
@@ -1007,8 +1007,8 @@
    "spread_move": 0.5,
    "bloom": 0.18,
    "recovery": 4.0,
-   "range_near": 6,
-   "range_far": 18,
+   "range_near": 9,
+   "range_far": 23,
    "damage_far": 0.18,
    "pellets": 9,
    "move_speed": 0.95,
@@ -1018,7 +1018,7 @@
     "damage": 100,
     "accuracy": 15,
     "fire_rate": 13,
-    "range": 11,
+    "range": 22,
     "control": 7,
     "mobility": 66
    }
@@ -1046,8 +1046,8 @@
    "spread_move": 0.5,
    "bloom": 0.18,
    "recovery": 4.0,
-   "range_near": 6,
-   "range_far": 15,
+   "range_near": 9,
+   "range_far": 20,
    "damage_far": 0.18,
    "pellets": 9,
    "move_speed": 0.95,
@@ -1057,7 +1057,7 @@
     "damage": 100,
     "accuracy": 10,
     "fire_rate": 13,
-    "range": 9,
+    "range": 21,
     "control": 7,
     "mobility": 66
    }
@@ -1085,8 +1085,8 @@
    "spread_move": 0.5,
    "bloom": 0.18,
    "recovery": 4.0,
-   "range_near": 5,
-   "range_far": 15,
+   "range_near": 8,
+   "range_far": 20,
    "damage_far": 0.18,
    "pellets": 9,
    "move_speed": 0.95,
@@ -1096,7 +1096,7 @@
     "damage": 100,
     "accuracy": 10,
     "fire_rate": 24,
-    "range": 5,
+    "range": 18,
     "control": 7,
     "mobility": 66
    }
@@ -1124,8 +1124,8 @@
    "spread_move": 0.5,
    "bloom": 0.18,
    "recovery": 4.0,
-   "range_near": 5,
-   "range_far": 15,
+   "range_near": 8,
+   "range_far": 20,
    "damage_far": 0.18,
    "pellets": 9,
    "move_speed": 0.95,
@@ -1135,7 +1135,7 @@
     "damage": 100,
     "accuracy": 10,
     "fire_rate": 27,
-    "range": 5,
+    "range": 18,
     "control": 7,
     "mobility": 66
    }
@@ -1163,8 +1163,8 @@
    "spread_move": 0.5,
    "bloom": 0.18,
    "recovery": 4.0,
-   "range_near": 6,
-   "range_far": 17,
+   "range_near": 9,
+   "range_far": 22,
    "damage_far": 0.18,
    "pellets": 9,
    "move_speed": 0.95,
@@ -1174,7 +1174,7 @@
     "damage": 100,
     "accuracy": 10,
     "fire_rate": 28,
-    "range": 11,
+    "range": 22,
     "control": 7,
     "mobility": 66
    }

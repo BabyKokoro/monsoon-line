@@ -121,6 +121,11 @@ func place(c: Vector2i, up: bool = false) -> Vector3:
 		at.y = height_up(at)
 	return at
 
+## From how far one can be seen there: 0 between walls, 9 out in the open.
+func openness(at: Vector3) -> int:
+	var c: Vector2i = cell(at)
+	return _open[c.y * _wide + c.x] if _ok(c.x, c.y) else 0
+
 ## Metres of free floor around a place, at least.
 func room(at: Vector3) -> float:
 	var c: Vector2i = cell(at)

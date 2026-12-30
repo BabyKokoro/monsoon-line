@@ -536,7 +536,7 @@ func _go_off(g: Thrown) -> void:
 				hud.white = maxf(hud.white, power * float(w["seconds"]))
 				sounds.own("ringing", linear_to_db(clampf(power, 0.05, 1.0)) - 9.0, 0.0)
 		"Decoy":
-			_decoys.append({"at": at, "left": float(w["seconds"]), "next": 0.0, "burst": 0, "node": g, "as": _best_gun()})
+			_decoys.append({"at": at, "left": float(w["seconds"]), "next": 0.0, "burst": 0, "node": g, "team": g.team, "as": _best_gun() if g.by == me or squad.body_of(g.by) == null else squad.body_of(g.by).brain.main})
 			return
 	g.queue_free()
 
@@ -575,7 +575,7 @@ func _run_decoys(delta: float) -> void:
 				d["burst"] = randi_range(2, 5) if Items.is_automatic(Items.weapon(d["as"])) else 1
 			d["burst"] -= 1
 			sounds.at("far_" + d["as"], d["at"], 1.0, 12.0, 90.0)
-			squad.noise(d["at"], 45.0, -1, weapons.team, "shot")
+			squad.noise(d["at"], 45.0, -1, d["team"], "shot")
 			effects.smoke(d["at"], Vector3.UP, false)
 			d["next"] = 60.0 / float(Items.weapon(d["as"])["rpm"]) if d["burst"] > 0 else randf_range(0.7, 1.9)
 		if d["left"] <= 0.0:
