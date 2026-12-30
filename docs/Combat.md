@@ -204,29 +204,44 @@ Target uji setinggi 1,8 meter dan tidak bergerak. Bidikan awal selalu tepat di d
 
 Bot memakai fungsi tembakan yang sama. Mereka mengalami recoil, menahannya sesuai kemampuan, dan ikut meleset. Rinciannya di AI_Behavior.md.
 
-## 7. Voice over (rencana, PR berikutnya)
+## 7. Suara
 
-Semua berbahasa Inggris. Suara karakter mengikuti jenis kelaminnya.
+### Radio karakter
 
-| Radio karakter, hanya terdengar oleh tim | Ucapan |
+Bahasa Inggris, hanya terdengar oleh tim sendiri, dan tertulis di bawah radar. Setiap karakter punya suara sendiri (`voice` di `game/core/people.gd`). Karakter perempuan mendapat suara perempuan.
+
+| Kejadian | Ucapan |
 |---|---|
 | Granat | "Grenade out!", "Fire in the hole!" |
-| Flash, smoke, decoy | "Flashbang!", "Smoke out!", "Decoy out!" |
+| Flash, smoke, decoy | "Flashbang!", "Flashbang out!", "Smoke out!", "Decoy out!" |
 | Kill | "Enemy down!", "Enemy has fallen!", "Target down!" |
-| Terdesak | "Help at Pier!" dan tempat lain. Rekan yang mendengarnya datang membantu |
-| Mengisi peluru | "Reloading!" |
-| Awal ronde Bomb | "Go go go!" |
+| Terluka parah (42 HP ke bawah) dan tidak ada rekan dalam 6 m | "Help at Pier!", Yard, Warehouse, Loft, CT Base, atau T Base |
+| Menjawab panggilan | "On my way!", "Hold on, coming!" |
+| Mengisi peluru | "Reloading!", "Cover me, reloading!" |
+| Awal ronde Bomb | "Go go go!" (suaranya sudah ada, dipakai saat mode Bomb dibuat) |
 
-Saat mati ada teriakan "Arkhh!" yang terdengar oleh siapa pun di dekatnya.
+Teriakan saat kena dan saat tumbang terdengar oleh siapa pun di dekatnya.
 
-| Komentator, hanya untuk kill pemain | Syarat |
+### Komentator
+
+Perempuan, tegas seperti militer, dan hanya untuk kill pemain. "Beruntun" berarti tanpa mati, tanpa batas waktu. Yang paling langka diucapkan, sisanya hanya tertulis. Urutannya dari yang paling langka (`game/core/praise.gd`):
+
+| Ucapan | Syarat |
 |---|---|
-| "Headshot!" | Kill kepala |
-| "Chain Headshot!" | Kill kepala beruntun |
-| "Double Kill!", "Triple Kill!" | Kill beruntun kedua dan ketiga |
-| "Chain Killer!" | Kill beruntun keempat dan seterusnya |
+| "Monsoon!" | 10 kill beruntun |
+| "Unstoppable!" | 7 kill beruntun |
+| "Mass Kill!" | Satu granat menewaskan lebih dari satu orang |
 | "Piercing Shot!" | Satu peluru sniper menewaskan lebih dari satu orang |
-| "Chain Slugger!" | Kill pisau beruntun, mulai yang kedua |
 | "Chain Stopper!" | Menewaskan musuh yang sudah lebih dari 3 kill beruntun |
+| "Chain Slugger!" | Kill pisau beruntun, mulai yang kedua |
+| "Chain Killer!" | Kill beruntun keempat dan seterusnya |
+| "First Blood!" | Kill pertama di pertandingan |
+| "Revenge!" | Membalas orang yang terakhir membunuh pemain |
+| "Long Shot!" | Dari 34 m ke atas |
+| "Last Round!" | Dengan peluru terakhir di magazen |
+| "Triple Kill!", "Double Kill!" | Kill beruntun ketiga dan kedua |
+| "Chain Headshot!", "Headshot!" | Kill kepala beruntun, dan satu kill kepala |
 
-Jika beberapa syarat terpenuhi sekaligus, yang paling langka diucapkan dan sisanya tampil sebagai tulisan. Volume suara dan komentator bisa diatur di menu.
+### Keras suara
+
+Angkanya ada di `game/core/sound_bank.gd`. Tembakan paling menonjol, lalu komentator, lalu radio, lalu teriakan. Rekaman tembakan diperkuat oleh `tools/audio/master_shots.py`. Volume suara orang dan komentator bisa diatur di menu.

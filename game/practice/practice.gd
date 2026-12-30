@@ -35,6 +35,10 @@ var health: float = 100.0
 var safe: float = 0.0           # seconds in which the player cannot be hurt, after coming back
 var away: float = -1.0          # seconds since the player went down
 var squad: BotSquad
+var voices: Voices
+var radio: Radio
+var praise: Praise = Praise.new()
+var _my_kills: Array[Dictionary] = []   # of this very moment
 var _air: Array[Thrown] = []
 var _decoys: Array[Dictionary] = []
 var _shake: float = 0.0
@@ -85,6 +89,9 @@ func _ready() -> void:
 	effects.sounds = sounds
 	add_child(effects)
 	squad = BotSquad.new(self)
+	voices = Voices.new()
+	add_child(voices)
+	radio = Radio.new(self)
 	_add_targets()
 	weapons = Weapons.new()
 	weapons.effects = effects
@@ -155,7 +162,9 @@ func _ready() -> void:
 	weapons.sound.connect(func(id: String, db: float) -> void:
 		sounds.own(id, db)
 		if id in LOADING and away < 0.0 and ghost.state == Ghost.OFF:
-			squad.noise(camera.global_position, RELOAD_REACH, me, weapons.team, "reload"))
+			squad.noise(camera.global_position, RELOAD_REACH, me, weapons.team, "reload")
+			if not id.ends_with("mag_in"):
+				radio.say(me, "reload", "", 0.4))
 	weapons.dry.connect(func() -> void: sounds.own("dry", -8.0))
 	player.stepped.connect(func(loudness: float) -> void:
 		sounds.own("step_" + _ground(player.global_position), OWN_STEP + linear_to_db(loudness), 0.06)
@@ -198,7 +207,7 @@ func _warm_up() -> void:
 	camera.global_transform = before
 
 func _on_fired(id: String) -> void:
-	sounds.own("shot_" + id, {"ironhorn": -5.0, "swiftlet": -7.0, "bulkhead": -3.0, "heron": -3.0, "tern": -7.0}[id], 0.02)
+	sounds.own("shot_" + id, SoundBank.SHOT[id], 0.02)
 	_flash_at = weapons.muzzle_place()
 	_flash_power = 9.0 if id in ["bulkhead", "heron"] else 6.0
 	squad.noise(camera.global_position, 45.0, me, weapons.team, "shot")
@@ -326,10 +335,11 @@ func hurt_player(amount: float, on_helmet: bool = false, from: Vector3 = Vector3
 	health -= amount
 	hud.health = maxf(0.0, health)
 	hud.red = 1.0
-	sounds.own("hurt", -5.0)
+	sounds.own("hurt", SoundBank.OWN_HIT)
+	radio.hurt(me, health, by if by != me else -1)
 	if health > 0.0 and _groan <= 0.0:
 		_groan = 0.65
-		sounds.own("grunt_hurt", -10.0)
+		sounds.own("grunt_hurt", SoundBank.OWN_CRY)
 	if health <= 0.0:
 		away = 0.0
 		player.enabled = false
@@ -344,6 +354,9 @@ func hurt_player(amount: float, on_helmet: bool = false, from: Vector3 = Vector3
 		hud.away = RESPAWN
 		hud.hits_from.clear()
 		score.down(by, me, head)
+		praise.over(by if by != me else -1)
+		if by >= 0 and by != me:
+			radio.say(by, "kill", "", 0.55)
 		squad.gone(me)
 		hud.add_feed(by if by != me else -1, with, head, me)
 		hud.fallen = {"by": by, "with": with, "head": head, "taken": taken}
@@ -390,6 +403,7 @@ func accept_inventory() -> void:
 # ---------- grenades ----------
 func _on_thrown(id: String, from: Vector3, speed: Vector3) -> void:
 	_let_fly(id, from, speed, camera.global_position, me, weapons.team)
+	radio.threw(me, id)
 
 ## by and team: who threw it. Friends of the thrower take no harm from it.
 func _let_fly(id: String, from: Vector3, speed: Vector3, eye: Vector3, by: int, team: String) -> Thrown:
@@ -427,12 +441,13 @@ func _walled(at: Vector3) -> bool:
 func bot_fired(who: PracticeTarget, muzzle: Vector3) -> void:
 	who.show_shot(effects)
 	var far: float = muzzle.distance_to(camera.global_position)
-	sounds.at(("shot_" if far < 14.0 else "far_") + who.weapon_id, muzzle, (1.0 if far < 14.0 else 3.0) - (6.0 if _walled(muzzle) else 0.0), 7.0, 110.0)
+	sounds.at(("shot_" if far < 14.0 else "far_") + who.weapon_id, muzzle, (SoundBank.SHOT_NEAR if far < 14.0 else SoundBank.SHOT_FAR) - (6.0 if _walled(muzzle) else 0.0), 9.0 if far < 14.0 else 13.0, 120.0)
 	if far < 12.0:
 		var b: Basis = who.global_basis
 		effects.casing(muzzle - b.z * 0.45, -b.x * randf_range(1.5, 2.4) + b.y * randf_range(1.0, 1.9), who.weapon_id == "bulkhead")
 
 func bot_loads(who: PracticeTarget) -> void:
+	radio.say(who.number, "reload", "", 0.35)
 	var at: Vector3 = who.global_position + Vector3.UP * 1.2
 	var parts: Array = {"ironhorn": ["mag_out", "mag_in"], "swiftlet": ["smg_mag_out", "smg_mag_in"], "bulkhead": ["shell", "pump"], "heron": ["sniper_mag_out", "sniper_mag_in"], "tern": ["pistol_mag_out", "pistol_mag_in"]}.get(who.weapon_id, ["mag_out", "mag_in"])
 	sounds.at(parts[0], at, -7.0, 3.5, 20.0)
@@ -466,8 +481,7 @@ func bot_pulls(who: PracticeTarget) -> void:
 func bot_throws(who: PracticeTarget, id: String, from: Vector3, speed: Vector3) -> void:
 	_let_fly(id, from, speed, who.global_position + Vector3.UP * 1.62, who.number, who.team)
 	sounds.at("throw", from, -7.0, 4.0, 20.0)
-	if who.team == weapons.team and who.global_position.distance_to(player.global_position) < 16.0 and away < 0.0:
-		hud.show_word("%s: %s" % [who.nickname, "Flash!" if id == "whiteout" else "Grenade!"])
+	radio.threw(who.number, id)
 
 func _go_off(g: Thrown) -> void:
 	_air.erase(g)
@@ -674,6 +688,8 @@ func _apply_settings() -> void:
 	squad.level = Menu.SKILLS[menu.skill]
 	player.sensitivity = menu.sensitivity
 	effects.blood = menu.blood
+	voices.volume = menu.voices
+	voices.commentator = menu.commentator
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, menu.volume)))
 	var view: Viewport = get_viewport()
 	view.scaling_3d_scale = [0.75, 1.0, 1.0, 1.0][menu.quality]
@@ -681,6 +697,20 @@ func _apply_settings() -> void:
 	_scale_top = view.scaling_3d_scale
 	_easy = 0
 	map.set_shine(0.0 if menu.quality == 0 else 1.0)
+
+## All kills of one moment together, so that one round through two people is one thing.
+func _comment() -> void:
+	if _my_kills.is_empty():
+		return
+	var kills: Array[Dictionary] = _my_kills.duplicate()
+	_my_kills.clear()
+	var lines: Array[String] = praise.judge(kills, score.first == me and score.people[me]["kills"] == kills.size())
+	if lines.is_empty():
+		radio.say(me, "kill", "", 0.8)
+		return
+	voices.announce(lines[0])
+	hud.praise(lines.map(func(l: String) -> String: return voices.book["announcer"][l]["text"]), int(voices.book["announcer"][lines[0]]["firm"]))
+	radio.say(me, "kill", "", 0.15)
 
 ## Switched off, a bot goes back to its route and walks on.
 func _let_fight(t: PracticeTarget, on: bool) -> void:
@@ -695,6 +725,8 @@ func _let_fight(t: PracticeTarget, on: bool) -> void:
 func _process(delta: float) -> void:
 	squad.awake = (playing or player.remote) and not check.running
 	squad.tick(delta)
+	radio.tick(delta)
+	_comment()
 	if Engine.get_process_frames() % 10 == 0:
 		_report()
 	# Whoever is outside the picture is moved every third frame, in turn. It cannot be seen and saves time.
@@ -940,8 +972,17 @@ func _add_targets() -> void:
 			var full: int = int(Items.weapon(id)["magazine"])
 			# The model of the character points its gun along the arm; on the ground only the place matters.
 			put_down(id, left[0] if t.fights else randi_range(full / 3, full), left[1] if t.fights else full, Transform3D(Basis.looking_at(t.global_basis.z, Vector3.UP), place * t.gun.get_aabb().get_center()), speed))
-		t.harmed.connect(func(who: PracticeTarget, amount: float) -> void: score.harm(who.last_by, who.number, amount))
+		t.harmed.connect(func(who: PracticeTarget, amount: float) -> void:
+			score.harm(who.last_by, who.number, amount)
+			if who.fights:
+				radio.hurt(who.number, who.health - amount, who.last_by))
 		t.went_down.connect(func(who: PracticeTarget, head: bool) -> void:
+			if who.last_by == me:
+				var gun: Dictionary = Items.weapon(who.last_with)
+				_my_kills.append({"victim": who.number, "head": head, "with": who.last_with, "far": who.global_position.distance_to(player.global_position), "row": score.people[who.number]["row"],
+					"last": gun.has("rpm") and weapons.current == who.last_with and int(weapons.ammo[who.last_with]) == 0})
+			elif who.last_by >= 0:
+				radio.say(who.last_by, "kill", "", 0.55)
 			score.down(who.last_by, who.number, head)
 			squad.gone(who.number)
 			hud.add_feed(who.last_by, who.last_with, head, who.number))
@@ -952,7 +993,7 @@ func _hear(t: PracticeTarget) -> void:
 	t.footstep.connect(_heard_step)
 	if t.brain:
 		t.footstep.connect(func(where: Vector3, loudness: float) -> void: squad.noise(where, _step_reach(loudness), t.number, t.team, "step"))
-	t.groaned.connect(func(who: PracticeTarget, fell: bool) -> void: sounds.at("grunt_fall" if fell else "grunt_hurt", who.global_position + Vector3.UP * 1.6, -1.0 if fell else -3.0, 5.0, 38.0, who.voice))
+	t.groaned.connect(func(who: PracticeTarget, fell: bool) -> void: sounds.at("grunt_fall" if fell else "grunt_hurt", who.global_position + Vector3.UP * 1.6, SoundBank.CRY_FALL if fell else SoundBank.CRY, 5.0, 38.0, who.voice))
 	t.hit_ground.connect(func(where: Vector3) -> void:
 		sounds.at("fall", where, -3.0, 5.0, 36.0)
 		effects.pool(t.skeleton.to_global(t.skeleton.get_bone_global_pose(t.skeleton.find_bone("spine_02")).origin)))

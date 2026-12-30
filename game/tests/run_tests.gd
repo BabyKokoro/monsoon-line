@@ -88,6 +88,8 @@ func _init() -> void:
 	_score()
 	_controls()
 	_loadout()
+	_praise()
+	_voices()
 	quit(1 if failed > 0 else 0)
 
 ## The arms are one model for all weapons. Every grip has a place and a turn for each finger joint.
@@ -213,3 +215,60 @@ func _controls() -> void:
 		file.store_buffer(before)
 	else:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(Controls.FILE))
+
+func _kill(with: String = "ironhorn", head: bool = false, victim: int = 1, far: float = 10.0, row: int = 0, last: bool = false) -> Dictionary:
+	return {"victim": victim, "head": head, "with": with, "far": far, "row": row, "last": last}
+
+func _judge(p: Praise, kills: Array, first: bool = false) -> Array[String]:
+	var list: Array[Dictionary] = []
+	list.assign(kills)
+	return p.judge(list, first)
+
+## The words of the commentator, as the owner asked for them.
+func _praise() -> void:
+	var p: Praise = Praise.new()
+	check("a plain first kill needs no word, the second and third in a row do", _judge(p, [_kill()]).is_empty() and _judge(p, [_kill()]) == ["double_kill"] and _judge(p, [_kill()]) == ["triple_kill"])
+	check("from the fourth on it is a chain killer", _judge(p, [_kill()]) == ["chain_killer"] and _judge(p, [_kill()]) == ["chain_killer"] and _judge(p, [_kill()]) == ["chain_killer"])
+	check("seven and ten in a row have words of their own", _judge(p, [_kill()])[0] == "unstoppable" and _judge(p, [_kill()])[0] == "chain_killer" and _judge(p, [_kill()])[0] == "chain_killer" and _judge(p, [_kill()])[0] == "monsoon")
+	p.over(5)
+	check("going down ends the row", _judge(p, [_kill()]).is_empty() and p.row == 1)
+	check("who brought one down is paid back once", _judge(p, [_kill("ironhorn", false, 5)])[0] == "revenge" and not _judge(p, [_kill("ironhorn", false, 5)]).has("revenge"))
+	p = Praise.new()
+	check("a head, and one more in a row", _judge(p, [_kill("ironhorn", true)]) == ["headshot"] and _judge(p, [_kill("ironhorn", true)]) == ["chain_headshot", "double_kill"])
+	check("a kill to the body breaks the chain of heads, not the row", _judge(p, [_kill()]) == ["triple_kill"] and _judge(p, [_kill("ironhorn", true)]) == ["chain_killer", "headshot"])
+	p = Praise.new()
+	check("two through one sniper round are a piercing shot", _judge(p, [_kill("heron"), _kill("heron", false, 2)]) == ["piercing_shot", "double_kill"])
+	p = Praise.new()
+	check("two with one grenade are a mass kill", _judge(p, [_kill("squall"), _kill("squall", false, 2), _kill("squall", false, 3)]) == ["mass_kill", "triple_kill"])
+	p = Praise.new()
+	check("the second in a row with the knife is a chain slugger", _judge(p, [_kill("kelp_knife")]).is_empty() and _judge(p, [_kill("kelp_knife")]) == ["chain_slugger", "double_kill"])
+	p = Praise.new()
+	check("whoever ends a row of more than three is a chain stopper", not _judge(p, [_kill("ironhorn", false, 1, 10.0, 3)]).has("chain_stopper") and _judge(p, [_kill("ironhorn", false, 1, 10.0, 4)])[0] == "chain_stopper")
+	p = Praise.new()
+	check("first blood, a long shot and the last round", _judge(p, [_kill("heron", false, 1, 40.0, 0, true)], true) == ["first_blood", "long_shot", "last_round"] and not _judge(p, [_kill()], true).has("first_blood"))
+	var s: Score = Score.new()
+	var a: int = s.add("a", "reef")
+	var b: int = s.add("b", "ember")
+	s.down(a, b, false)
+	s.down(a, b, false)
+	var rows: bool = s.people[a]["row"] == 2 and s.first == a
+	s.down(b, a, false)
+	check("the score book counts kills in a row and who was first", rows and s.people[a]["row"] == 0 and s.people[b]["row"] == 1 and s.first == a)
+
+func _voices() -> void:
+	var book: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/voices.json"))
+	var missing: Array[String] = []
+	for line: String in Praise.RANK:
+		if not book["announcer"].has(line) or not ResourceLoader.exists("res://assets/voices/announcer_%s.wav" % line):
+			missing.append(line)
+	for who: String in People.ALL:
+		for line: String in book["radio"]:
+			for i: int in (book["radio"][line] as Array).size():
+				if not ResourceLoader.exists("res://assets/voices/%s_%s_%d.wav" % [People.ALL[who]["voice"], line, i]):
+					missing.append(who + " " + line)
+	for zone: Vector3 in [Vector3(0, 3, 0), Vector3(0, 0, 9), Vector3(-26, 0, 0), Vector3(26, 0, 0), Vector3(0, 0, -12), Vector3.ZERO]:
+		if not book["radio"].has("help_" + SpiceDepot.zone_at(zone).to_lower().replace(" ", "_")):
+			missing.append(SpiceDepot.zone_at(zone))
+	check("every word of the commentator and every line of every fighter is there %s" % [missing], missing.is_empty())
+	var voices: Array = People.ALL.values().map(func(p: Dictionary) -> String: return p["voice"])
+	check("every fighter has a voice of his own", voices.all(func(v: String) -> bool: return voices.count(v) == 1))

@@ -41,6 +41,13 @@ const YELLOW: Color = Color("f2a81d")
 const PLATE: Color = Color(0.03, 0.06, 0.07, 0.72)
 const TEAM: Dictionary = {"ember": Color("ff7a5c"), "reef": Color("5fe0d3")}
 const FEED_STAYS: float = 5.0
+const PRAISE_STAYS: float = 1.9
+const RADIO_STAYS: float = 3.4
+var _title: Font = load("res://ui/fonts/saira-extra-condensed-latin-800-normal.woff2")
+var praises: Array = []         # the words of the commentator, the rarest first
+var _praise_left: float = 0.0
+var _praise_firm: int = 0
+var radio: Array[Dictionary] = []   # what the own team said last
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -77,6 +84,47 @@ func show_word(line: String) -> void:
 	_word = line
 	_word_left = 1.4
 
+## firm: 0 is said often, 2 is the rarest.
+func praise(lines: Array, firm: int) -> void:
+	praises = lines
+	_praise_firm = firm
+	_praise_left = PRAISE_STAYS + 0.35 * firm
+
+func add_radio(who: String, line: String) -> void:
+	radio.push_front({"who": who, "line": line, "left": RADIO_STAYS})
+	if radio.size() > 3:
+		radio.pop_back()
+
+func _draw_praise(u: float) -> void:
+	var age: float = PRAISE_STAYS + 0.35 * _praise_firm - _praise_left
+	var a: float = minf(1.0, _praise_left * 3.0)
+	var fs: int = int([40, 50, 62][_praise_firm] * u)
+	var pop: float = 1.0 + [0.10, 0.22, 0.45][_praise_firm] * exp(-age * 16.0)
+	var word: String = praises[0]
+	var wide: float = _title.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	draw_set_transform(Vector2(size.x * 0.5, 176 * u), 0.0, Vector2(pop, pop))
+	draw_string_outline(_title, Vector2(-wide * 0.5, 0), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(7 * u), Color(0.03, 0.02, 0.01, 0.75 * a))
+	draw_string(_title, Vector2(-wide * 0.5, 0), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color([INK, YELLOW, Color("ff7a2e")][_praise_firm], a))
+	draw_set_transform(Vector2.ZERO)
+	if praises.size() > 1:
+		var rest: String = "     ".join(praises.slice(1, 4))
+		wide = _title.get_string_size(rest, HORIZONTAL_ALIGNMENT_LEFT, -1, int(21 * u)).x
+		draw_string_outline(_title, Vector2(size.x * 0.5 - wide * 0.5, 202 * u), rest, HORIZONTAL_ALIGNMENT_LEFT, -1, int(21 * u), int(4 * u), Color(0.03, 0.02, 0.01, 0.7 * a))
+		draw_string(_title, Vector2(size.x * 0.5 - wide * 0.5, 202 * u), rest, HORIZONTAL_ALIGNMENT_LEFT, -1, int(21 * u), Color(INK, 0.92 * a))
+
+## Below the small map: who said what.
+func _draw_radio(u: float) -> void:
+	var fs: int = int(13 * u)
+	for i: int in radio.size():
+		var a: float = minf(1.0, float(radio[i]["left"]) * 2.5)
+		var at: Vector2 = Vector2(20, 230 + i * 19) * u
+		var who: String = str(radio[i]["who"]) + ":"
+		var wide: float = _text.get_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var all: float = wide + 6 * u + _text.get_string_size(radio[i]["line"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_rect(Rect2(at + Vector2(0, -14) * u, Vector2(all + 14 * u, 18 * u)), Color(0.03, 0.06, 0.07, 0.55 * a))
+		draw_string(_text, at + Vector2(7, 0) * u, who, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(TEAM[weapons.team], a))
+		draw_string(_text, at + Vector2(7 * u + wide + 6 * u, 0), radio[i]["line"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(INK, a))
+
 ## by is -1 when nobody else is to blame.
 func add_feed(by: int, with: String, head: bool, victim: int) -> void:
 	feed.push_front({"by": by, "with": with, "head": head, "victim": victim, "left": FEED_STAYS})
@@ -103,6 +151,10 @@ func _process(delta: float) -> void:
 	for h: Dictionary in hits_from:
 		h["left"] -= delta
 	hits_from = hits_from.filter(func(h: Dictionary) -> bool: return h["left"] > 0.0)
+	_praise_left = maxf(0.0, _praise_left - delta)
+	for r: Dictionary in radio:
+		r["left"] -= delta
+	radio = radio.filter(func(r: Dictionary) -> bool: return r["left"] > 0.0)
 	var u: float = _unit()
 	minimap.position = Vector2(20, 18) * u
 	minimap.size = Vector2(168, 190) * u
@@ -161,6 +213,10 @@ func _draw() -> void:
 		for d: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 			draw_line(c + d * 7.0 * u, c + d * 15.0 * u, hc, 2.6 * u)
 	_directions(c, u)
+	if _praise_left > 0.0:
+		_draw_praise(u)
+	if not radio.is_empty():
+		_draw_radio(u)
 	if _word_left > 0.0:
 		var wide: float = _text.get_string_size(_word, HORIZONTAL_ALIGNMENT_LEFT, -1, int(18 * u)).x
 		draw_string(_text, c + Vector2(-wide * 0.5, 62 * u), _word, HORIZONTAL_ALIGNMENT_LEFT, -1, int(18 * u), Color(INK, minf(1.0, _word_left * 2.5)))

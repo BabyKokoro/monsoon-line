@@ -10,6 +10,8 @@ signal number_changed
 
 var sensitivity: float = 1.0
 var volume: float = 0.7
+var voices: float = 0.9          # commentator and radio, against everything else
+var commentator: bool = true
 var quality: int = 2
 var blood: bool = true
 var full_screen: bool = true
@@ -46,7 +48,7 @@ func _ready() -> void:
 	column.offset_left = 72
 	column.offset_top = -336
 	column.custom_minimum_size = Vector2(380, 0)
-	column.add_theme_constant_override("separation", 7)
+	column.add_theme_constant_override("separation", 4)
 	add_child(column)
 	var logo: TextureRect = TextureRect.new()
 	logo.texture = load("res://ui/logo.svg")
@@ -80,9 +82,10 @@ func _ready() -> void:
 	column.add_child(play_button)
 	column.add_child(_slider("Mouse sensitivity", 0.2, 3.0, sensitivity, text_font, func(v: float) -> void: sensitivity = v))
 	column.add_child(_slider("Volume", 0.0, 1.0, volume, text_font, func(v: float) -> void: volume = v))
+	column.add_child(_slider("Voices", 0.0, 1.0, voices, text_font, func(v: float) -> void: voices = v))
 	var pick: OptionButton = OptionButton.new()
 	pick.add_theme_font_override("font", text_font)
-	pick.custom_minimum_size = Vector2(170, 40)
+	pick.custom_minimum_size = Vector2(170, 34)
 	for q: String in QUALITY:
 		pick.add_item(q)
 	pick.selected = quality
@@ -92,7 +95,7 @@ func _ready() -> void:
 	column.add_child(_row("Graphics", pick, text_font))
 	var most: OptionButton = OptionButton.new()
 	most.add_theme_font_override("font", text_font)
-	most.custom_minimum_size = Vector2(170, 40)
+	most.custom_minimum_size = Vector2(170, 34)
 	for n: int in LIMITS:
 		most.add_item("%d FPS" % n if n > 0 else "Off")
 	most.selected = maxi(0, LIMITS.find(limit))
@@ -102,6 +105,7 @@ func _ready() -> void:
 	most.tooltip_text = "Off: as fast as the screen. A browser never draws faster than the screen."
 	column.add_child(_row("FPS limit", most, text_font))
 	column.add_child(_tick("Full screen", full_screen, text_font, func(v: bool) -> void: full_screen = v))
+	column.add_child(_tick("Commentator", commentator, text_font, func(v: bool) -> void: commentator = v))
 	column.add_child(_tick("Blood", blood, text_font, func(v: bool) -> void: blood = v))
 	var test: Button = Button.new()
 	test.text = "Graphics check (40 seconds)"
@@ -320,6 +324,8 @@ func _load() -> void:
 	if file.load(FILE) == OK:
 		sensitivity = clampf(file.get_value("play", "sensitivity", 1.0), 0.2, 3.0)
 		volume = clampf(file.get_value("play", "volume", 0.7), 0.0, 1.0)
+		voices = clampf(file.get_value("play", "voices", 0.9), 0.0, 1.0)
+		commentator = file.get_value("play", "commentator", true)
 		blood = file.get_value("play", "blood", true)
 		full_screen = file.get_value("play", "full_screen", true)
 		enemies_walk = file.get_value("training", "enemies_walk", true)
@@ -341,6 +347,8 @@ func _store() -> void:
 	var file: ConfigFile = ConfigFile.new()
 	file.set_value("play", "sensitivity", sensitivity)
 	file.set_value("play", "volume", volume)
+	file.set_value("play", "voices", voices)
+	file.set_value("play", "commentator", commentator)
 	file.set_value("play", "quality", quality)
 	file.set_value("play", "limit", limit)
 	file.set_value("play", "blood", blood)

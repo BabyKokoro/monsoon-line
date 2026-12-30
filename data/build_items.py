@@ -126,7 +126,7 @@ BOTS=dict(easy=dict(reaction=.42,control=.25,error=2.3,turn=8.,pause=.62,throw=6
 TEMPERS=dict(rusher=dict(near=6,care=.25,patience=.2,throws=.35,quiet=.1,likes='bulkhead'),flanker=dict(near=10,care=.5,patience=.4,throws=.4,quiet=.5,likes='swiftlet'),anchor=dict(near=16,care=.65,patience=.9,throws=.4,quiet=.35,likes='ironhorn'),support=dict(near=12,care=.5,patience=.5,throws=.8,quiet=.25,likes='ironhorn'),
   marksman=dict(near=26,care=.7,patience=1.,throws=.15,quiet=.45,likes='heron'))
 # respawn: seconds between going down and the next life. safe: seconds after it in which nobody can be hurt, also when they shoot.
-RULES=dict(respawn=5.,safe=1.)
+RULES=dict(respawn=5.,safe=1.5)
 HAND_SPEED={'Knife':1.06,'Hatchet':1.03,'Grenade':1.02,'Smoke':1.02,'Decoy':1.02,'Flashbang':1.02,'Incendiary':1.02,'Mission charge':.95}
 for w in weapons: w.setdefault('move_speed',HAND_SPEED.get(w['class'],1.))
 data=dict(version='0.2',currency='Points',health=100,move=MOVE,bots=BOTS,tempers=TEMPERS,rules=RULES,helmet=dict(damage_share=.5),points=POINTS,shop_rank_by_tier=RANK,weapons=weapons,gear=gear)
@@ -147,7 +147,7 @@ if __name__=='__main__':
     sn={w['id']:(w['pierce'],w['pierce_most']) for w in weapons if w['class']=='Sniper'}; ok(f'OWNER RULE sniper rounds go through people {sn}',sn['heron']==(.70,2) and any(v[0]==1. and v[1]>2 for v in sn.values()))
     ok(f"OWNER RULE everybody runs {MOVE['run']}, walks {MOVE['walk']} and crouches {MOVE['crouch']} m/s, {MOVE['sideways']:.0%} of it to the side",(MOVE['run'],MOVE['walk'],MOVE['crouch'],MOVE['sideways'])==(4.8,2.4,2.0,.90)); ms=[w['move_speed'] for w in weapons if 'rpm' in w]
     ok('OWNER RULE bots react after 420, 300 and 220 ms and hold down 25, 50 and 75 percent of the recoil',[(BOTS[k]['reaction'],BOTS[k]['control']) for k in ('easy','normal','hard')]==[(.42,.25),(.30,.50),(.22,.75)])
-    ok('OWNER RULE nobody can be hurt in the first second of a life',RULES['safe']==1.)
+    ok('OWNER RULE nobody can be hurt in the first second and a half of a life',RULES['safe']==1.5)
     b=[BOTS[k] for k in ('easy','normal','hard','expert')]; ok('every level of bots is better than the one before',all(x['reaction']>y['reaction'] and x['control']<y['control'] and x['error']>y['error'] and x['wits']<y['wits'] and x['pause']>y['pause'] for x,y in zip(b,b[1:])))
     ok('a run is always heard and a walk or a run while aiming never is',MOVE['run']*min(ms)*MOVE['sideways']>MOVE['loud_from']>max(MOVE['run']*max(ms)*MOVE['aiming'],MOVE['walk']*1.06))
     guns=[w for w in weapons if 'rpm' in w]; ok('every rating is between 1 and 100',all(1<=v<=100 for w in weapons for v in w.get('rating',{}).values()))

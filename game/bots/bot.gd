@@ -47,6 +47,7 @@ var _gun: Pickup = null          # the gun on the ground it is on its way to
 var _took: bool = false          # one better gun in a life is enough
 var _open_until: float = -1.0    # until when somebody near is known to be loading
 var _haunts: Array[Vector3] = [] # where enemies have fired from, the last ones
+var _hurry: float = 0.0          # seconds in which it runs, because somebody called
 var _watch: float = 0.0          # the way to look while waiting for nobody in particular
 var _clock: float = 0.0
 var _think: float = 0.0
@@ -275,6 +276,15 @@ func _suspect(at: Vector3, sure: float) -> void:
 		rumours.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["sure"] > b["sure"])
 		rumours.pop_back()
 
+## A mate needs help: no more waiting and watching.
+func called(at: Vector3) -> void:
+	_suspect(at, 0.95)
+	if doing in [Doing.HOLD, Doing.PATROL, Doing.HUNT]:
+		_do(Doing.HUNT, 0.0)
+		_way = []
+		_think = 0.0
+	_hurry = 5.0
+
 func forget(n: int) -> void:
 	if known.has(n):
 		var at: Vector3 = known[n]["at"]
@@ -332,6 +342,7 @@ func tick(delta: float) -> void:
 	rumours = rumours.filter(func(r: Dictionary) -> bool: return r["sure"] > 0.05)
 	_drawing = maxf(0.0, _drawing - delta)
 	_rest = maxf(0.0, _rest - delta)
+	_hurry = maxf(0.0, _hurry - delta)
 	_load(delta)
 	_think -= delta
 	if _think <= 0.0:
@@ -597,7 +608,7 @@ func _hunt() -> void:
 	var far: float = Vector2(body.global_position.x - _spot.x, body.global_position.z - _spot.z).length()
 	crouched = false
 	body.arms.want_aim = far < 17.0 and _loading <= 0.0 and has_gun()
-	_pace = Player.RUN if far > 15.0 else Player.WALK
+	_pace = Player.RUN if far > (15.0 if _hurry <= 0.0 else 8.0) else Player.WALK
 	if body.frozen:
 		return
 	if doing != Doing.HUNT:

@@ -92,7 +92,7 @@
  },
  "rules": {
   "respawn": 5.0,
-  "safe": 1.0
+  "safe": 1.5
  },
  "helmet": {
   "damage_share": 0.5

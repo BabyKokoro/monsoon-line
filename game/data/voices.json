@@ -1,0 +1,135 @@
+{
+ "announcer": {
+  "headshot": {
+   "text": "HEADSHOT",
+   "firm": 0,
+   "seconds": 0.81
+  },
+  "double_kill": {
+   "text": "DOUBLE KILL",
+   "firm": 0,
+   "seconds": 0.84
+  },
+  "chain_headshot": {
+   "text": "CHAIN HEADSHOT",
+   "firm": 1,
+   "seconds": 1.32
+  },
+  "triple_kill": {
+   "text": "TRIPLE KILL",
+   "firm": 1,
+   "seconds": 1.12
+  },
+  "last_round": {
+   "text": "LAST ROUND",
+   "firm": 1,
+   "seconds": 1.2
+  },
+  "long_shot": {
+   "text": "LONG SHOT",
+   "firm": 1,
+   "seconds": 1.12
+  },
+  "revenge": {
+   "text": "REVENGE",
+   "firm": 1,
+   "seconds": 1.05
+  },
+  "first_blood": {
+   "text": "FIRST BLOOD",
+   "firm": 1,
+   "seconds": 1.2
+  },
+  "chain_killer": {
+   "text": "CHAIN KILLER",
+   "firm": 2,
+   "seconds": 1.7
+  },
+  "chain_slugger": {
+   "text": "CHAIN SLUGGER",
+   "firm": 2,
+   "seconds": 1.74
+  },
+  "chain_stopper": {
+   "text": "CHAIN STOPPER",
+   "firm": 2,
+   "seconds": 1.83
+  },
+  "piercing_shot": {
+   "text": "PIERCING SHOT",
+   "firm": 2,
+   "seconds": 1.82
+  },
+  "mass_kill": {
+   "text": "MASS KILL",
+   "firm": 2,
+   "seconds": 1.61
+  },
+  "unstoppable": {
+   "text": "UNSTOPPABLE",
+   "firm": 2,
+   "seconds": 1.76
+  },
+  "monsoon": {
+   "text": "MONSOON",
+   "firm": 2,
+   "seconds": 1.63
+  }
+ },
+ "radio": {
+  "grenade": [
+   "Grenade out!",
+   "Fire in the hole!"
+  ],
+  "flash": [
+   "Flashbang!",
+   "Flashbang out!"
+  ],
+  "smoke": [
+   "Smoke out!"
+  ],
+  "decoy": [
+   "Decoy out!"
+  ],
+  "kill": [
+   "Enemy down!",
+   "Enemy has fallen!",
+   "Target down!"
+  ],
+  "reload": [
+   "Reloading!",
+   "Cover me, reloading!"
+  ],
+  "go": [
+   "Go go go!"
+  ],
+  "coming": [
+   "On my way!",
+   "Hold on, coming!"
+  ],
+  "help_pier": [
+   "Help at Pier!"
+  ],
+  "help_yard": [
+   "Help at Yard!"
+  ],
+  "help_warehouse": [
+   "Help at Warehouse!"
+  ],
+  "help_loft": [
+   "Help at Loft!"
+  ],
+  "help_ct_base": [
+   "Help at CT Base!"
+  ],
+  "help_t_base": [
+   "Help at T Base!"
+  ]
+ },
+ "voices": [
+  "george",
+  "lewis",
+  "onyx",
+  "fenrir"
+ ]
+}

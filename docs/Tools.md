@@ -32,6 +32,9 @@ Setelah itu impor proyek satu kali: `sh tools/dev/import.sh`. Ulangi setiap kali
 
 | Perintah | Hasil |
 |---|---|
+| `python3 tools/audio/build_voices.py` | Suara komentator dan radio. Pasang dulu: `sh tools/dev/setup.sh voices` |
+| `python3 tools/audio/check_voices.py` | Pengenal suara memeriksa apakah setiap ucapan masih terdengar benar |
+| `python3 tools/audio/master_shots.py` | Memperkuat rekaman tembakan, selalu dari rekaman aslinya |
 | `sh tools/dev/shoot.sh bots` | Pose bertarung: membidik, jongkok, mengisi peluru, melempar. Tulis `throw` untuk lemparan saja |
 | `sh tools/dev/shoot.sh fight` | Pertarungan dari mata pemain |
 | `sh tools/dev/shoot.sh fighters elias_marlow` | Karakter dari depan, samping, belakang, dan wajah. Tulis `menu` untuk seluruh layar Fighters |

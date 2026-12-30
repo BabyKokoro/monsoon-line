@@ -45,6 +45,7 @@ func _run() -> void:
 	await _blind()
 	await _first_second()
 	await _other_weapons()
+	await _calls()
 	await _switch()
 	await _battle()
 	await _numbers()
@@ -437,7 +438,7 @@ func _first_second() -> void:
 		await physics_frame
 		seconds += 1.0 / 60.0
 		wasted = b.brain.fired
-	check("the first second of a life hurts nobody, also after a shot (%.2f s, %d rounds wasted on it)" % [seconds, wasted], scene.health == 100.0 and absf(seconds - 1.0) < 0.05 and wasted == 0 and blinks and not body.has_meta("solid"))
+	check("the first second and a half of a life hurts nobody, also after a shot (%.2f s, %d rounds wasted on it)" % [seconds, wasted], scene.health == 100.0 and absf(seconds - 1.5) < 0.05 and wasted == 0 and blinks and not body.has_meta("solid"))
 	var t: float = 0.0
 	while scene.away < 0.0 and t < 8.0:
 		t += 1.0 / 60.0
@@ -450,9 +451,9 @@ func _first_second() -> void:
 	b.stun(2.0)
 	var through: bool = b.trace(b.position + Vector3(3, 1.2, 0), Vector3.LEFT).is_empty()
 	var kept: bool = b.health == 100.0 and b.stunned == 0.0
-	await frames(66)
+	await frames(96)
 	b.hurt(20.0, false)
-	check("the same for bots: see-through, unhurt, and solid again after a second", skin and through and kept and b.health == 80.0 and not (b.find_children("char_*", "MeshInstance3D", true, false)[0] as Node).has_meta("solid"))
+	check("the same for bots: see-through, unhurt, and solid again afterwards", skin and through and kept and b.health == 80.0 and not (b.find_children("char_*", "MeshInstance3D", true, false)[0] as Node).has_meta("solid"))
 	squad.level = "normal"
 
 func _other_weapons() -> void:
@@ -563,6 +564,73 @@ func _other_weapons() -> void:
 		await physics_frame
 		heard = heard or not b.brain.rumours.is_empty()
 	check("a bot with its back turned hears the player change the magazine 7 m away", heard)
+
+## The commentator, the radio, and what a call for help does.
+func _calls() -> void:
+	var foe: PracticeTarget = scene.targets[0]
+	var friend: PracticeTarget = scene.targets[5]
+	scene.voices.commentator = true
+	scene.voices.volume = 0.9
+	_alone([])
+	_player(spot)
+	scene.praise = Praise.new()
+	scene.voices.said.clear()
+	var before: int = scene.score.people[scene.me]["kills"]
+	for i: int in 3:
+		if foe.down >= 0.0:
+			foe._stand_up()
+		foe.position = spot + Vector3(5, 0, 0)
+		foe.blame(scene.me, "ironhorn")
+		foe.hurt(500.0, i == 0)
+		await frames(80)
+	check("the commentator says headshot, double kill and triple kill %s" % [scene.voices.said], scene.score.people[scene.me]["kills"] == before + 3 and scene.voices.said.has("announcer_headshot") and scene.voices.said.has("announcer_triple_kill") and scene.voices.said.has("announcer_double_kill") and scene.hud.praises[0] == "TRIPLE KILL")
+	# Two with one grenade.
+	_alone([])
+	_player(spot + Vector3(12, 0, 0))
+	scene.praise = Praise.new()
+	await frames(150)
+	scene.voices.said.clear()
+	scene.targets[0].position = spot + Vector3(1.0, 0, 0)
+	scene.targets[1].position = spot + Vector3(-1.0, 0, 0)
+	await frames(3)
+	var g: Thrown = scene._let_fly("squall", spot + Vector3.UP * 0.3, Vector3.ZERO, spot + Vector3.UP * 0.3, scene.me, "reef")
+	g.fuse = 0.2
+	await frames(30)
+	check("a grenade that takes two is a mass kill %s" % [scene.voices.said], scene.voices.said.has("announcer_mass_kill"))
+	# A friend in trouble, far from everybody, and one who has nothing to do.
+	var helper: PracticeTarget = scene.targets[7]
+	_alone([friend, helper])
+	_player(Vector3(0, -40, 0))
+	scene.away = 0.1
+	helper.frozen = false
+	friend.position = spot
+	helper.position = squad.nav.place(squad.nav.nearest(spot + Vector3(0, 0, 14))) if squad.nav.nearest(spot + Vector3(0, 0, 14)).x >= 0 else spot + Vector3(12, 0, 0)
+	foe.position = spot + Vector3(9, 0, 0)
+	scene.radio._last.clear()
+	scene.voices.said.clear()
+	scene.hud.radio.clear()
+	var start: float = helper.position.distance_to(foe.position)
+	friend.blame(foe.number, "ironhorn")
+	friend.hurt(65.0, false)
+	var place: String = SpiceDepot.zone_at(friend.position)
+	for i: int in 200:
+		scene.away = 0.1
+		await physics_frame
+	var called: bool = scene.voices.said.any(func(f: String) -> bool: return f.contains("help_" + place.to_lower().replace(" ", "_")))
+	check("whoever is hurt and alone calls for help and says where %s" % [scene.voices.said], called)
+	check("and a mate answers and comes (%.0f m, then %.0f m)" % [start, helper.position.distance_to(foe.position)], scene.voices.said.any(func(f: String) -> bool: return f.contains("_coming_")) and (helper.position.distance_to(foe.position) < start - 3.0 or helper.brain.fired > 0))
+	# The other side is not heard.
+	_alone([scene.targets[2], scene.targets[4]])
+	scene.away = 0.1
+	scene.radio._last.clear()
+	scene.voices.said.clear()
+	var calls: int = scene.radio.calls
+	scene.targets[2].position = spot
+	scene.targets[4].position = spot + Vector3(13, 0, 0)
+	scene.targets[2].blame(friend.number, "swiftlet")
+	scene.targets[2].hurt(65.0, false)
+	await frames(30)
+	check("the other side calls as well, but the player does not hear it", scene.radio.calls == calls + 1 and scene.voices.said.is_empty())
 
 func _switch() -> void:
 	# Behind the menu nobody is shot at.

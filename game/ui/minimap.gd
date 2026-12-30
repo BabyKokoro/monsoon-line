@@ -9,6 +9,7 @@ const CORNER: Vector2 = Vector2(-31.0, -23.5)   # of the picture, in metres
 const INK: Color = Color("ece7da")
 const FRIEND: Color = Color("5fe0d3")
 const FOE: Color = Color("ff5638")
+const LOST: Color = Color("ff2a1f")   # a cross where a friend went down, until he is back
 
 var weapons: Weapons
 var player: Player
@@ -56,6 +57,11 @@ func _draw() -> void:
 	draw_colored_polygon(fan, Color(1.0, 0.95, 0.8, 0.16))
 	for t: PracticeTarget in targets:
 		var mine: bool = t.team == weapons.team
+		if mine and t.down >= 0.0 and t.global_position.y > -5.0:
+			var fell: Vector2 = (Vector2(t.global_position.x, t.global_position.z) - here) * per
+			if maxf(absf(fell.x), absf(fell.y)) < middle.x - 5.0 * u:
+				_cross(fell + middle, 4.6 * u, u)
+			continue
 		if t.down >= 0.0 or t.global_position.y < -5.0 or (not mine and t.seen <= 0.0):
 			continue
 		var at: Vector2 = (Vector2(t.global_position.x, t.global_position.z) - here) * per
@@ -87,6 +93,11 @@ func _draw() -> void:
 		draw_line(c - Vector2(4, 0) * u, c + Vector2(4, 0) * u, Color(INK, 0.95 if on else 0.3), 1.8 * u)
 		if i == 1:
 			draw_line(c - Vector2(0, 4) * u, c + Vector2(0, 4) * u, Color(INK, 0.95 if on else 0.3), 1.8 * u)
+
+func _cross(at: Vector2, r: float, u: float) -> void:
+	for pen: Array in [[Color(0.06, 0.0, 0.0, 0.85), 4.6, 1.25], [LOST, 2.4, 1.0]]:
+		for way: Vector2 in [Vector2(1, 1), Vector2(1, -1)]:
+			draw_line(at - way * r * pen[2], at + way * r * pen[2], pen[0], pen[1] * u, true)
 
 func size_ratio() -> float:
 	var v: Vector2 = get_viewport_rect().size

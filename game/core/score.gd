@@ -9,10 +9,11 @@ var target: int = 0             # kills a team needs to win; 0 in training
 var limit: float = 0.0          # seconds a match lasts; 0 in training
 var seconds: float = 0.0
 var totals: Dictionary = {"ember": 0, "reef": 0}
+var first: int = -1             # who had the first kill
 var _harm: Dictionary = {}      # for each living person: who hurt them, and how much
 
 func add(nickname: String, team: String, me: bool = false) -> int:
-	people.append({"name": nickname, "team": team, "me": me, "kills": 0, "deaths": 0, "assists": 0, "heads": 0})
+	people.append({"name": nickname, "team": team, "me": me, "kills": 0, "deaths": 0, "assists": 0, "heads": 0, "row": 0})
 	return people.size() - 1
 
 func harm(by: int, victim: int, amount: float) -> void:
@@ -24,8 +25,12 @@ func harm(by: int, victim: int, amount: float) -> void:
 ## by is the victim, or -1, when nobody else is to blame.
 func down(by: int, victim: int, head: bool) -> void:
 	people[victim]["deaths"] += 1
+	people[victim]["row"] = 0   # kills since they last went down
 	if by >= 0 and by != victim and people[by]["team"] != people[victim]["team"]:
 		people[by]["kills"] += 1
+		people[by]["row"] += 1
+		if first < 0:
+			first = by
 		if head:
 			people[by]["heads"] += 1
 		totals[people[by]["team"]] += 1
