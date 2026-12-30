@@ -118,7 +118,7 @@ func _scores(u: float) -> void:
 	if hud.score.target > 0:
 		_middle(_title, Vector2(c, top + 28 * u), str(hud.score.target), int(29 * u), Hud.YELLOW)
 	else:
-		_middle(_title, Vector2(c, top + 25 * u), "TRAINING", int(21 * u), Hud.YELLOW)
+		_middle(_title, Vector2(c, top + 25 * u), hud.mode, int(21 * u), Hud.YELLOW)
 	draw_rect(Rect2(c - 42 * u, top + 38 * u, 84 * u, 23 * u), Hud.PLATE)
 	_middle(_text, Vector2(c, top + 55 * u), hud.score.clock(), int(16 * u), Hud.INK)
 

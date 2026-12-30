@@ -48,12 +48,10 @@ const SITES: Dictionary = {"A": Rect2(-17.0, -17.0, 6.0, 4.0), "B": Rect2(-9.1, 
 ## Sprayed on the walls where a way parts: about where on the wall, the way out of the wall, the letter, and the side that the arrow points to for
 ## somebody who looks at it (-1 left, 1 right).
 const SIGNS: Array = [
-	[Vector3(23.2, 1.65, -1.3), Vector3.RIGHT, "A", 1], [Vector3(23.2, 1.65, 1.0), Vector3.RIGHT, "B", -1], [Vector3(22.6, 1.65, -15.0), Vector3.RIGHT, "A", -1],
-	[Vector3(-23.2, 1.65, -1.3), Vector3.LEFT, "A", -1], [Vector3(-23.2, 1.65, 1.0), Vector3.LEFT, "B", 1], [Vector3(-22.6, 1.65, -15.0), Vector3.LEFT, "A", 1],
-	[Vector3(-4.5, 1.65, -7.7), Vector3.BACK, "A", -1], [Vector3(4.5, 1.65, -7.7), Vector3.BACK, "A", -1], [Vector3(-19.0, 1.65, -7.7), Vector3.BACK, "A", -1],
-	[Vector3(16.6, 1.65, -8.3), Vector3.FORWARD, "A", 1], [Vector3(-14.0, 1.65, -8.3), Vector3.FORWARD, "B", -1],
-	[Vector3(-3.0, 1.65, 5.6), Vector3.FORWARD, "B", 1], [Vector3(0.0, 1.65, -1.8), Vector3.FORWARD, "B", 1],
-	[Vector3(-20.0, 1.65, 13.0), Vector3.RIGHT, "A", 1], [Vector3(20.0, 1.65, 13.0), Vector3.LEFT, "A", -1], [Vector3(10.4, 1.65, 12.1), Vector3.RIGHT, "B", -1]]
+	[Vector3(23.2, 1.65, -1.3), Vector3.RIGHT, "A", 1], [Vector3(23.2, 1.65, 1.0), Vector3.RIGHT, "B", -1], [Vector3(-23.2, 1.65, -1.3), Vector3.LEFT, "A", -1],
+	[Vector3(-23.2, 1.65, 1.0), Vector3.LEFT, "B", 1], [Vector3(-22.6, 1.65, -15.0), Vector3.LEFT, "A", 1], [Vector3(-19.0, 1.65, -7.7), Vector3.BACK, "A", -1],
+	[Vector3(16.6, 1.65, -8.3), Vector3.FORWARD, "A", 1], [Vector3(-20.0, 1.65, 13.0), Vector3.RIGHT, "A", 1], [Vector3(20.0, 1.65, 13.0), Vector3.LEFT, "A", -1],
+	[Vector3(10.4, 1.65, 12.1), Vector3.RIGHT, "B", -1]]
 const SIGN_SIZE: Vector2 = Vector2(1.75, 1.05)
 
 static func site_at(at: Vector3) -> String:

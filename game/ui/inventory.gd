@@ -53,7 +53,7 @@ func _ready() -> void:
 	foot.add_child(_button("Enter   Confirm", true, func() -> void: accept()))
 	refresh()
 
-## when: "now", "life" or "round", see Practice.swap_when.
+## when: "now", "life" or "round", see MatchRules.swap_when.
 func open(when: String) -> void:
 	_before = Loadout.chosen.duplicate()
 	_note.text = {"now": "Enter puts these into your hands at once.", "life": "Enter keeps these for your next life.", "round": "Enter keeps these for the next round."}[when]

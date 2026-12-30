@@ -22,6 +22,7 @@ var _word_left: float = 0.0
 var _seen: Dictionary = {}
 var _count: int = 0
 var score: Score
+var mode: String = ""            # what is played, over the clock
 var helmet: bool = true         # the player still wears it
 var feed: Array[Dictionary] = []
 var minimap: Minimap = Minimap.new()

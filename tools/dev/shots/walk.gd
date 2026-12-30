@@ -12,7 +12,7 @@ func go() -> void:
 	for i: int in 4: await process_frame
 	s.player.remote = true
 	s.start()
-	s.every_frame = true
+	s.crowd.every_frame = true
 	s.hud.visible = false
 	s.weapons.visible = false
 	var eye: Camera3D = Camera3D.new()

@@ -27,6 +27,7 @@ Setelah itu impor proyek satu kali: `sh tools/dev/import.sh`. Ulangi setiap kali
 | `$GODOT --headless --fixed-fps 60 --path game -s res://tests/play_test.gd` | Tes bermain, beberapa menit |
 | `$GODOT --headless --fixed-fps 60 --path game -s res://tests/bot_test.gd` | Bot: apa yang boleh diketahui, ketepatan, granat, saat buta, dan pertempuran 90 detik. Sekitar empat menit |
 | `$GODOT --headless --path game -s res://tests/sound_test.gd` | Suara |
+| `sh tools/dev/same.sh [versi lama] ["1 2 3"] [detik]` | Memainkan pertarungan yang sama di versi lama dan versi ini, lalu membandingkan semua angkanya. Untuk perubahan yang tidak boleh mengubah perilaku |
 
 ## Gambar dan pengukuran
 

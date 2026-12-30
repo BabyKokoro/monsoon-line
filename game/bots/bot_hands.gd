@@ -51,7 +51,7 @@ func _reload() -> void:
 		body.arms.shells = mini(int(data["magazine"]) - rounds, spare)
 		_load_time = (float(data["reload"]) + 0.6) / float(data["magazine"]) * 0.86 * body.arms.shells + 0.95
 	_loading = _load_time
-	squad.scene.bot_loads(body)
+	squad.scene.ears.bot_loads(body)
 	squad.noise(body.global_position, 9.0, body.number, body.team, "reload")
 
 func _load(delta: float) -> void:
@@ -82,7 +82,7 @@ func _switch(id: String) -> void:
 	spare = bag[id][1]
 	_drawing = DRAW
 	body.arms.aim = 0.0
-	squad.scene.bot_draws(body)
+	squad.scene.ears.bot_draws(body)
 
 func _back_to_main() -> void:
 	var second: Array = left_in(SECOND)
@@ -166,7 +166,7 @@ func _wants_gun() -> bool:
 	if body.frozen:
 		return false
 	if doing == Doing.TAKE:
-		if not is_instance_valid(_gun) or not squad.scene.guns_on_ground().has(_gun) or _since > 6.0:
+		if not is_instance_valid(_gun) or not squad.scene.drops.guns_on_ground().has(_gun) or _since > 6.0:
 			_gun = null
 			_do(Doing.PATROL, 0.0)
 			return false
@@ -179,7 +179,7 @@ func _wants_gun() -> bool:
 	if not empty and (_took or _spot.is_finite() or not fixed.is_empty()):
 		return false
 	var space: PhysicsDirectSpaceState3D = body.get_world_3d().direct_space_state
-	for p: Pickup in squad.scene.guns_on_ground():
+	for p: Pickup in squad.scene.drops.guns_on_ground():
 		var far: float = p.global_position.distance_to(body.global_position)
 		if not p.resting or far > 12.0 or absf(p.global_position.y - body.global_position.y) > 0.6 or p.ammo + p.reserve <= 0 or p.id == SECOND or p.id == main or not (empty or worth(p.id) > worth(main) + 0.30):
 			continue
@@ -198,7 +198,7 @@ func _take_gun() -> void:
 	var old: String = main
 	var left: Array = left_in(old)
 	bag.erase(old)
-	squad.scene.bot_takes(body, _gun, old, left[0], left[1])
+	squad.scene.drops.bot_takes(body, _gun, old, left[0], left[1])
 	main = _gun.id
 	bag[main] = [_gun.ammo, _gun.reserve]
 	_gun = null

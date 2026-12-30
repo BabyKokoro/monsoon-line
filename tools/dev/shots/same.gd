@@ -49,7 +49,7 @@ func go() -> void:
 	s.menu.enemies_shoot = true
 	s.menu.friends_shoot = true
 	s._apply_settings()
-	s.line_up()
+	(s.rules if "rules" in s else s).line_up()   # an older version keeps it somewhere else
 	var kit: Array[String] = s.weapons.carried.duplicate()
 	var sum: int = 0
 	for f: int in 60 * int(OS.get_environment("SECONDS_") if OS.get_environment("SECONDS_") != "" else "60"):

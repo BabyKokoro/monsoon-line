@@ -75,7 +75,7 @@ func _throw(what: String, goal: Vector3) -> bool:
 		crouched = false
 		squad.thrown(body.team)
 		body.arms.start_throw(what, low)
-		squad.scene.bot_pulls(body)
+		squad.scene.ears.bot_pulls(body)
 		_do(Doing.THROW, BotArms.THROW)
 		return true
 	return false
@@ -114,7 +114,7 @@ func _throwing() -> void:
 		return
 	_thrown = true
 	var ahead: Vector3 = _throw_speed.normalized()
-	squad.scene.bot_throws(body, body.arms.item, eyes() + ahead * 0.35 - Vector3.UP.cross(ahead).normalized() * 0.18, _throw_speed)
+	squad.scene.ears.bot_throws(body, body.arms.item, eyes() + ahead * 0.35 - Vector3.UP.cross(ahead).normalized() * 0.18, _throw_speed)
 	if body.arms.item == "parrot" and _spot.is_finite():
 		# While they turn to the noise, he comes from the other side.
 		_hurry = 5.0
