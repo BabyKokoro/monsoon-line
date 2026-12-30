@@ -87,8 +87,12 @@ func prepare(which_team: String) -> void:
 	arms = BotArms.new(self)
 	hold("ironhorn" if team == "ember" else "swiftlet")
 
+## pace: how fast this one goes without a gun; what is in the hands slows everybody alike.
+var pace: float = 0.0
 func hold(id: String) -> void:
 	weapon_id = id
+	if pace > 0.0:
+		speed = pace * float(Items.weapon(id)["move_speed"])
 	arms.take(id)
 
 func tick(delta: float) -> void:

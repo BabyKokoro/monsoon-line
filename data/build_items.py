@@ -119,7 +119,7 @@ MOVE=dict(run=4.8,walk=2.4,crouch=2.0,sideways=.90,aiming=.62,loud_from=3.25)
 # How good bots are. reaction: seconds until they know whom they see. control: share of the recoil they hold down. error: degrees the aim
 # wanders. turn: how quickly the aim follows. pause: seconds between bursts. throw: degrees a throw may miss by. Never their health or damage.
 # wits: 0 to 1, how often they do the clever thing: stop to shoot, go round, rush whoever reloads, remember where somebody likes to be.
-BOTS=dict(easy=dict(reaction=.42,control=.25,error=2.3,turn=8.,pause=.62,throw=6.,wits=.05),normal=dict(reaction=.30,control=.50,error=1.55,turn=10.5,pause=.42,throw=3.5,wits=.35),hard=dict(reaction=.22,control=.75,error=.95,turn=13.,pause=.28,throw=1.8,wits=.7),expert=dict(reaction=.18,control=.86,error=.74,turn=14.5,pause=.22,throw=1.2,wits=1.))
+BOTS=dict(easy=dict(reaction=.42,control=.25,error=2.3,turn=8.,pause=.62,throw=6.,wits=.05),normal=dict(reaction=.30,control=.50,error=1.55,turn=10.5,pause=.42,throw=3.5,wits=.35),hard=dict(reaction=.22,control=.75,error=.95,turn=13.,pause=.28,throw=1.8,wits=.7),expert=dict(reaction=.18,control=.86,error=.74,turn=14.5,pause=.22,throw=1.2,wits=.86),legend=dict(reaction=.155,control=.94,error=.56,turn=16.,pause=.17,throw=.7,wits=1.))
 # What kinds of people bots are. near: metres they like to fight at. care: how soon they look for cover. patience: how long they wait for someone.
 # throws: how gladly they throw. quiet: how often they walk softly.
 # likes: the gun they would rather have, and pick up when nobody is near.
@@ -148,7 +148,7 @@ if __name__=='__main__':
     ok(f"OWNER RULE everybody runs {MOVE['run']}, walks {MOVE['walk']} and crouches {MOVE['crouch']} m/s, {MOVE['sideways']:.0%} of it to the side",(MOVE['run'],MOVE['walk'],MOVE['crouch'],MOVE['sideways'])==(4.8,2.4,2.0,.90)); ms=[w['move_speed'] for w in weapons if 'rpm' in w]
     ok('OWNER RULE bots react after 420, 300 and 220 ms and hold down 25, 50 and 75 percent of the recoil',[(BOTS[k]['reaction'],BOTS[k]['control']) for k in ('easy','normal','hard')]==[(.42,.25),(.30,.50),(.22,.75)])
     ok('OWNER RULE nobody can be hurt in the first second and a half of a life',RULES['safe']==1.5)
-    b=[BOTS[k] for k in ('easy','normal','hard','expert')]; ok('every level of bots is better than the one before',all(x['reaction']>y['reaction'] and x['control']<y['control'] and x['error']>y['error'] and x['wits']<y['wits'] and x['pause']>y['pause'] for x,y in zip(b,b[1:])))
+    b=[BOTS[k] for k in ('easy','normal','hard','expert','legend')]; ok('every level of bots is better than the one before',all(x['reaction']>y['reaction'] and x['control']<y['control'] and x['error']>y['error'] and x['wits']<y['wits'] and x['pause']>y['pause'] for x,y in zip(b,b[1:])))
     ok('a run is always heard and a walk or a run while aiming never is',MOVE['run']*min(ms)*MOVE['sideways']>MOVE['loud_from']>max(MOVE['run']*max(ms)*MOVE['aiming'],MOVE['walk']*1.06))
     guns=[w for w in weapons if 'rpm' in w]; ok('every rating is between 1 and 100',all(1<=v<=100 for w in weapons for v in w.get('rating',{}).values()))
     best=lambda k:max(guns,key=lambda w:w['rating'][k])['class']; ok('ratings match what each type is for',best('accuracy')=='Sniper' and best('range')=='Sniper' and best('fire_rate') in('SMG','Machine pistol') and min(guns,key=lambda w:w['rating']['range'])['class']=='Shotgun')

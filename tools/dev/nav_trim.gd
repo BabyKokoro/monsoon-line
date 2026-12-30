@@ -36,10 +36,12 @@ func _run() -> void:
 		data["walk"][r] = row
 	_loft(map, data, q)
 	_posts(map, data)
+	_nooks(map, data)
+	_open(map, data)
 	var f: FileAccess = FileAccess.open("res://assets/nav.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(data, "", false))
 	f.close()
-	print("LOFT %d cells, %d places to watch from, %d of them up there" % [("".join(data["up"]) as String).count("1"), data["posts"].size(), data["posts"].filter(func(p: Array) -> bool: return p[1] > 1.0).size()])
+	print("LOFT %d cells, %d places to watch from, %d of them up there, %d corners to wait in" % [("".join(data["up"]) as String).count("1"), data["posts"].size(), data["posts"].filter(func(p: Array) -> bool: return p[1] > 1.0).size(), data["nooks"].size()])
 	print("TRIM %d cells taken out, %d left" % [gone, left])
 	quit()
 
@@ -109,3 +111,62 @@ func _posts(map: SpiceDepot, data: Dictionary) -> void:
 		if taken.size() < 30 and taken.all(func(t: Vector3) -> bool: return t.distance_to(at) > (4.5 if at.y < 1.0 else 2.6)) and (at.y < 1.0 or many_up < 8):
 			taken.append(at)
 			data["posts"].append([snappedf(at.x, 0.01), snappedf(at.y, 0.01), snappedf(at.z, 0.01), p[2]])
+
+## How far one can be seen from every cell, 0 to 9: whoever has a short gun keeps to the low numbers.
+func _open(map: SpiceDepot, data: Dictionary) -> void:
+	var space: PhysicsDirectSpaceState3D = map.get_world_3d().direct_space_state
+	data["open"] = []
+	for r: int in int(data["depth"]):
+		var row: String = ""
+		for c: int in int(data["width"]):
+			if data["walk"][r][c] != "1":
+				row += "0"
+				continue
+			var at: Vector3 = Vector3(data["x0"] + c * data["step"], 1.4, data["z0"] + r * data["step"])
+			var sum: float = 0.0
+			for i: int in 24:
+				var hit: Dictionary = space.intersect_ray(Ray.make(at, at + Vector3(cos(TAU * i / 24.0), 0, sin(TAU * i / 24.0)) * 36.0))
+				sum += maxf(0.0, (36.0 if hit.is_empty() else at.distance_to(hit["position"])) - 8.0)   # up to eight metres is his own reach
+			row += str(mini(9, int(sum / 24.0)))
+		data["open"].append(row)
+
+## Good places to wait with a short gun: whoever comes along is only seen when he is a few steps away, and hardly anybody can see one from afar.
+func _nooks(map: SpiceDepot, data: Dictionary) -> void:
+	var space: PhysicsDirectSpaceState3D = map.get_world_3d().direct_space_state
+	var all: Array = []
+	for r: int in range(0, int(data["depth"]), 2):
+		for c: int in range(0, int(data["width"]), 2):
+			if data["walk"][r][c] != "1":
+				continue
+			var at: Vector3 = Vector3(data["x0"] + c * data["step"], 0.0, data["z0"] + r * data["step"])
+			var close: Array = []
+			var open: int = 0
+			for lane: String in map.paths:
+				for p: Vector3 in map.paths[lane]:
+					var far: float = at.distance_to(p)
+					if far < 2.2 or not space.intersect_ray(Ray.make(at + Vector3.UP * 1.62, p + Vector3.UP * 1.25)).is_empty():
+						continue
+					if far < 7.5:
+						close.append(p)
+					elif far > 10.0:
+						open += 1
+			if close.size() < 3 or absf(at.x) > 24.0:
+				continue
+			var walls: int = 0
+			for i: int in 8:
+				var way: Vector3 = Vector3(cos(TAU * i / 8.0), 0, sin(TAU * i / 8.0))
+				walls += 0 if space.intersect_ray(Ray.make(at + Vector3.UP, at + Vector3.UP + way * 1.4)).is_empty() else 1
+			if walls == 0:
+				continue
+			var spots: Array = []
+			for p: Vector3 in close:
+				if spots.size() < 3 and spots.all(func(o: Array) -> bool: return Vector3(o[0], 0, o[2]).distance_to(p) > 3.0):
+					spots.append([snappedf(p.x, 0.01), 0.0, snappedf(p.z, 0.01)])
+			all.append([minf(close.size(), 9.0) * 1.2 - open * 1.1 + walls * 1.4, at, spots])
+	all.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	data["nooks"] = []
+	var taken: Array[Vector3] = []
+	for p: Array in all:
+		if taken.size() < 26 and taken.all(func(t: Vector3) -> bool: return t.distance_to(p[1]) > 4.0):
+			taken.append(p[1])
+			data["nooks"].append([snappedf(p[1].x, 0.01), 0.0, snappedf(p[1].z, 0.01), p[2]])

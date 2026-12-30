@@ -6,8 +6,7 @@ extends Node3D
 const LOADING: Array[String] = ["mag_out", "mag_in", "smg_mag_out", "smg_mag_in", "sniper_mag_out", "sniper_mag_in", "pistol_mag_out", "pistol_mag_in", "shell"]
 const RELOAD_REACH: float = 11.0
 const BODY: float = 0.68   # closest distance between the middles of two people
-## What each of them carries, and what kind of person it is: on each side one with a shotgun and one with a sniper rifle.
-const CARRY: Array[String] = ["ironhorn", "heron", "ironhorn", "bulkhead", "ironhorn", "swiftlet", "heron", "swiftlet", "bulkhead"]
+## What kind of person each of them is. What they carry they choose themselves (Bot._choose_main).
 const KINDS: Array[String] = ["flanker", "marksman", "support", "rusher", "anchor", "support", "marksman", "flanker", "rusher"]
 const NAMES: Array[String] = ["Marlow", "Pike_22", "Old Bram", "Juniper", "Dax", "Sable_Jo", "Wren", "Halyard", "Tamsin", "Corrie"]
 
@@ -361,7 +360,7 @@ func hurt_player(amount: float, on_helmet: bool = false, from: Vector3 = Vector3
 		praise.over(by if by != me else -1)
 		if by >= 0 and by != me:
 			radio.say(by, "kill", "", 0.55)
-		squad.gone(me)
+		squad.gone(me, by, with)
 		hud.add_feed(by if by != me else -1, with, head, me)
 		hud.fallen = {"by": by, "with": with, "head": head, "taken": taken}
 		death.begin(player, hud.helmet, from, with, head, amount)
@@ -957,7 +956,7 @@ func _add_targets() -> void:
 		t.nickname = NAMES[i]
 		# As fast as the player with the same gun. Every fourth one goes quietly, as with Shift.
 		var side: String = "ember" if i < 5 else "reef"
-		t.speed = (Player.WALK if i % 4 == 3 else Player.RUN) * float(Items.weapon(CARRY[i])["move_speed"])
+		t.pace = Player.WALK if i % 4 == 3 else Player.RUN
 		var who: String = People.cast(side)[i % People.cast(side).size()]
 		t.character = who
 		t.setup(People.model(who), line, (0.14 + 0.085 * i) * line.size(), 1.0 if i % 2 == 0 else -1.0, People.ALL[who]["folder"])
@@ -965,7 +964,6 @@ func _add_targets() -> void:
 		t.prepare(side)
 		t.add_distant(People.model(who, true))
 		t.voice = 0.92 + 0.035 * (i % 5)
-		t.hold(CARRY[i])
 		t.number = score.add(t.nickname, t.team)
 		squad.add(t, KINDS[i])
 		_hear(t)
@@ -988,7 +986,7 @@ func _add_targets() -> void:
 			elif who.last_by >= 0:
 				radio.say(who.last_by, "kill", "", 0.55)
 			score.down(who.last_by, who.number, head)
-			squad.gone(who.number)
+			squad.gone(who.number, who.last_by, who.last_with)
 			hud.add_feed(who.last_by, who.last_with, head, who.number))
 		targets.append(t)
 

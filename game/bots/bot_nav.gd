@@ -15,11 +15,14 @@ var _high: PackedByteArray = []   # eight ways around a cell in which something 
 var _low: PackedByteArray = []    # and where it only hides someone who crouches
 var _room: PackedByteArray = []   # cells to the nearest thing, up to 3
 var _star: AStarGrid2D = AStarGrid2D.new()
+var _star_shy: AStarGrid2D = AStarGrid2D.new()   # the same floor, for those who would rather not be seen from afar
+var _open: PackedByteArray = []   # how far one can be seen from a cell, 0 to 9
 # The upper floor: the loft and its two ramps, on the same grid.
 var _walk_up: PackedByteArray = []
 var _room_up: PackedByteArray = []
 var _star_up: AStarGrid2D = AStarGrid2D.new()
 var posts: Array[Dictionary] = []   # places to wait with a rifle: {at, spots}
+var nooks: Array[Dictionary] = []   # and with a short gun
 const LOFT: float = 3.2
 const RAMP: Vector3 = Vector3(5.42, 10.42, -19.6)   # from where to where to each side, and north of which line
 const GATE_DOWN: Vector3 = Vector3(10.7, 0.0, -20.7)  # where the ramps meet the ground, on both sides
@@ -42,10 +45,19 @@ func _init() -> void:
 		var row: String = data["up"][r]
 		for c: int in _wide:
 			_walk_up.append(1 if row.unicode_at(c) == 49 else 0)
+	for p: Array in data.get("nooks", []):
+		nooks.append({"at": Vector3(p[0], p[1], p[2]), "spots": (p[3] as Array).map(func(s: Array) -> Vector3: return Vector3(s[0], s[1], s[2]))})
 	for p: Array in data["posts"]:
 		posts.append({"at": Vector3(p[0], p[1], p[2]), "spots": (p[3] as Array).map(func(s: Array) -> Vector3: return Vector3(s[0], s[1], s[2]))})
 	_room = _prepare(_star, false)
 	_room_up = _prepare(_star_up, true)
+	_prepare(_star_shy, false)
+	for r: int in _deep:
+		var row: String = data["open"][r]
+		for c: int in _wide:
+			_open.append(row.unicode_at(c) - 48)
+			if _ok(c, r):
+				_star_shy.set_point_weight_scale(Vector2i(c, r), _star.get_point_weight_scale(Vector2i(c, r)) * (1.0 + 0.45 * _open[r * _wide + c]))
 
 func _prepare(star: AStarGrid2D, up: bool) -> PackedByteArray:
 	star.region = Rect2i(0, 0, _wide, _deep)
@@ -140,18 +152,18 @@ func nearest(at: Vector3) -> Vector2i:
 	return Vector2i(-1, -1)
 
 ## Places to walk to, one after the other, with straight pieces as long as the floor allows. Empty: no way there.
-func way(from: Vector3, to: Vector3) -> PackedVector3Array:
+func way(from: Vector3, to: Vector3, shy: bool = false) -> PackedVector3Array:
 	var up: bool = is_up(from)
 	if up == is_up(to):
-		return _line(from, to, up)
+		return _line(from, to, up, shy)
 	# Over one of the two ramps, whichever is shorter.
 	var best: PackedVector3Array = []
 	var least: float = 1e9
 	for side: float in [-1.0, 1.0]:
 		var low: Vector3 = GATE_DOWN * Vector3(side, 1, 1)
 		var high: Vector3 = GATE_UP * Vector3(side, 1, 1)
-		var first: PackedVector3Array = _line(from, high if up else low, up)
-		var then: PackedVector3Array = _line(low if up else high, to, not up)
+		var first: PackedVector3Array = _line(from, high if up else low, up, shy)
+		var then: PackedVector3Array = _line(low if up else high, to, not up, shy)
 		if first.is_empty() or then.is_empty():
 			continue
 		first.append(low if up else high)
@@ -162,30 +174,41 @@ func way(from: Vector3, to: Vector3) -> PackedVector3Array:
 			best = first
 	return best
 
-func _line(from: Vector3, to: Vector3, up: bool) -> PackedVector3Array:
+func _line(from: Vector3, to: Vector3, up: bool, shy: bool = false) -> PackedVector3Array:
 	var a: Vector2i = nearest(from)
 	var b: Vector2i = nearest(to)
 	var out: PackedVector3Array = []
 	if a.x < 0 or b.x < 0:
 		return out
-	var cells: Array[Vector2i] = (_star_up if up else _star).get_id_path(a, b)
+	var cells: Array[Vector2i] = (_star_up if up else _star_shy if shy else _star).get_id_path(a, b)
 	if cells.is_empty():
 		return out
 	var here: Vector2i = cells[0]
+	var most: int = 9   # a short cut must not lead over more open ground than the way itself
 	for i: int in range(2, cells.size()):
-		if not straight(here, cells[i], up):
+		if shy and not up:
+			most = _most_open(cells, i)
+		if not straight(here, cells[i], up, most):
 			here = cells[i - 1]
 			out.append(place(here, up))
 	out.append(place(cells[cells.size() - 1], up))
 	return out
 
+func _most_open(cells: Array[Vector2i], i: int) -> int:
+	var most: int = 0
+	for k: int in range(maxi(0, i - 5), i + 1):
+		most = maxi(most, _open[cells[k].y * _wide + cells[k].x])
+	return most + 1
+
 ## Can someone walk straight from one cell to another, without brushing along a wall?
-func straight(a: Vector2i, b: Vector2i, up: bool = false) -> bool:
+func straight(a: Vector2i, b: Vector2i, up: bool = false, most: int = 9) -> bool:
 	var n: int = maxi(absi(b.x - a.x), absi(b.y - a.y)) * 2
 	var room: PackedByteArray = _room_up if up else _room
 	for i: int in range(1, n):
 		var p: Vector2 = Vector2(a).lerp(Vector2(b), float(i) / n)
 		var c: Vector2i = Vector2i(p.round())
+		if most < 9 and _open[c.y * _wide + c.x] > most:
+			return false
 		if not _ok(c.x, c.y, up) or (room[c.y * _wide + c.x] < 1 and i < n - 2 and i > 2):
 			return false
 	return true
