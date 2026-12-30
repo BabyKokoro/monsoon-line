@@ -110,6 +110,24 @@ func _open_line(far: float) -> Vector3:
 	push_error("No open line")
 	return Vector3.ZERO
 
+## A place from where something can be thrown to the side of an enemy 15 metres to the east.
+func _wide_place(who: PracticeTarget) -> Vector3:
+	for x: int in range(-26, 10):
+		for z: int in range(-18, 17):
+			var at: Vector3 = Vector3(x, 0, z)
+			if squad.nav.room(at) < 1.0 or squad.nav.room(at + Vector3(15, 0, 0)) < 1.0:
+				continue
+			var free: bool = true
+			for side: float in [-7.0, 7.0]:
+				var goal: Vector3 = at + Vector3(11.25, 0, side)
+				var from: Vector3 = at + Vector3.UP * 1.67
+				who.position = at
+				free = free and squad.nav.can_stand(goal) and who.brain._arc_free(from, Bot.arc(from, goal + Vector3.UP * 0.1, 14.0), goal)
+			if free:
+				return at
+	push_error("No wide place")
+	return spot
+
 func _paths() -> void:
 	var found: bool = true
 	var free: bool = true
@@ -302,7 +320,8 @@ func _aim() -> void:
 		got.append(await _duel(b, 14.0, false, 50))   # enough turns that luck does not decide
 	check("a player who stands still 14 m away lives %.1f s on easy, %.1f s on normal, %.1f s on hard and %.1f s on expert" % got, got[0] > got[1] and got[1] > got[2] and got[2] > got[3] and got[0] > 2.0 and got[0] < 6.0 and got[1] > 1.1 and got[1] < 3.4 and got[2] > 0.7)
 	squad.level = "normal"
-	var running: float = await _duel(b, 14.0, true, 60)
+	got[1] = await _duel(b, 14.0, false, 120)
+	var running: float = await _duel(b, 14.0, true, 120)
 	check("who runs from side to side lives longer (%.1f s)" % running, running > got[1] * 1.4)
 	# Friends in between are not shot at.
 	var mate: PracticeTarget = scene.targets[1]
@@ -671,6 +690,74 @@ func _tactics() -> void:
 	b.brain.record = {}
 	b.brain.fixed = "bulkhead"
 	check("four lives without a kill, and he takes another gun (%d of 20); with kills he keeps it (%d of 20)" % [other, same], other >= 15 and same >= 17)
+	# On the way to the loft he drops everything for somebody who runs past beside him, also when he has a rifle.
+	var noticed: Array[float] = []
+	var r: PracticeTarget = scene.targets[0]
+	var open: Vector3 = _wide_place(r)
+	for i: int in 8:
+		_alone([r])
+		r.frozen = false
+		_put(r, open, open + Vector3(9, 0, 0))
+		r.brain._lane = "loft"
+		r.brain._ground_until = 1e9
+		r.brain._do(Bot.Doing.HOLD, 0.0)   # so that the way to the loft begins now
+		_player(open + Vector3(3.0, 0, 0))
+		var beside: Vector3 = Vector3(0, 0, 1) if _clear(r.position, r.position + Vector3(0, 0, 6), 1.8) else Vector3(0, 0, -1)
+		t = 0.0
+		while t < 5.0 and not r.brain.sees(scene.me):
+			t += 1.0 / 60.0
+			scene.safe = 1.0
+			scene.player.global_position = r.position + beside * 6.0 + Vector3.UP * 0.05
+			scene.player.velocity = Vector3(Player.RUN, 0, 0)
+			await physics_frame
+		scene.safe = 0.0
+		noticed.append(t)
+	noticed.sort()
+	check("on his way he notices who runs beside him, after %.1f s in the middle, %.1f s at most" % [noticed[4], noticed[7]], noticed[4] < 1.6 and noticed[7] < 4.0)
+	# Smoke in front of open ground, a decoy beside them.
+	var before: Dictionary = r.brain.temper
+	var clouds: int = 0
+	var fooled: int = 0
+	for what: String in ["fogbank", "parrot"]:
+		var place: Vector3 = spot if what == "fogbank" else _wide_place(r)
+		for i: int in 10:
+			_alone([r])
+			scene.away = 0.1
+			r.frozen = false
+			_put(r, place, place + Vector3(9, 0, 0))
+			r.brain.grenades.assign([what])
+			r.brain.temper = r.brain.temper.duplicate()
+			r.brain.temper["throws"] = 3.0
+			t = 0.0
+			var seen_it: Thrown = null
+			while t < 4.0 and seen_it == null:
+				t += 1.0 / 60.0
+				scene.away = 0.1
+				r.brain._suspect(place + Vector3(15, 0, 0), 1.0)
+				await physics_frame
+				seen_it = scene.in_the_air()[0] if not scene.in_the_air().is_empty() else null
+			if seen_it:
+				await frames(200)   # the fuse, and the cloud grows
+				if what == "fogbank":
+					clouds += 1 if scene.effects.smoke_between(spot + Vector3.UP * 1.5, spot + Vector3(15, 1.5, 0)) > 0.4 else 0
+				else:
+					fooled += 1 if not scene._decoys.is_empty() and absf((scene._decoys[0]["at"] as Vector3).z - place.z) > 2.5 else 0
+			for d: Dictionary in scene._decoys:
+				(d["node"] as Node).queue_free()
+			scene._decoys.clear()
+	r.brain.temper = before
+	check("bots put smoke between themselves and open ground (%d of 10), and a decoy to one side (%d of 10)" % [clouds, fooled], clouds >= 6 and fooled >= 4)
+	# A decoy of theirs is heard by the others, not by their own side.
+	_alone([r, scene.targets[8]])
+	scene.away = 0.1
+	r.position = spot
+	scene.targets[8].position = spot + Vector3(4, 0, 0)
+	scene._let_fly("parrot", spot + Vector3(8, 0.3, 0), Vector3.ZERO, spot + Vector3(8, 0.3, 0), r.number, r.team).fuse = 0.1
+	await frames(90)
+	check("their decoy fools the other side only", r.brain.rumours.is_empty() and (r.team == scene.targets[8].team or not scene.targets[8].brain.rumours.is_empty()))
+	for d: Dictionary in scene._decoys:
+		(d["node"] as Node).queue_free()
+	scene._decoys.clear()
 	# Away from the flash only for as long as it matters.
 	var a: PracticeTarget = scene.targets[0]
 	var longest: float = 0.0
@@ -824,6 +911,7 @@ func _battle() -> void:
 	var times: Array[float] = []
 	var looks: int = 0
 	var up: int = 0            # frames in the loft
+	var climbers: Dictionary = {}   # and who goes there
 	var close: Array[int] = [0, 0]   # frames with a mate within three metres, and all
 	var stands: Array[int] = [0, 0]  # frames in a fight without a step, and all
 	var guns: Dictionary = {}
@@ -864,7 +952,9 @@ func _battle() -> void:
 			if t.brain.doing == Bot.Doing.WATCH:
 				still[t] = 0.0   # he waits there on purpose
 			longest = maxf(longest, still[t])
-			up += 1 if t.position.y > 2.8 else 0
+			if t.position.y > 2.8:
+				up += 1
+				climbers[Items.weapon(t.brain.main)["class"]] = true
 			guns[t.brain.main] = true
 			close[1] += 1
 			for m: PracticeTarget in scene.targets:
@@ -884,7 +974,7 @@ func _battle() -> void:
 	times.sort()
 	check("both sides win fights in a minute and a half %s" % kills, kills["ember"] >= 4 and kills["reef"] >= 4)
 	check("nobody gets stuck (%.1f s on one spot at most)" % longest, longest < 14.0)
-	check("they use the loft too (%.0f s of all together), and choose their guns themselves %s" % [up / 60.0, guns.keys()], up > 180 and guns.size() >= 3)
+	check("they use the loft too (%.0f s of all together), not only one kind of gun %s, and choose their guns themselves %s" % [up / 60.0, climbers.keys(), guns.keys()], up > 180 and climbers.size() >= 2 and guns.size() >= 3)
 	check("mates keep apart (within three metres %.0f%% of the time), and few stand still in a fight (%.0f%%)" % [100.0 * close[0] / close[1], 100.0 * stands[0] / stands[1]], close[0] < close[1] * 0.20 and stands[0] < stands[1] * 0.60)
 	check("nobody comes back in front of an enemy (%d of %d births in sight)" % [born[1], born[0]], born[0] > 8 and born[1] <= born[0] * 0.15)
 	check("nobody leaves the floor or stands in a thing (%d, %d)" % [outside, inside], outside == 0 and inside == 0)

@@ -835,6 +835,7 @@ func _patrol() -> void:
 			_lane = ""
 		else:
 			_mile = _nearest_mile()   # back to what he was doing
+			_pace = Player.WALK if rng.randf() < float(temper["quiet"]) else Player.RUN
 	_back_to_main()
 	if has_gun() and _loading <= 0.0 and rounds < int(data["magazine"]) * 0.7 and spare > 0:
 		_reload()

@@ -79,6 +79,7 @@ func _run() -> void:
 	await _solid_world()
 	await _friends_and_blasts()
 	await _living_people()
+	await _charge()
 	await _trial()
 	quit(1 if failed > 0 else 0)
 
@@ -1595,6 +1596,67 @@ func _living_people() -> void:
 	check("the body alone, with its head", v._under["Boots"].visible and v.pieces["Head"].visible and not v.pieces["Vest"].visible)
 	v.closed.emit()
 	check("the viewer closes", not v.visible)
+
+## The C4: only on the two sites, only while the button is held, and only one of it.
+func _charge() -> void:
+	var w: Weapons = scene.weapons
+	for t: PracticeTarget in scene.targets:
+		scene._let_fight(t, false)
+	scene.respawn()
+	await frames(10)
+	check("the C4 is the sixth thing in training", w.carried.size() == 6 and w.carried[5] == "c4" and w.has("c4"))
+	scene._swap("c4")
+	await frames(45)
+	w.trigger = true
+	await frames(30)
+	check("away from the sites nothing happens, and a word says where to go", w._plant == 0.0 and scene.charge == null and scene.hud._word.contains("site A or B"))
+	w.trigger = false
+	for site: String in SpiceDepot.SITES:
+		var c: Vector2 = (SpiceDepot.SITES[site] as Rect2).get_center()
+		scene.player.position = Vector3(c.x, 0.1, c.y)
+		scene.player.velocity = Vector3.ZERO
+		scene.player.elevation = -30.0
+		scene.player.move = Vector2.ZERO
+		await frames(20)
+		w.trigger = true
+		await frames(90)
+		var half: float = w.plant_progress()
+		scene.player.move = Vector2(0, -1)
+		var here: Vector3 = scene.player.position
+		await frames(20)
+		var kneels: bool = scene.player.eye < 1.3 and scene.player.position.distance_to(here) < 0.05
+		w.trigger = false
+		scene.player.move = Vector2.ZERO
+		await frames(60)
+		check("site %s: half set (%.0f%%), kneeling on the spot, and letting go gives it up" % [site, half * 100.0], half > 0.3 and half < 0.7 and kneels and scene.charge == null and w._plant == 0.0 and w.has("c4") and not scene.player.kneeling)
+		w.trigger = true
+		var time: float = 0.0
+		var bent: float = 0.0
+		while scene.charge == null and time < 6.0:
+			time += 1.0 / 60.0
+			await physics_frame
+			await process_frame
+			bent = maxf(bent, w.hands.bent["r"])
+		w.trigger = false
+		await frames(5)
+		check("then it lies on the floor of site %s after %.1f s, and the bag is empty" % [site, time], scene.charge != null and scene.charge.site == site and absf(scene.charge.global_position.y) < 0.12 and absf(time - float(Items.weapon("c4")["plant"])) < 0.2 and not w.has("c4") and w.current != "c4")
+		check("the wrist that types bends %.0f degrees at most" % bent, bent < 30.0)
+		await frames(200)
+		check("nothing else happens: no countdown and no harm", scene.charge != null and scene.health == 100.0)
+		scene.respawn()
+		check("a new life does not bring a second one", not w.has("c4"))
+		# Walk up to it, look at it, take it back.
+		scene.player.position = scene.charge.global_position + Vector3(1.0, 0.1, 0.0)
+		scene.player.heading = -90.0
+		await frames(3)
+		var to: Vector3 = scene.charge.global_position - scene.camera.global_position
+		scene.player.elevation = rad_to_deg(atan2(to.y, Vector2(to.x, to.z).length()))
+		scene.player.heading = rad_to_deg(atan2(to.x, -to.z))
+		await frames(5)
+		var offered: bool = scene.hud.offer.contains("C4")
+		check("E takes it back", offered and scene.take_aimed() and scene.charge == null and w.has("c4") and w.current == "c4")
+		await frames(45)
+	scene.respawn()
 
 ## The trial version: ghost mode, all characters, and people who walk round the player.
 func _trial() -> void:
