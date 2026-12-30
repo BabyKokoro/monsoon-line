@@ -30,7 +30,7 @@ func setup(item: String, look: MeshInstance3D, at: Vector3, velocity: Vector3) -
 	global_position = at
 	var m: MeshInstance3D = MeshInstance3D.new()
 	m.mesh = look.mesh
-	m.material_override = look.material_override
+	m.material_override = Fading.solid(look)
 	m.position = -look.get_aabb().get_center()
 	_model.add_child(m)
 	add_child(_model)

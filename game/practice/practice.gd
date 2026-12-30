@@ -2,7 +2,13 @@ class_name Practice
 extends Node3D
 ## Practice on Spice Depot: movement, weapons, grenades, helmets, friends and enemies.
 
+## Sounds that tell everybody near that somebody is loading, and how far they carry.
+const LOADING: Array[String] = ["mag_out", "mag_in", "smg_mag_out", "smg_mag_in", "sniper_mag_out", "sniper_mag_in", "pistol_mag_out", "pistol_mag_in", "shell"]
+const RELOAD_REACH: float = 11.0
 const BODY: float = 0.68   # closest distance between the middles of two people
+## What each of them carries, and what kind of person it is: on each side one with a shotgun and one with a sniper rifle.
+const CARRY: Array[String] = ["ironhorn", "heron", "ironhorn", "bulkhead", "ironhorn", "swiftlet", "heron", "swiftlet", "bulkhead"]
+const KINDS: Array[String] = ["flanker", "marksman", "support", "rusher", "anchor", "support", "marksman", "flanker", "rusher"]
 const NAMES: Array[String] = ["Marlow", "Pike_22", "Old Bram", "Juniper", "Dax", "Sable_Jo", "Wren", "Halyard", "Tamsin", "Corrie"]
 
 var map: SpiceDepot
@@ -26,6 +32,7 @@ var sounds: SoundBank
 var effects: Effects
 var inventory: Inventory
 var health: float = 100.0
+var safe: float = 0.0           # seconds in which the player cannot be hurt, after coming back
 var away: float = -1.0          # seconds since the player went down
 var squad: BotSquad
 var _air: Array[Thrown] = []
@@ -50,7 +57,7 @@ var aimed: Pickup = null        # the gun in front of the crosshair
 var every_frame: bool = false   # tests measure feet in each frame
 const OWN_STEP: float = -19.0
 const OTHER_STEP: float = -4.0
-const RESPAWN: float = 5.0      # seconds between going down and the next life
+static var RESPAWN: float = Items.rule("respawn")
 var death: DeathView = DeathView.new()
 var ghost: Ghost = Ghost.new()
 var check: GraphicsCheck
@@ -108,6 +115,7 @@ func _ready() -> void:
 	menu.play.connect(start)
 	menu.changed.connect(_apply_settings)
 	menu.people_changed.connect(func() -> void: get_tree().reload_current_scene())
+	menu.number_changed.connect(func() -> void: get_tree().reload_current_scene())
 	check = GraphicsCheck.new()
 	check.scene = self
 	add_child(check)
@@ -144,7 +152,10 @@ func _ready() -> void:
 		var far: float = (SpiceDepot.SEA - from.y) / dir.y
 		if far < 120.0:
 			effects.splash(from + dir * far, 0.5))
-	weapons.sound.connect(func(id: String, db: float) -> void: sounds.own(id, db))
+	weapons.sound.connect(func(id: String, db: float) -> void:
+		sounds.own(id, db)
+		if id in LOADING and away < 0.0 and ghost.state == Ghost.OFF:
+			squad.noise(camera.global_position, RELOAD_REACH, me, weapons.team, "reload"))
 	weapons.dry.connect(func() -> void: sounds.own("dry", -8.0))
 	player.stepped.connect(func(loudness: float) -> void:
 		sounds.own("step_" + _ground(player.global_position), OWN_STEP + linear_to_db(loudness), 0.06)
@@ -190,7 +201,6 @@ func _on_fired(id: String) -> void:
 	sounds.own("shot_" + id, {"ironhorn": -5.0, "swiftlet": -7.0, "bulkhead": -3.0, "heron": -3.0, "tern": -7.0}[id], 0.02)
 	_flash_at = weapons.muzzle_place()
 	_flash_power = 9.0 if id in ["bulkhead", "heron"] else 6.0
-	squad.spared = 0.0
 	squad.noise(camera.global_position, 45.0, me, weapons.team, "shot")
 	squad.fire_seen(_flash_at, me, weapons.team)
 	map.set_flash(_flash_at, _flash_power)
@@ -236,6 +246,12 @@ func respawn() -> void:
 	player.enabled = playing
 	weapons.locked = false
 	weapons.equip(Loadout.carried())
+	spare()
+
+## The first second of a life: nothing hurts, and the weapon in the hands blinks. Shooting does not end it.
+func spare() -> void:
+	safe = Items.rule("safe")
+	Fading.put_on(weapons)
 
 ## A gun on the ground that anyone can pick up.
 func put_down(id: String, rounds: int, spare: int, place: Transform3D, speed: Vector3) -> Pickup:
@@ -244,7 +260,7 @@ func put_down(id: String, rounds: int, spare: int, place: Transform3D, speed: Ve
 	p.smashed.connect(effects.smash)
 	add_child(p)
 	var parts: Dictionary = weapons.parts_of(id)
-	p.setup(id, weapons.lying_shape(id), (parts["body"] as MeshInstance3D).material_override, place, speed)
+	p.setup(id, weapons.lying_shape(id), Fading.solid(parts["body"]), place, speed)
 	p.ammo = rounds
 	p.reserve = spare
 	p.sank.connect(func(where: Vector3) -> void: effects.splash(where, 1.3))
@@ -296,6 +312,8 @@ func take_aimed() -> bool:
 ## on_helmet: a round was stopped by the player's own helmet. Only the wearer hears it ring.
 ## from: where it came from, for the mark on the screen. by and with: for the score and the list of kills.
 func hurt_player(amount: float, on_helmet: bool = false, from: Vector3 = Vector3.INF, by: int = -1, with: String = "squall", head: bool = false) -> void:
+	if safe > 0.0:
+		return
 	if on_helmet and away < 0.0 and ghost.state == Ghost.OFF:
 		sounds.own("helmet", -3.0)
 		hud.helmet = false   # it saved a life and is gone
@@ -416,12 +434,31 @@ func bot_fired(who: PracticeTarget, muzzle: Vector3) -> void:
 
 func bot_loads(who: PracticeTarget) -> void:
 	var at: Vector3 = who.global_position + Vector3.UP * 1.2
-	var parts: Array = {"ironhorn": ["mag_out", "mag_in"], "swiftlet": ["smg_mag_out", "smg_mag_in"], "bulkhead": ["shell", "pump"]}.get(who.weapon_id, ["mag_out", "mag_in"])
+	var parts: Array = {"ironhorn": ["mag_out", "mag_in"], "swiftlet": ["smg_mag_out", "smg_mag_in"], "bulkhead": ["shell", "pump"], "heron": ["sniper_mag_out", "sniper_mag_in"], "tern": ["pistol_mag_out", "pistol_mag_in"]}.get(who.weapon_id, ["mag_out", "mag_in"])
 	sounds.at(parts[0], at, -7.0, 3.5, 20.0)
 	var time: float = float(Items.weapon(who.weapon_id)["reload"]) * 0.62
 	get_tree().create_timer(time).timeout.connect(func() -> void:
 		if who.down < 0.0 and who.arms.loading > 0.0:
 			sounds.at(parts[1], who.global_position + Vector3.UP * 1.2, -7.0, 3.5, 20.0))
+
+func bot_draws(who: PracticeTarget) -> void:
+	var how: String = {"Rifle": "draw_rifle", "SMG": "draw_smg", "Shotgun": "draw_shotgun", "Sniper": "draw_sniper", "Pistol": "draw_pistol"}.get(Items.weapon(who.weapon_id)["class"], "knife_draw")
+	sounds.at(how, who.global_position + Vector3.UP * 1.2, -8.0, 3.5, 18.0)
+
+func bot_slashes(who: PracticeTarget, struck: bool, stab: bool) -> void:
+	var at: Vector3 = who.global_position + Vector3.UP * 1.3
+	sounds.at(("knife_flesh_stab" if stab else "knife_flesh") if struck else ("knife_stab" if stab else "knife_swing"), at, -4.0 if struck else -8.0, 4.0, 22.0)
+
+## A bot leaves its gun and takes the one on the ground.
+func bot_takes(who: PracticeTarget, p: Pickup, old: String, rounds: int, spare_rounds: int) -> void:
+	_pickups.erase(p)
+	if not old.is_empty() and rounds + spare_rounds > 0:
+		put_down(old, rounds, spare_rounds, Transform3D(who.global_basis, who.global_position + Vector3.UP * 0.9), who.global_basis.z * 1.2)
+	p.queue_free()
+	bot_draws(who)
+
+func guns_on_ground() -> Array[Pickup]:
+	return _pickups
 
 func bot_pulls(who: PracticeTarget) -> void:
 	sounds.at("pin", who.global_position + Vector3.UP * 1.3, -8.0, 3.5, 18.0)
@@ -476,7 +513,7 @@ func _go_off(g: Thrown) -> void:
 				if t.down < 0.0 and at.distance_to(t.global_position) < w["radius"] and _clear(at, t.global_position + Vector3.UP * 1.6):
 					t.stun(float(w["seconds"]) * 1.6 * _dazzled(t, at, float(w["radius"])))
 			var to: Vector3 = at - camera.global_position
-			if _clear(at, camera.global_position) and to.length() < float(w["radius"]) * 2.2:
+			if safe <= 0.0 and _clear(at, camera.global_position) and to.length() < float(w["radius"]) * 2.2:
 				var facing: float = smoothstep(-0.35, 0.6, to.normalized().dot(-camera.global_basis.z))
 				var power: float = (1.0 - smoothstep(float(w["radius"]) * 0.7, float(w["radius"]) * 2.2, to.length())) * lerpf(0.30, 1.0, facing)
 				hud.white = maxf(hud.white, power * float(w["seconds"]))
@@ -594,11 +631,13 @@ func start() -> void:
 ## Both sides begin at their own end of the map.
 func line_up() -> void:
 	squad.forget_player()
+	spare()
 	for t: PracticeTarget in targets:
 		if t.fights and not t.frozen and t.down < 0.0:
 			t.position = squad.birthplace(t.team)
 			t.rotation.y = PI * 0.5 if t.team == "reef" else -PI * 0.5
 			t.brain.reborn()
+			t.spare()
 
 func pause() -> void:
 	playing = false
@@ -676,6 +715,10 @@ func _process(delta: float) -> void:
 	death.tick(delta)
 	ghost.tick(delta)
 	_groan = maxf(0.0, _groan - delta)
+	if safe > 0.0:
+		safe -= delta
+		if safe <= 0.0:
+			Fading.take_off(weapons)
 	_run_shake(delta)
 	if away >= 0.0:
 		away += delta
@@ -865,8 +908,12 @@ func haunt(to: int) -> void:
 
 func _add_targets() -> void:
 	var lanes: Array = map.paths.keys()
-	# Five Terrorists against the player and four friends.
+	# Up to five Terrorists against the player and up to four friends.
+	var foes: int = clampi(Menu.stored("enemies", 5), 1, 5)
+	var friends: int = clampi(Menu.stored("friends", 4), 0, 4)
 	for i: int in 9:
+		if (i < 5 and i >= foes) or (i >= 5 and i - 5 >= friends):
+			continue
 		var t: PracticeTarget = PracticeTarget.new()
 		t.map = map
 		add_child(t)
@@ -874,7 +921,7 @@ func _add_targets() -> void:
 		t.nickname = NAMES[i]
 		# As fast as the player with the same gun. Every fourth one goes quietly, as with Shift.
 		var side: String = "ember" if i < 5 else "reef"
-		t.speed = (Player.WALK if i % 4 == 3 else Player.RUN) * float(Items.weapon("ironhorn" if side == "ember" else "swiftlet")["move_speed"])
+		t.speed = (Player.WALK if i % 4 == 3 else Player.RUN) * float(Items.weapon(CARRY[i])["move_speed"])
 		var who: String = People.cast(side)[i % People.cast(side).size()]
 		t.character = who
 		t.setup(People.model(who), line, (0.14 + 0.085 * i) * line.size(), 1.0 if i % 2 == 0 else -1.0, People.ALL[who]["folder"])
@@ -882,16 +929,17 @@ func _add_targets() -> void:
 		t.prepare(side)
 		t.add_distant(People.model(who, true))
 		t.voice = 0.92 + 0.035 * (i % 5)
-		if i in [3, 8]:
-			t.hold("bulkhead")   # one shotgun on each side
+		t.hold(CARRY[i])
 		t.number = score.add(t.nickname, t.team)
-		squad.add(t, ["rusher", "anchor", "support", "flanker", "rusher", "support", "anchor", "flanker", "rusher"][i])
+		squad.add(t, KINDS[i])
 		_hear(t)
 		t.gun_dropped.connect(func(place: Transform3D, speed: Vector3) -> void:
-			var id: String = t.weapon_id
+			# Whatever is in the hands, the big gun is what stays behind.
+			var id: String = t.brain.main if t.fights else t.weapon_id
+			var left: Array = t.brain.left_in(id)
 			var full: int = int(Items.weapon(id)["magazine"])
 			# The model of the character points its gun along the arm; on the ground only the place matters.
-			put_down(id, t.brain.rounds if t.fights else randi_range(full / 3, full), t.brain.spare if t.fights else full, Transform3D(Basis.looking_at(t.global_basis.z, Vector3.UP), place * t.gun.get_aabb().get_center()), speed))
+			put_down(id, left[0] if t.fights else randi_range(full / 3, full), left[1] if t.fights else full, Transform3D(Basis.looking_at(t.global_basis.z, Vector3.UP), place * t.gun.get_aabb().get_center()), speed))
 		t.harmed.connect(func(who: PracticeTarget, amount: float) -> void: score.harm(who.last_by, who.number, amount))
 		t.went_down.connect(func(who: PracticeTarget, head: bool) -> void:
 			score.down(who.last_by, who.number, head)

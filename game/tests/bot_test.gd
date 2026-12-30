@@ -74,7 +74,8 @@ func _put(t: PracticeTarget, at: Vector3, towards: Vector3) -> void:
 
 func _player(at: Vector3) -> void:
 	scene.respawn()
-	squad.spared = 0.0
+	scene.safe = 0.0
+	Fading.take_off(scene.weapons)
 	scene.player.global_position = at + Vector3.UP * 0.05
 	scene.player.velocity = Vector3.ZERO
 

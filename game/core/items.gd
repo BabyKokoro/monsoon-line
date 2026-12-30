@@ -10,6 +10,7 @@ static var helmet_share: float = 0.5
 static var _move: Dictionary = {}
 static var _bots: Dictionary = {}
 static var _tempers: Dictionary = {}
+static var _rules: Dictionary = {}
 
 static func weapon(id: String) -> Dictionary:
 	if _weapons.is_empty():
@@ -18,6 +19,7 @@ static func weapon(id: String) -> Dictionary:
 		_move = data["move"]
 		_bots = data["bots"]
 		_tempers = data["tempers"]
+		_rules = data["rules"]
 		for w: Dictionary in data["weapons"]:
 			_weapons[w["id"]] = w
 	return _weapons[id]
@@ -33,6 +35,12 @@ static func skill(level: String) -> Dictionary:
 	if _weapons.is_empty():
 		weapon("ironhorn")
 	return _bots[level]
+
+## respawn and safe, in seconds.
+static func rule(what: String) -> float:
+	if _weapons.is_empty():
+		weapon("ironhorn")
+	return _rules[what]
 
 ## What kind of person a bot is: rusher, flanker, anchor or support.
 static func temper(kind: String) -> Dictionary:

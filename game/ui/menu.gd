@@ -6,6 +6,7 @@ signal play
 signal performance_test
 signal changed
 signal people_changed
+signal number_changed
 
 var sensitivity: float = 1.0
 var volume: float = 0.7
@@ -18,7 +19,9 @@ var friends_walk: bool = true
 var enemies_shoot: bool = true   # and who fights
 var friends_shoot: bool = true
 var skill: int = 1
-const SKILLS: Array[String] = ["easy", "normal", "hard"]
+const SKILLS: Array[String] = ["easy", "normal", "hard", "expert"]
+var enemies: int = 5            # how many take part
+var friends: int = 4
 var controls: ControlsPanel
 var viewer: ModelViewer
 var play_button: Button
@@ -51,7 +54,7 @@ func _ready() -> void:
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
 	logo.custom_minimum_size = Vector2(380, 118)
 	column.add_child(logo)
-	_heading = _label("Practice on Spice Depot. Four friends fight at your side, and five enemies shoot back.", text_font, 16)
+	_heading = _label("Practice on Spice Depot. Friends fight at your side, and enemies shoot back.", text_font, 16)
 	_heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_heading.custom_minimum_size = Vector2(380, 0)
 	column.add_child(_heading)
@@ -126,8 +129,8 @@ func _ready() -> void:
 	side.anchor_bottom = 0.5
 	side.offset_left = -372
 	side.offset_right = -72
-	side.offset_top = -160
-	side.offset_bottom = 178
+	side.offset_top = -206
+	side.offset_bottom = 224
 	var plate: StyleBoxFlat = StyleBoxFlat.new()
 	plate.bg_color = Color(0.07, 0.13, 0.15, 0.85)
 	plate.border_width_top = 3
@@ -135,9 +138,11 @@ func _ready() -> void:
 	plate.set_content_margin_all(18)
 	side.add_theme_stylebox_override("panel", plate)
 	var lines: VBoxContainer = VBoxContainer.new()
-	lines.add_theme_constant_override("separation", 8)
+	lines.add_theme_constant_override("separation", 6)
 	side.add_child(lines)
 	lines.add_child(_label("TRAINING", title_font, 28))
+	lines.add_child(_number("Enemies", 1, 5, enemies, text_font, func(n: int) -> void: enemies = n))
+	lines.add_child(_number("Friends", 0, 4, friends, text_font, func(n: int) -> void: friends = n))
 	lines.add_child(_tick("Enemies walk", enemies_walk, text_font, func(v: bool) -> void: enemies_walk = v))
 	lines.add_child(_tick("Friends walk", friends_walk, text_font, func(v: bool) -> void: friends_walk = v))
 	lines.add_child(_tick("Enemies shoot", enemies_shoot, text_font, func(v: bool) -> void: enemies_shoot = v))
@@ -243,6 +248,25 @@ func open_viewer() -> void:
 	viewer.visible = true
 	get_viewport().disable_3d = true   # the map behind it would only cost time
 
+## How many: a small list. The scene starts anew, since everybody has to take a place.
+func _number(text: String, least: int, most: int, now: int, font: Font, apply: Callable) -> HBoxContainer:
+	var pick: OptionButton = OptionButton.new()
+	pick.add_theme_font_override("font", font)
+	pick.custom_minimum_size = Vector2(110, 34)
+	for n: int in range(least, most + 1):
+		pick.add_item(str(n))
+	pick.selected = now - least
+	pick.item_selected.connect(func(i: int) -> void:
+		apply.call(least + i)
+		_store()
+		number_changed.emit())
+	return _row(text, pick, font)
+
+## What was chosen before, for those who need it before there is a menu.
+static func stored(what: String, otherwise: int) -> int:
+	var file: ConfigFile = ConfigFile.new()
+	return int(file.get_value("training", what, otherwise)) if file.load(FILE) == OK else otherwise
+
 func _tick(text: String, on: bool, font: Font, apply: Callable) -> HBoxContainer:
 	var box: CheckButton = CheckButton.new()
 	box.button_pressed = on
@@ -302,7 +326,9 @@ func _load() -> void:
 		friends_walk = file.get_value("training", "friends_walk", true)
 		enemies_shoot = file.get_value("training", "enemies_shoot", true)
 		friends_shoot = file.get_value("training", "friends_shoot", true)
-		skill = clampi(int(file.get_value("training", "skill", 1)), 0, 2)
+		skill = clampi(int(file.get_value("training", "skill", 1)), 0, 3)
+		enemies = clampi(int(file.get_value("training", "enemies", 5)), 1, 5)
+		friends = clampi(int(file.get_value("training", "friends", 4)), 0, 4)
 		quality = clampi(file.get_value("play", "quality", 2), 0, 3)
 		limit = int(file.get_value("play", "limit", 0))
 		if not LIMITS.has(limit):
@@ -324,5 +350,7 @@ func _store() -> void:
 	file.set_value("training", "enemies_shoot", enemies_shoot)
 	file.set_value("training", "friends_shoot", friends_shoot)
 	file.set_value("training", "skill", skill)
+	file.set_value("training", "enemies", enemies)
+	file.set_value("training", "friends", friends)
 	file.save(FILE)
 	changed.emit()

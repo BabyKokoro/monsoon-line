@@ -20,6 +20,13 @@ const LOW_FOLLOW: Array[Vector3] = [Vector3(-0.18, 0.02, 0.98), Vector3(-0.02, 0
 ## The other arm points ahead, and is pulled in to the side when the throw goes.
 const POINT: Array[Vector3] = [Vector3(0.30, -0.10, 0.95), Vector3(0.02, 0.10, 0.99)]
 const TUCKED: Array[Vector3] = [Vector3(0.36, -0.80, -0.48), Vector3(-0.30, 0.10, 0.94)]
+const CUT_FROM: Array[Vector3] = [Vector3(-0.62, 0.05, 0.60), Vector3(-0.55, 0.42, 0.72)]
+const CUT_TO: Array[Vector3] = [Vector3(-0.02, -0.12, 0.98), Vector3(0.78, -0.12, 0.60)]
+const STAB_FROM: Array[Vector3] = [Vector3(-0.42, -0.72, -0.55), Vector3(-0.10, 0.12, 0.98)]
+const STAB_TO: Array[Vector3] = [Vector3(-0.22, -0.06, 0.97), Vector3(0.04, 0.06, 0.99)]
+## The right hand at the bolt of the sniper rifle: at the handle, and drawn back.
+const BOLT: Array[Vector3] = [Vector3(-0.62, -0.62, 0.42), Vector3(0.42, 0.42, 0.80)]
+const BOLT_BACK: Array[Vector3] = [Vector3(-0.72, -0.62, 0.08), Vector3(0.36, 0.52, 0.76)]
 const PALM: float = 1.45
 
 static var _poses: Dictionary = {}   # character, weapon and step -> the turns of all bones of both arms
@@ -35,6 +42,9 @@ var shells: int = 0              # rounds that go in one by one
 var throwing: float = -1.0       # seconds since the pin
 var low: bool = false            # thrown from below
 var item: String = ""
+var slashing: float = -1.0       # seconds since the knife began to move
+var stabs: bool = false
+var bolting: float = -1.0        # seconds since the last shot of a rifle that is loaded by hand
 var _guns: Dictionary = {}
 var _items: Dictionary = {}
 var _bones: PackedInt32Array = []
@@ -51,6 +61,8 @@ func _init(body: PracticeTarget) -> void:
 
 func take(what: String) -> void:
 	id = what
+	slashing = -1.0
+	bolting = -1.0
 	_on = ""
 	for other: String in _guns:
 		(_guns[other] as MeshInstance3D).visible = false
@@ -70,6 +82,8 @@ func reset() -> void:
 	kick = 0.0
 	loading = -1.0
 	throwing = -1.0
+	slashing = -1.0
+	bolting = -1.0
 	_on = ""
 	for i: String in _items:
 		(_items[i] as MeshInstance3D).visible = false
@@ -83,7 +97,7 @@ func start_throw(what: String, from_below: bool) -> void:
 
 ## Radians that the weapon points to the left of the body right now.
 func turned() -> float:
-	return deg_to_rad((Hold.AIM[id][1] as Vector3).x) * smoothstep(0.0, 1.0, aim)
+	return deg_to_rad((Hold.AIM.get(id, Hold.PLACE[id])[1] as Vector3).x) * smoothstep(0.0, 1.0, aim)
 
 ## Where the weight is during a throw, in metres ahead of the middle.
 func weight() -> float:
@@ -95,6 +109,11 @@ func tick(delta: float) -> void:
 	_age += 1
 	kick *= exp(-delta * 13.0)
 	aim = move_toward(aim, 1.0 if want_aim and loading < 0.0 and throwing < 0.0 else 0.0, delta * RAISE)
+	if bolting >= 0.0:
+		bolting += delta
+		if bolting > 1.1 or loading >= 0.0:
+			bolting = -1.0
+			_on = ""
 	if throwing >= 0.0:
 		throwing += delta
 		if throwing > THROW:
@@ -112,6 +131,10 @@ func tick(delta: float) -> void:
 		_put(id, roundi(smoothstep(0.0, 1.0, aim) * STEPS))
 		if loading >= 0.0:
 			_load()
+		elif slashing >= 0.0:
+			_slash()
+		elif bolting >= 0.0:
+			_work_bolt()
 
 func _put(what: String, step: int) -> void:
 	var key: String = "%s %s %d" % [who.character, what, step]
@@ -145,7 +168,7 @@ func _work_out(what: String, step: int) -> Array[Quaternion]:
 
 ## The chest follows the weapon. Call it whenever the legs have been laid anew.
 func lean() -> void:
-	var way: Vector3 = Hold.AIM[id][1]
+	var way: Vector3 = Hold.AIM.get(id, Hold.PLACE[id])[1]
 	var k: float = smoothstep(0.0, 1.0, aim)
 	var left: float = deg_to_rad(way.x) * k
 	var side: Vector3 = Basis(Vector3.UP, left) * Vector3.RIGHT
@@ -163,7 +186,11 @@ func lean() -> void:
 		var on: float = smoothstep(PIN, RELEASE, throwing) * (1.0 - smoothstep(RELEASE + 0.12, THROW, throwing))
 		chest = chest * Basis(Vector3.UP, -0.62 * back + 0.42 * on) * Basis(Vector3.RIGHT, (-0.14 if not low else 0.16) * back + (0.30 if not low else 0.12) * on)
 		head = Basis(Vector3.RIGHT, -0.10 * on) * head
-	if k > 0.0 or loading >= 0.0 or throwing >= 0.0:
+	elif slashing >= 0.0:
+		var go: float = smoothstep(0.05, 0.24, slashing) * (1.0 - smoothstep(0.34, 0.52, slashing))
+		var pull: float = smoothstep(0.0, 0.08, slashing) * (1.0 - smoothstep(0.08, 0.2, slashing))
+		chest = chest * Basis(Vector3.UP, -0.30 * pull + 0.42 * go) * Basis(Vector3.RIGHT, 0.16 * go)
+	if k > 0.0 or loading >= 0.0 or throwing >= 0.0 or slashing >= 0.0:
 		who.pose_chest(chest, chest.transposed() * head)
 
 func _arm(side: String, a: Array[Vector3], b: Array[Vector3], k: float, amount: float) -> void:
@@ -179,6 +206,19 @@ func _load() -> void:
 	var there: float = smoothstep(0.12, 0.32, t) * (1.0 - smoothstep(0.45, 0.64, t))
 	var held: float = smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.80, 0.97, t))
 	_blend("_l", WELL, POUCH, there, held)
+
+func _slash() -> void:
+	_on = ""
+	var up: float = smoothstep(0.0, 0.09, slashing)
+	var go: float = smoothstep(0.09, 0.24, slashing)
+	var home: float = 1.0 - smoothstep(0.32, 0.50, slashing)
+	_blend("_r", STAB_FROM if stabs else CUT_FROM, STAB_TO if stabs else CUT_TO, go, up * home)
+
+func _work_bolt() -> void:
+	_on = ""
+	var there: float = smoothstep(0.16, 0.34, bolting) * (1.0 - smoothstep(0.80, 1.0, bolting))
+	var back: float = smoothstep(0.36, 0.50, bolting) * (1.0 - smoothstep(0.58, 0.74, bolting))
+	_blend("_r", BOLT, BOLT_BACK, back, there * 0.9)
 
 func _throw() -> void:
 	_on = ""
