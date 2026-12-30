@@ -394,11 +394,12 @@ func _handling(w: Weapons) -> void:
 ## Footsteps: the player's own, quiet ones, and those of others.
 func _steps(p: Player, t: PracticeTarget) -> void:
 	var loud: Array[float] = []
+	p.stride = 0.0   # a rest of an earlier walk would end in a quiet step while the player still speeds up
 	p.stepped.connect(func(l: float) -> void: loud.append(l))
 	var line: PackedVector3Array = scene.map.paths["pier"]
 	await _follow(line.slice(0, 14), 20.0)
 	var run_steps: int = loud.size()
-	check("running makes %d loud steps in 13 m" % run_steps, run_steps >= 5 and run_steps <= 8 and loud.min() == 1.0)
+	check("running makes %d loud steps in 13 m (the softest %.2f)" % [run_steps, loud.min()], run_steps >= 5 and run_steps <= 8 and loud.min() == 1.0)
 	loud.clear()
 	p.want_walk = true
 	await _follow(line.slice(0, 8), 20.0)
@@ -1635,6 +1636,8 @@ func _charge() -> void:
 	var w: Weapons = scene.weapons
 	for t: PracticeTarget in scene.targets:
 		scene._let_fight(t, false)
+	if scene.loose:   # it still lies where the player went down in an earlier test
+		scene._charge_back()
 	scene.respawn()
 	await frames(10)
 	check("the C4 is the sixth thing in training", w.carried.size() == 6 and w.carried[5] == "c4" and w.has("c4"))
