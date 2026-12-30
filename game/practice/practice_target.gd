@@ -1,6 +1,6 @@
 class_name PracticeTarget
 extends PerfWalker
-## A walking character that can be hit. It does not shoot back yet; that is stage 4.
+## A fighter that can be hit. With a brain (game/bots) it fights; without one it walks along its route.
 
 signal went_down(target: PracticeTarget, head: bool)
 signal footstep(where: Vector3, loudness: float)
@@ -52,6 +52,11 @@ var last_with: String = "ironhorn"
 var dents: int = 0              # cuts the helmet has taken
 var stays: bool = false         # lies there until someone else clears it away
 var look_at_point: Vector3 = Vector3.INF   # what the eyes follow; INF: they look around
+var weapon_id: String = ""      # what is in the hands
+var arms: BotArms
+var brain: Bot                  # given: it sees, thinks and shoots
+var fights: bool = false        # the brain is in charge, not the route
+var velocity: Vector3 = Vector3.ZERO
 var _skin: Wounds
 var _shell: Wounds
 
@@ -75,6 +80,15 @@ func prepare(which_team: String) -> void:
 	shape.position.y = 0.9
 	_solid.add_child(shape)
 	add_child(_solid)
+	# The gun of the model itself is only a stand-in. In the hands is the real one.
+	if gun:
+		gun.visible = false
+	arms = BotArms.new(self)
+	hold("ironhorn" if team == "ember" else "swiftlet")
+
+func hold(id: String) -> void:
+	weapon_id = id
+	arms.take(id)
 
 func tick(delta: float) -> void:
 	_tumble(delta)
@@ -93,7 +107,14 @@ func tick(delta: float) -> void:
 	_speed = _speed.lerp((global_position - _before) / maxf(delta, 0.001), 0.3) if global_position.distance_to(_before) < 1.0 else Vector3.ZERO
 	_before = global_position
 	stunned = maxf(0.0, stunned - delta)
-	if frozen or stunned > 0.0:
+	arms.tick(delta)
+	if brain and (fights or brain.astray):
+		brain.tick(delta)
+		_go(delta)
+		if stunned > 0.0 and not _owed:
+			bend("head", Vector3.RIGHT, 0.40 * minf(1.0, stunned))
+			bend("spine_02", Vector3.RIGHT, 0.22 * minf(1.0, stunned))
+	elif frozen or stunned > 0.0:
 		stride(Vector3.ZERO, delta)
 		if stunned > 0.0:
 			# Blinded: the head goes down and the body curls up a little.
@@ -101,12 +122,40 @@ func tick(delta: float) -> void:
 			pose("spine_02", Vector3.RIGHT, 0.32 * minf(1.0, stunned))
 	else:
 		step(delta)
+	if not _owed:
+		arms.lean()
 	_react(delta)
 	if _distant == null or not _distant.visible:
 		gaze.free_head = _jolt <= 0.01 and stunned <= 0.0 and sway <= 0.0
 		gaze.tick(delta, look_at_point, minf(1.0, stunned * 3.0))
 
+## Where the brain wants to go, on its own feet: no route, but the same body that never enters a thing.
+const QUICK: float = 17.0       # metres per second gained in a second
+func _go(delta: float) -> void:
+	aside = Vector3.ZERO
+	drift = Vector3.ZERO
+	velocity = velocity.move_toward(brain.wish * hold_back, QUICK * delta)
+	var throws: bool = arms.throwing >= 0.0
+	sink = move_toward(sink, maxf(brain.crouch_by(), 0.07 if throws else 0.0), delta * 1.9)
+	# Whoever throws steps into it: the left foot goes ahead, the weight first back and then over it.
+	split = move_toward(split, 0.24 if throws else 0.10 * arms.aim + 0.32 * sink, delta * 0.8)
+	lunge = arms.weight()
+	var before: Vector3 = position
+	nav = brain.squad.nav
+	glide(Vector3(velocity.x, 0.0, velocity.z) * delta)
+	nav = null
+	position.y = move_toward(position.y, 0.0, delta * 1.5)
+	# The body stands turned to the right of where the gun points.
+	var want: float = brain.facing() - arms.turned()
+	rotation.y = lerp_angle(rotation.y, want, 1.0 - exp(-delta * (11.0 if arms.aim > 0.3 else 8.0)))
+	stride((position - before).limit_length(velocity.length() * delta * 1.6), delta)
+
+func eye_height() -> float:
+	return 1.62 - sink
+
 func may_skip() -> bool:
+	if arms.aim > 0.0 or arms.loading >= 0.0 or arms.throwing >= 0.0:
+		return false
 	return _jolt <= 0.01 and _cover <= 0.0 and stunned <= 0.0 and shaken <= 0.0 and sway <= 0.0 and down < 0.0
 
 ## What the body does by itself: it jerks when it is hit, and an arm goes up when a flash blinds the eyes.
@@ -133,9 +182,9 @@ func _react(delta: float) -> void:
 		var k: float = smoothstep(0.0, 1.0, _cover)
 		aim_bone("upperarm_l", "lowerarm_l", Vector3(0.10, 0.34, 0.93), k)
 		aim_bone("lowerarm_l", "hand_l", Vector3(-0.92, 0.36, -0.10), k)
+		arms.forget()
 	elif was > 0.0:
-		pose("upperarm_l", Vector3.RIGHT, 0.0)
-		pose("lowerarm_l", Vector3.RIGHT, 0.0)
+		arms.forget()
 
 ## Can this one see that one? In front of the eyes, near enough, nothing in between.
 func sees_person(who: PracticeTarget) -> bool:
@@ -170,6 +219,9 @@ func muzzle() -> Array[Vector3]:
 	var hand: Vector3 = skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone("hand_r")).origin)
 	var a: Vector3 = gun.global_transform * (_ends[gun.mesh][0] as Vector3)
 	var b: Vector3 = gun.global_transform * (_ends[gun.mesh][1] as Vector3)
+	if String(gun.name).begins_with("held_"):
+		# The stock lies lower than the barrel, so the line from end to end is not the way of the barrel. These models look along -z.
+		return [a if a.distance_to(hand) > b.distance_to(hand) else b, (gun.global_basis * Vector3.FORWARD).normalized()]
 	if a.distance_to(hand) > b.distance_to(hand):
 		return [a, (a - b).normalized()]
 	return [b, (b - a).normalized()]
@@ -177,7 +229,7 @@ func muzzle() -> Array[Vector3]:
 ## A shot of this one, as others see it.
 func show_shot(effects: Effects) -> void:
 	var end: Array[Vector3] = muzzle()
-	effects.muzzle(end[0], end[1], "Rifle" if team == "ember" else "SMG")
+	effects.muzzle(end[0], end[1], Items.weapon(weapon_id)["class"])
 
 ## Who is to blame for what comes next.
 func blame(by: int, with: String) -> void:
@@ -294,6 +346,8 @@ func shake(at: Vector3, strength: float) -> void:
 			_sway_way = Vector3(away.x, 0.0, away.z).normalized()
 
 func stun(seconds: float) -> void:
+	if brain and fights and down < 0.0:
+		brain.blinded(seconds)
 	stunned = maxf(stunned, seconds)
 
 ## The helmet flies off, away from the shot.
@@ -313,8 +367,12 @@ func _stand_up() -> void:
 	if helmet:
 		helmet.reparent(_helmet_home, false)
 		helmet.transform = _helmet_place
-	if gun:
-		gun.visible = true
+	arms.reset()
+	gun.visible = true
+	sink = 0.0
+	split = 0.0
+	lunge = 0.0
+	velocity = Vector3.ZERO
 	_doll = null
 	has_helmet = true
 	dents = 0
@@ -331,6 +389,11 @@ func _stand_up() -> void:
 		s.visible = true
 	progress = fposmod(progress + route.size() * 0.45, route.size() - 2.0) + 0.5
 	position = point_at(progress)
+	if brain:
+		if fights:
+			position = brain.squad.birthplace(team)
+			rotation.y = PI * 0.5 if team == "reef" else -PI * 0.5
+		brain.reborn()
 
 ## Distance along the ray and the part that was hit. Same body proportions as the reference model.
 func trace(from: Vector3, dir: Vector3) -> Dictionary:
@@ -342,7 +405,7 @@ func trace(from: Vector3, dir: Vector3) -> Dictionary:
 	var best: Dictionary = {}
 	# The head is where the model's head really is, also while running.
 	var head: Vector3 = skeleton.global_transform * (skeleton.get_bone_global_pose(_bones["head"][0]) * Vector3(0, 0.085, 0))
-	for part: Array in [["head", head, head, 0.13], ["body", p + Vector3.UP * 1.10, p.lerp(head, 0.35) + Vector3.UP * 0.80, 0.23], ["legs", p + Vector3.UP * 0.18, p + Vector3.UP * 0.86, 0.20]]:
+	for part: Array in [["head", head, head, 0.13], ["body", p + Vector3.UP * (1.10 - sink), p.lerp(head, 0.35) + Vector3.UP * (0.80 - sink * 0.65), 0.23], ["legs", p + Vector3.UP * 0.18, p + Vector3.UP * (0.86 - sink * 0.75), 0.20]]:
 		var points: PackedVector3Array = Geometry3D.get_closest_points_between_segments(from, from + dir * 120.0, part[1], part[2] + Vector3.UP * 0.001)
 		if points[0].distance_to(points[1]) <= part[3]:
 			var d: float = from.distance_to(points[0])
@@ -407,6 +470,8 @@ func hurt(amount: float, head: bool, dir: Vector3 = Vector3.FORWARD, where: Vect
 	health -= amount
 	last_dir = dir
 	flinch(dir, clampf(amount / 45.0, 0.35, 1.1))
+	if brain and fights:
+		brain.struck(dir, amount)
 	if health <= 0.0:
 		groaned.emit(self, true)
 		_begin_fall(dir, where, power)

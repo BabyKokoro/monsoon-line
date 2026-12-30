@@ -1,0 +1,899 @@
+class_name Bot
+extends RefCounted
+## The mind of one fighter. It keeps what it has seen and heard, decides ten times a second what to do, and moves the aim like a hand does.
+## The rules are in docs/AI_Behavior.md. All it knows about others comes in through saw(), heard(), told() and saw_fire().
+
+enum Doing {PATROL, FIGHT, COVER, HUNT, HOLD, THROW, FLEE}
+const THINK: float = 0.1
+const CROUCH: float = 0.44       # metres the knees give way
+const FADE: float = 11.0         # seconds until a sure memory is gone
+const CHEST: float = 1.25
+
+var body: PracticeTarget
+var squad: BotSquad
+var temper: Dictionary
+var data: Dictionary
+var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+# what it knows
+var known: Dictionary = {}       # number -> {at, sure, since, needs, visible, chest, last, told}
+var rumours: Array[Dictionary] = []   # {at, sure}
+var blind: float = 0.0
+
+# what it does
+var doing: Doing = Doing.PATROL
+var wish: Vector3 = Vector3.ZERO
+var crouched: bool = false
+var astray: bool = false         # off the route, on the way back to it
+var landed: int = 0
+var fired: int = 0
+var rounds: int = 0
+var spare: int = 0
+var grenades: Array[String] = []
+var _clock: float = 0.0
+var _think: float = 0.0
+var _since: float = 0.0          # seconds in what it does now
+var _for: float = 0.0            # and how long it means to go on
+var _way: PackedVector3Array = []
+var _step: int = 0
+var _pace: float = 0.0
+var _target: int = -1
+var _spot: Vector3 = Vector3.INF      # the place of interest: where the enemy is, was, or may be
+var _low_cover: bool = false
+var _hurt_at: float = -99.0
+var _covered_at: float = -99.0
+var _covers_asked: float = -99.0
+var _lane: String = ""
+var _mile: float = 0.0
+var _going: float = 1.0
+var _look_way: float = 0.0
+var _side: float = 1.0
+var _side_left: float = 0.0
+var _stuck: float = 0.0
+var _mark: Vector3 = Vector3.ZERO
+
+# aim
+var yaw: float = 0.0
+var pitch: float = 0.0
+var recoil: Vector2 = Vector2.ZERO   # degrees, as for the player
+var _turning: Vector2 = Vector2.ZERO
+var _off: Vector2 = Vector2.ZERO
+var _off_to: Vector2 = Vector2.ZERO
+var _off_left: float = 0.0
+var _on_target: float = 0.0
+var _track: Vector3 = Vector3.ZERO
+var _run: Vector3 = Vector3.ZERO     # how the target moves, as far as the eye has understood it
+var _head: bool = false
+var _heat: float = 0.0
+var _burst: int = 0              # shots left in this burst
+var _in_a_row: int = 0
+var _pause: float = 0.0
+var _since_shot: float = 9.0
+var _loading: float = 0.0
+var _load_time: float = 1.0
+
+# throwing
+var _throw_speed: Vector3 = Vector3.ZERO
+var _thrown: bool = false
+var _look_off: float = 0.0       # seconds to keep the eyes away from a flash
+var _look_off_from: Vector3 = Vector3.ZERO
+
+func _init(who: PracticeTarget, group: BotSquad, kind: String) -> void:
+	body = who
+	squad = group
+	temper = Items.temper(kind)
+	rng.seed = hash(who.nickname)
+	_think = rng.randf() * THINK
+	_arm()
+
+func skill() -> Dictionary:
+	return Items.skill(squad.level)
+
+func _arm() -> void:
+	data = Items.weapon(body.weapon_id)
+	rounds = int(data["magazine"])
+	spare = int(data["reserve"])
+	_loading = 0.0
+	grenades = []
+	if rng.randf() < 0.35 + float(temper["throws"]) * 0.6:
+		grenades.append("squall")
+	if rng.randf() < 0.25 + float(temper["throws"]) * 0.6:
+		grenades.append("whiteout")
+
+## Back in the game after a fall, or switched on: a clean head.
+func reborn() -> void:
+	known.clear()
+	rumours.clear()
+	blind = 0.0
+	recoil = Vector2.ZERO
+	_heat = 0.0
+	_burst = 0
+	crouched = false
+	wish = Vector3.ZERO
+	yaw = body.rotation.y
+	pitch = 0.0
+	_turning = Vector2.ZERO
+	_target = -1
+	_way = []
+	_lane = ""
+	_hurt_at = -99.0
+	astray = false
+	_arm()
+	_do(Doing.PATROL, 0.0)
+
+## The brain has been switched off away from the route.
+func dismiss() -> void:
+	known.clear()
+	rumours.clear()
+	blind = 0.0
+	crouched = false
+	body.arms.want_aim = false
+	body.arms.loading = -1.0
+	_loading = 0.0
+	_way = []
+	astray = Vector2(body.position.x - body.point_at(body.progress).x, body.position.z - body.point_at(body.progress).z).length() > 0.6 or body.sink > 0.0
+
+# ---------- senses ----------
+func eyes() -> Vector3:
+	return body.global_position + Vector3.UP * body.eye_height()
+
+## The way the face looks, level with the ground.
+func gaze_way() -> Vector3:
+	var a: float = yaw if body.arms.aim > 0.3 else body.rotation.y + _look_way
+	return Vector3(sin(a), 0.0, cos(a))
+
+static func way_of(a: float, up: float) -> Vector3:
+	return Vector3(sin(a) * cos(up), sin(up), cos(a) * cos(up))
+
+func sees(n: int) -> bool:
+	return known.has(n) and known[n]["visible"]
+
+func saw(n: int, chest: bool, far: float, ahead: float) -> void:
+	var m: Dictionary = known.get_or_add(n, {"at": Vector3.INF, "sure": 0.0, "since": -1.0, "needs": 0.0, "visible": false, "chest": true, "last": -99.0, "told": -99.0})
+	m["chest"] = chest
+	if m["since"] < 0.0:
+		m["since"] = _clock
+		# At the edge of the eye, or far away, it takes longer to be sure. Whoever was expected there is known sooner.
+		var needs: float = float(skill()["reaction"]) * rng.randf_range(0.88, 1.18) * (1.0 + 0.8 * (1.0 - smoothstep(0.6, 0.95, ahead)) + far / 90.0)
+		if m["sure"] > 0.3 and m["at"].distance_to(squad.feet(n)) < 6.0:
+			needs *= 0.6
+		m["needs"] = needs
+	if not m["visible"] and _clock - float(m["since"]) >= float(m["needs"]):
+		m["visible"] = true
+	if m["visible"]:
+		m["at"] = squad.feet(n)
+		m["sure"] = 1.0
+		m["last"] = _clock
+		if _clock - float(m["told"]) > 1.6:
+			m["told"] = _clock
+			squad.report(self, n, m["at"])
+
+func not_seen(n: int) -> void:
+	if not known.has(n):
+		return
+	var m: Dictionary = known[n]
+	m["since"] = -1.0
+	if m["visible"]:
+		m["visible"] = false
+		# Whoever ran out of sight has gone on a little.
+		if squad.alive(n):
+			m["at"] = m["at"] + (squad.speed_of(n) * Vector3(1, 0, 1)).limit_length(4.0) * 0.35
+
+func heard(at: Vector3, far: float, by: int, kind: String) -> void:
+	if sees(by):
+		return
+	var wrong: float = 0.7 + far * 0.10
+	var guess: Vector3 = at + Vector3(rng.randfn(0.0, wrong), 0.0, rng.randfn(0.0, wrong))
+	_suspect(guess, 0.75 if kind == "shot" else 0.55)
+
+func saw_fire(at: Vector3) -> void:
+	# The direction is clear, the distance is a guess.
+	var to: Vector3 = at - eyes()
+	_suspect(eyes() + to * rng.randf_range(0.85, 1.15), 0.8)
+
+func told(n: int, at: Vector3) -> void:
+	if sees(n):
+		return
+	var m: Dictionary = known.get_or_add(n, {"at": at, "sure": 0.0, "since": -1.0, "needs": 0.0, "visible": false, "chest": true, "last": -99.0, "told": -99.0})
+	if m["sure"] < 0.9:
+		m["at"] = at
+		m["sure"] = 0.7
+
+func _suspect(at: Vector3, sure: float) -> void:
+	at.y = 0.0
+	for r: Dictionary in rumours:
+		if (r["at"] as Vector3).distance_to(at) < 6.0:
+			r["at"] = (r["at"] as Vector3).lerp(at, 0.5)
+			r["sure"] = maxf(r["sure"], sure)
+			return
+	rumours.append({"at": at, "sure": sure})
+	if rumours.size() > 3:
+		rumours.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["sure"] > b["sure"])
+		rumours.pop_back()
+
+func forget(n: int) -> void:
+	if known.has(n):
+		var at: Vector3 = known[n]["at"]
+		known.erase(n)
+		if at.is_finite():
+			rumours = rumours.filter(func(r: Dictionary) -> bool: return (r["at"] as Vector3).distance_to(at) > 5.0)
+	if _target == n:
+		_target = -1
+
+func struck(dir: Vector3, _amount: float) -> void:
+	_hurt_at = _clock
+	if _target < 0 or not sees(_target):
+		_suspect(body.global_position - Vector3(dir.x, 0, dir.z).normalized() * rng.randf_range(7.0, 14.0), 0.85)
+		_think = 0.0
+
+func blinded(seconds: float) -> void:
+	blind = maxf(blind, seconds)
+	for n: int in known:
+		not_seen(n)
+	_burst = 0
+	_think = 0.0
+	# From memory to the next cover, and sometimes to the wrong side of it.
+	var from: Vector3 = _spot if _spot.is_finite() else body.global_position + gaze_way() * 8.0
+	if doing != Doing.THROW and not _go_behind(from, float(skill()["error"]) * 0.28):
+		_walk_to(body.global_position - gaze_way() * 3.0 + Vector3(rng.randfn(0.0, 1.2), 0, rng.randfn(0.0, 1.2)))
+		_do(Doing.COVER, seconds)
+	for b: Bot in squad.bots:
+		if b != self and b.body.team == body.team and b.blind <= 0.0 and b.body.global_position.distance_to(body.global_position) < 14.0:
+			b._suspect(from, 0.6)
+
+# ---------- every frame ----------
+func tick(delta: float) -> void:
+	_clock += delta
+	_since += delta
+	blind = maxf(0.0, blind - delta)
+	_look_off = maxf(0.0, _look_off - delta)
+	_look_way = 0.55 * sin(_clock * 0.9 + body.number)   # who walks about looks to both sides
+	_since_shot += delta
+	if not squad.awake or not body.fights:
+		if not known.is_empty() or not rumours.is_empty():
+			known.clear()
+			rumours.clear()
+	for n: int in known:
+		if not known[n]["visible"]:
+			known[n]["sure"] = maxf(0.0, float(known[n]["sure"]) - delta / FADE)
+	for r: Dictionary in rumours:
+		r["sure"] = float(r["sure"]) - delta / FADE
+	rumours = rumours.filter(func(r: Dictionary) -> bool: return r["sure"] > 0.05)
+	_load(delta)
+	_think -= delta
+	if _think <= 0.0:
+		_think = THINK * rng.randf_range(0.85, 1.15)
+		_decide()
+	_walk(delta)
+	_throwing()
+	var left: float = delta
+	while left > 0.0:
+		_point(minf(left, 1.0 / 60.0))
+		left -= 1.0 / 60.0
+	_shoot(delta)
+	body.arms.pitch = pitch
+	body.look_at_point = _track + Vector3.UP * 0.2 if sees(_target) else Vector3.INF
+
+func crouch_by() -> float:
+	return CROUCH if crouched else 0.0
+
+## Where the gun (or, with the gun down, the body) turns to.
+func facing() -> float:
+	if body.arms.aim > 0.05 or body.arms.want_aim or doing == Doing.THROW:
+		return yaw
+	if _look_off > 0.0:
+		return atan2(body.global_position.x - _look_off_from.x, body.global_position.z - _look_off_from.z)
+	if wish.length() > 0.3:
+		return atan2(wish.x, wish.z)
+	return body.rotation.y
+
+# ---------- decisions ----------
+func _do(what: Doing, seconds: float) -> void:
+	if what != doing:
+		_since = 0.0
+	doing = what
+	_for = seconds
+
+## Who matters most: whoever is in sight and near, or else the memory that is most worth a look.
+func _choose() -> void:
+	var best: float = 1e9
+	var here: Vector3 = body.global_position
+	var now: int = -1
+	_spot = Vector3.INF
+	for n: int in known:
+		var m: Dictionary = known[n]
+		if not squad.alive(n) or not (m["at"] as Vector3).is_finite():
+			continue
+		var far: float = here.distance_to(m["at"])
+		var score: float = far * (0.75 if n == _target else 1.0) if m["visible"] else 100.0 + far - 60.0 * float(m["sure"])
+		if not m["visible"] and m["sure"] < 0.12:
+			continue
+		if score < best:
+			best = score
+			now = n
+			_spot = m["at"]
+	for r: Dictionary in rumours:
+		var far: float = here.distance_to(r["at"])
+		var score: float = 108.0 + far - 60.0 * float(r["sure"])
+		if score < best and r["sure"] > 0.15 and (far < 26.0 or temper["patience"] < 0.5):
+			best = score
+			now = -1
+			_spot = r["at"]
+	if now != _target:
+		_on_target = 0.0
+	_target = now
+
+func _decide() -> void:
+	if not body.fights:
+		_go_home()
+		return
+	_choose()
+	var seen: bool = sees(_target)
+	if doing == Doing.THROW:
+		if body.arms.throwing >= 0.0:
+			return
+		_do(Doing.HUNT, 3.0)
+	var bomb: Thrown = squad.danger(self) if squad.awake else null
+	if bomb and doing != Doing.FLEE and _clock - _covered_at > 0.1 and bomb.life > 0.35 + float(skill()["reaction"]):
+		if _run_from(bomb.global_position):
+			return
+	if doing == Doing.FLEE and _since < _for:
+		body.arms.want_aim = false
+		return
+	if _look_off <= 0.0 and blind <= 0.0 and squad.awake:
+		var bright: Thrown = squad.flash_near(self)
+		if bright and bright.life > 0.25 + float(skill()["reaction"]) * 1.6:
+			_look_off = maxf(0.1, bright.fuse - bright.life + 0.12)
+			_look_off_from = bright.global_position
+			_burst = 0
+	if _look_off > 0.0 and not sees(_target):
+		# Waiting for the flash, with the back to it.
+		_way = []
+		body.arms.want_aim = false
+		_do(Doing.HOLD, 0.3)
+		return
+	if blind > 0.0:
+		body.arms.want_aim = false
+		if _arrived():
+			crouched = _low_cover or rng.randf() < 0.4
+		return
+	if doing == Doing.COVER and _since < _for and not (seen and _arrived() and _loading <= 0.0):
+		_in_cover(seen)
+		return
+	if seen:
+		_fight()
+		return
+	if not _spot.is_finite():
+		_patrol()
+		return
+	# Something is there, but not to be seen.
+	if _loading <= 0.0 and rounds < int(data["magazine"]) * 0.45 and spare > 0:
+		_reload()
+	if _may_throw():
+		return
+	if doing == Doing.HOLD and _since < _for:
+		_stand_watch()
+		return
+	if doing == Doing.FIGHT and rng.randf() < float(temper["patience"]) or doing == Doing.COVER and rng.randf() < 0.5:
+		_do(Doing.HOLD, rng.randf_range(0.8, 1.6) + 2.4 * float(temper["patience"]))
+		_stand_watch()
+		return
+	_hunt()
+
+func _stand_watch() -> void:
+	_way = []
+	crouched = crouched or (_since < 0.2 and rng.randf() < 0.25)
+	body.arms.want_aim = _loading <= 0.0
+
+func _fight() -> void:
+	var m: Dictionary = known[_target]
+	var far: float = body.global_position.distance_to(m["at"])
+	if doing != Doing.FIGHT:
+		_do(Doing.FIGHT, 0.0)
+		_way = []
+		_side_left = 0.0
+		if rng.randf() < 0.5:
+			_side = -_side
+	body.arms.want_aim = _loading <= 0.0
+	var hurt: bool = _clock - _hurt_at < 1.2 and body.health < 30.0 + 45.0 * float(temper["care"])
+	if (_loading > 0.0 or rounds <= 0 or hurt) and _clock - _covers_asked > 1.0 and not body.frozen:
+		if _go_behind(m["at"], 0.0):
+			return
+	if rounds <= 0 and _loading <= 0.0:
+		_reload()
+	if body.frozen:
+		return
+	# Between shots they step aside, sink on a knee, or come closer. Nobody stands like a post.
+	_side_left -= THINK
+	if _side_left > 0.0:
+		return
+	_side_left = rng.randf_range(0.45, 1.25)
+	var to: Vector3 = ((m["at"] as Vector3) - body.global_position) * Vector3(1, 0, 1)
+	to = to.normalized()
+	var across: Vector3 = Vector3.UP.cross(to)
+	var dice: float = rng.randf()
+	crouched = dice > 0.80 and far > 7.0 and _free_line(1.62 - CROUCH, m["at"])
+	if crouched or dice > 0.66:
+		_way = []
+		return
+	_side = -_side if rng.randf() < 0.65 else _side
+	var near: float = float(temper["near"])
+	var go: Vector3 = across * _side * rng.randf_range(1.0, 2.4)
+	if far > near * 1.5:
+		go += to * rng.randf_range(0.6, 2.4)
+	elif far < near * 0.5:
+		go -= to * rng.randf_range(0.4, 1.6)
+	for way: Vector3 in [go, go - across * 2.0 * go.dot(across)]:
+		var at: Vector3 = body.global_position + way
+		if squad.nav.can_stand(at) and squad.nav.straight(squad.nav.nearest(body.global_position), squad.nav.cell(at)):
+			_way = PackedVector3Array([at])
+			_step = 0
+			return
+	_way = []
+
+func _free_line(height: float, feet: Vector3) -> bool:
+	return body.get_world_3d().direct_space_state.intersect_ray(Ray.make(body.global_position + Vector3.UP * height, feet + Vector3.UP * CHEST)).is_empty()
+
+func _in_cover(seen: bool) -> void:
+	if _arrived():
+		crouched = _low_cover
+		if _loading <= 0.0 and rounds < int(data["magazine"]) * 0.7 and spare > 0:
+			_reload()
+		body.arms.want_aim = _loading <= 0.0
+	else:
+		crouched = false
+		body.arms.want_aim = seen and _loading <= 0.0
+
+## To the nearest place where something stands between this one and the danger. wrong: metres that memory may be off by.
+func _go_behind(danger: Vector3, wrong: float) -> bool:
+	if body.frozen:
+		return false
+	_covers_asked = _clock
+	var space: PhysicsDirectSpaceState3D = body.get_world_3d().direct_space_state
+	var tries: int = 0
+	for c: Array in squad.nav.covers(body.global_position, danger, 8.0):
+		var at: Vector3 = c[0]
+		tries += 1
+		if tries > 5:
+			break
+		var height: float = 1.62 - CROUCH + 0.05 if c[1] else 1.66
+		if space.intersect_ray(Ray.make(danger + Vector3.UP * 1.62, at + Vector3.UP * height)).is_empty():
+			continue
+		var line: PackedVector3Array = squad.nav.way(body.global_position, at)
+		if line.is_empty() or BotNav.length_of(line, body.global_position) > 13.0:
+			continue
+		if wrong > 0.0:
+			_walk_to(at + Vector3(rng.randfn(0.0, wrong), 0.0, rng.randfn(0.0, wrong)))
+		else:
+			_way = line
+			_step = 0
+		_low_cover = c[1]
+		_covered_at = _clock
+		_do(Doing.COVER, rng.randf_range(1.6, 2.8) + 1.5 * float(temper["patience"]) + _loading)
+		_pace = Player.RUN
+		return true
+	return false
+
+func _run_from(at: Vector3) -> bool:
+	if body.frozen:
+		return false
+	var best: Vector3 = Vector3.INF
+	var score: float = body.global_position.distance_to(at) + 1.0
+	var space: PhysicsDirectSpaceState3D = body.get_world_3d().direct_space_state
+	for i: int in 10:
+		var to: Vector3 = body.global_position + Vector3(cos(TAU * i / 10.0), 0, sin(TAU * i / 10.0)) * 5.0
+		if not squad.nav.can_stand(to) or not squad.nav.straight(squad.nav.nearest(body.global_position), squad.nav.cell(to)):
+			continue
+		var s: float = to.distance_to(at)
+		if not space.intersect_ray(Ray.make(at + Vector3.UP * 0.2, to + Vector3.UP)).is_empty():
+			s += 5.0
+		if s > score:
+			score = s
+			best = to
+	if not best.is_finite():
+		return false
+	_way = PackedVector3Array([best])
+	_step = 0
+	_pace = Player.RUN
+	crouched = false
+	_covered_at = _clock
+	_do(Doing.FLEE, 1.5)
+	return true
+
+func _hunt() -> void:
+	var far: float = Vector2(body.global_position.x - _spot.x, body.global_position.z - _spot.z).length()
+	crouched = false
+	body.arms.want_aim = far < 17.0 and _loading <= 0.0
+	_pace = Player.RUN if far > 15.0 else Player.WALK
+	if body.frozen:
+		return
+	if doing != Doing.HUNT:
+		_do(Doing.HUNT, 0.0)
+		_way = []
+	# The place can be seen, and nobody is there: that was wrong, or they have left.
+	if far < 3.0 or (far < 13.0 and _off_target() < 0.12 and _free_line(1.62, _spot)):
+		_doubt(0.45 if far < 3.0 else 0.10)
+		if far < 3.0:
+			_way = []
+			return
+	if _way.is_empty() or _way[_way.size() - 1].distance_to(_spot) > 3.0:
+		_walk_to(_spot)
+
+func _doubt(by: float) -> void:
+	for n: int in known:
+		if (known[n]["at"] as Vector3).distance_to(_spot) < 3.0:
+			known[n]["sure"] = maxf(0.0, float(known[n]["sure"]) - by)
+	for r: Dictionary in rumours:
+		if (r["at"] as Vector3).distance_to(_spot) < 3.0:
+			r["sure"] = float(r["sure"]) - by
+
+func _patrol() -> void:
+	body.arms.want_aim = false
+	crouched = false
+	if body.frozen:
+		_way = []
+		return
+	if doing != Doing.PATROL:
+		_do(Doing.PATROL, 0.0)
+		_way = []
+		_lane = ""
+	if _loading <= 0.0 and rounds < int(data["magazine"]) * 0.7 and spare > 0:
+		_reload()
+	if not _way.is_empty():
+		return
+	var lanes: Dictionary = squad.scene.map.paths
+	if _lane.is_empty():
+		# The nearest place on one of the lanes, and on towards the far side.
+		var names: Array = lanes.keys()
+		_lane = names[rng.randi() % names.size()]
+		var best: float = 1e9
+		for name: String in names:
+			var line: PackedVector3Array = lanes[name]
+			for i: int in range(0, line.size(), 3):
+				var far: float = line[i].distance_to(body.global_position) + (0.0 if name == _lane else 4.0)
+				if far < best:
+					best = far
+					_mile = i
+					if name != _lane and far + 8.0 < best:
+						_lane = name
+		_going = 1.0 if rng.randf() < 0.5 else -1.0
+		_pace = Player.WALK if rng.randf() < float(temper["quiet"]) else Player.RUN
+	var route: PackedVector3Array = lanes[_lane]
+	_mile += _going * rng.randf_range(6.0, 11.0)
+	if _mile < 1.0 or _mile > route.size() - 2.0:
+		_mile = clampf(_mile, 1.0, route.size() - 2.0)
+		_going = -_going
+		var names: Array = lanes.keys()
+		_lane = names[rng.randi() % names.size()]
+		route = lanes[_lane]
+		_mile = 1.0 if _going > 0.0 else route.size() - 2.0
+	_walk_to(route[int(_mile)] + Vector3(rng.randf_range(-0.8, 0.8), 0, rng.randf_range(-0.8, 0.8)))
+
+## Back to the route, where the walk without a brain goes on.
+func _go_home() -> void:
+	body.arms.want_aim = false
+	crouched = false
+	if _way.is_empty():
+		var best: float = 1e9
+		for i: int in range(1, body.route.size() - 1):
+			var far: float = body.route[i].distance_to(body.global_position)
+			if far < best:
+				best = far
+				_mile = i
+		_pace = Player.RUN
+		_walk_to(body.route[int(_mile)])
+	if _arrived() or body.global_position.distance_to(body.route[int(_mile)]) < 0.5:
+		if body.sink < 0.01:
+			body.progress = _mile
+			body.split = 0.0
+			body.lunge = 0.0
+			body.sink = 0.0
+			body.aside = Vector3.ZERO
+			astray = false
+			_way = []
+
+# ---------- feet ----------
+func _walk_to(at: Vector3) -> void:
+	_way = squad.nav.way(body.global_position, at)
+	_step = 0
+
+func _arrived() -> bool:
+	return _step >= _way.size()
+
+func _walk(delta: float) -> void:
+	wish = Vector3.ZERO
+	if body.frozen and body.fights:
+		return
+	var here: Vector3 = body.global_position
+	while _step < _way.size() and Vector2(_way[_step].x - here.x, _way[_step].z - here.z).length() < (0.45 if _step < _way.size() - 1 else 0.22):
+		_step += 1
+	if _step >= _way.size():
+		_way = []
+		_step = 0
+		_stuck = 0.0
+		if doing in [Doing.PATROL, Doing.HUNT]:
+			_think = minf(_think, 0.02)
+		return
+	if doing == Doing.THROW:
+		return
+	var to: Vector3 = (_way[_step] - here) * Vector3(1, 0, 1)
+	var aiming: bool = body.arms.aim > 0.4
+	var pace: float = Player.CROUCH if crouched else (_pace if doing != Doing.FIGHT else Player.RUN)
+	pace *= float(data["move_speed"]) * (Player.AIMING if aiming and pace > Player.CROUCH else 1.0)
+	if blind > 0.0:
+		pace = minf(pace, Player.WALK)
+	var dir: Vector3 = to.normalized()
+	# Sideways is a little slower for everybody.
+	pace *= lerpf(1.0, Player.SIDEWAYS, absf(dir.cross(Vector3(sin(body.rotation.y), 0, cos(body.rotation.y))).y) if aiming else 0.0)
+	wish = _around_others(dir) * pace
+	# Getting nowhere: another way, and in the end another plan.
+	_stuck += delta
+	if _stuck > 0.9:
+		_stuck = 0.0
+		var got: float = _mark.distance_to(here)
+		_mark = here
+		if got < 0.25 and body.hold_back > 0.5:
+			_give_up_way()
+
+func _give_up_way() -> void:
+	_lane = ""
+	var turn: float = rng.randf() * TAU
+	_walk_to(body.global_position + Vector3(cos(turn), 0, sin(turn)) * 2.5)
+	if doing == Doing.HUNT:
+		_doubt(0.3)
+
+## People in the way are passed on the side where they are not.
+func _around_others(dir: Vector3) -> Vector3:
+	var out: Vector3 = dir
+	for n: int in squad.scene.targets.size() + 1:
+		var at: Vector3
+		if n < squad.scene.targets.size():
+			var t: PracticeTarget = squad.scene.targets[n]
+			if t == body or t.down >= 0.0:
+				continue
+			at = t.global_position
+		else:
+			if not squad.alive(squad.scene.me):
+				continue
+			at = squad.scene.player.global_position
+		var to: Vector3 = (at - body.global_position) * Vector3(1, 0, 1)
+		var far: float = to.length()
+		if far > 2.2 or far < 0.01:
+			continue
+		var ahead: float = to.dot(dir)
+		if ahead < 0.0:
+			continue
+		var side: Vector3 = Vector3.UP.cross(dir)
+		var off: float = to.dot(side)
+		if absf(off) < 0.95:
+			var way: float = -1.0 if off > 0.05 else (1.0 if off < -0.05 else (1.0 if body.number % 2 == 0 else -1.0))
+			if not squad.nav.can_stand(body.global_position + side * way * 0.7):
+				way = -way
+			out += side * way * (0.95 - absf(off)) * (2.4 - far)
+	return out.normalized()
+
+# ---------- hands ----------
+func _reload() -> void:
+	if _loading > 0.0 or rounds >= int(data["magazine"]) or spare <= 0:
+		return
+	_burst = 0
+	_load_time = float(data["reload"])
+	body.arms.shells = 0
+	if Weapons.HANDLING[body.weapon_id]["kind"] == "shells":
+		body.arms.shells = mini(int(data["magazine"]) - rounds, spare)
+		_load_time = (float(data["reload"]) + 0.6) / float(data["magazine"]) * 0.86 * body.arms.shells + 0.95
+	_loading = _load_time
+	squad.scene.bot_loads(body)
+	squad.noise(body.global_position, 9.0, body.number, body.team, "reload")
+
+func _load(delta: float) -> void:
+	if _loading <= 0.0:
+		body.arms.loading = -1.0
+		return
+	_loading -= delta
+	body.arms.loading = clampf(1.0 - _loading / _load_time, 0.0, 1.0)
+	if _loading <= 0.0:
+		var more: int = mini(int(data["magazine"]) - rounds, spare)
+		rounds += more
+		spare -= more
+		body.arms.loading = -1.0
+		if more == 0 and rounds == 0:
+			spare = int(data["magazine"])
+
+func _off_target() -> float:
+	var to: Vector3 = _aim_point() - eyes()
+	return Vector2(angle_difference(yaw, atan2(to.x, to.z)), asin(clampf(to.normalized().y, -1, 1)) - pitch).length()
+
+func _aim_point() -> Vector3:
+	if sees(_target):
+		return _track
+	return _spot + Vector3.UP * CHEST if _spot.is_finite() else eyes() + Vector3(sin(yaw), 0, cos(yaw)) * 5.0
+
+## The aim swings to its goal, goes a little too far, and comes back, as a hand on a mouse does. It never quite rests.
+func _point(delta: float) -> void:
+	var seen: bool = sees(_target)
+	var k: Dictionary = skill()
+	if seen:
+		var goal: Vector3 = squad.head_of(_target) - Vector3.UP * 0.03 if _head or not known[_target]["chest"] else squad.chest_of(_target)
+		if _on_target <= 0.0:
+			_track = goal
+			_run = Vector3.ZERO
+			_head = rng.randf() < 0.05 + 0.30 * float(k["control"])
+			_off_left = 0.0
+		_on_target += delta
+		# The hand goes along with whoever runs, and is fooled for a moment by every change of direction.
+		_run = _run.lerp(squad.speed_of(_target), 1.0 - exp(-delta * 1.6 / float(k["reaction"])))
+		_track += _run * delta * (0.55 + 0.5 * float(k["control"]))
+		_track = _track.lerp(goal, 1.0 - exp(-delta * float(k["turn"]) * 1.1))
+	else:
+		_on_target = 0.0
+	_off_left -= delta
+	if _off_left <= 0.0:
+		_off_left = rng.randf_range(0.26, 0.50)
+		var wide: float = float(k["error"]) * lerpf(1.35, 0.62, smoothstep(0.0, 1.3, _on_target))
+		wide *= 1.0 + 0.45 * minf(1.0, body.velocity.length() / Player.RUN) + minf(1.0, body.shaken)
+		if seen:
+			var to: Vector3 = (_track - eyes()).normalized()
+			wide *= 1.0 + 0.95 * minf(1.0, (squad.speed_of(_target) - to * squad.speed_of(_target).dot(to)).length() / Player.RUN)
+			if body.stunned > 0.0:
+				wide *= 2.0
+		_off_to = Vector2(rng.randfn(0.0, wide), rng.randfn(0.0, wide * 0.7))
+	_off = _off.lerp(_off_to, 1.0 - exp(-delta * 7.0))
+	var want: Vector3 = _aim_point() - eyes()
+	var goal_yaw: float = atan2(want.x, want.z)
+	var goal_pitch: float = asin(clampf(want.normalized().y, -1.0, 1.0))
+	if _look_off > 0.0:
+		goal_yaw = atan2(body.global_position.x - _look_off_from.x, body.global_position.z - _look_off_from.z)
+		goal_pitch = 0.0
+	elif doing == Doing.THROW:
+		goal_yaw = atan2(_throw_speed.x, _throw_speed.z)
+		goal_pitch = 0.0
+	elif not body.arms.want_aim:
+		# With the gun down the aim goes where the body goes.
+		goal_yaw = body.rotation.y
+		goal_pitch = 0.0
+	var w: float = float(k["turn"])
+	var off: Vector2 = Vector2(angle_difference(yaw, goal_yaw + deg_to_rad(_off.x)), goal_pitch + deg_to_rad(_off.y) - pitch)
+	var along: Vector2 = Vector2.ZERO
+	if seen and _look_off <= 0.0:
+		var flat: Vector2 = Vector2(want.x, want.z)
+		along.x = (_run.x * flat.y - _run.z * flat.x) / maxf(flat.length_squared(), 1.0) * (0.55 + 0.5 * float(k["control"]))
+	_turning += (off * w * w - (_turning - along) * 2.0 * 0.74 * w) * delta
+	_turning = _turning.limit_length(9.0)
+	yaw = wrapf(yaw + _turning.x * delta, -PI, PI)
+	pitch = clampf(pitch + _turning.y * delta, -1.2, 1.2)
+
+func _stance() -> String:
+	var v: float = body.velocity.length()
+	return "crouch" if crouched and v < 0.6 else ("stand" if v < 0.6 else ("walk" if v < Player.LOUD else "run"))
+
+func _shoot(delta: float) -> void:
+	if _since_shot > minf(60.0 / float(data["rpm"]), Ballistics.SETTLE_DELAY):
+		recoil *= exp(-float(data["recovery"]) * delta)
+		_heat *= exp(-float(data["recovery"]) * delta * 1.4)
+	if _since_shot > 60.0 / float(data["rpm"]) + 0.24:
+		_in_a_row = 0
+	_pause -= delta
+	if not body.fights or not squad.awake or rounds <= 0 or _loading > 0.0 or body.arms.throwing >= 0.0 or _look_off > 0.0:
+		_burst = 0
+		return
+	var gap: float = 60.0 / float(data["rpm"])
+	var single: bool = not Items.is_automatic(data)
+	var seen: bool = sees(_target)
+	var far: float = eyes().distance_to(_aim_point())
+	# Right after somebody has gone behind a corner the burst still goes on for a moment.
+	var just_gone: bool = not seen and _target >= 0 and known.has(_target) and _clock - float(known[_target]["last"]) < 0.35
+	if blind > 0.0:
+		seen = false
+	if _burst <= 0:
+		if not seen or _pause > 0.0 or body.arms.aim < (0.85 if far > 5.0 else 0.35):
+			return
+		if _off_target() > maxf(atan(0.45 / maxf(far, 0.5)), deg_to_rad(float(skill()["error"]) * (1.2 if _run.length() < 1.0 else 1.8))):
+			return
+		if single:
+			_burst = 1
+		elif far < 7.0:
+			_burst = rng.randi_range(6, 12)
+		elif far < 17.0:
+			_burst = rng.randi_range(3, 6)
+		else:
+			_burst = rng.randi_range(2, 4)
+		_since_shot = minf(_since_shot, gap)
+	var n: int = 0
+	while _burst > 0 and _since_shot >= gap and rounds > 0 and n < 3:
+		var dir: Vector3 = way_of(yaw, pitch)
+		if not (seen or just_gone) or squad.mate_in_line(self, dir, far):
+			_burst = 0
+			_pause = 0.15
+			return
+		_one_shot()
+		n += 1
+		_since_shot -= gap
+	if _burst <= 0:
+		_pause = float(skill()["pause"]) * rng.randf_range(0.7, 1.5) * (0.6 if far < 7.0 else 1.0) * (0.5 if single else 1.0)
+
+func _one_shot() -> void:
+	var cone: float = Ballistics.spread(data, _stance(), body.arms.aim > 0.6, _heat)
+	squad.fire(self, yaw - deg_to_rad(recoil.x), pitch + deg_to_rad(recoil.y), cone)
+	recoil += Ballistics.recoil_step(data, _in_a_row) * (1.0 - float(skill()["control"]))
+	_heat += float(data["bloom"])
+	_in_a_row += 1
+	_burst -= 1
+	rounds -= 1
+	fired += 1
+	body.arms.kick = minf(1.6, body.arms.kick + (1.0 if data["class"] != "Shotgun" else 1.6))
+
+# ---------- throwing ----------
+## Is it worth a grenade, and does the arc reach the place?
+func _may_throw() -> bool:
+	if grenades.is_empty() or _loading > 0.0 or body.frozen or not squad.may_throw(body.team) or _clock - _hurt_at < 0.8:
+		return false
+	var far: float = Vector2(body.global_position.x - _spot.x, body.global_position.z - _spot.z).length()
+	if far < 7.0 or far > 17.0 or rng.randf() > 0.12 * float(temper["throws"]):
+		return false
+	var sure: float = 0.0
+	for n: int in known:
+		if (known[n]["at"] as Vector3).distance_to(_spot) < 0.1:
+			sure = known[n]["sure"]
+	for r: Dictionary in rumours:
+		if (r["at"] as Vector3).distance_to(_spot) < 0.1:
+			sure = maxf(sure, r["sure"])
+	if sure < 0.35:
+		return false
+	var what: String = grenades[rng.randi() % grenades.size()]
+	var from: Vector3 = eyes() + Vector3.UP * 0.05
+	var miss: float = deg_to_rad(float(skill()["throw"]))
+	for low: bool in ([true, false] if far < 7.4 else [false]):
+		var speed: Vector3 = arc(from, _spot + Vector3.UP * 0.1, 7.0 if low else 14.0)
+		if speed == Vector3.ZERO or not _arc_free(from, speed, _spot):
+			continue
+		_throw_speed = Basis(Vector3.UP, rng.randfn(0.0, miss)) * speed * (1.0 + rng.randfn(0.0, miss * 0.6))
+		grenades.erase(what)
+		_thrown = false
+		_way = []
+		crouched = false
+		squad.thrown(body.team)
+		body.arms.start_throw(what, low)
+		squad.scene.bot_pulls(body)
+		_do(Doing.THROW, BotArms.THROW)
+		return true
+	return false
+
+## The speed that takes a grenade from one place to the other: the flat arc if there is one. ZERO: out of reach.
+static func arc(from: Vector3, to: Vector3, speed: float) -> Vector3:
+	var flat: Vector3 = (to - from) * Vector3(1, 0, 1)
+	var x: float = flat.length() - (4.4 if speed > 10.0 else 2.2)   # it bounces and rolls that much further
+	var y: float = to.y - from.y
+	var g: float = 13.0
+	var s2: float = speed * speed
+	var root: float = s2 * s2 - g * (g * x * x + 2.0 * y * s2)
+	if root < 0.0 or x < 1.0:
+		return Vector3.ZERO
+	var angle: float = atan((s2 - sqrt(root)) / (g * x))
+	return flat.normalized() * speed * cos(angle) + Vector3.UP * speed * sin(angle)
+
+func _arc_free(from: Vector3, speed: Vector3, to: Vector3) -> bool:
+	var space: PhysicsDirectSpaceState3D = body.get_world_3d().direct_space_state
+	var at: Vector3 = from
+	for i: int in 16:
+		var next: Vector3 = at + speed * 0.1
+		speed.y -= 1.3
+		var hit: Dictionary = space.intersect_ray(Ray.make(at, next))
+		if not hit.is_empty():
+			# On the floor, and with only the last roll left to go.
+			return (hit["normal"] as Vector3).y > 0.7 and (hit["position"] as Vector3).distance_to(to) < 5.4 and _clear_roll(hit["position"], to)
+		at = next
+	return true
+
+func _clear_roll(from: Vector3, to: Vector3) -> bool:
+	return body.get_world_3d().direct_space_state.intersect_ray(Ray.make(from + Vector3.UP * 0.12, to.lerp(from, 0.3) + Vector3.UP * 0.12)).is_empty()
+
+func _throwing() -> void:
+	if doing != Doing.THROW or _thrown or body.arms.throwing < BotArms.RELEASE:
+		return
+	_thrown = true
+	var ahead: Vector3 = _throw_speed.normalized()
+	squad.scene.bot_throws(body, body.arms.item, eyes() + ahead * 0.35 - Vector3.UP.cross(ahead).normalized() * 0.18, _throw_speed)
+	if body.arms.item == "whiteout":
+		_look_off = 1.75
+		_look_off_from = _spot

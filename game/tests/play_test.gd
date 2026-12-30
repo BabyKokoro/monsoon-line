@@ -23,6 +23,10 @@ func _run() -> void:
 	await frames(5)
 	scene.player.remote = true
 	scene.start()
+	# These tests are about the player, the map and the bodies: the others stand or follow their route. How bots fight is in bot_test.gd.
+	scene.menu.enemies_shoot = false
+	scene.menu.friends_shoot = false
+	scene._apply_settings()
 	scene.weapons.refill(Weapons.ALL)
 	for t: PracticeTarget in scene.targets:
 		t.frozen = true

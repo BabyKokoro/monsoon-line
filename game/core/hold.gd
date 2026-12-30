@@ -184,6 +184,7 @@ static func mesh_of(id: String) -> ArrayMesh:
 
 ## The weapon itself, hanging on the right hand. Call it after take().
 static func give(skeleton: Skeleton3D, id: String) -> MeshInstance3D:
+	_load()
 	var thing: MeshInstance3D = MeshInstance3D.new()
 	thing.name = "held_" + id
 	thing.mesh = mesh_of(id)

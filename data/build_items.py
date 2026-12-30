@@ -119,9 +119,12 @@ MOVE=dict(run=4.8,walk=2.4,crouch=2.0,sideways=.90,aiming=.62,loud_from=3.25)
 # How good bots are. reaction: seconds until they know whom they see. control: share of the recoil they hold down. error: degrees the aim
 # wanders. turn: how quickly the aim follows. pause: seconds between bursts. throw: degrees a throw may miss by. Never their health or damage.
 BOTS=dict(easy=dict(reaction=.42,control=.25,error=2.3,turn=8.,pause=.62,throw=6.),normal=dict(reaction=.30,control=.50,error=1.55,turn=10.5,pause=.42,throw=3.5),hard=dict(reaction=.22,control=.75,error=.95,turn=13.,pause=.28,throw=1.8))
+# What kinds of people bots are. near: metres they like to fight at. care: how soon they look for cover. patience: how long they wait for someone.
+# throws: how gladly they throw. quiet: how often they walk softly.
+TEMPERS=dict(rusher=dict(near=6,care=.25,patience=.2,throws=.35,quiet=.1),flanker=dict(near=10,care=.5,patience=.4,throws=.4,quiet=.5),anchor=dict(near=16,care=.65,patience=.9,throws=.4,quiet=.35),support=dict(near=12,care=.5,patience=.5,throws=.8,quiet=.25))
 HAND_SPEED={'Knife':1.06,'Hatchet':1.03,'Grenade':1.02,'Smoke':1.02,'Decoy':1.02,'Flashbang':1.02,'Incendiary':1.02,'Mission charge':.95}
 for w in weapons: w.setdefault('move_speed',HAND_SPEED.get(w['class'],1.))
-data=dict(version='0.2',currency='Points',health=100,move=MOVE,bots=BOTS,helmet=dict(damage_share=.5),points=POINTS,shop_rank_by_tier=RANK,weapons=weapons,gear=gear)
+data=dict(version='0.2',currency='Points',health=100,move=MOVE,bots=BOTS,tempers=TEMPERS,helmet=dict(damage_share=.5),points=POINTS,shop_rank_by_tier=RANK,weapons=weapons,gear=gear)
 (H/'items.json').write_text(json.dumps(data,indent=1))
 if __name__=='__main__':
     def ok(n,c): print(('PASS ' if c else 'FAIL ')+n); assert c,n

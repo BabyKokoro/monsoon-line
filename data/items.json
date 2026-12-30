@@ -36,6 +36,36 @@
    "throw": 1.8
   }
  },
+ "tempers": {
+  "rusher": {
+   "near": 6,
+   "care": 0.25,
+   "patience": 0.2,
+   "throws": 0.35,
+   "quiet": 0.1
+  },
+  "flanker": {
+   "near": 10,
+   "care": 0.5,
+   "patience": 0.4,
+   "throws": 0.4,
+   "quiet": 0.5
+  },
+  "anchor": {
+   "near": 16,
+   "care": 0.65,
+   "patience": 0.9,
+   "throws": 0.4,
+   "quiet": 0.35
+  },
+  "support": {
+   "near": 12,
+   "care": 0.5,
+   "patience": 0.5,
+   "throws": 0.8,
+   "quiet": 0.25
+  }
+ },
  "helmet": {
   "damage_share": 0.5
  },

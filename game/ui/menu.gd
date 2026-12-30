@@ -15,6 +15,10 @@ var full_screen: bool = true
 var limit: int = 0             # pictures per second at most, 0: as many as the screen shows
 var enemies_walk: bool = true   # training: who is moving
 var friends_walk: bool = true
+var enemies_shoot: bool = true   # and who fights
+var friends_shoot: bool = true
+var skill: int = 1
+const SKILLS: Array[String] = ["easy", "normal", "hard"]
 var controls: ControlsPanel
 var viewer: ModelViewer
 var play_button: Button
@@ -47,7 +51,7 @@ func _ready() -> void:
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
 	logo.custom_minimum_size = Vector2(380, 118)
 	column.add_child(logo)
-	_heading = _label("Practice on Spice Depot. The other fighters walk around, but do not shoot back yet.", text_font, 16)
+	_heading = _label("Practice on Spice Depot. Four friends fight at your side, and five enemies shoot back.", text_font, 16)
 	_heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_heading.custom_minimum_size = Vector2(380, 0)
 	column.add_child(_heading)
@@ -122,8 +126,8 @@ func _ready() -> void:
 	side.anchor_bottom = 0.5
 	side.offset_left = -372
 	side.offset_right = -72
-	side.offset_top = -96
-	side.offset_bottom = 114
+	side.offset_top = -160
+	side.offset_bottom = 178
 	var plate: StyleBoxFlat = StyleBoxFlat.new()
 	plate.bg_color = Color(0.07, 0.13, 0.15, 0.85)
 	plate.border_width_top = 3
@@ -136,6 +140,18 @@ func _ready() -> void:
 	lines.add_child(_label("TRAINING", title_font, 28))
 	lines.add_child(_tick("Enemies walk", enemies_walk, text_font, func(v: bool) -> void: enemies_walk = v))
 	lines.add_child(_tick("Friends walk", friends_walk, text_font, func(v: bool) -> void: friends_walk = v))
+	lines.add_child(_tick("Enemies shoot", enemies_shoot, text_font, func(v: bool) -> void: enemies_shoot = v))
+	lines.add_child(_tick("Friends shoot", friends_shoot, text_font, func(v: bool) -> void: friends_shoot = v))
+	var good: OptionButton = OptionButton.new()
+	good.add_theme_font_override("font", text_font)
+	good.custom_minimum_size = Vector2(110, 38)
+	for s: String in SKILLS:
+		good.add_item(s.capitalize())
+	good.selected = skill
+	good.item_selected.connect(func(i: int) -> void:
+		skill = i
+		_store())
+	lines.add_child(_row("Bot skill", good, text_font))
 	var look: Button = Button.new()
 	look.text = "FIGHTERS"
 	look.add_theme_font_override("font", title_font)
@@ -284,6 +300,9 @@ func _load() -> void:
 		full_screen = file.get_value("play", "full_screen", true)
 		enemies_walk = file.get_value("training", "enemies_walk", true)
 		friends_walk = file.get_value("training", "friends_walk", true)
+		enemies_shoot = file.get_value("training", "enemies_shoot", true)
+		friends_shoot = file.get_value("training", "friends_shoot", true)
+		skill = clampi(int(file.get_value("training", "skill", 1)), 0, 2)
 		quality = clampi(file.get_value("play", "quality", 2), 0, 3)
 		limit = int(file.get_value("play", "limit", 0))
 		if not LIMITS.has(limit):
@@ -302,5 +321,8 @@ func _store() -> void:
 	file.set_value("play", "full_screen", full_screen)
 	file.set_value("training", "enemies_walk", enemies_walk)
 	file.set_value("training", "friends_walk", friends_walk)
+	file.set_value("training", "enemies_shoot", enemies_shoot)
+	file.set_value("training", "friends_shoot", friends_shoot)
+	file.set_value("training", "skill", skill)
 	file.save(FILE)
 	changed.emit()
