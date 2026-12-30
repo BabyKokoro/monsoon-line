@@ -56,9 +56,11 @@ Terakhir diperbarui: 30 Desember 2026
 
 - Bot Legend (2D2L): tingkat Legend, bot yang bergerak sambil menembak dan menjaga jarak, sniper yang memilih tempat berjaga dan terus membidik, shotgun yang menyusuri dinding dan menunggu di sudut, bot di loteng, memilih senjata menurut hasilnya, serta pistol dan pisau yang lebih sering dipakai. Suara: bunyi helm baru dengan telinga berdenging, "Helmet Protection!", Monsoon, Unstoppable, dan Mass Kill yang lebih dahsyat, radio lebih keras dan jelas, dan sniper tanpa crosshair di pinggang. Bug lama ikut diperbaiki: lima petak di dalam dinding tipis dianggap bisa dilewati, sehingga bot sesekali menembusnya.
 
+- C4 di Training (2D2b): pasang di lokasi A atau B, berlutut, mengetik empat tombol, dan bisa diambil lagi. Bot memegang empat wilayah map, semua jenis bot naik ke loteng, menoleh dan bereaksi pada musuh di dekatnya, serta memakai smoke dan decoy. Shotgun menjangkau sedikit lebih jauh. Radio Luo Tieshan dan Wei Zhentao tidak lagi melayang.
+
 ## Belum ada
 
-- Bot yang memakai smoke dan decoy.
+- Perapian kode. Baru modelnya dan fps yang pernah diringankan.
 - Batas skor dan layar hasil. Pencatat skornya sudah ada.
 - Model untuk senjata Shop.
 

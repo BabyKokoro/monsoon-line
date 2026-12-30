@@ -34,6 +34,10 @@ Setelah itu impor proyek satu kali: `sh tools/dev/import.sh`. Ulangi setiap kali
 |---|---|
 | `python3 tools/audio/build_voices.py` | Suara komentator dan radio. Pasang dulu: `sh tools/dev/setup.sh voices` |
 | `python3 tools/audio/build_helmet.py` | Bunyi helm sendiri yang tertembak, dan telinga yang berdenging |
+| `python3 tools/audio/build_charge.py` | Tombol, tanda siap, dan bunyi pelan C4 |
+| `python3 tools/textures/build_sites.py` | Huruf A dan B di lantai |
+| `sh tools/dev/shoot.sh charge` | C4 di tangan, saat dipasang, dan di lantai kedua lokasi, beserta sudut pergelangan |
+| `python3 tools/characters/seat_radio.py <file.glb>` | Memasukkan radio ke kantongnya pada model karakter Terrorist yang sudah jadi |
 | `python3 tools/audio/check_voices.py` | Pengenal suara memeriksa apakah setiap ucapan masih terdengar benar |
 | `python3 tools/audio/master_shots.py` | Memperkuat rekaman tembakan, selalu dari rekaman aslinya |
 | `sh tools/dev/shoot.sh bots` | Pose bertarung: membidik, jongkok, mengisi peluru, melempar. Tulis `throw` untuk lemparan saja |

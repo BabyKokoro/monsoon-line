@@ -3,7 +3,7 @@ extends RefCounted
 ## Read-only access to data/items.json. Ids never change; names are only what the player reads.
 
 ## Item id to the first-person model that shows it.
-const VIEW: Dictionary = {"ironhorn": "ironhorn", "swiftlet": "swiftlet", "bulkhead": "bulkhead", "heron": "heron", "tern": "tern", "kelp_knife": "knife", "squall": "grenade", "fogbank": "smoke", "whiteout": "flash", "parrot": "decoy"}
+const VIEW: Dictionary = {"ironhorn": "ironhorn", "swiftlet": "swiftlet", "bulkhead": "bulkhead", "heron": "heron", "tern": "tern", "kelp_knife": "knife", "squall": "grenade", "fogbank": "smoke", "whiteout": "flash", "parrot": "decoy", "c4": "charge"}
 
 static var _weapons: Dictionary = {}
 static var helmet_share: float = 0.5

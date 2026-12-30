@@ -42,6 +42,47 @@ func set_flash(at: Vector3, power: float) -> void:
 	for m: ShaderMaterial in world_materials:
 		m.set_shader_parameter("flash", Vector4(at.x, at.y, at.z, power))
 
+## The two places for the C4: middle and half its length and depth. Both are a little nearer to the base of the Counter Terrorists, who guard them.
+const SITES: Dictionary = {"A": Rect2(-17.0, -17.0, 6.0, 4.0), "B": Rect2(-18.6, 11.4, 5.2, 5.2)}
+
+static func site_at(at: Vector3) -> String:
+	for name: String in SITES:
+		if at.y < 1.0 and (SITES[name] as Rect2).has_point(Vector2(at.x, at.z)):
+			return name
+	return ""
+
+## The letters on the floor. The paint takes the light of the floor under it, point by point.
+func _paint_sites() -> void:
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	for name: String in SITES:
+		var middle: Vector2 = (SITES[name] as Rect2).get_center()
+		var tool: SurfaceTool = SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var n: int = 12
+		var wide: float = 3.4
+		for r: int in n + 1:
+			for c: int in n + 1:
+				var k: Vector2 = Vector2(c, r) / n
+				var at: Vector3 = Vector3(middle.x + (k.x - 0.5) * wide, 0.0, middle.y + (k.y - 0.5) * wide)
+				var hit: Dictionary = space.intersect_ray(Ray.make(at + Vector3.UP * 0.8, at + Vector3.DOWN * 0.5))
+				at.y = (hit["position"] as Vector3).y + 0.012 if not hit.is_empty() else 0.012
+				tool.set_color(light_at(hit) * 0.5)   # up to twice as bright as a colour can say
+				tool.set_uv(Vector2(1.0 - k.y, k.x))   # to be read by those who come from the east
+				tool.add_vertex(at)
+		for r: int in n:
+			for c: int in n:
+				var i: int = r * (n + 1) + c
+				for v: int in [i, i + 1, i + n + 1, i + 1, i + n + 2, i + n + 1]:
+					tool.add_index(v)
+		var look: ShaderMaterial = ShaderMaterial.new()
+		look.shader = load("res://shaders/paint.gdshader")
+		look.set_shader_parameter("paint", load("res://assets/site_%s.png" % name.to_lower()))
+		var node: MeshInstance3D = MeshInstance3D.new()
+		node.mesh = tool.commit()
+		node.material_override = look
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+
 ## What people call the place where someone stands.
 static func zone_at(at: Vector3) -> String:
 	if at.y > 2.4:
@@ -466,6 +507,7 @@ func _ready() -> void:
 	_add_glass(sky_map)
 	_add_halos()
 	_add_ramps()
+	get_tree().physics_frame.connect(_paint_sites, CONNECT_ONE_SHOT)   # the floor can be asked from the next step on
 	_add_quay()
 
 ## Smooth ramps over the loft stairs, and a wall that keeps people out of the sea. Bullets, grenades and dropped guns fly through it.

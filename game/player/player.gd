@@ -26,6 +26,7 @@ var elevation: float = 0.0
 var sensitivity: float = 1.0
 var speed_factor: float = 1.0
 var aiming: bool = false
+var kneeling: bool = false       # busy on the floor: no step, no jump
 var eye: float = 1.69
 var stride: float = 0.0
 var stride_phase: float = 0.0
@@ -58,7 +59,10 @@ func _physics_process(delta: float) -> void:
 	turn_rate *= exp(-delta * 11.0)
 	if not remote:
 		_read_keys()
-	var crouched: bool = want_crouch or (_capsule.height < 1.7 and _roof_above())
+	if kneeling:
+		move = Vector2.ZERO
+		want_jump = false
+	var crouched: bool = want_crouch or kneeling or (_capsule.height < 1.7 and _roof_above())
 	_capsule.height = move_toward(_capsule.height, 1.25 if crouched else 1.8, delta * 5.0)
 	_shape.position.y = _capsule.height * 0.5
 	eye = _capsule.height - 0.11

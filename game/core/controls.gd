@@ -7,7 +7,7 @@ const ACTIONS: Array[Array] = [
 	["forward", "Move forward", "K87"], ["back", "Move back", "K83"], ["left", "Move left", "K65"], ["right", "Move right", "K68"],
 	["jump", "Jump", "K32"], ["crouch", "Crouch", "K4194326"], ["walk", "Walk quietly", "K4194325"],
 	["fire", "Fire", "M1"], ["aim", "Aim", "M2"], ["reload", "Reload", "K82"], ["inspect", "Inspect weapon", "K4194328"], ["last", "Previous weapon", "K81"], ["drop", "Drop weapon", "K71"], ["take", "Pick up weapon", "K69"],
-	["slot1", "Main weapon", "K49"], ["slot2", "Secondary weapon", "K50"], ["slot3", "Knife", "K51"], ["slot4", "Grenade", "K52"], ["slot5", "Utility", "K53"], ["slot6", "C4 (Bomb mode)", "K54"],
+	["slot1", "Main weapon", "K49"], ["slot2", "Secondary weapon", "K50"], ["slot3", "Knife", "K51"], ["slot4", "Grenade", "K52"], ["slot5", "Utility", "K53"], ["slot6", "C4", "K54"],
 	["inventory", "Inventory", "K84"], ["scores", "Score board", "K4194306"], ["zoom_in", "Minimap closer", "K61"], ["zoom_out", "Minimap wider", "K45"],
 	["ghost", "Ghost mode (trial version)", "K78"],
 ]

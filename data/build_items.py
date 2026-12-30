@@ -6,7 +6,7 @@ H=pathlib.Path(__file__).parent
 B={
 'Rifle':dict(damage=27,head=2.4,rpm=600,magazine=30,reload=2.6,recoil_up=.24,recoil_side=.09,settle_shots=9,spread_ads=.08,spread_hip=.24,spread_move=1.25,bloom=.022,recovery=7.5,range_near=18,range_far=50,damage_far=.72,pellets=1,move_speed=.92),
 'SMG':dict(damage=21,head=2.0,rpm=780,magazine=30,reload=2.2,recoil_up=.19,recoil_side=.10,settle_shots=8,spread_ads=.18,spread_hip=.36,spread_move=.55,bloom=.024,recovery=8.5,range_near=9,range_far=30,damage_far=.52,pellets=1,move_speed=1.0),
-'Shotgun':dict(damage=15,head=1.4,rpm=68,magazine=6,reload=3.4,recoil_up=2.2,recoil_side=.45,settle_shots=3,spread_ads=2.5,spread_hip=3.0,spread_move=.5,bloom=.18,recovery=4.0,range_near=5,range_far=15,damage_far=.18,pellets=9,move_speed=.95),
+'Shotgun':dict(damage=15,head=1.4,rpm=68,magazine=6,reload=3.4,recoil_up=2.2,recoil_side=.45,settle_shots=3,spread_ads=2.5,spread_hip=3.0,spread_move=.5,bloom=.18,recovery=4.0,range_near=8,range_far=20,damage_far=.18,pellets=9,move_speed=.95),
 'Sniper':dict(damage=88,head=2.5,rpm=42,magazine=5,reload=3.6,recoil_up=2.2,recoil_side=.25,settle_shots=2,spread_ads=.02,spread_hip=3.4,spread_move=3.2,bloom=.25,recovery=3.2,range_near=60,range_far=90,damage_far=.95,pellets=1,move_speed=.85,pierce=.70,pierce_most=2),
 'Marksman rifle':dict(damage=50,head=2.4,rpm=190,magazine=12,reload=2.9,recoil_up=.95,recoil_side=.22,settle_shots=5,spread_ads=.03,spread_hip=1.1,spread_move=2.2,bloom=.10,recovery=5.0,range_near=45,range_far=80,damage_far=.90,pellets=1,move_speed=.88),
 'LMG':dict(damage=28,head=2.2,rpm=640,magazine=75,reload=5.2,recoil_up=.27,recoil_side=.12,settle_shots=12,spread_ads=.12,spread_hip=.55,spread_move=2.0,bloom=.016,recovery=5.5,range_near=20,range_far=52,damage_far=.74,pellets=1,move_speed=.80),
@@ -37,11 +37,11 @@ S=[
 ('needlefish','Scorpion EVO','SMG',4,'title',0,'Highest fire rate',dict(damage=25,rpm=920,magazine=40,reload=2.0,move_speed=1.01)),
 ('bulkhead','Remington 870','Shotgun',1,'start',0,'Pump action',{}),
 ('keel','Coach Gun','Shotgun',2,'shop',3200,'Two barrels, long reload',dict(damage=17,rpm=170,magazine=2,reload=2.6,x_recoil_up=1.2)),
-('bollard','Mossberg 590','Shotgun',2,'shop',4600,'Tighter pattern',dict(damage=15,rpm=74,spread_ads=2.0,spread_hip=2.4,range_near=6,range_far=18)),
-('capstan','Ithaca 37','Shotgun',2,'title',0,'Stronger pump action',dict(damage=16,rpm=74,reload=3.2,range_near=6)),
+('bollard','Mossberg 590','Shotgun',2,'shop',4600,'Tighter pattern',dict(damage=15,rpm=74,spread_ads=2.0,spread_hip=2.4,range_near=9,range_far=23)),
+('capstan','Ithaca 37','Shotgun',2,'title',0,'Stronger pump action',dict(damage=16,rpm=74,reload=3.2,range_near=9)),
 ('gangway','Benelli M4','Shotgun',3,'shop',17000,'Semi-automatic',dict(rpm=130,magazine=7,reload=3.1)),
 ('landfall','Saiga-12','Shotgun',4,'shop',37000,'Ten-shell magazine',dict(rpm=145,magazine=10,reload=3.4)),
-('groundswell','SPAS-12','Shotgun',4,'title',0,'Best semi-automatic',dict(damage=16,rpm=150,magazine=8,reload=3.0,range_near=6,range_far=17)),
+('groundswell','SPAS-12','Shotgun',4,'title',0,'Best semi-automatic',dict(damage=16,rpm=150,magazine=8,reload=3.0,range_near=9,range_far=22)),
 ('heron','Remington 700','Sniper',1,'start',0,'Bolt action',{}),
 ('lighthouse','SV-98','Sniper',2,'shop',5600,'Quicker bolt',dict(damage=90,rpm=50,reload=3.3)),
 ('frigatebird','SSG 3000','Sniper',3,'shop',19000,'Light and quick',dict(damage=94,rpm=52,magazine=6,reload=3.2,move_speed=.90)),
@@ -100,7 +100,7 @@ O=[
 ('daybreak','Zarya-2 flash','Flashbang','Utility',3,'shop',7500,'Shorter blind, wide burst',dict(radius=12.0,seconds=1.8)),
 ('deluge','F-1','Grenade','Utility',3,'shop',8000,'Larger blast',dict(damage=165,radius=5.8,fuse=1.7)),
 ('cinder','AN-M14 incendiary','Incendiary','Utility',3,'title',0,'Burns an area',dict(damage_per_second=22,radius=3.2,seconds=7)),
-('c4','C4','Mission charge','Mission',1,'mode',0,'Bomb mode only',dict(fuse=45))]
+('c4','C4','Mission charge','Mission',1,'mode',0,'Training and Bomb mode',dict(fuse=45,plant=3.2))]
 # Left button cuts, right button stabs. Each has its own damage from the front and from behind; after a stab the arm rests.
 for o in O:
     if o[2] in('Knife','Hatchet'): o[8].update(stab_delay=1.0)

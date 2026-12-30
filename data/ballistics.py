@@ -54,8 +54,8 @@ if __name__=='__main__':
     def shell(d,n=1500):
         """mean damage of one shell to the chest, and how often it takes someone down"""
         q=[sum(damage(G['bulkhead'],d) for x,y,_ in burst(G['bulkhead'],1,rng=random.Random(k)) if on_target(x,y,d)) for k in range(n)]; return sum(q)/n,sum(v>=100 for v in q)/n
-    S_={d:shell(d) for d in(2,3,5,8,12,18,25)}; print('SHOTGUN one shell to the chest:',', '.join(f'{d} m {m:.0f} damage, down {p(k)}' for d,(m,k) in S_.items()))
-    ok('OWNER RULE one shell can take someone down up close',S_[2][1]>=.95 and S_[3][1]>=.60); ok('OWNER RULE the pattern opens up, so a shotgun hardly hurts from afar',S_[12][0]<30 and S_[18][0]<10 and S_[25][0]<6)
+    S_={d:shell(d) for d in(2,3,5,6,8,10,12,15,18,25)}; print('SHOTGUN one shell to the chest:',', '.join(f'{d} m {m:.0f} damage, down {p(k)}' for d,(m,k) in S_.items()))
+    ok('OWNER RULE one shell can take someone down up close',S_[2][1]>=.95 and S_[3][1]>=.60); ok('OWNER RULE two shells are enough at 10 m',S_[8][0]>=80 and S_[10][0]>=50); ok('OWNER RULE the pattern opens up, so a shotgun hardly hurts from afar',S_[12][0]<50 and S_[18][0]<14 and S_[25][0]<6)
     ok('damage falls with distance and never rises',all(damage(w,d+1)<=damage(w,d)+1e-9 for w in G.values() for d in range(0,100)))
     ok('recoil path is the same every time, so it can be learned',[path(G['ironhorn'],i) for i in range(25)]==[path(G['ironhorn'],i) for i in range(25)])
     ok('every weapon climbs',all(sum(path(w,i)[1] for i in range(w['magazine']))>1.2 for w in G.values()))

@@ -1,6 +1,6 @@
 # AI Behavior: Monsoon Line
 
-Status: versi 0.3. Bagian 2, 3, 4a (M67 dan flashbang), 4b, dan 5 sudah berjalan di Training (`game/bots/`). Bagian 6 sudah berjalan, bagian 7 menyusul.
+Status: versi 0.4. Bagian 2, 3, 4a (semua benda lempar), 4b, dan 5 sudah berjalan di Training (`game/bots/`). Bagian 6 sudah berjalan, bagian 7 menyusul.
 
 | File | Isi |
 |---|---|
@@ -9,7 +9,7 @@ Status: versi 0.3. Bagian 2, 3, 4a (M67 dan flashbang), 4b, dan 5 sudah berjalan
 | `bot_nav.gd` | Peta jalan setengah meter per kotak untuk lantai dasar dan loteng, rute, tempat berlindung, dan tempat berjaga |
 | `bot_arms.gd` | Lengan, dada, dan kepala: membawa, membidik, mengisi peluru, melempar |
 
-Batas yang diketahui: bot belum memakai smoke dan decoy.
+Batas yang diketahui: bot belum memasang C4, dan belum menembak ke dalam smoke dengan menebak.
 
 Jarak dengar: tembakan 45 m, langkah berlari 15 m, langkah pelan 3,5 m, isi ulang bot 9 m, isi ulang pemain 11 m, ledakan 30 m. Yang terdengar hanya lokasi perkiraan.
 
@@ -60,14 +60,17 @@ Beberapa kali per detik bot menilai pilihan: menyerang, berlindung, memutar, men
 
 - Bot menembak sambil melangkah: menyamping, mendekat, atau mundur, dengan waktu yang berbeda-beda. Yang berhenti hanya sniper dan orang yang menembak pendek dari jauh.
 - Rekan yang berada dalam 4 m saling menjauh. Kalau ada yang sudah maju ke satu tempat, yang lain memutar atau menunggu sebentar.
-- Loteng adalah salah satu jalur patroli. Bot naik lewat dua tanjakannya.
+- Map dibagi menjadi empat wilayah: gudang, halaman, dermaga, dan loteng. Setiap bot memegang satu wilayah selama 18 sampai 34 detik, dan lebih suka wilayah yang belum dijaga rekan. Semua jenis senjata bisa naik ke loteng.
+- Tujuan tidak pernah lebih penting daripada musuh di dekatnya. Suara, laporan, atau gerakan dalam jarak sekitar 16 sampai 24 m (bergantung kesabarannya) membuat bot berhenti dan mengurusnya dulu. Kabar dari jauh diserahkan kepada rekan yang lebih dekat.
+- Sambil berjalan, kepala menoleh ke kiri dan kanan. Orang yang bergerak di samping, dalam 15 m, tertangkap sudut mata: bot tahu di mana kira-kira, belum tahu siapa.
+- Di tanjakan loteng, senjata diangkat dan langkah dipelankan.
 
 ### Setiap senjata punya caranya
 
 | Senjata | Cara |
 |---|---|
 | Sniper | Memilih satu dari 30 tempat berjaga (4 di loteng), membidik lewat scope ke tempat orang biasa keluar dari balik benda, dan menembak siapa pun yang lewat. Setelah menembak ia bergeser ke balik benda selama tuas ditarik. Ia pindah setelah 12 sampai 24 detik, setelah kena tembak, atau setelah posisinya ketahuan |
-| Shotgun | Menyusuri dinding dan gudang supaya tidak terlihat dari jauh, menunggu di sudut yang dilewati orang, dan baru menembak setelah pola pelurunya tepat di badan. Musuh yang lebih jauh dari 12 m dihadapi dengan Glock |
+| Shotgun | Menyusuri dinding dan gudang supaya tidak terlihat dari jauh, menunggu di sudut yang dilewati orang, dan baru menembak setelah pola pelurunya tepat di badan. Di loteng ia menunggu di samping ujung tanjakan. Musuh yang lebih jauh dari 14 m dihadapi dengan Glock |
 | Rifle dan SMG | Bertarung di jaraknya, sambil bergerak |
 | Pistol | Saat magazen habis dan musuh dalam 24 m, saat sniper didekati, atau saat shotgun tidak menjangkau |
 | Pisau | Saat musuh dekat dan membelakangi, atau saat semua peluru habis |
@@ -86,8 +89,8 @@ Bot tidak perlu melihat musuh untuk melempar. Cukup ada alasan, misalnya mau mas
 |---|---|
 | Flashbang | Dilempar ke balik sudut, ditunggu meledak, lalu bot langsung mengintip. Rekan di dekatnya diberi tahu supaya memalingkan muka. Boleh mengenai rekan bila musuh ikut terkena |
 | M67 | Dilempar ke tempat yang biasa dipakai bersembunyi, lalu bot maju setelah meledak. Rekan hanya terguncang, jadi arah yang ada rekannya tetap boleh |
-| Smoke | Menutup garis pandang musuh sebelum menyeberang atau pindah. Bot menghindari menutup pandangan rekan yang sedang menembak |
-| Decoy | Dibunyikan di satu sisi, lalu bot masuk dari sisi lain |
+| Smoke | Dilempar di antara dirinya dan musuh sebelum menyeberangi tempat terbuka, atau saat terdesak di balik benda. Tidak pernah di depan rekan yang sedang menembak |
+| Decoy | Jatuh sekitar 7 m di samping musuh, lalu bot masuk dari sisi lain. Decoy meniru senjata pelemparnya dan hanya menipu lawannya |
 | Medkit (nanti) | Bisa dipakai untuk rekan |
 
 - Titik jatuh dihitung dulu dengan lengkung lemparan yang sama seperti pemain. Pangkat tinggi lebih tepat.

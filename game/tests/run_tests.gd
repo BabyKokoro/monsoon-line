@@ -76,7 +76,7 @@ func _init() -> void:
 		var view: Node = (load("res://assets/view_%s.glb" % file) as PackedScene).instantiate()
 		check("%s view stays under 6,000 triangles" % id, _triangles(view) <= 6000)
 		var parts: Array[String] = ["body"]
-		if id != "kelp_knife":
+		if id not in ["kelp_knife", "c4"]:   # these are of one piece
 			parts.append("mag")
 		if Items.is_gun(Items.weapon(id)):
 			parts.append("bolt")

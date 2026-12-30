@@ -57,7 +57,7 @@ Mengganti senjata membatalkan isi ulang. Magazen yang kosong diisi ulang sendiri
 | 3 | Pisau | KA-BAR, lihat tabel Pisau |
 | 4 | Granat | M67, satu tiap hidup |
 | 5 | Utility | M18 smoke, M84 flash, atau decoy, satu tiap hidup |
-| 6 | C4 | Hanya mode Bomb |
+| 6 | C4 | Satu. Di training dan di mode Bomb |
 
 T membuka inventory dan Enter mengonfirmasi pilihan. Menutup tanpa Enter membatalkannya. Pilihan berlaku langsung di training, pada ronde berikutnya di Bomb, dan pada hidup berikutnya di mode lain.
 
@@ -128,10 +128,20 @@ Sembilan butir, masing-masing 15.
 |---|---|---|---|---|
 | 3 m | 135 | 100% | 135 | 100% |
 | 5 m | 135 | 100% | 128 | 99% |
-| 6 m | 117 | 93% | 99 | 43% |
-| 8 m | 73 | 5% | 58 | 1% |
-| 12 m | 25 | 0% | 19 | 0% |
-| 18 m | 6 | 0% | 5 | 0% |
+| 6 m | 128 | 99% | 108 | 74% |
+| 8 m | 96 | 50% | 77 | 18% |
+| 10 m | 64 | 4% | 51 | 1% |
+| 12 m | 43 | 0% | 33 | 0% |
+| 15 m | 22 | 0% | 17 | 0% |
+| 18 m | 11 | 0% | 8 | 0% |
+
+### C4
+
+- Tombol 6 mengambilnya. Tahan tombol tembak selama 3,2 detik di lokasi A atau B. Pemain berlutut, tidak bisa berjalan, dan melepas tombol membatalkannya.
+- Lokasi A di lorong rak gudang barat, lokasi B di dermaga barat. Hurufnya dicat di lantai dan tertulis di minimap. Keduanya sedikit lebih dekat ke markas Counter Terrorist, yang nanti menjaganya.
+- Kodenya empat angka acak. Telunjuk menekan tombol angka itu, dan angkanya muncul satu per satu di layar C4. Kode yang sama tetap menyala di C4 yang terpasang.
+- Bunyi tombolnya terdengar oleh bot dalam 12 m.
+- Di training tidak ada hitung mundur, ledakan, atau penjinakan. C4 yang terpasang berkedip dan berbunyi pelan, dan bisa diambil lagi dengan E. Hanya ada satu: selama masih terpasang, kehidupan baru tidak membawa yang kedua.
 
 ### Granat
 
@@ -195,7 +205,7 @@ Target uji setinggi 1,8 meter dan tidak bergerak. Bidikan awal selalu tepat di d
 | Rifle | Serbaguna sampai 45 m | Buruk sambil berlari |
 | LMG | Magazen sangat besar | Berat, isi ulang lama |
 | SMG | Akurat sambil bergerak | Kerusakan turun setelah 10 m |
-| Shotgun | Satu tembakan di bawah 6 m | Hampir tidak berguna di 25 m |
+| Shotgun | Satu tembakan sampai 6 m, dua tembakan sampai 10 m | Hampir tidak berguna dari 18 m ke atas |
 | Marksman rifle | Tembakan berulang jarak jauh | Lambat dari dekat |
 | Sniper | Tepat di semua jarak | Harus membidik, jeda antartembakan lama |
 | Pistol | Cepat diambil | Magazen kecil |

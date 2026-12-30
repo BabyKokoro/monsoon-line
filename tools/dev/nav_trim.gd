@@ -37,6 +37,7 @@ func _run() -> void:
 	_loft(map, data, q)
 	_posts(map, data)
 	_nooks(map, data)
+	_corners_up(map, data)
 	_open(map, data)
 	var f: FileAccess = FileAccess.open("res://assets/nav.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(data, "", false))
@@ -125,6 +126,34 @@ func _posts(map: SpiceDepot, data: Dictionary) -> void:
 		if taken.size() < 30 and taken.all(func(t: Vector3) -> bool: return t.distance_to(at) > (4.5 if at.y < 1.0 else 2.6)) and (at.y < 1.0 or many_up < 8):
 			taken.append(at)
 			data["posts"].append([snappedf(at.x, 0.01), snappedf(at.y, 0.01), snappedf(at.z, 0.01), p[2]])
+
+## Up in the loft the best corners are beside the top of the ramps: who comes up is only seen when he is a few steps away.
+func _corners_up(map: SpiceDepot, data: Dictionary) -> void:
+	var space: PhysicsDirectSpaceState3D = map.get_world_3d().direct_space_state
+	for side: float in [-1.0, 1.0]:
+		var top: Vector3 = Vector3(side * 5.6, 3.1, -20.7)
+		var all: Array = []
+		for r: int in int(data["depth"]):
+			for c: int in int(data["width"]):
+				var at: Vector3 = Vector3(data["x0"] + c * data["step"], BotNav.LOFT, data["z0"] + r * data["step"])
+				var far: float = at.distance_to(top)
+				if data["up"][r][c] != "1" or BotNav.height_up(at) < 3.1 or far < 2.6 or far > 6.5:
+					continue
+				var eye: Vector3 = at + Vector3.UP * 1.62
+				if not space.intersect_ray(Ray.make(eye, top + Vector3.UP * 1.25)).is_empty():
+					continue
+				var early: int = 0   # places on the ramp from where he could already be seen
+				for x: float in [6.5, 7.5, 8.5, 9.5]:
+					var foe: Vector3 = Vector3(side * x, 0.0, -20.7)
+					foe.y = BotNav.height_up(foe) + 1.62
+					early += 1 if space.intersect_ray(Ray.make(foe, at + Vector3.UP * 1.25)).is_empty() else 0
+				all.append([early * 2.0 + absf(far - 4.0) * 0.5, at, top])
+		all.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		var taken: Array[Vector3] = []
+		for p: Array in all:
+			if taken.size() < 3 and taken.all(func(t: Vector3) -> bool: return t.distance_to(p[1]) > 2.0):
+				taken.append(p[1])
+				data["nooks"].append([snappedf(p[1].x, 0.01), BotNav.LOFT, snappedf(p[1].z, 0.01), [[snappedf(top.x, 0.01), 3.0, snappedf(top.z, 0.01)]]])
 
 ## How far one can be seen from every cell, 0 to 9: whoever has a short gun keeps to the low numbers.
 func _open(map: SpiceDepot, data: Dictionary) -> void:
