@@ -135,6 +135,8 @@ func dismiss() -> void:
 	body.arms.want_aim = false
 	body.arms.loading = -1.0
 	_loading = 0.0
+	_burst = 0
+	_do(Doing.PATROL, 0.0)
 	_way = []
 	astray = Vector2(body.position.x - body.point_at(body.progress).x, body.position.z - body.point_at(body.progress).z).length() > 0.6 or body.sink > 0.0
 

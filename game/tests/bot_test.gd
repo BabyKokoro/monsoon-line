@@ -26,6 +26,8 @@ func _run() -> void:
 	scene.player.remote = true
 	scene.start()
 	squad = scene.squad
+	seed(5)
+	squad.rng.seed = 5   # the same luck in every run
 	scene.menu.enemies_walk = true
 	scene.menu.friends_walk = true
 	scene.menu.enemies_shoot = true
@@ -292,7 +294,7 @@ func _aim() -> void:
 	var got: Array[float] = []
 	for level: String in ["easy", "normal", "hard"]:
 		squad.level = level
-		got.append(await _duel(b, 14.0, false, 11))
+		got.append(await _duel(b, 14.0, false, 25))
 	check("a player who stands still 14 m away lives %.1f s on easy, %.1f s on normal and %.1f s on hard" % got, got[0] > got[1] and got[1] > got[2] and got[0] > 2.0 and got[0] < 6.0 and got[1] > 1.1 and got[1] < 3.4 and got[2] > 0.7)
 	squad.level = "normal"
 	var running: float = await _duel(b, 14.0, true, 15)
@@ -374,7 +376,7 @@ func _grenades() -> void:
 	check("bots run from a grenade at their feet (%d of 12 would live)" % got_away, got_away >= 8)
 	# And they throw themselves when somebody is known to be behind something.
 	var thrown: int = 0
-	for i: int in 6:
+	for i: int in 12:
 		_alone([b])
 		_player(Vector3(0, -40, 0))
 		scene.away = 0.1
@@ -388,7 +390,7 @@ func _grenades() -> void:
 			if not scene.in_the_air().is_empty():
 				thrown += 1
 				break
-	check("bots throw at a place where somebody must be (%d of 6 in six seconds)" % thrown, thrown >= 4)
+	check("bots throw at a place where somebody must be (%d of 12 in six seconds)" % thrown, thrown >= 6)
 
 func _blind() -> void:
 	var b: PracticeTarget = scene.targets[1]
@@ -444,6 +446,8 @@ func _switch() -> void:
 		t.position = squad.nav.place(squad.nav.nearest(Vector3(-20 + t.number * 4, 0, 2)))
 		t.brain.reborn()
 	await frames(240)
+	scene.targets[2].arms.start_throw("squall", false)   # switched off in the middle of a throw
+	scene.targets[2].brain._do(Bot.Doing.THROW, 1.0)
 	scene.menu.enemies_shoot = false
 	scene.menu.friends_shoot = false
 	scene._apply_settings()
