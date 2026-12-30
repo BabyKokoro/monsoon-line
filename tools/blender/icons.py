@@ -3,7 +3,7 @@ from progress_art import *
 OUT_=pathlib.Path(__file__).resolve().parents[2]/'game/assets/items'; OUT_.mkdir(exist_ok=True)
 # item id: model, centre along the barrel, centre height, width of the picture in metres, turn
 ICONS=dict(ironhorn=('ironhorn',-.110,-.030,1.0,None),swiftlet=('swiftlet',-.055,-.040,.86,None),bulkhead=('bulkhead',-.115,.000,.95,None),heron=('heron',-.255,.025,1.30,None),tern=('tern',-.050,-.012,.50,None),
- kelp_knife=('knife',-.080,-.002,.36,None),squall=('grenade',0,.012,.30,.5),fogbank=('smoke',0,.010,.46,.5),whiteout=('flash',0,.008,.42,.5),parrot=('decoy',0,.010,.42,.5))
+ kelp_knife=('knife',-.080,-.002,.36,None),squall=('grenade',0,.012,.30,.5),fogbank=('smoke',0,.010,.46,.5),whiteout=('flash',0,.008,.42,.5),parrot=('decoy',0,.010,.42,.5),c4=('charge',0,.004,.62,.5))
 if __name__=='__main__':
     for n,(f,y,z,w,turn) in ICONS.items():
         if sys.argv[1:] and n not in sys.argv[1:]: continue

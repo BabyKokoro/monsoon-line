@@ -100,7 +100,7 @@ O=[
 ('daybreak','Zarya-2 flash','Flashbang','Utility',3,'shop',7500,'Shorter blind, wide burst',dict(radius=12.0,seconds=1.8)),
 ('deluge','F-1','Grenade','Utility',3,'shop',8000,'Larger blast',dict(damage=165,radius=5.8,fuse=1.7)),
 ('cinder','AN-M14 incendiary','Incendiary','Utility',3,'title',0,'Burns an area',dict(damage_per_second=22,radius=3.2,seconds=7)),
-('c4','C4','Mission charge','Mission',1,'mode',0,'Bomb mode only',dict(fuse=45))]
+('c4','C4','Mission charge','Mission',1,'mode',0,'Training and Bomb mode',dict(fuse=45,plant=3.2))]
 # Left button cuts, right button stabs. Each has its own damage from the front and from behind; after a stab the arm rests.
 for o in O:
     if o[2] in('Knife','Hatchet'): o[8].update(stab_delay=1.0)

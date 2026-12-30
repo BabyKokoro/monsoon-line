@@ -49,6 +49,11 @@ func _draw() -> void:
 		var k: float = per / PIXELS
 		draw_texture_rect_region(_picture, Rect2((have.position - want.position) * k, have.size * k), have, Color(1, 1, 1, 0.92))
 	var middle: Vector2 = box.size * 0.5
+	for name: String in SpiceDepot.SITES:
+		var site: Vector2 = ((SpiceDepot.SITES[name] as Rect2).get_center() - here) * per + middle
+		if box.grow(-9.0 * u).has_point(site):
+			var fs: int = int(17 * u)
+			draw_string(_text, site + Vector2(-_text.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x * 0.5, 6 * u), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("f2a81d"))
 	var ahead: float = deg_to_rad(player.heading) - PI * 0.5
 	var fan: PackedVector2Array = [middle]
 	var half: float = deg_to_rad(weapons.camera.fov * 0.5 * size_ratio())

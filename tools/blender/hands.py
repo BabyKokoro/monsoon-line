@@ -13,6 +13,7 @@ def place(n):
     if n=='tern': return aim(O+V((.030,-.150,.010)),(.030,-1,.030))
     if n=='knife': return M.Translation((-.150,-.430,1.515))@frame3((.34,-.66,.68),(-.30,.66,-.62))
     if n in('grenade','smoke','flash','decoy'): return M.Translation((-.150,-.430,1.545))@M.Rotation(math.radians(-14),4,'Y')@M.Rotation(math.radians(8),4,'X')
+    if n=='charge': return M.Translation((-.020,-.440,1.475))@M.Rotation(math.radians(-34),4,'X')@M.Rotation(math.pi,4,'Z')   # the panel faces whoever carries it
     return aim(O,AIM)
 # wrist, finger direction, palm direction in the frame of the weapon; which parts are held; which are only in the way
 def G(side,w,f,n,on,**k): return dict(side=side,w=w,f=f,n=n,on=on,**k)
@@ -21,6 +22,7 @@ def pistol(name,z,**k): return G('r',(-.046,.127,z+.040),(.12,-.94,-.30),(1,.12,
 def under(y,on,f=(-.85,-.50,.08),**k): return G('l',(.080,y+.062,-.03),f,(-.20,.05,.97),on,cap={f:(46,98,65) for f in FING},rest={f:(16,42,30) for f in FING},**k)
 def stockgrip(z=.030,p=-.55): return G('r',(-.052,.122,z),(.18,-.80,p),(1,.10,.12),('_stock','_guard_a','_receiver'),trigger=True)
 MAGG=lambda w,on,**k:G('l',w,(-.22,-.95,-.12),(-1,.20,.05),on,**k)
+SIDE=lambda s,k:G(s,(.150*k,-.090,-.022),(-.10*k,.97,-.10),(-k,-.06,.16),('_case','_strap','_buck'),thumb0=(30,-10,20,20),rest={f:(38,62,38) for f in FING})   # both short sides of the C4 in the hands, the thumbs on top
 RING=lambda z:G('l',(.165,-.022,z-.026),(-1,.10,.06),(.05,1,.05),(),fixed=dict(index=(28,78,58),middle=(78,92,58),ring=(80,94,60),pinky=(78,92,58)),thumb0=(18,-10,25,30),through=(.030,0,z))
 # The thin ring round the M67 is left out: its edge looked like an inside, and the palm was pushed 6 cm away from the grenade.
 def body(names): return G('r',(-.050,.075,-.012),(.22,-.95,.10),(1,.15,.02),names)
@@ -34,6 +36,7 @@ GRIPS=dict(
    bolt=G('r',(-.096,.195,.042),(.26,-.96,-.04),(.94,.28,-.20),('_boltk','_bolth'),fixed=dict(index=(12,82,48),middle=(14,84,50),ring=(26,88,54),pinky=(34,86,52)),hook=(('index',2),('middle',2)),thumb0=(35,0,25,35),avoid=('_stock','_receiver','_boltb','_scope','_eye'))),
  tern=dict(hold=G('r',(-.018,.110,-.037),(-.34,-.94,.30),(.94,-.34,0),('_grip','_guard_a','_frame'),avoid=('_slide',),trigger=True,thumb_to=(.014,-.018,.016),pad=True,thumb_along=(-.15,-1,-.14),thumb0=(0,0,8,8)),mag=G('l',(.052,.085,-.102),(-.25,-.95,.10),(-.97,.24,.05),('_clip',),avoid=('_grip',)),
    fore=G('l',(.066,.098,-.088),(-.62,-.78,.06),(-.30,.10,.95),('_clip',),avoid=('_grip','_guard_a'),over='hold',press=.0085,thumb_to=(.0165,-.004,-.020),pad=True,thumb_along=(-.1,-.8,.6),thumb0=(0,0,8,8),rest={f:(34,56,32) for f in FING}),slide=G('l',(.090,.030,.104),(-.97,-.22,-.02),(-.06,.05,-1),('_slide','_ser'),avoid=('_frame',))),
+ charge=dict(hold=SIDE('r',1),fore=SIDE('l',-1),press=G('r',(.10,-.18,.13),(-.52,.82,-.24),(-.20,-.26,-.93),(),fixed=dict(index=(30,20,12),middle=(66,88,54),ring=(78,92,58),pinky=(80,90,58)),thumb0=(8,-6,30,44),through=(.058,-.024,.060))),
  knife=dict(hold=G('r',(-.028,.012,.078),(.06,-.10,-1),(1,.05,.04),('_handle','_g'))),
  **{k:dict(hold=body(('_body','_lever','_rim','_cage','_bar','_band')+(() if k=='grenade' else ('_seam',))),ring=RING(z)) for k,z in(('grenade',.050),('smoke',.076),('flash',.068),('decoy',.070))})
 class Hands:

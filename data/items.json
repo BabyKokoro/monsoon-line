@@ -2176,8 +2176,9 @@
    "source": "mode",
    "release": "Bomb",
    "price": 0,
-   "note": "Bomb mode only",
+   "note": "Training and Bomb mode",
    "fuse": 45,
+   "plant": 3.2,
    "move_speed": 0.95
   }
  ],

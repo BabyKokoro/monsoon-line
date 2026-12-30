@@ -18,8 +18,8 @@ func _process(_delta: float) -> void:
 	if w == null or not is_visible_in_tree():
 		return
 	_wait -= 1
-	var now: Array = [w.current, w.ammo[w.current], w.reserve[w.current], w.carried.size(), ceili(hud.health), hud.helmet, hud.feed.size(), hud.offer, hud.fps, hud.fallen.is_empty(), ceili(hud.away), w.reloading > 0.0, int(hud.score.seconds), size]
-	var moving: bool = w.reloading > 0.0 or not hud.fallen.is_empty() or (not hud.feed.is_empty() and float(hud.feed[-1]["left"]) < 0.7)
+	var now: Array = [w.current, w.ammo[w.current], w.reserve[w.current], w.carried.size(), ceili(hud.health), hud.helmet, hud.feed.size(), hud.offer, hud.fps, hud.fallen.is_empty(), ceili(hud.away), w.reloading > 0.0, w.plant_progress() > 0.0, int(hud.score.seconds), size]
+	var moving: bool = w.reloading > 0.0 or w.plant_progress() > 0.0 or not hud.fallen.is_empty() or (not hud.feed.is_empty() and float(hud.feed[-1]["left"]) < 0.7)
 	if now != _was or _wait <= 0 or (moving and _wait < 8):
 		_was = now
 		_wait = 10
@@ -187,11 +187,15 @@ func _state(u: float) -> void:
 	var state: String = hud.weapons.data["class"]
 	if hud.weapons.reloading > 0.0:
 		state = "Reloading"
+	elif hud.weapons.plant_progress() > 0.0:
+		state = "Setting the charge"
 	elif hud.weapons.is_gun() and hud.weapons.ammo[id] <= 0 and hud.weapons.reserve[id] <= 0:
 		state = "No rounds left"
 	_right(_text, Vector2(end, y + 70 * u), state, int(12 * u), Color(Hud.INK, 0.7))
 	if hud.weapons.reloading > 0.0:
 		draw_rect(Rect2(box.position.x, box.end.y - 3 * u, box.size.x * hud.weapons.reload_progress(), 3 * u), Hud.YELLOW)
+	elif hud.weapons.plant_progress() > 0.0:
+		draw_rect(Rect2(box.position.x, box.end.y - 3 * u, box.size.x * hud.weapons.plant_progress(), 3 * u), Hud.YELLOW)
 	# A dark strip keeps the list readable in front of a bright sky.
 	var rows: float = hud.weapons.carried.size() * 21.0
 	draw_rect(Rect2(size.x - 160 * u, size.y - (108.0 + rows) * u, 140 * u, (rows + 4.0) * u), Color(0.03, 0.06, 0.07, 0.45))

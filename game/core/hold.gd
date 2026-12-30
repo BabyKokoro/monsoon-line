@@ -14,6 +14,7 @@ const PLACE: Dictionary = {
 	"kelp_knife": [Vector3(-0.197, 1.123, 0.360), Vector3(36, 6, 0), Vector2(36, 32)],
 	"squall": [Vector3(-0.178, 1.216, 0.332), Vector3(15, 6, 1), Vector2(39, 32)], "fogbank": [Vector3(-0.178, 1.216, 0.332), Vector3(15, 6, 1), Vector2(39, 32)],
 	"whiteout": [Vector3(-0.178, 1.216, 0.332), Vector3(15, 6, 1), Vector2(39, 32)], "parrot": [Vector3(-0.178, 1.216, 0.332), Vector3(15, 6, 1), Vector2(39, 32)],
+	"c4": [Vector3(0.0, 1.14, 0.44), Vector3(0, -36, 0), Vector2(8, 8)],
 }
 ## The same for a gun at the shoulder, with the head bent down to it. The body stands turned to the right of where the gun points, as shooters do.
 const AIM: Dictionary = {

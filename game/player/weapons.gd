@@ -18,9 +18,12 @@ signal cut(point: Vector3, dir: Vector3, across: Vector3, stab: bool, head: bool
 signal scraped(point: Vector3, dir: Vector3, across: Vector3, stab: bool)
 signal into_sea(from: Vector3, dir: Vector3)
 signal tapped(point: Vector3, dir: Vector3)
+signal planted(site: String)
+signal keyed(step: int)          # a key on the C4 was pressed; 5: it is armed
+signal no_site
 signal dropped(id: String, rounds: int, spare: int)
 
-const ALL: Array[String] = ["ironhorn", "swiftlet", "bulkhead", "heron", "tern", "kelp_knife", "squall", "fogbank", "whiteout", "parrot"]
+const ALL: Array[String] = ["ironhorn", "swiftlet", "bulkhead", "heron", "tern", "kelp_knife", "squall", "fogbank", "whiteout", "parrot", "c4"]
 ## How each weapon is handled: sounds, and what the left hand has to do.
 const HANDLING: Dictionary = {
 	"ironhorn": {"kind": "mag", "draw": "draw_rifle", "out": "mag_out", "in": "mag_in", "bolt": "bolt", "right": true, "bolt_travel": 0.060, "kick_travel": 0.045, "eject": 0.0},
@@ -33,7 +36,9 @@ const HANDLING: Dictionary = {
 	"fogbank": {"kind": "throw", "draw": "draw_pistol"},
 	"whiteout": {"kind": "throw", "draw": "draw_pistol"},
 	"parrot": {"kind": "throw", "draw": "draw_pistol"},
+	"c4": {"kind": "plant", "draw": "draw_shotgun"},
 }
+const KEYS: Array[float] = [0.27, 0.37, 0.47, 0.57, 0.66]   # of the time to set the C4: four keys, and then it is armed
 const SLASH: float = 0.52       # seconds for one cut
 const STAB: float = 0.62        # seconds for a stab, before the arm rests
 const PIN: float = 0.62         # seconds to pull the pin
@@ -46,7 +51,7 @@ const PISTOL_TURN: Vector2 = Vector2(0.10, 0.15)           # and how far it is l
 ## How far the weapon turns while the magazine is changed: up, sideways, around its barrel.
 const RELOAD_TILT: Dictionary = {"ironhorn": Vector3(0.24, -0.26, 0.34), "swiftlet": Vector3(0.26, -0.30, 0.36), "heron": Vector3(0.24, -0.26, 0.38), "tern": Vector3(0.34, -0.16, 0.30)}
 const RELOAD_SHIFT: Dictionary = {"ironhorn": Vector3(-0.03, 0.075, -0.05), "swiftlet": Vector3(-0.03, 0.085, -0.05), "heron": Vector3(-0.03, 0.07, -0.05), "tern": Vector3(-0.03, 0.075, -0.02)}
-const HANDS_OF: Dictionary = {"kelp_knife": "knife", "squall": "grenade", "fogbank": "smoke", "whiteout": "flash", "parrot": "decoy"}
+const HANDS_OF: Dictionary = {"kelp_knife": "knife", "squall": "grenade", "fogbank": "smoke", "whiteout": "flash", "parrot": "decoy", "c4": "charge"}
 const BELT: Vector3 = Vector3(-0.14, -0.34, 0.16)    # where the left hand fetches magazines and shells, seen from the gun
 const POUCH: Vector3 = Vector3(-0.15, -0.20, 0.09)   # shells come from higher up, so they can be seen
 const AWAY: Vector3 = Vector3(-0.22, -0.40, 0.20)    # the left hand when it has nothing to do
@@ -72,6 +77,12 @@ var _slash_turn: int = 0
 var _stab: bool = false
 var _rest: float = 0.0          # seconds until the knife can be used again
 var shake: Vector3 = Vector3.ZERO   # an explosion near by: pitch, turn and roll of the view
+var site_here: Callable = func() -> String: return ""   # the place for the C4 where the player stands, if any
+var charge_free: Callable = func() -> bool: return true   # false while the C4 lies on the floor
+var _plant: float = 0.0         # seconds of work on the C4 so far; it runs back when the player lets go
+var _planting: bool = false
+var _keys_down: int = 0
+var _asked: bool = false
 var _press: float = 0.0         # how far the trigger finger is pulled
 var _calm_shift: Vector3 = Vector3.ZERO
 var _calm_tilt: Vector3 = Vector3.ZERO
@@ -192,7 +203,7 @@ func equip(ids: Array[String]) -> void:
 func refill(ids: Array) -> void:
 	for id: String in ids:
 		var w: Dictionary = Items.weapon(id)
-		ammo[id] = int(w["magazine"]) if Items.is_gun(w) else 1
+		ammo[id] = int(w["magazine"]) if Items.is_gun(w) else (1 if id != "c4" or charge_free.call() else 0)
 		reserve[id] = int(w["reserve"]) if Items.is_gun(w) else 0
 
 func is_gun() -> bool:
@@ -204,6 +215,8 @@ func _let_everything_go() -> void:
 	_pin = -1.0
 	_throwing = -1.0
 	_let_go = false
+	_stop_planting()
+	_plant = 0.0
 
 ## Main weapon 0, secondary weapon 1. Only these two can be dropped.
 static func slot_of(id: String) -> int:
@@ -246,7 +259,7 @@ func take(id: String, rounds: int, spare: int) -> void:
 func has(id: String) -> bool:
 	if id.is_empty():
 		return false
-	return HANDLING[id]["kind"] != "throw" or int(ammo.get(id, 0)) > 0
+	return HANDLING[id]["kind"] not in ["throw", "plant"] or int(ammo.get(id, 0)) > 0
 
 func select(id: String, again: bool = false) -> void:
 	if (id == current and not data.is_empty() and not again) or not has(id):
@@ -546,6 +559,9 @@ func _hand_item(delta: float) -> void:
 			if _slash > (STAB if _stab else SLASH):
 				_slash = -1.0
 		return
+	if HANDLING[current]["kind"] == "plant":
+		_work_on_charge(delta)
+		return
 	if _throwing >= 0.0:
 		_throwing += delta
 		if _throwing > 0.11 and not _let_go:
@@ -571,6 +587,45 @@ func _hand_item(delta: float) -> void:
 			_say("pin", "pin", -9.0)
 		if _pin > PIN and not trigger and not want_aim:
 			_throwing = 0.0
+
+## The fire button held down on one of the two places: kneel, four keys, and the case goes to the floor. Letting go gives it up.
+func _work_on_charge(delta: float) -> void:
+	var needs: float = data["plant"]
+	if not trigger:
+		_asked = false
+	if trigger and not locked and _swap <= 0.0 and int(ammo[current]) > 0 and not (site_here.call() as String).is_empty():
+		_planting = true
+		player.kneeling = true
+		_plant += delta
+		var step: int = 0
+		for at: float in KEYS:
+			step += 1 if _plant > at * needs else 0
+		if step > _keys_down:
+			keyed.emit(step)
+		_keys_down = maxi(_keys_down, step)
+		if _plant >= needs:
+			var site: String = site_here.call()
+			ammo[current] = 0
+			_stop_planting()
+			_plant = 0.0
+			planted.emit(site)
+			previous()
+		return
+	if trigger and not _asked and not locked and _swap <= 0.0:
+		_asked = true
+		no_site.emit()
+	_stop_planting()
+	_plant = maxf(0.0, _plant - delta * 5.0)
+
+func _stop_planting() -> void:
+	_planting = false
+	_keys_down = 0
+	if player:
+		player.kneeling = false
+
+## 0 to 1 while the C4 is being set.
+func plant_progress() -> float:
+	return _plant / float(data["plant"]) if _planting else 0.0
 
 ## The way the edge moves, seen from the camera: a stab leaves an upright slit.
 func _edge_way() -> Vector3:
@@ -806,6 +861,19 @@ func _place_view(delta: float) -> void:
 		var act: Array = _item_pose()
 		shift = act[0]
 		tilt = act[1]
+		if HANDLING[current]["kind"] == "plant":
+			# The left hand keeps the case; one finger of the right hand types, and only that finger goes down.
+			left = [[0.0, "fore"]]
+			t = _plant / float(data["plant"])
+			var off: Vector3 = -down * 0.026
+			right = [[0.0, "hold"], [0.10, "hold"], [KEYS[0] - 0.05, "press", off, "", Vector3(0.03, 0.03, 0.02)]]
+			var along: Vector3 = Vector3(0.0185, 0.0, 0.0)
+			for i: int in 4:
+				var key: Vector3 = along * [0.0, -1.0, 1.0, 0.0][i] + ahead * [0.0, 0.016, 0.0, -0.016][i]
+				right.append([KEYS[i], "press", key])
+				right.append([KEYS[i] + 0.03, "press", key + off * 0.7])
+			right.append([0.80, "hold", Vector3.ZERO, "", Vector3(0.03, 0.02, 0.02)])
+			hands.straight["r"] = _there_and_back(t, 0.08, 0.20, 0.64, 0.78)   # forearm, wrist and back of the hand in one line
 		if HANDLING[current]["kind"] == "throw":
 			_parts[current]["body"].visible = not _let_go
 			mag_seen = _pin < PIN * 0.56 and not _let_go
@@ -1000,6 +1068,11 @@ func _item_pose() -> Array:
 		# And back from left to right, higher to lower.
 		return [_path(s, [[0.0, at], [0.22, Vector3(-0.200, 0.080, -0.030)], [0.42, Vector3(-0.060, 0.060, -0.150)], [0.56, Vector3(0.080, 0.005, -0.070)], [0.80, Vector3(0.020, 0.0, 0.0)], [1.0, at]]),
 			_path(s, [[0.0, turn], [0.22, Vector3(0.55, 1.15, 0.30)], [0.42, Vector3(0.10, 0.40, -0.10)], [0.56, Vector3(0.20, -0.40, -0.40)], [0.80, Vector3(0.60, 0.05, -0.20)], [1.0, turn]])]
+	if HANDLING[current]["kind"] == "plant":
+		var held: Vector3 = Vector3(0.010, 0.030, -0.045)
+		var s: float = _plant / float(data["plant"])
+		return [breath + _path(s, [[0.0, held], [0.14, Vector3(-0.005, 0.058, -0.020)], [0.70, Vector3(-0.005, 0.058, -0.020)], [0.78, Vector3(0.0, 0.050, -0.030)], [1.0, Vector3(0.0, -0.300, -0.090)]]),
+			_path(s, [[0.0, Vector3(-0.10, 0.0, 0.0)], [0.14, Vector3(0.06, 0.0, 0.0)], [0.70, Vector3(0.06, 0.0, 0.0)], [1.0, Vector3(-0.42, 0.0, 0.0)]])]
 	var low: float = -0.75 if _lob else 1.0
 	var cocked: Vector3 = Vector3(0.045, 0.085 * low, 0.095)
 	var turned: Vector3 = Vector3(0.55 * low, -0.15, -0.10)
@@ -1025,6 +1098,10 @@ func _inspect_pose() -> Array:
 			near = Vector3(-0.060, 0.045, -0.040)
 			left_side = Vector3(0.10, -0.95, 0.25)
 			right_side = Vector3(0.05, 0.75, -1.30)
+		"plant":
+			near = Vector3(0.010, 0.050, -0.080)
+			left_side = Vector3(0.15, -0.45, 0.15)
+			right_side = Vector3(0.10, 0.45, -0.15)
 		"throw":
 			near = Vector3(-0.050, 0.055, 0.010)
 			left_side = Vector3(0.15, -0.80, 0.20)

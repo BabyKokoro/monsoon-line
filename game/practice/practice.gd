@@ -53,6 +53,8 @@ var _scale_top: float = 1.0
 var _slow: float = 0.0
 var _quick: float = 0.0
 var _pickups: Array[Pickup] = []
+var charge: Charge = null        # the C4 on the floor
+var charge_near: bool = false    # and close enough to take it back
 var _tested: int = -1           # 1 when the browser test is watching
 var _turn: int = 0
 var _waited: Dictionary = {}    # time not yet given to someone out of sight
@@ -150,6 +152,14 @@ func _ready() -> void:
 		put_down(id, rounds, spare, Transform3D(b, from), -b.z * 3.2 + Vector3.UP * 1.0 + player.velocity * 0.7)
 		sounds.own("throw", -12.0)
 		sounds.own(weapons.draw_sound(), -9.0))
+	weapons.site_here = func() -> String: return SpiceDepot.site_at(player.global_position) if player.is_on_floor() else ""
+	weapons.charge_free = func() -> bool: return charge == null
+	weapons.no_site.connect(func() -> void: hud.show_word("The C4 goes on site A or B"))
+	weapons.keyed.connect(func(step: int) -> void:
+		sounds.own("c4_key" if step < 5 else "c4_armed", -13.0, 0.0)
+		if away < 0.0 and ghost.state == Ghost.OFF:
+			squad.noise(player.global_position, 12.0, me, weapons.team, "step"))
+	weapons.planted.connect(_on_planted)
 	weapons.slashed.connect(effects.blade)
 	weapons.cut.connect(effects.gash)
 	weapons.scraped.connect(effects.scrape)
@@ -253,7 +263,7 @@ func respawn() -> void:
 	player.elevation = 0.0
 	player.enabled = playing
 	weapons.locked = false
-	weapons.equip(Loadout.carried())
+	weapons.equip(_kit())
 	spare()
 
 ## The first second of a life: nothing hurts, and the weapon in the hands blinks. Shooting does not end it.
@@ -277,6 +287,29 @@ func put_down(id: String, rounds: int, spare: int, place: Transform3D, speed: Ve
 	if _pickups.size() > ON_GROUND:
 		(_pickups.pop_front() as Pickup).queue_free()
 	return p
+
+## What was chosen, and the C4 as the sixth thing. There is only one: while it lies somewhere the bag has none.
+func _kit() -> Array[String]:
+	var list: Array[String] = Loadout.carried()
+	list.append("c4")
+	return list
+
+func _on_planted(site: String) -> void:
+	var ahead: Vector3 = (-camera.global_basis.z * Vector3(1, 0, 1)).normalized()
+	var from: Vector3 = player.global_position + Vector3.UP * 0.35
+	var at: Vector3 = from + ahead * 0.80
+	var wall: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.make(from, at + ahead * 0.2))
+	if not wall.is_empty():
+		at = (wall["position"] as Vector3) - ahead * 0.2
+	var floor: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.make(at, at + Vector3.DOWN * 0.8))
+	charge = Charge.new()
+	charge.site = site
+	charge.sounds = sounds
+	add_child(charge)
+	var parts: Dictionary = weapons.parts_of("c4")
+	charge.setup(weapons.lying_shape("c4"), Fading.solid(parts["body"]), floor.get("position", at + Vector3.DOWN * 0.35), player.global_position)
+	sounds.own("c4_down", -9.0)
+	hud.show_word("C4 set on site " + site)
 
 ## The gun on the ground the player looks at, close enough to reach.
 func _aimed_gun() -> Pickup:
@@ -303,10 +336,25 @@ func _pick_up(_delta: float) -> void:
 	aimed = _aimed_gun() if playing or player.remote else null
 	if away >= 0.0:
 		aimed = null
+	charge_near = false
+	if charge and away < 0.0 and aimed == null and (playing or player.remote):
+		var to: Vector3 = charge.global_position + Vector3.UP * 0.05 - camera.global_position
+		charge_near = to.length() < Charge.REACH and to.normalized().dot(-camera.global_basis.z) > 0.94
+	if charge_near:
+		hud.offer = "%s   Take back the C4" % Controls.label("take")
+		return
 	hud.offer = "" if aimed == null else "%s   %s %s" % [Controls.label("take"), "Take" if weapons.carried[Weapons.slot_of(aimed.id)].is_empty() else "Swap for", Items.weapon(aimed.id)["name"]]
 
 ## Takes the gun in front of the crosshair.
 func take_aimed() -> bool:
+	if charge_near and charge:
+		charge.queue_free()
+		charge = null
+		charge_near = false
+		weapons.ammo["c4"] = 1
+		weapons.select("c4", true)
+		sounds.own(weapons.draw_sound(), -6.0)
+		return true
 	if aimed == null or away >= 0.0 or not weapons.can_take(aimed.id):
 		return false
 	var p: Pickup = aimed
@@ -400,7 +448,7 @@ func accept_inventory() -> void:
 	elif swap_when != "now":
 		hud.show_word("Used from the next round" if swap_when == "round" else "Used from your next life")
 	elif away < 0.0:
-		weapons.equip(Loadout.carried())
+		weapons.equip(_kit())
 		sounds.own(weapons.draw_sound(), -7.0)
 
 # ---------- grenades ----------
@@ -905,8 +953,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			pause()
 		elif Controls.matches(event, "inventory"):
 			open_inventory()
-		elif Controls.matches(event, "slot6"):
-			hud.show_word("C4 is only for Bomb mode")
 		elif Controls.matches(event, "reload"):
 			weapons.reload()
 		elif Controls.matches(event, "inspect"):

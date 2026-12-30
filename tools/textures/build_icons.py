@@ -4,7 +4,7 @@ import cairocffi as C,cv2,numpy as np,pathlib,math,json
 A=pathlib.Path(__file__).parents[2]/'game/assets'; O=A/'icons'; O.mkdir(exist_ok=True); sizes={}
 def save(n,a):
     a=np.clip(a,0,255).astype(np.uint8); cv2.imwrite(str(O/f'{n}.png'),np.dstack([np.full_like(a,255)]*3+[a])); sizes[n]=[a.shape[1],a.shape[0]]
-for n in('ironhorn','swiftlet','bulkhead','heron','tern','kelp_knife','squall','fogbank','whiteout','parrot'):
+for n in('ironhorn','swiftlet','bulkhead','heron','tern','kelp_knife','squall','fogbank','whiteout','parrot','c4'):
     a=cv2.imread(str(A/f'items/{n}.png'),-1)[...,3].astype(np.float32); y,x=np.where(a>40); a=a[y.min():y.max()+1,x.min():x.max()+1]; a=np.clip((a-30)*1.4,0,255)   # the muzzle points right, to the one who is hit
     k=min(168/a.shape[1],56/a.shape[0]); a=cv2.resize(a,(max(8,round(a.shape[1]*k)),max(8,round(a.shape[0]*k))),interpolation=cv2.INTER_AREA); a=cv2.copyMakeBorder(a,2,2,2,2,cv2.BORDER_CONSTANT); save(n,a)
 def draw(n,w,h,f,s=4):
