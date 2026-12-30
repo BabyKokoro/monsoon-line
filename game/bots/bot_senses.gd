@@ -1,0 +1,167 @@
+class_name BotSenses
+extends BotFeet
+## What a fighter knows about others. All of it comes in through saw(), heard(), told() and saw_fire(), and it fades.
+
+var _open_until: float = -1.0    # until when somebody near is known to be loading
+var _haunts: Array[Vector3] = [] # where enemies have fired from, the last ones
+var _hurry: float = 0.0          # seconds in which it runs, because somebody called
+var _duck: bool = false          # sinks down when blinded, once there
+var _hurt_at: float = -99.0
+var _glimpsed: float = -9.0
+
+func saw(n: int, chest: bool, far: float, ahead: float) -> void:
+	var m: Dictionary = known.get_or_add(n, {"at": Vector3.INF, "sure": 0.0, "since": -1.0, "needs": 0.0, "visible": false, "chest": true, "last": -99.0, "told": -99.0})
+	m["chest"] = chest
+	if m["since"] < 0.0:
+		m["since"] = _clock
+		# At the edge of the eye, or far away, it takes longer to be sure. Whoever was expected there is known sooner.
+		var needs: float = float(skill()["reaction"]) * rng.randf_range(0.88, 1.18) * (1.0 + 0.8 * (1.0 - smoothstep(0.6, 0.95, ahead)) + far / 90.0)
+		if m["sure"] > 0.3 and m["at"].distance_to(squad.feet(n)) < 6.0:
+			needs *= 0.6
+		if _is("Sniper") and body.arms.aim > 0.9:
+			needs *= 0.6 if ahead > 0.985 else (1.5 if ahead < 0.9 else 1.0)   # the scope shows little, but that at once
+		m["needs"] = needs
+	if not m["visible"] and _clock - float(m["since"]) >= float(m["needs"]):
+		m["visible"] = true
+	if m["visible"]:
+		m["at"] = squad.feet(n)
+		m["sure"] = 1.0
+		m["last"] = _clock
+		if _clock - float(m["told"]) > 1.6:
+			m["told"] = _clock
+			squad.report(self, n, m["at"])
+
+func may_glimpse() -> bool:
+	return _clock - _glimpsed > 0.7
+
+func glimpse(at: Vector3) -> void:
+	_glimpsed = _clock
+	_suspect(at + Vector3(rng.randfn(0.0, 0.7), 0.0, rng.randfn(0.0, 0.7)), 0.7)
+
+func not_seen(n: int) -> void:
+	if not known.has(n):
+		return
+	var m: Dictionary = known[n]
+	m["since"] = -1.0
+	if m["visible"]:
+		m["visible"] = false
+		# Whoever ran out of sight has gone on a little.
+		if squad.alive(n):
+			m["at"] = m["at"] + (squad.speed_of(n) * Vector3(1, 0, 1)).limit_length(4.0) * 0.35
+
+func heard(at: Vector3, far: float, by: int, kind: String) -> void:
+	# Whoever is loading cannot shoot: the clever ones know what that is worth.
+	if kind == "reload" and rng.randf() < 0.25 + 0.75 * wits():
+		_open_until = _clock + 2.2
+	if sees(by):
+		return
+	var wrong: float = 0.7 + far * 0.10
+	var guess: Vector3 = at + Vector3(rng.randfn(0.0, wrong), 0.0, rng.randfn(0.0, wrong))
+	_suspect(guess, 0.75 if kind == "shot" else 0.55)
+
+func saw_fire(at: Vector3) -> void:
+	# The direction is clear, the distance is a guess.
+	var to: Vector3 = at - eyes()
+	_suspect(eyes() + to * rng.randf_range(0.85, 1.15), 0.8)
+	_haunts.append(squad.nav.settle(at))
+	if _haunts.size() > 5:
+		_haunts.pop_front()
+
+func told(n: int, at: Vector3) -> void:
+	if sees(n):
+		return
+	var m: Dictionary = known.get_or_add(n, {"at": at, "sure": 0.0, "since": -1.0, "needs": 0.0, "visible": false, "chest": true, "last": -99.0, "told": -99.0})
+	if m["sure"] < 0.9:
+		m["at"] = at
+		m["sure"] = 0.7
+
+func _suspect(at: Vector3, sure: float) -> void:
+	at = squad.nav.settle(at)
+	for r: Dictionary in rumours:
+		if (r["at"] as Vector3).distance_to(at) < 6.0:
+			r["at"] = (r["at"] as Vector3).lerp(at, 0.5)
+			r["sure"] = maxf(r["sure"], sure)
+			return
+	rumours.append({"at": at, "sure": sure})
+	if rumours.size() > 3:
+		rumours.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["sure"] > b["sure"])
+		rumours.pop_back()
+
+## A mate needs help: no more waiting and watching.
+func called(at: Vector3) -> void:
+	_suspect(at, 0.95)
+	if doing in [Doing.HOLD, Doing.PATROL, Doing.HUNT, Doing.WATCH]:
+		_do(Doing.HUNT, 0.0)
+		_way = []
+		_think = 0.0
+	_hurry = 5.0
+
+func forget(n: int) -> void:
+	if known.has(n):
+		var at: Vector3 = known[n]["at"]
+		known.erase(n)
+		if at.is_finite():
+			rumours = rumours.filter(func(r: Dictionary) -> bool: return (r["at"] as Vector3).distance_to(at) > 5.0)
+	if _target == n:
+		_target = -1
+
+func struck(dir: Vector3, _amount: float) -> void:
+	_hurt_at = _clock
+	if _target < 0 or not sees(_target):
+		_suspect(body.global_position - Vector3(dir.x, 0, dir.z).normalized() * rng.randf_range(7.0, 14.0), 0.85)
+		_think = 0.0
+
+func blinded(seconds: float) -> void:
+	if blind <= 0.0:
+		_duck = rng.randf() < 0.5
+	blind = maxf(blind, seconds)
+	for n: int in known:
+		not_seen(n)
+	_burst = 0
+	_think = 0.0
+	# From memory to the next cover, and sometimes to the wrong side of it.
+	var from: Vector3 = _spot if _spot.is_finite() else body.global_position + gaze_way() * 8.0
+	if doing != Doing.THROW and not _go_behind(from, float(skill()["error"]) * 0.16):
+		_walk_to(body.global_position - gaze_way() * 3.0 + Vector3(rng.randfn(0.0, 1.2), 0, rng.randfn(0.0, 1.2)))
+		_do(Doing.COVER, seconds)
+	for b: Bot in squad.bots:
+		if b != self and b.body.team == body.team and b.blind <= 0.0 and b.body.global_position.distance_to(body.global_position) < 14.0:
+			b._suspect(from, 0.6)
+
+## Who matters most: whoever is in sight and near, or else the memory that is most worth a look.
+func _choose() -> void:
+	var best: float = 1e9
+	var here: Vector3 = body.global_position
+	var now: int = -1
+	_spot = Vector3.INF
+	for n: int in known:
+		var m: Dictionary = known[n]
+		if not squad.alive(n) or not (m["at"] as Vector3).is_finite():
+			continue
+		var far: float = here.distance_to(m["at"])
+		var score: float = far * (0.75 if n == _target else 1.0) if m["visible"] else 100.0 + far - 60.0 * float(m["sure"])
+		if not m["visible"] and m["sure"] < 0.12:
+			continue
+		if score < best:
+			best = score
+			now = n
+			_spot = m["at"]
+	for r: Dictionary in rumours:
+		var far: float = here.distance_to(r["at"])
+		var score: float = 108.0 + far - 60.0 * float(r["sure"])
+		if score < best and r["sure"] > 0.15 and (far < 26.0 or temper["patience"] < 0.5):
+			best = score
+			now = -1
+			_spot = r["at"]
+	if now != _target:
+		_on_target = 0.0
+	_target = now
+
+## Is there somebody to deal with now, before anything else?
+func _urgent() -> bool:
+	if not _spot.is_finite():
+		return false
+	if _hurry > 0.0 or _clock - _hurt_at < 2.0 or _clock < _open_until:
+		return true
+	var far: float = _far_to(_spot) + (7.0 if absf(_spot.y - body.global_position.y) > 2.0 else 0.0)
+	return far < 24.0 - 8.0 * float(temper["patience"])
