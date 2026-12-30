@@ -137,7 +137,7 @@ func _speeds() -> void:
 	check("the player moves at 4.8, 2.4 and 2.0 m/s, 90 percent to the side, less with a rifle %s" % got, right)
 	var same: bool = true
 	for t: PracticeTarget in scene.targets:
-		var by: float = rifle if t.team == "ember" else 1.0
+		var by: float = Items.weapon(t.weapon_id)["move_speed"]
 		same = same and (is_equal_approx(t.speed, Player.RUN * by) or is_equal_approx(t.speed, Player.WALK * by))
 	check("bots have the speeds of the player", same)
 

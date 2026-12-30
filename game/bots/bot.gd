@@ -155,6 +155,9 @@ func reborn() -> void:
 	recoil = Vector2.ZERO
 	_heat = 0.0
 	_burst = 0
+	_pause = 0.0
+	_since_shot = 9.0
+	_rest = 0.0
 	crouched = false
 	wish = Vector3.ZERO
 	yaw = body.rotation.y
@@ -823,7 +826,7 @@ func _point(delta: float) -> void:
 			_run = Vector3.ZERO
 			_head = rng.randf() < 0.05 + 0.30 * float(k["control"])
 			_off_left = 0.0
-		_on_target += delta
+		_on_target = _on_target + delta if not squad.is_safe(_target) else 0.01   # no taking aim at somebody who blinks
 		# The hand goes along with whoever runs, and is fooled for a moment by every change of direction.
 		_run = _run.lerp(squad.speed_of(_target), 1.0 - exp(-delta * 1.6 / float(k["reaction"])))
 		_track += _run * delta * (0.55 + 0.5 * float(k["control"]))
@@ -905,7 +908,7 @@ func _shoot(delta: float) -> void:
 	if _burst <= 0:
 		if not seen or _pause > 0.0 or body.arms.aim < (0.85 if far > 5.0 else 0.35):
 			return
-		if _off_target() > maxf(atan(0.45 / maxf(far, 0.5)), deg_to_rad(float(skill()["error"]) * (1.2 if _run.length() < 1.0 else 1.8))):
+		if _off_target() > maxf(atan(0.45 / maxf(far, 0.5)), deg_to_rad(float(skill()["error"]) * (1.2 if _run.length() < 1.0 else 1.8))) * (1.0 + maxf(0.0, _on_target - 1.2) if scoped else 1.0):
 			return
 		if single:
 			_burst = 1

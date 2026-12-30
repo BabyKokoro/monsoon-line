@@ -140,10 +140,10 @@ func _go(delta: float) -> void:
 	aside = Vector3.ZERO
 	drift = Vector3.ZERO
 	velocity = velocity.move_toward(brain.wish * hold_back, QUICK * delta)
-	var throws: bool = arms.throwing >= 0.0
+	var throws: bool = arms.throwing >= 0.0 or arms.slashing >= 0.0
 	sink = move_toward(sink, maxf(brain.crouch_by(), 0.07 if throws else 0.0), delta * 1.9)
 	# Whoever throws steps into it: the left foot goes ahead, the weight first back and then over it.
-	split = move_toward(split, 0.24 if throws else 0.10 * arms.aim + 0.32 * sink, delta * 0.8)
+	split = move_toward(split, 0.24 if throws else 0.10 * arms.aim + 0.32 * sink, delta * (0.8 if arms.slashing < 0.0 else 1.6))
 	lunge = arms.weight()
 	var before: Vector3 = position
 	nav = brain.squad.nav

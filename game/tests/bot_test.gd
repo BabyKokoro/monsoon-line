@@ -43,8 +43,11 @@ func _run() -> void:
 	await _friends()
 	await _grenades()
 	await _blind()
+	await _first_second()
+	await _other_weapons()
 	await _switch()
 	await _battle()
+	await _numbers()
 	quit(1 if failed > 0 else 0)
 
 ## Everybody away, except those who are needed.
@@ -59,6 +62,9 @@ func _alone(who: Array) -> void:
 			t.position = Vector3(0, -30, 0)
 		t.brain.reborn()
 		t.brain.grenades.clear()
+	for p: Pickup in scene._pickups.duplicate():
+		scene._pickups.erase(p)
+		p.queue_free()
 	for g: Thrown in scene.in_the_air().duplicate():
 		scene.in_the_air().erase(g)
 		g.queue_free()
@@ -191,7 +197,7 @@ func _eyes() -> void:
 	await frames(180)
 	check("nobody is seen behind the back", not b.brain.known.has(scene.me) or not b.brain.sees(scene.me))
 	# The time until somebody in plain view is known.
-	for level: Array in [["easy", 0.42], ["normal", 0.30], ["hard", 0.22]]:
+	for level: Array in [["easy", 0.42], ["normal", 0.30], ["hard", 0.22], ["expert", 0.18]]:
 		squad.level = level[0]
 		var sum: float = 0.0
 		for i: int in 8:
@@ -215,18 +221,6 @@ func _eyes() -> void:
 	b.brain.fired = 0
 	await frames(120)
 	check("smoke hides the player", not b.brain.sees(scene.me))
-	# A new life is left alone for a moment.
-	_alone([b])
-	scene.respawn()
-	scene.player.global_position = spot + Vector3(10, 0.05, 0)
-	_put(b, spot, spot + Vector3(5, 0, 0))
-	await frames(80)
-	var early: bool = b.brain.sees(scene.me)
-	var later: bool = false
-	for i: int in 90:
-		await physics_frame
-		later = later or b.brain.sees(scene.me)
-	check("the player is spared for a moment after coming back", not early and later)
 
 func _ears() -> void:
 	var b: PracticeTarget = scene.targets[0]
@@ -293,10 +287,10 @@ func _duel(b: PracticeTarget, far: float, moves: bool, turns: int) -> float:
 func _aim() -> void:
 	var b: PracticeTarget = scene.targets[0]
 	var got: Array[float] = []
-	for level: String in ["easy", "normal", "hard"]:
+	for level: String in ["easy", "normal", "hard", "expert"]:
 		squad.level = level
 		got.append(await _duel(b, 14.0, false, 25))
-	check("a player who stands still 14 m away lives %.1f s on easy, %.1f s on normal and %.1f s on hard" % got, got[0] > got[1] and got[1] > got[2] and got[0] > 2.0 and got[0] < 6.0 and got[1] > 1.1 and got[1] < 3.4 and got[2] > 0.7)
+	check("a player who stands still 14 m away lives %.1f s on easy, %.1f s on normal, %.1f s on hard and %.1f s on expert" % got, got[0] > got[1] and got[1] > got[2] and got[2] > got[3] and got[0] > 2.0 and got[0] < 6.0 and got[1] > 1.1 and got[1] < 3.4 and got[2] > 0.7)
 	squad.level = "normal"
 	var running: float = await _duel(b, 14.0, true, 15)
 	check("who runs from side to side lives longer (%.1f s)" % running, running > got[1] * 1.4)
@@ -425,6 +419,150 @@ func _blind() -> void:
 	var away: float = scene._dazzled(b, spot + Vector3(-4, 1, 0), 9.0)
 	check("a flash in the face blinds, one behind the back hardly does (%.2f, %.2f)" % [facing, away], facing > 0.9 and away < 0.3)
 
+## Nothing hurts in the first second of a life, whatever one does, and everybody can see it.
+func _first_second() -> void:
+	squad.level = "hard"
+	var b: PracticeTarget = scene.targets[0]
+	_alone([b])
+	scene.respawn()
+	scene.player.global_position = spot + Vector3(7, 0.05, 0)
+	_put(b, spot, spot + Vector3(5, 0, 0))
+	var body: MeshInstance3D = scene.weapons.parts_of(scene.weapons.current)["body"]
+	var blinks: bool = body.has_meta("solid")
+	scene.weapons._shoot()
+	var wasted: int = 0
+	var seconds: float = 0.0
+	while scene.safe > 0.0 and seconds < 3.0:
+		scene.hurt_player(60.0, false, spot, b.number, "ironhorn", true)
+		await physics_frame
+		seconds += 1.0 / 60.0
+		wasted = b.brain.fired
+	check("the first second of a life hurts nobody, also after a shot (%.2f s, %d rounds wasted on it)" % [seconds, wasted], scene.health == 100.0 and absf(seconds - 1.0) < 0.05 and wasted == 0 and blinks and not body.has_meta("solid"))
+	var t: float = 0.0
+	while scene.away < 0.0 and t < 8.0:
+		t += 1.0 / 60.0
+		await physics_frame
+	check("and then it is over (down after %.1f s)" % t, t < 8.0)
+	_alone([b])
+	b.spare()
+	var skin: bool = not b.find_children("char_*", "MeshInstance3D", true, false).is_empty() and (b.find_children("char_*", "MeshInstance3D", true, false)[0] as Node).has_meta("solid")
+	b.hurt(80.0, true)
+	b.stun(2.0)
+	var through: bool = b.trace(b.position + Vector3(3, 1.2, 0), Vector3.LEFT).is_empty()
+	var kept: bool = b.health == 100.0 and b.stunned == 0.0
+	await frames(66)
+	b.hurt(20.0, false)
+	check("the same for bots: see-through, unhurt, and solid again after a second", skin and through and kept and b.health == 80.0 and not (b.find_children("char_*", "MeshInstance3D", true, false)[0] as Node).has_meta("solid"))
+	squad.level = "normal"
+
+func _other_weapons() -> void:
+	var b: PracticeTarget = scene.targets[2]
+	var foe: PracticeTarget = scene.targets[5]
+	# An empty rifle, and somebody near.
+	var quick: Array[float] = []
+	for i: int in 5:
+		_alone([b])
+		_player(Vector3(0, -40, 0))
+		scene.away = 0.1
+		_put(b, spot, spot + Vector3(5, 0, 0))
+		foe.position = spot + Vector3(8, 0, 0)
+		b.brain.rounds = 0
+		b.brain.fired = 0
+		var t: float = 0.0
+		while b.brain.fired == 0 and t < 5.0:
+			scene.away = 0.1
+			t += 1.0 / 60.0
+			await physics_frame
+		quick.append(t if b.weapon_id == "tern" else 9.0)
+	quick.sort()
+	check("with an empty rifle the pistol speaks after %.1f s, sooner than a new magazine (%.1f s)" % [quick[2], Items.weapon("ironhorn")["reload"]], quick[2] < 2.0)
+	# Nothing left at all: the knife.
+	_alone([b])
+	scene.away = 0.1
+	b.frozen = false
+	_put(b, spot, spot + Vector3(5, 0, 0))
+	foe.position = spot + Vector3(4, 0, 0)
+	foe.rotation.y = -PI * 0.5
+	b.brain.rounds = 0
+	b.brain.spare = 0
+	b.brain.bag[Bot.SECOND] = [0, 0]
+	var time: float = 0.0
+	var bent: float = 0.0
+	while foe.down < 0.0 and time < 9.0:
+		scene.away = 0.1
+		foe.position = spot + Vector3(4, 0, 0)
+		time += 1.0 / 60.0
+		await physics_frame
+		if b.arms.slashing > 0.05:
+			bent = maxf(bent, Hold.wrist_bend(b.skeleton, "r"))
+	check("without a round left it comes with the knife (%.1f s)" % time, foe.down >= 0.0 and foe.last_with == Bot.KNIFE)
+	check("the wrist stays straight while cutting (%.0f degrees)" % bent, bent > 0.0 and bent < 32.0)
+	# A gun on the ground.
+	_alone([b])
+	scene.away = 0.1
+	b.frozen = false
+	_put(b, spot, spot + Vector3(5, 0, 0))
+	b.brain.rounds = 0
+	b.brain.spare = 0
+	scene.put_down("swiftlet", 17, 40, Transform3D(Basis.IDENTITY, spot + Vector3(6, 0.4, 0)), Vector3.ZERO)
+	time = 0.0
+	while b.weapon_id != "swiftlet" and time < 8.0:
+		scene.away = 0.1
+		time += 1.0 / 60.0
+		await physics_frame
+	check("a bot without rounds takes the gun it sees on the ground (%.1f s), with what was in it" % time, b.weapon_id == "swiftlet" and b.brain.rounds == 17 and b.brain.spare == 40 and scene._pickups.is_empty())
+	b.health = 1.0
+	b.hurt(50.0, false)
+	b._stand_up()
+	check("and comes back with its own", b.weapon_id == "ironhorn" and b.brain.rounds == 30)
+	# The marksman.
+	var m: PracticeTarget = scene.targets[1]
+	_alone([m])
+	_player(spot + Vector3(14, 0, 0))
+	_put(m, spot, spot + Vector3(5, 0, 0))
+	m.brain.fired = 0
+	m.brain.landed = 0
+	time = 0.0
+	while scene.away < 0.0 and time < 12.0:
+		time += 1.0 / 60.0
+		await physics_frame
+	check("the sniper needs few rounds (%d) and some time (%.1f s)" % [m.brain.fired, time], m.weapon_id == "heron" and scene.away >= 0.0 and m.brain.fired <= 4 and time > 0.7)
+	# Out of the way of a flash: the face away, and the feet moving.
+	var went: Array[float] = []
+	var turned: int = 0
+	for i: int in 6:
+		_alone([b])
+		scene.away = 0.1
+		b.frozen = false
+		_put(b, spot + Vector3(2, 0, 0), spot + Vector3(9, 0, 0))
+		await frames(2)
+		b.position = spot + Vector3(2, 0, 0)
+		b.velocity = Vector3.ZERO
+		b.brain._way = PackedVector3Array()
+		var from: Vector3 = b.position
+		var g: Thrown = scene._let_fly("whiteout", spot + Vector3(8, 1.0, 0), Vector3.ZERO, spot + Vector3(8, 1.0, 0), scene.me, "reef")
+		await frames(int(g.fuse * 60.0) - 2)
+		var to: Vector3 = (g.global_position - b.position) * Vector3(1, 0, 1)
+		turned += 1 if to.normalized().dot(Vector3(sin(b.rotation.y), 0, cos(b.rotation.y))) < 0.2 or not _clear(g.global_position, b.position, 0.0) else 0
+		went.append(b.position.distance_to(from))
+	went.sort()
+	check("bots leave a flash with their back to it (%d of 6), and do not stand there (%.1f m)" % [turned, went[2]], turned >= 5 and went[2] > 1.0)
+	# The player's own magazine can be heard.
+	_alone([b])
+	_player(spot + Vector3(7, 0, 0))
+	scene.player.global_position = spot + Vector3(7, 0.05, 0)
+	_put(b, spot, spot - Vector3(5, 0, 0))
+	scene.weapons.select("ironhorn", true)
+	await frames(40)
+	scene.weapons.ammo["ironhorn"] = 3
+	b.brain.rumours.clear()
+	scene.weapons.reload()
+	var heard: bool = false
+	for i: int in 150:
+		await physics_frame
+		heard = heard or not b.brain.rumours.is_empty()
+	check("a bot with its back turned hears the player change the magazine 7 m away", heard)
+
 func _switch() -> void:
 	# Behind the menu nobody is shot at.
 	var b: PracticeTarget = scene.targets[0]
@@ -539,3 +677,27 @@ func _battle() -> void:
 	check("nobody comes back in front of an enemy (%d of %d births in sight)" % [born[1], born[0]], born[0] > 8 and born[1] <= born[0] * 0.15)
 	check("nobody leaves the floor or stands in a thing (%d, %d)" % [outside, inside], outside == 0 and inside == 0)
 	check("at most %d looks in one frame, and all thinking takes %.2f ms (%.2f at 95 percent)" % [looks, times[times.size() / 2], times[int(times.size() * 0.95)]], looks <= BotSquad.LOOKS and times[int(times.size() * 0.95)] < 3.0)
+
+## The numbers chosen in the menu are the ones that take part.
+func _numbers() -> void:
+	var file: ConfigFile = ConfigFile.new()
+	var had: bool = file.load(Menu.FILE) == OK
+	var before: String = file.encode_to_text()
+	file.set_value("training", "enemies", 2)
+	file.set_value("training", "friends", 0)
+	file.save(Menu.FILE)
+	scene.queue_free()
+	await frames(3)
+	scene = (load("res://practice/practice.tscn") as PackedScene).instantiate()
+	root.add_child(scene)
+	await frames(5)
+	scene.player.remote = true
+	scene.start()
+	await frames(300)
+	var teams: Array = scene.targets.map(func(t: PracticeTarget) -> String: return t.team)
+	check("two enemies and no friend take part when the menu says so", teams == ["ember", "ember"] and scene.score.people.size() == 3)
+	if had:
+		file.parse(before)
+		file.save(Menu.FILE)
+	else:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(Menu.FILE))
