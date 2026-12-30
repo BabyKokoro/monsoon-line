@@ -43,6 +43,7 @@ Setelah itu impor proyek satu kali: `sh tools/dev/import.sh`. Ulangi setiap kali
 | `sh tools/dev/shoot.sh walk straight` | Dua belas gambar dari satu langkah, dari depan, samping, dan belakang. Tulis `turn` untuk belokan, atau arah dan kecepatan seperti `90,2.65` |
 | `sh tools/dev/shoot.sh weapon_cost ironhorn` | Waktu menggambar lengan dan senjata secara terpisah |
 | `sh tools/dev/serve.sh` lalu `node tools/dev/browser/measure.cjs` | Menjalankan versi trial di Chrome, mencatat waktu per gambar dan error |
+| `node tools/dev/browser/update.cjs [folder versi trial lama]` | Membuktikan di Chrome bahwa pembaruan selalu sampai: perangkat yang tertahan, unduhan terputus, tanpa internet, dan saat game terbuka |
 
 Gambar tersimpan di `$WORK/shots`. Tanpa kartu grafis, waktu yang tercatat hanya berguna untuk membandingkan sebelum dan sesudah. Ukuran sebenarnya tetap Graphics check di laptop acuan.
 

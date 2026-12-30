@@ -46,6 +46,8 @@ Terakhir diperbarui: 30 Desember 2026
 
 - Tata letak Spice Depot (2D1b): kelompok peti di halaman timur dihapus, dan deretan tong dipindah ke sisi barat rumah derek. Cahaya map, cahaya setiap lampu, tabrakan, minimap, dan denah di `design/map` diperbarui. Bug lama ikut diperbaiki: di sudut tong, tepat di atas sambungan lantai, pemain yang jongkok bisa tersangkut dan tidak bisa bergerak sama sekali.
 
+- Pembaruan dan unduhan web (2D1c): file besar dikirim dalam potongan 8 MB, unduhan yang terputus dilanjutkan, versi baru selalu masuk dan diberitahukan saat game terbuka, dan nomor versi tampil di layar awal dan di menu.
+
 ## Belum ada
 
 - Lawan yang menembak balik, sehingga tanda arah tembakan dan helm hilang baru terlihat dari granat sendiri dan tes otomatis.
@@ -54,9 +56,8 @@ Terakhir diperbarui: 30 Desember 2026
 
 ## Berikutnya
 
-1. File unduhan dipecah (2D1c). Dengan empat karakter, `index.pck.gz` berukuran 87 MB pada versi utama dan 89 MB pada versi trial, sedangkan GitHub menolak file di atas 100 MB. Satu karakter menambah sekitar 6,5 MB.
-2. Update 3 (2D2): bot yang menembak dan melempar (kilatnya sudah siap: `PracticeTarget.show_shot`), bot yang bereaksi pada kilat laras, bot buta yang mencari tempat berlindung (AI_Behavior 4b), animasi seluruh tubuh, dan pasang C4 di Training.
-3. Sesi khusus inspect per senjata.
+1. Update 3 (2D2): bot yang menembak dan melempar (kilatnya sudah siap: `PracticeTarget.show_shot`), bot yang bereaksi pada kilat laras, bot buta yang mencari tempat berlindung (AI_Behavior 4b), animasi seluruh tubuh, dan pasang C4 di Training.
+2. Sesi khusus inspect per senjata.
 
 Graphics check di laptop acuan perlu diulang untuk melihat hasil Bagian A.
 

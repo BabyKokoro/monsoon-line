@@ -15,7 +15,7 @@
 | 2D1+++ | Lengan dan senjata di tangan diringankan, dan pegangan di Fighters diperbaiki | Selesai, menunggu Graphics check di laptop acuan |
 | 2D1a | Gerak dan efek: kecepatan bot dan pemain sama, menyamping 90%, langkah menyamping, kilat laras, bekas peluru, arah darah, rumah derek di minimap, genggaman pistol, isi ulang shotgun, dan ban pangkat | Selesai |
 | 2D1b | Tata letak baru Spice Depot menurut denah (keputusan 124) | Selesai, menunggu uji main |
-| 2D1c | File unduhan dipecah: satu paket inti dan satu paket per karakter. Wajib sebelum karakter kelima | Berikutnya |
+| 2D1c | File unduhan dipecah: satu paket inti dan satu paket per karakter. Wajib sebelum karakter kelima | Selesai, menunggu uji main |
 | 2D2 | Training: bot penembak dan pelempar, bot yang mencari tempat berlindung saat buta, animasi seluruh tubuh, pasang C4 di Training | Setelah 2D1c |
 | 2D3 | Sesi khusus inspect: gerak tiap senjata berbeda, tangan kiri memegang pisau, lengan tidak meliuk. Beberapa pose Holds disesuaikan | |
 | 3 | Aturan Team Deathmatch: skor, waktu, muncul di markas, pilihan 60/120/240 eliminasi dan 8/15 menit, hasil | Setelah 2D2 |
