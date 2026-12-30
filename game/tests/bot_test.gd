@@ -486,6 +486,7 @@ func _other_weapons() -> void:
 	b.brain.rounds = 0
 	b.brain.spare = 0
 	b.brain.bag[Bot.SECOND] = [0, 0]
+	b.brain.told(foe.number, foe.position)
 	var time: float = 0.0
 	var bent: float = 0.0
 	while foe.down < 0.0 and time < 9.0:

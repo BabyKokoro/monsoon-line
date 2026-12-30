@@ -1042,8 +1042,11 @@ func _switch(id: String) -> void:
 	squad.scene.bot_draws(body)
 
 func _back_to_main() -> void:
-	if body.weapon_id != main and left_in(main)[0] + left_in(main)[1] > 0:
+	var second: Array = left_in(SECOND)
+	if left_in(main)[0] + left_in(main)[1] > 0:
 		_switch(main)
+	else:
+		_switch(SECOND if second[0] + second[1] > 0 else KNIFE)   # nobody walks about with an empty rifle
 
 ## With an enemy in sight: is this the right thing to hold? Returns true when the knife decides about the feet.
 func _choose_weapon(m: Dictionary, far: float) -> bool:

@@ -860,6 +860,7 @@ func _drop_and_take() -> void:
 	w.drop()
 	check("without guns the knife is in the hands", w.current == "kelp_knife")
 	scene.respawn()
+	scene.safe = 0.0   # the first second, in which nothing hurts, is tested in bot_test.gd
 	check("a new life brings the chosen weapons back", w.carried[0] == Loadout.chosen["main"] and w.carried[1] == Loadout.chosen["second"])
 
 ## Windows break where they are hit.
@@ -900,6 +901,7 @@ func _windows() -> void:
 	var p: Player = scene.player
 	var space: PhysicsDirectSpaceState3D = scene.get_world_3d().direct_space_state
 	scene.respawn()
+	scene.safe = 0.0   # the first second, in which nothing hurts, is tested in bot_test.gd
 	scene.effects.clear()
 	var foe: PracticeTarget = scene.targets[0]
 	for t: PracticeTarget in scene.targets:
@@ -961,6 +963,7 @@ func _windows() -> void:
 	check("glass comes back whole", scene.map._holes.is_empty())
 	foe._stand_up()
 	scene.respawn()
+	scene.safe = 0.0   # the first second, in which nothing hurts, is tested in bot_test.gd
 
 ## Going down: the camera leaves the head, the body falls away from the harm, and the panel says who did it.
 func _going_down() -> void:
@@ -974,6 +977,7 @@ func _going_down() -> void:
 	var seen: bool = true
 	for c: Array in [["ironhorn", Vector3(9, 1.5, 0), false], ["heron", Vector3(-12, 1.6, 0), true], ["squall", Vector3(0, 0.1, 1.2), false], ["kelp_knife", Vector3(0, 1.3, -0.9), false]]:
 		scene.respawn()
+		scene.safe = 0.0   # the first second, in which nothing hurts, is tested in bot_test.gd
 		p.global_position = Vector3(-17.0, 0.05, -4.6)
 		await frames(20)
 		var start: Vector3 = p.global_position
@@ -1043,6 +1047,7 @@ func _solid_world() -> void:
 	var p: Player = scene.player
 	seed(4)
 	scene.respawn()
+	scene.safe = 0.0   # the first second, in which nothing hurts, is tested in bot_test.gd
 	scene.away = -1.0
 	for t: PracticeTarget in scene.targets:
 		t.frozen = true
@@ -1284,6 +1289,7 @@ func _next_life() -> void:
 	var w: Weapons = scene.weapons
 	var kept: Dictionary = Loadout.chosen.duplicate()
 	scene.respawn()
+	scene.safe = 0.0   # the first second, in which nothing hurts, is tested in bot_test.gd
 	var before: String = w.carried[0]
 	scene.open_inventory()
 	check("no shots while the inventory is open", w.locked)
@@ -1324,6 +1330,7 @@ func _screen() -> void:
 	var w: Weapons = scene.weapons
 	var hud: Hud = scene.hud
 	scene.respawn()
+	scene.safe = 0.0   # the first second, in which nothing hurts, is tested in bot_test.gd
 	await frames(5)
 	var named: Dictionary = {Vector3(-26, 0, 0): "CT Base", Vector3(26, 0, 0): "T Base", Vector3(0, 0, -14): "Warehouse", Vector3(0, 0, 0): "Yard", Vector3(-24, 0, 12): "Pier", Vector3(0, 3.2, -17): "Loft"}
 	check("every place has its name", named.keys().all(func(v: Vector3) -> bool: return SpiceDepot.zone_at(v) == named[v]))
@@ -1369,6 +1376,7 @@ func _screen() -> void:
 	hud.minimap.zoom = 1
 	# The helmet stops one round: the plate shows it is gone, and a mark shows where the round came from.
 	scene.respawn()
+	scene.safe = 0.0   # the first second, in which nothing hurts, is tested in bot_test.gd
 	check("a new life wears a helmet", hud.helmet and hud.hits_from.is_empty())
 	var origin: Vector3 = p.global_position + Vector3(5, 1, 0)
 	scene.hurt_player(0.0, true, origin, foe.number, "ironhorn")
@@ -1376,6 +1384,7 @@ func _screen() -> void:
 	scene.hurt_player(500.0, false, origin, foe.number, "ironhorn")
 	check("whoever brings the player down gets the point", hud.feed.size() == 1 and hud.feed[0]["by"] == foe.number and hud.feed[0]["victim"] == scene.me and scene.score.people[foe.number]["kills"] == 1)
 	scene.respawn()
+	scene.safe = 0.0   # the first second, in which nothing hurts, is tested in bot_test.gd
 	# Who walks in training is chosen in the menu.
 	scene.menu.enemies_walk = false
 	scene.menu.friends_walk = true
@@ -1402,6 +1411,7 @@ func _near_blast() -> void:
 	check("a grenade shakes the view: %.1f degrees at 4.5 m, %.1f at 14 m, %.1f at 40 m" % most, most[0] > 2.0 and most[0] > most[1] and most[1] > 0.2 and most[2] < 0.05)
 	check("and it is still again after it", w.shake == Vector3.ZERO)
 	scene.respawn()
+	scene.safe = 0.0   # the first second, in which nothing hurts, is tested in bot_test.gd
 	await frames(60)
 	var foe: PracticeTarget = scene.targets[0]
 	foe.frozen = true
@@ -1417,6 +1427,7 @@ func _over_the_edge() -> void:
 	var p: Player = scene.player
 	var w: Weapons = scene.weapons
 	scene.respawn()
+	scene.safe = 0.0   # the first second, in which nothing hurts, is tested in bot_test.gd
 	p.global_position = Vector3(0.0, 0.1, 19.5)
 	for step: int in 40:   # a place on the pier with nothing in the way
 		p.global_position.x = -20.0 + step
