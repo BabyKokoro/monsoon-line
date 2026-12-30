@@ -51,6 +51,11 @@ func _ready() -> void:
 	_heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_heading.custom_minimum_size = Vector2(380, 0)
 	column.add_child(_heading)
+	if OS.has_feature("web"):   # which version this is, so nobody has to guess
+		var which: Label = _label("Version " + str(JavaScriptBridge.eval("window.monsoon&&window.monsoon.version?window.monsoon.version():''")), text_font, 13)
+		which.modulate.a = 0.7
+		add_child(which)
+		which.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT, PRESET_MODE_MINSIZE, 24)
 	play_button = Button.new()
 	play_button.text = "START PRACTICE"
 	play_button.custom_minimum_size = Vector2(300, 64)

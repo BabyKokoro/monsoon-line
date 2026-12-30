@@ -37,6 +37,11 @@ body { background: #0b1518; color: #ece7da; overflow: hidden; touch-action: none
 #track { position: absolute; left: 4.4vw; right: 4.4vw; bottom: 8.6vh; height: 8px; background: rgba(236,231,218,.18); transform: skewX(-12deg); }
 #bar { height: 8px; width: 0; background: #2fb5a8; transition: width .25s; }
 #note { position: absolute; left: 4.4vw; right: 4.4vw; bottom: 3.6vh; display: flex; justify-content: space-between; font-size: 14px; }
+#place #version { margin-top: 8px; font-size: 13px; color: #b9b6aa; }
+#again { position: absolute; right: 4.4vw; bottom: 10.6vh; }
+#again, #newer { padding: 12px 22px; border: 0; background: #f2a81d; color: #14100a; font: 600 15px Saira, sans-serif; cursor: pointer; }
+#newer { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); }
+#again[hidden], #newer[hidden] { display: none; }
 #enter { position: absolute; left: 4.4vw; right: 4.4vw; bottom: 5.4vh; display: none; justify-content: flex-end; }
 #enter button { border: 0; padding: 12px 44px; background: #f2a81d; color: #14100a; font: 400 34px/1 SairaTall, sans-serif; text-transform: uppercase; transform: skewX(-12deg); cursor: pointer; }
 #enter button:hover, #enter button:focus-visible { background: #ffc14a; outline: none; }
@@ -53,13 +58,15 @@ $GODOT_HEAD_INCLUDE
 	<img id="logo" src="load_logo.svg" alt="Monsoon Line">
 	<button id="full" type="button"><svg viewBox="0 0 18 18"><path d="M1 6V1h5M12 1h5v5M17 12v5h-5M6 17H1v-5"/></svg><span>Full screen</span></button>
 	<a id="credits" href="licenses/Credits.txt" target="_blank" rel="noopener">Credits</a>
-	<div id="place"><h1>Spice Depot</h1><p>Practice</p><b id="trial">__TRIAL__</b></div>
+	<div id="place"><h1>Spice Depot</h1><p>Practice</p><b id="trial">__TRIAL__</b><p id="version"></p></div>
 	<div id="tip"></div>
 	<div id="track"><div id="bar"></div></div>
+	<button id="again" type="button" onclick="location.reload()" hidden>Try again</button>
 	<div id="note"><span id="what">Loading game files</span><span id="percent">0%</span></div>
 	<div id="enter"><button type="button"><span>Enter game</span></button></div>
 	<noscript>This game needs JavaScript.</noscript>
 </div>
+<button id="newer" type="button" hidden>A new version is ready. <b>Load it now</b></button>
 <div id="bye" hidden><img src="load_logo.svg" alt="Monsoon Line"><p>The game is closed. You can close this tab now.</p><button type="button" onclick="location.reload()">Play again</button></div>
 <script src="$GODOT_URL"></script>
 <script>
@@ -87,21 +94,74 @@ const TIPS = [
 	'While you wait for your next life, press T to change weapons.',
 	'A shotgun ends it within five metres. Past ten it hardly hurts.',
 ];
-// The two big files are stored compressed and unpacked while they arrive.
+// This version, and the pieces of the two big files. A piece is named after what is in it, so it never changes and never gets mixed up.
+const VERSION = '__VERSION__', BUILT = '__BUILT__', NAME = '__NAME__', PIECES = __PIECES__;
+const STORE = NAME + '-files';
 const fetchPlain = window.fetch.bind(window);
+const wait = (ms) => new Promise((go) => setTimeout(go, ms));
+const held = {};   // pieces that could not be saved on the device
+let store = null;
+const piece = async (name) => held[name] || (store && await store.match(name).then((hit) => hit && hit.blob())) || null;
+
+// Brings in what is not on the device yet. Whatever has arrived stays, so a broken download goes on where it stopped.
+async function collect() {
+	try { store = await caches.open(STORE); } catch (e) { store = null; }
+	const all = Object.values(PIECES).flat();
+	const there = new Set(store ? (await store.keys()).map((r) => r.url.split('/').pop()) : []);
+	const todo = all.filter(([name]) => !there.has(name));
+	const total = todo.reduce((sum, [, size]) => sum + size, 0);
+	if (total) {
+		let done = 0;
+		const tell = () => progress(done / total * 0.8, 'Downloading ' + (done / 1e6).toFixed(0) + ' of ' + (total / 1e6).toFixed(0) + ' MB');
+		tell();
+		const one = async ([name, size]) => {
+			for (let turn = 0; ; turn++) {
+				let got = 0, last = Date.now();
+				const stop = new AbortController();
+				const watch = setInterval(() => { if (Date.now() - last > 30000) stop.abort(); }, 2000);   // a line that has gone silent counts as broken
+				try {
+					const answer = await fetchPlain(name, { cache: 'no-store', signal: stop.signal });
+					if (!answer.ok) throw new Error('the server answered ' + answer.status);
+					const parts = [], reader = answer.body.getReader();
+					for (;;) {
+						const { done: end, value } = await reader.read();
+						if (end) break;
+						parts.push(value); last = Date.now(); got += value.length; done += value.length; tell();
+					}
+					if (got !== size) throw new Error('a piece arrived incomplete');
+					const blob = new Blob(parts, { type: 'application/octet-stream' });
+					try { if (!store) throw 0; await store.put(name, new Response(blob)); } catch (e) { held[name] = blob; }
+					return;
+				} catch (e) {
+					done -= got; tell();
+					if (turn >= 4) throw e;
+					await wait(1000 * (turn + 1));
+				} finally { clearInterval(watch); }
+			}
+		};
+		const line = todo.slice();
+		await Promise.all([0, 1, 2].map(async () => { while (line.length) await one(line.shift()); }));
+	}
+	// Pieces of older versions are not needed any more.
+	const wanted = new Set(all.map(([name]) => name));
+	if (store) for (const r of await store.keys()) if (!wanted.has(r.url.split('/').pop())) await store.delete(r);
+}
+
+// The engine asks for its two big files. They are put together from the pieces and unpacked on the way.
 window.fetch = async (what, options) => {
 	const name = String(what && what.url || what).split('?')[0].split('/').pop();
 	const kind = { 'index.pck': 'application/octet-stream', 'index.wasm': 'application/wasm' }[name];
 	if (!kind) return fetchPlain(what, options);
-	const got = await fetchPlain(name + '.gz', options);
-	if (!got.ok) return got;
-	// Some hosts unpack .gz files on the way, so look at the first two bytes.
-	const [body, copy] = got.body.tee();
-	const peek = copy.getReader();
-	const first = (await peek.read()).value || new Uint8Array();
-	peek.cancel();
-	const packed = first[0] === 0x1f && first[1] === 0x8b;
-	return new Response(packed ? body.pipeThrough(new DecompressionStream('gzip')) : body, { headers: { 'Content-Type': kind } });
+	const line = PIECES[name].slice();
+	const body = new ReadableStream({
+		async pull(out) {
+			if (!line.length) return out.close();
+			const blob = await piece(line.shift()[0]);
+			if (!blob) return out.error(new Error('a saved piece is gone, please reload'));
+			out.enqueue(new Uint8Array(await blob.arrayBuffer()));
+		},
+	});
+	return new Response(body.pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': kind } });
 };
 let playing = false;
 let entered = false;
@@ -172,8 +232,9 @@ window.monsoon = {
 	work: () => work.cpu.toFixed(1) + ',' + work.gpu.toFixed(1),
 	full: () => wantFull() ? 'yes' : 'no',
 	wants(yes) { wants(yes); if (!yes && document.fullscreenElement) document.exitFullscreen(); },
-	play(full) { playing = true; if (full) fullScreen(); },
-	pause() { playing = false; },
+	version: () => VERSION.slice(0, 6) + ', ' + BUILT,
+	play(full) { playing = true; $('newer').hidden = true; if (full) fullScreen(); },
+	pause() { playing = false; $('newer').hidden = !told; },
 	ready() {
 		if (entered) return;
 		$('load').classList.add('ready');
@@ -206,40 +267,67 @@ function progress(part, text) {
 }
 function failed(err) { console.error(err); $('what').textContent = 'The game could not start: ' + (err && err.message || err); $('percent').textContent = ''; }
 
-// A newer version replaces the saved one before the game starts.
+// Which version is on the server? Asked directly, since the browser lets its own check wait behind an unfinished download.
+async function newest() {
+	const stop = new AbortController(), late = setTimeout(() => stop.abort(), 5000);
+	try {
+		const answer = await fetchPlain('version.txt?' + Date.now(), { cache: 'no-store', signal: stop.signal });
+		const text = answer.ok ? (await answer.text()).trim() : '';
+		return /^[0-9a-f]{12}$/.test(text) ? text : VERSION;
+	} catch (e) { return VERSION; }   // no connection: play the saved one
+	finally { clearTimeout(late); }
+}
+
+// A newer version replaces the saved one before the game starts. The start page itself is small, the pieces come after it.
 async function freshen() {
 	if (!('serviceWorker' in navigator)) return false;
-	const had = navigator.serviceWorker.controller;
-	const reg = await navigator.serviceWorker.register(CONFIG.serviceWorker);
-	if (!had) return false;
-	const swap = (worker) => new Promise((done) => {
-		navigator.serviceWorker.addEventListener('controllerchange', () => { location.reload(); done(true); }, { once: true });
-		worker.postMessage('update');
-	});
-	if (reg.waiting) return swap(reg.waiting);
-	await reg.update().catch(() => {});
-	const coming = reg.installing;
-	if (!coming) return reg.waiting ? swap(reg.waiting) : false;
-	$('what').textContent = 'Downloading the new version';
+	const sw = navigator.serviceWorker;
+	const coming = sw.register(CONFIG.serviceWorker);
+	coming.catch(() => {});
+	if (await newest() === VERSION) return false;
+	$('what').textContent = 'A new version is ready';
 	$('percent').textContent = '';
-	return new Promise((done) => coming.addEventListener('statechange', () => {
-		if (coming.state === 'installed') swap(coming).then(done);
-		if (coming.state === 'redundant') done(false);
-	}));
+	const changed = new Promise((go) => sw.addEventListener('controllerchange', () => go(true), { once: true }));
+	const push = (worker) => { if (worker) worker.postMessage('update'); };
+	const nothing = coming.then((reg) => {
+		push(reg.waiting);
+		reg.addEventListener('updatefound', () => { const w = reg.installing; w.addEventListener('statechange', () => { if (w.state === 'installed') push(w); }); });
+		return reg.update().then(() => { push(reg.waiting); return reg.installing || reg.waiting ? new Promise(() => {}) : wait(1500).then(() => false); });
+	}).catch(() => false);   // the server has nothing else after all
+	if (!await Promise.race([changed, nothing, wait(20000).then(() => false)])) return false;
+	// Never go round in circles, should the new page not arrive.
+	try { if (sessionStorage.getItem(NAME + '-tried') === VERSION) return false; sessionStorage.setItem(NAME + '-tried', VERSION); } catch (e) { /* not kept */ }
+	location.reload();
+	return true;
 }
+
+// The game may stay open for days, so it also looks while it is open. It only tells: the player decides when to load again.
+let told = false;
+async function lookAgain() {
+	if (told || !navigator.onLine || await newest() === VERSION) return;
+	told = true;
+	$('newer').hidden = playing;
+}
+setInterval(lookAgain, 10 * 60 * 1000);
+addEventListener('visibilitychange', () => { if (!document.hidden) lookAgain(); });
+$('newer').addEventListener('click', () => { playing = false; location.reload(); });
+$('version').textContent = 'Version ' + VERSION.slice(0, 6) + ', ' + BUILT;
 
 (async () => {
 	const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
 	if (!('DecompressionStream' in window)) missing.push('DecompressionStream');
 	if (missing.length) return failed('this browser is missing ' + missing.join(', '));
-	const patience = new Promise((go) => setTimeout(() => go('late'), 4000));
-	const check = freshen().catch(() => false);
-	let first = await Promise.race([check, patience]);
-	if (first === 'late' && $('what').textContent.startsWith('Downloading')) first = await check;
-	if (first === true) return;
+	if (await freshen().catch(() => false)) return;
+	try { await collect(); } catch (e) {
+		console.error(e);
+		$('what').textContent = 'The download stopped: ' + (e && e.message || e) + '. What has arrived is kept.';
+		$('percent').textContent = '';
+		$('again').hidden = false;
+		return;
+	}
 	engine = new Engine(CONFIG);
 	engine.startGame({
-		onProgress(now, total) { if (total > 0) progress(now / total * 0.9, now < total ? 'Loading game files' : 'Preparing the map'); },
+		onProgress(now, total) { if (total > 0) progress(0.8 + now / total * 0.12, now < total ? 'Loading game files' : 'Preparing the map'); },
 	}).then(() => { watchCard(); progress(0.95, 'Preparing the map'); }, failed);
 })();
 </script>

@@ -35,7 +35,7 @@ var _relight: SubViewport                   # draws the baked light once more wi
 var _relight_look: ShaderMaterial
 var _room: Dictionary = {}                  # free space around the walking routes, measured when it is first needed
 ## Rows of barrels: middle x and z, length and depth.
-const BARRELS: Array[Vector4] = [Vector4(-13.005, 19.62, 2.46, 0.64), Vector4(12.995, 15.62, 2.46, 0.64), Vector4(-6.505, 14.32, 2.46, 0.64), Vector4(6.495, 19.52, 2.46, 0.64), Vector4(-14.45, 21.25, 3.74, 0.64)]
+const BARRELS: Array[Vector4] = [Vector4(-13.005, 19.62, 2.46, 0.64), Vector4(12.995, 15.62, 2.46, 0.64), Vector4(-6.505, 14.32, 2.46, 0.64), Vector4(6.495, 19.52, 2.46, 0.64), Vector4(-1.74, 20.06, 0.64, 3.62)]
 const SEA: float = -1.45     # height of the water
 
 func set_flash(at: Vector3, power: float) -> void:
