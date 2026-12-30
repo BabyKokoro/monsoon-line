@@ -138,6 +138,9 @@ crates('Aisle_stack',-20.2,-18.8,8.35,10.6,2.7); crates('Shed_stack',-14,-12.4,-
 b('Net_rack',-.4,.4,-11.5,-8.6,0,3.0,P['deep'])
 # pier cover
 for x,y in((-13,-18.5),(13,-14.5),(-6.5,-13.2),(6.5,-18.4)): b('Barrelstack',x-1.3,x+1.3,y-.8,y+.8,0,1.35,P['rust'],bev=.1)
+# site B: two rows of low crates, north and west of the place where the C4 is set (numbers 45 and 46 on the plan)
+for x0 in(-8.25,-6.97): crate('Site_crate',x0,x0+1.2,-16.7,-15.7,1.2)
+for y0 in(-19.6,-18.55): crate('Site_crate',-10.1,-9.1,y0,y0+.97,1.2)
 for x in range(-28,29,8): tube('Bollard',(x,-21.4,0),(x,-21.4,.7),.22,P['yel'])
 # lamps on bent arms: where the bulb is, and where the arm leaves the wall
 FIXED=[((-9.25,7.06,4.46),(-9.25,7.7,4.72)),((9.25,7.06,4.46),(9.25,7.7,4.72)),((0,7.02,3.42),(0,7.7,3.66)),((-15,-4.86,2.86),(-15,-5.6,3.06)),((15,-4.86,2.86),(15,-5.6,3.06)),((-9.42,-7.1,2.82),(-10,-7.1,3.04)),((9.42,-7.1,2.82),(10,-7.1,3.04)),((-19.42,-16,2.92),(-20,-16,2.45)),((19.42,-16,2.92),(20,-16,2.45))]

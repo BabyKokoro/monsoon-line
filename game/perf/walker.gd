@@ -17,6 +17,7 @@ var aside: Vector3 = Vector3.ZERO
 var nav: BotNav = null           # given: this one walks where it wants, not along the route
 var slope: Vector3 = Vector3.ZERO   # how steep the floor is, seen from the body: metres up for each metre
 var lunge: float = 0.0           # metres that the weight is over the front foot, or behind it
+var kneel: float = 0.0           # 1: the right knee is on the ground, and that foot stands on its toes
 var split: float = 0.0           # metres that the left foot stands further ahead than the middle, and the right one further back
 var map: SpiceDepot             # given: this one has a solid body and never enters a thing
 const FULL: float = 34.0         # metres up to which the legs move in every frame
@@ -336,6 +337,8 @@ func stride(by: Vector3, delta: float) -> void:
 			lift = (lerpf(0.07, 0.22, run) + 0.12 * sprint) * pow(sin(PI * pow(k, 0.85)), 1.25) * (1.0 - 0.25 * k)
 			tip = lerpf(leave, land, smoothstep(0.1, 0.9, k)) + 0.45 * run * sin(PI * minf(k / 0.65, 1.0))
 		tip *= go * (way.z if way.z > 0.0 else way.z * 0.35) * (1.0 - 0.55 * sprint * minf(1.0, other * 3.0))   # a fast step back or aside lands flatter
+		if side == 1:
+			tip += 1.05 * kneel
 		var ankle: Vector3 = _rest["foot" + s]
 		var ground: Vector3 = frame * Vector3(lerpf(ankle.x, out * wide, go) + way.x * z * go, 0.0, ankle.z + way.z * z * go + out * split * (1.0 - go))
 		ground = frame.inverse() * (ground + _hold_foot(side, u, stay, ground, turned, go))

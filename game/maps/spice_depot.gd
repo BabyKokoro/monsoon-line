@@ -43,7 +43,18 @@ func set_flash(at: Vector3, power: float) -> void:
 		m.set_shader_parameter("flash", Vector4(at.x, at.y, at.z, power))
 
 ## The two places for the C4: middle and half its length and depth. Both are a little nearer to the base of the Counter Terrorists, who guard them.
-const SITES: Dictionary = {"A": Rect2(-17.0, -17.0, 6.0, 4.0), "B": Rect2(-18.6, 11.4, 5.2, 5.2)}
+const SITES: Dictionary = {"A": Rect2(-17.0, -17.0, 6.0, 4.0), "B": Rect2(-9.1, 16.9, 4.6, 4.3)}
+
+## Sprayed on the walls where a way parts: about where on the wall, the way out of the wall, the letter, and the side that the arrow points to for
+## somebody who looks at it (-1 left, 1 right).
+const SIGNS: Array = [
+	[Vector3(23.2, 1.65, -1.3), Vector3.RIGHT, "A", 1], [Vector3(23.2, 1.65, 1.0), Vector3.RIGHT, "B", -1], [Vector3(22.6, 1.65, -15.0), Vector3.RIGHT, "A", -1],
+	[Vector3(-23.2, 1.65, -1.3), Vector3.LEFT, "A", -1], [Vector3(-23.2, 1.65, 1.0), Vector3.LEFT, "B", 1], [Vector3(-22.6, 1.65, -15.0), Vector3.LEFT, "A", 1],
+	[Vector3(-4.5, 1.65, -7.7), Vector3.BACK, "A", -1], [Vector3(4.5, 1.65, -7.7), Vector3.BACK, "A", -1], [Vector3(-19.0, 1.65, -7.7), Vector3.BACK, "A", -1],
+	[Vector3(16.6, 1.65, -8.3), Vector3.FORWARD, "A", 1], [Vector3(-14.0, 1.65, -8.3), Vector3.FORWARD, "B", -1],
+	[Vector3(-3.0, 1.65, 5.6), Vector3.FORWARD, "B", 1], [Vector3(0.0, 1.65, -1.8), Vector3.FORWARD, "B", 1],
+	[Vector3(-20.0, 1.65, 13.0), Vector3.RIGHT, "A", 1], [Vector3(20.0, 1.65, 13.0), Vector3.LEFT, "A", -1], [Vector3(10.4, 1.65, 12.1), Vector3.RIGHT, "B", -1]]
+const SIGN_SIZE: Vector2 = Vector2(1.75, 1.05)
 
 static func site_at(at: Vector3) -> String:
 	for name: String in SITES:
@@ -82,6 +93,44 @@ func _paint_sites() -> void:
 		node.material_override = look
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
+
+## All signs are one mesh with one picture, and each point has the light of the wall behind it.
+func _paint_signs() -> void:
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var wide: int = 6
+	var high: int = 4
+	var first: int = 0
+	for s: Array in SIGNS:
+		var out: Vector3 = s[1]
+		var right: Vector3 = Vector3.UP.cross(out)
+		var cell: Vector2 = Vector2(0.0 if s[3] < 0 else 0.5, 0.0 if s[2] == "A" else 0.5)
+		for r: int in high + 1:
+			for c: int in wide + 1:
+				var k: Vector2 = Vector2(float(c) / wide, float(r) / high)
+				var at: Vector3 = (s[0] as Vector3) + right * (k.x - 0.5) * SIGN_SIZE.x + Vector3.UP * (0.5 - k.y) * SIGN_SIZE.y
+				var hit: Dictionary = space.intersect_ray(Ray.make(at + out * 0.9, at - out * 0.5))
+				if not hit.is_empty():
+					at = (hit["position"] as Vector3) + out * 0.012
+				tool.set_color(light_at(hit) * 0.5)
+				tool.set_uv(cell + k * 0.5)
+				tool.add_vertex(at)
+		for r: int in high:
+			for c: int in wide:
+				var i: int = first + r * (wide + 1) + c
+				for v: int in [i, i + 1, i + wide + 1, i + 1, i + wide + 2, i + wide + 1]:
+					tool.add_index(v)
+		first += (wide + 1) * (high + 1)
+	var look: ShaderMaterial = ShaderMaterial.new()
+	look.shader = load("res://shaders/paint.gdshader")
+	look.set_shader_parameter("paint", load("res://assets/signs.png"))
+	var node: MeshInstance3D = MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.material_override = look
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.name = "Signs"
+	add_child(node)
 
 ## What people call the place where someone stands.
 static func zone_at(at: Vector3) -> String:
@@ -507,6 +556,7 @@ func _ready() -> void:
 	_add_glass(sky_map)
 	_add_halos()
 	_add_ramps()
+	get_tree().physics_frame.connect(_paint_signs, CONNECT_ONE_SHOT)
 	get_tree().physics_frame.connect(_paint_sites, CONNECT_ONE_SHOT)   # the floor can be asked from the next step on
 	_add_quay()
 

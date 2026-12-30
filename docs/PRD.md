@@ -57,7 +57,7 @@ Scope ini besar, jadi dibagi menjadi tiga rilis yang masing-masing harus bisa di
 - Multiplayer daring, akun internet, atau pembelian dengan uang sungguhan.
 - Map kedua, kendaraan, dan versi Android.
 - Mode Deathmatch (semua melawan semua). Titik munculnya nanti jauh dari musuh. Dikerjakan setelah R1.
-- Mode Bomb. C4 sudah bisa dipasang di training, tetapi modenya dikerjakan setelah R3.
+- Mode Bomb Mission belum masuk R1. C4 sudah bisa dipasang di training, dan modenya dikerjakan langsung setelah Team Deathmatch, sebelum lobby (keputusan 186). Aturannya di [Bomb_Mission.md](Bomb_Mission.md).
 - Nama, map, model, tekstur, suara, atau antarmuka dari game lain.
 
 Ide di luar daftar ini masuk Roadmap.md, bukan langsung dikerjakan.

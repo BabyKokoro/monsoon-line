@@ -36,6 +36,7 @@ var _capsule: CapsuleShape3D = CapsuleShape3D.new()
 var _shape: CollisionShape3D = CollisionShape3D.new()
 var _was_on_floor: bool = true
 var _tuck: float = 0.0
+var _slow: float = 0.0
 var _pace: float = RUN
 const TUCK: float = 0.35      # crouching in the air pulls the feet up this far
 
@@ -63,7 +64,9 @@ func _physics_process(delta: float) -> void:
 		move = Vector2.ZERO
 		want_jump = false
 	var crouched: bool = want_crouch or kneeling or (_capsule.height < 1.7 and _roof_above())
-	_capsule.height = move_toward(_capsule.height, 1.25 if crouched else 1.8, delta * 5.0)
+	# Down on the knee and up again takes longer than a quick crouch.
+	_slow = 0.6 if kneeling else maxf(0.0, _slow - delta)
+	_capsule.height = move_toward(_capsule.height, 1.25 if crouched else 1.8, delta * (5.0 if _slow <= 0.0 else 1.5))
 	_shape.position.y = _capsule.height * 0.5
 	eye = _capsule.height - 0.11
 	# The pace is set on the ground: pulling the knees up in the air does not slow a running jump.

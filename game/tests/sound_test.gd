@@ -59,6 +59,8 @@ func _balance() -> void:
 	var shot: Dictionary = {}
 	for id: String in SoundBank.SHOT:
 		shot[id] = await _peak(func() -> void: bank.own("shot_" + id, SoundBank.SHOT[id], 0.0))
+	var body: float = await _peak(func() -> void: bank.own("own_hit", SoundBank.LANDED, 0.0))
+	var head: float = await _peak(func() -> void: bank.own("own_head", SoundBank.LANDED_HEAD, 0.0))
 	var hit: float = await _peak(func() -> void: bank.own("hurt", SoundBank.OWN_HIT))
 	var cry: float = await _peak(func() -> void: bank.own("grunt_hurt", SoundBank.OWN_CRY))
 	var fall: float = await _peak(func() -> void: bank.at("grunt_fall", Vector3(0, 0, -5), SoundBank.CRY_FALL, 5.0, 38.0))
@@ -74,6 +76,8 @@ func _balance() -> void:
 	var radio: float = await _peak(func() -> void: voices.over_radio("george", "kill", 0, true))
 	print("  shots %s  own hit %.1f  own cry %.1f  a fall at 5 m %.1f  MP5 at 10 m %.1f  AKM at 30 m %.1f  commentator %.1f, %.1f, %.1f and %.1f  radio %.1f" % [shot, hit, cry, fall, near, far, host, firm, mass, rare, radio])
 	var least: float = shot.values().min()
+	print("  a round that lands: body %.1f, head %.1f" % [body, head])
+	check("the shooter hears a round that lands: softer than any shot of his, louder than the cry", maxf(body, head) < least - 0.5 and minf(body, head) > cry + 1.5)
 	check("every shot of the player is at least 5 dB louder than any cry", least > maxf(maxf(hit, cry), fall) + 5.0)
 	check("a shot at 10 m is louder than somebody who falls at 5 m", near > fall)
 	check("a rifle can be heard over 30 m", far > -32.0)

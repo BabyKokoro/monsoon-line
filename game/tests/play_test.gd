@@ -79,6 +79,7 @@ func _run() -> void:
 	await _solid_world()
 	await _friends_and_blasts()
 	await _living_people()
+	_signs()
 	await _charge()
 	await _trial()
 	quit(1 if failed > 0 else 0)
@@ -229,10 +230,13 @@ func _shooting() -> void:
 	p.elevation = rad_to_deg(atan2(1.15 - p.eye, 25.0))
 	w.trigger = true
 	var ticks: int = 0
+	scene.sounds._last.erase("own_hit")
 	while t.down < 0.0 and ticks < 120:
 		await physics_frame
 		ticks += 1
 	w.trigger = false
+	await frames(8)
+	check("the shooter hears his rounds go into the body", scene.sounds._last.has("own_hit"))
 	check("a standing burst takes the target down (%.2f s)" % (ticks / 60.0), t.down >= 0.0)
 	check("recoil lifted the aim while firing", w.recoil.y > 0.2)
 	await frames(90)
@@ -1597,6 +1601,32 @@ func _living_people() -> void:
 	check("without the uniform the shirt and the arms are seen", v._under["Uniform"].visible and not v._under["Trousers"].visible and not v.pieces["Uniform"].visible)
 	v.show_piece("Body")
 	check("the body alone, with its head", v._under["Boots"].visible and v.pieces["Head"].visible and not v.pieces["Vest"].visible)
+	# The C4 is set, as the others see it.
+	v.plant()
+	var bent: float = 0.0
+	var lowest: float = 9.0
+	var bowed: float = 0.0
+	var jump: float = 0.0
+	var last: Vector3 = Vector3.INF
+	var flat: Transform3D
+	while v.planting and v.planting.time < v.planting.needs + Planting.RISE:
+		await process_frame
+		var bones: Skeleton3D = v.who.skeleton
+		for arm: String in ["l", "r"]:
+			bent = maxf(bent, Hold.wrist_bend(bones, arm))
+		var hand: Vector3 = v.who.global_transform.affine_inverse() * bones.global_transform * bones.get_bone_global_pose(bones.find_bone("hand_r")).origin
+		if last.is_finite():
+			jump = maxf(jump, hand.distance_to(last))
+		last = hand
+		var skull: Vector3 = v.who.global_transform.affine_inverse() * bones.global_transform * bones.get_bone_global_pose(bones.find_bone("head")).origin
+		lowest = minf(lowest, skull.y)
+		bowed = maxf(bowed, skull.z)
+		flat = v.planting.case.transform
+	check("in the viewer somebody kneels to set the C4 (head at %.2f m, %.2f m ahead), the wrists bend %.0f degrees at most and the hands stay on it (%.1f cm)" % [lowest, bowed, bent, v.planting.worst * 100.0], lowest < 0.95 and bowed > 0.25 and bent < 30.0 and v.planting.worst < 0.015)
+	check("no hand jumps: %.1f cm in one picture at most" % (jump * 100.0), jump < 0.05)
+	check("the case stands flat on the floor", absf((flat * v.planting.case.mesh.get_aabb()).position.y) < 0.01 and flat.basis.y.normalized().dot(v.planting.lies().basis.y.normalized()) > 0.9999)
+	await frames(90)
+	check("then the body stands with the C4 in its hands again", v.planting == null and v.holds == "c4" and v.held.visible and v.who.sink == 0.0)
 	v.closed.emit()
 	check("the viewer closes", not v.visible)
 
@@ -1630,7 +1660,20 @@ func _charge() -> void:
 		var kneels: bool = scene.player.eye < 1.3 and scene.player.position.distance_to(here) < 0.05
 		w.trigger = false
 		scene.player.move = Vector2.ZERO
-		await frames(60)
+		# The hands go back in one calm move: no turning round on the way, and nothing that jumps.
+		var was: Vector3 = Vector3.ZERO
+		var last: Vector3 = w._right_now.at.origin
+		var turns: int = 0
+		var most: float = 0.0
+		for i: int in 60:
+			await process_frame
+			var step: Vector3 = w._right_now.at.origin - last
+			last = w._right_now.at.origin
+			most = maxf(most, step.length())
+			if step.length() > 0.0006 and was.length() > 0.0006 and step.dot(was) < 0.0:
+				turns += 1
+			was = step
+		check("the hand goes back without a tremor: it turns round %d times, and %.1f cm in one picture at most" % [turns, most * 100.0], turns == 0 and most < 0.03)
 		check("site %s: half set (%.0f%%), kneeling on the spot, and letting go gives it up" % [site, half * 100.0], half > 0.3 and half < 0.7 and kneels and scene.charge == null and w._plant == 0.0 and w.has("c4") and not scene.player.kneeling)
 		w.trigger = true
 		var time: float = 0.0
@@ -1665,7 +1708,94 @@ func _charge() -> void:
 		var offered: bool = scene.hud.offer.contains("C4")
 		check("E takes it back", offered and scene.take_aimed() and scene.charge == null and w.has("c4") and w.current == "c4")
 		await frames(45)
+	await _charge_dropped()
 	scene.respawn()
+
+## G drops the C4, it waits for ever, no bot wants it, E takes it, and it stays where its carrier goes down.
+func _charge_dropped() -> void:
+	var w: Weapons = scene.weapons
+	scene.respawn()
+	scene.player.position = Vector3(-17.0, 0.1, -4.6)
+	scene.player.elevation = -20.0
+	scene._swap("c4")
+	await frames(45)
+	var guns: int = scene._pickups.size()
+	check("G drops the C4, and the gun comes up", w.drop() and not w.has("c4") and w.is_gun() and scene.loose != null)
+	await frames(120)
+	var box: Pickup = scene.loose
+	check("it lies flat on the ground %.3f m high, and the small map shows where" % box.global_position.y, box.resting and box._model.global_basis.y.y > 0.999 and box.global_position.y > 0.02 and box.global_position.y < 0.12 and scene.hud.minimap.charge == box)
+	check("it is not one of the guns that bots look for", scene.guns_on_ground().size() == guns and not scene.guns_on_ground().has(box))
+	box.age = Pickup.KEEP * 3.0
+	for i: int in Practice.ON_GROUND + 2:
+		scene.put_down("tern", 1, 1, Transform3D(Basis.IDENTITY, Vector3(-14.0, 0.5, -4.0)), Vector3.ZERO)
+	await frames(30)
+	check("it does not disappear with time, and not under many guns", is_instance_valid(box) and scene.loose == box)
+	for q: Pickup in scene._pickups.duplicate():
+		scene._pickups.erase(q)
+		q.queue_free()
+	await _look_at_floor(box.global_position)
+	var offered: bool = scene.hud.offer.contains("C4")
+	check("E takes it, and it is in the hands", offered and scene.take_aimed() and scene.loose == null and w.current == "c4" and w.has("c4"))
+	await frames(45)
+	# Down with it in the bag.
+	scene.player.position = Vector3(-17.0, 0.1, -4.6)
+	scene._swap("ironhorn")
+	await frames(30)
+	scene.safe = 0.0
+	scene.hurt_player(500.0)
+	await frames(90)
+	check("whoever goes down leaves it there", scene.loose != null and scene.loose.resting and scene.loose.global_position.distance_to(Vector3(-17.0, 0.0, -4.6)) < 1.6)
+	scene.respawn()
+	await frames(5)
+	check("and has none in the next life", not w.has("c4") and scene.loose != null)
+	# The sea gives it back.
+	scene.loose.global_position = Vector3(0.0, SpiceDepot.SEA + 0.2, 60.0)
+	scene.loose.resting = false
+	scene.loose.speed = Vector3(0, -3, 0)
+	await frames(30)
+	check("the sea gives it back", scene.loose == null and w.has("c4") and scene.charge == null)
+
+func _look_at_floor(what: Vector3) -> void:
+	scene.player.position = what * Vector3(1, 0, 1) + Vector3(1.0, 0.1, 0.0)
+	await frames(3)
+	var to: Vector3 = what - scene.camera.global_position
+	scene.player.elevation = rad_to_deg(atan2(to.y, Vector2(to.x, to.z).length()))
+	scene.player.heading = rad_to_deg(atan2(to.x, -to.z))
+	await frames(5)
+
+## Every sprayed arrow points to the side where the shortest way to its letter goes, and lies on a wall from corner to corner.
+func _signs() -> void:
+	var nav: BotNav = scene.squad.nav
+	var space: PhysicsDirectSpaceState3D = scene.get_world_3d().direct_space_state
+	var wrong: Array[String] = []
+	var letters: Dictionary = {"A": 0, "B": 0}
+	for s: Array in SpiceDepot.SIGNS:
+		var out: Vector3 = s[1]
+		var right: Vector3 = Vector3.UP.cross(out)
+		letters[s[2]] += 1
+		for x: float in [-0.5, 0.0, 0.5]:
+			for y: float in [-0.5, 0.5]:
+				var at: Vector3 = (s[0] as Vector3) + right * x * SpiceDepot.SIGN_SIZE.x * 0.96 + Vector3.UP * y * SpiceDepot.SIGN_SIZE.y * 0.96
+				var hit: Dictionary = space.intersect_ray(Ray.make(at + out * 0.6, at - out * 0.3))
+				if hit.is_empty() or absf(((hit["position"] as Vector3) - (s[0] as Vector3)).dot(out)) > 0.12:
+					wrong.append("%s at %s hangs over" % [s[2], s[0]])
+		var from: Vector3 = nav.place(nav.nearest((s[0] as Vector3) * Vector3(1, 0, 1) + out * 1.6))
+		var c: Vector2 = (SpiceDepot.SITES[s[2]] as Rect2).get_center()
+		var gone: float = 0.0
+		var last: Vector3 = from
+		var side: float = 0.0
+		for p: Vector3 in nav.way(from, Vector3(c.x, 0, c.y)):
+			var step: Vector3 = p - last
+			var part: float = minf(step.length(), 5.0 - gone)
+			if step.length() > 0.001:
+				last += step.normalized() * part
+			gone += part
+			side = (last - from).dot(right)
+			if gone >= 4.99:
+				break
+		if side * float(s[3]) < 1.0:
+			wrong.append("%s at %s: the way goes %.1f m to the right" % [s[2], s[0], side])
+	check("all %d sprayed signs lie on a wall and point the right way %s" % [SpiceDepot.SIGNS.size(), wrong], wrong.is_empty() and letters["A"] >= 5 and letters["B"] >= 5)
 
 ## The trial version: ghost mode, all characters, and people who walk round the player.
 func _trial() -> void:

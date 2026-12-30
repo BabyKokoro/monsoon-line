@@ -58,6 +58,8 @@ Terakhir diperbarui: 30 Desember 2026
 
 - C4 di Training (2D2b): pasang di lokasi A atau B, berlutut, mengetik empat tombol, dan bisa diambil lagi. Bot memegang empat wilayah map, semua jenis bot naik ke loteng, menoleh dan bereaksi pada musuh di dekatnya, serta memakai smoke dan decoy. Shotgun menjangkau sedikit lebih jauh. Radio Luo Tieshan dan Wei Zhentao tidak lagi melayang.
 
+- Penyempurnaan C4 (2D2b+): lokasi B pindah ke E9 dengan peti rendah, tanda arah A dan B di dinding, tulisan tombol, animasi memasang yang mengalir untuk pemain dan seluruh tubuh (tombol Plant C4 di Fighters), tangan yang tidak bergetar saat batal, C4 yang bisa dijatuhkan dan diambil, serta suara peluru yang mengenai badan dan kepala. Aturan Bomb Mission dicatat lengkap di [Bomb_Mission.md](Bomb_Mission.md).
+
 ## Belum ada
 
 - Perapian kode. Baru modelnya dan fps yang pernah diringankan.
@@ -66,9 +68,9 @@ Terakhir diperbarui: 30 Desember 2026
 
 ## Berikutnya
 
-1. Bot tingkat Legend dan taktik baru (2D2L), lihat keputusan 161 dan 162.
-2. Update 3 bagian kedua (2D2b): pasang C4 di Training, radio Luo Tieshan yang melayang sekitar 8 cm, serta bot yang memakai smoke dan decoy.
-3. Sesi khusus inspect per senjata.
+1. Perapian kode tanpa perubahan yang terlihat (2D2c).
+2. Team Deathmatch.
+3. Bomb Mission.
 
 Graphics check di laptop acuan perlu diulang untuk melihat hasil Bagian A.
 

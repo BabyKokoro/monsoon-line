@@ -38,7 +38,6 @@ const HANDLING: Dictionary = {
 	"parrot": {"kind": "throw", "draw": "draw_pistol"},
 	"c4": {"kind": "plant", "draw": "draw_shotgun"},
 }
-const KEYS: Array[float] = [0.27, 0.37, 0.47, 0.57, 0.66]   # of the time to set the C4: four keys, and then it is armed
 const SLASH: float = 0.52       # seconds for one cut
 const STAB: float = 0.62        # seconds for a stab, before the arm rests
 const PIN: float = 0.62         # seconds to pull the pin
@@ -81,6 +80,14 @@ var site_here: Callable = func() -> String: return ""   # the place for the C4 w
 var charge_free: Callable = func() -> bool: return true   # false while the C4 lies on the floor
 var _plant: float = 0.0         # seconds of work on the C4 so far; it runs back when the player lets go
 var _planting: bool = false
+var _give_up: float = 0.0        # 1: just given up, 0: both hands are back
+var _from_place: Transform3D = Transform3D.IDENTITY
+var _from_left: ViewHands.Pose
+var _from_right: ViewHands.Pose
+var charge_place: Callable = func() -> Transform3D: return Transform3D.IDENTITY   # where the case will stand in the world
+var _floor_at: Transform3D = Transform3D.IDENTITY
+var _floor_known: bool = false
+var stoop: float = 0.0           # how far the player bends over the case
 var _keys_down: int = 0
 var code: String = "0000"        # what is typed this time
 var _display: MeshInstance3D = MeshInstance3D.new()
@@ -155,7 +162,6 @@ func _ready() -> void:
 		_views[id] = holder
 		_meta[id] = _meta[file]
 		if _meta[id].has("screen"):
-			_display.material_override = Charge.display_look()
 			_display.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			holder.add_child(_display)
 			_show_code("----")
@@ -226,16 +232,18 @@ func _let_everything_go() -> void:
 	_stop_planting()
 	_plant = 0.0
 
-## Main weapon 0, secondary weapon 1. Only these two can be dropped.
+## Main weapon 0, secondary weapon 1. Only these two and the C4 can be dropped.
 static func slot_of(id: String) -> int:
 	return {"Main": 0, "Second": 1}.get(Items.weapon(id).get("slot", ""), -1)
 
 ## Lets go of the gun in the hands. The slot stays empty until another gun is picked up.
 func drop() -> bool:
-	if not is_gun() or locked or not carried.has(current):
+	var bomb: bool = current == "c4" and has("c4")
+	if not (is_gun() or bomb) or locked or not carried.has(current):
 		return false
 	var id: String = current
-	carried[slot_of(id)] = ""
+	if not bomb:   # its place in the bag stays, for when it is taken again
+		carried[slot_of(id)] = ""
 	dropped.emit(id, int(ammo[id]), int(reserve[id]))
 	ammo[id] = 0
 	reserve[id] = 0
@@ -407,8 +415,15 @@ func aim_elevation() -> float:
 func _place_camera(delta: float) -> void:
 	if apart:
 		return
-	camera.global_position = player.global_position + Vector3.UP * player.eye
-	camera.global_basis = Basis(Vector3.UP, -deg_to_rad(aim_heading())) * Basis(Vector3.RIGHT, deg_to_rad(aim_elevation())) * Basis.from_euler(shake)
+	# Whoever sets the C4 bends over it, and straightens up again without haste.
+	var bow: float = Planting.stoop(_plant / float(data["plant"])) if _planting else 0.0
+	stoop = lerpf(stoop, bow, 1.0 - exp(-delta * (16.0 if _planting else 6.5)))
+	if stoop < 0.001:
+		stoop = 0.0
+	var about: Basis = Basis(Vector3.UP, -deg_to_rad(aim_heading()))
+	var look: float = lerpf(aim_elevation(), lerpf(-8.0, -41.0, sqrt(stoop)), 0.92 * smoothstep(0.0, 0.55, stoop))
+	camera.global_position = player.global_position + Vector3.UP * (player.eye - 0.20 * stoop) - about.z * 0.12 * stoop
+	camera.global_basis = about * Basis(Vector3.RIGHT, deg_to_rad(look)) * Basis.from_euler(shake)
 	var closest: float = 13.0 if data["class"] == "Sniper" else 44.0
 	camera.fov = lerpf(60.0, closest, smoothstep(0.0, 1.0, aim))
 
@@ -599,20 +614,25 @@ func _hand_item(delta: float) -> void:
 ## The fire button held down on one of the two places: kneel, four keys, and the case goes to the floor. Letting go gives it up.
 func _work_on_charge(delta: float) -> void:
 	var needs: float = data["plant"]
+	_give_up = maxf(0.0, _give_up - delta / Planting.GIVE_UP)
 	if not trigger:
 		_asked = false
-	if trigger and not locked and _swap <= 0.0 and int(ammo[current]) > 0 and not (site_here.call() as String).is_empty():
+	if trigger and not locked and _swap <= 0.0 and _give_up <= 0.0 and int(ammo[current]) > 0 and not (site_here.call() as String).is_empty():
 		if not _planting:
 			code = "%04d" % rng.randi_range(0, 9999)
+			_plant = 0.0
+			_floor_known = false
 		_planting = true
 		player.kneeling = true
 		_plant += delta
 		var step: int = 0
-		for at: float in KEYS:
+		for at: float in Planting.KEYS:
 			step += 1 if _plant > at * needs else 0
 		if step > _keys_down:
 			keyed.emit(step)
 		_keys_down = maxi(_keys_down, step)
+		if _plant > Planting.PUT * needs and _plant - delta <= Planting.PUT * needs:
+			sound.emit("c4_down", -9.0)
 		_show_code(code.left(mini(_keys_down, 4)).rpad(4, "-"))
 		if _plant >= needs:
 			var site: String = site_here.call()
@@ -623,19 +643,36 @@ func _work_on_charge(delta: float) -> void:
 			_show_code("----")
 			previous()
 		return
-	if trigger and not _asked and not locked and _swap <= 0.0:
+	if trigger and not _asked and not locked and _swap <= 0.0 and _give_up <= 0.0:
 		_asked = true
 		no_site.emit()
 	_stop_planting()
-	_plant = maxf(0.0, _plant - delta * 5.0)
 
 func _stop_planting() -> void:
 	if _planting and int(ammo.get("c4", 0)) > 0:
-		_show_code("----")   # given up
+		# Given up: from wherever the hands are now, straight back to the sides of the case.
+		_show_code("----")
+		_give_up = 1.0
+		_plant = 0.0
+		_from_place = (_views["c4"] as Node3D).transform
+		_from_left = _left_now
+		_from_right = _right_now
 	_planting = false
 	_keys_down = 0
 	if player:
 		player.kneeling = false
+
+## Where the case will stand, seen from the eyes. It is asked once, when the case leaves the knee.
+func _floor_seen() -> Transform3D:
+	if not _floor_known:
+		_floor_known = true
+		_floor_at = charge_place.call()
+	var mesh: ArrayMesh = lying_shape("c4")
+	var half: Basis = Basis(Vector3.UP, PI)
+	var turn: Basis = Basis.looking_at(half * _vec(_meta["c4"]["forward"]), half * _vec(_meta["c4"]["up"])).inverse()
+	var middle: Vector3 = (_parts["c4"]["body"] as MeshInstance3D).get_aabb().get_center()
+	var lies: Transform3D = Transform3D(turn * half, Vector3(0.0, Charge.LIFT - mesh.get_aabb().position.y, 0.0) - turn * middle)
+	return camera.global_transform.affine_inverse() * _floor_at * lies
 
 func _show_code(text: String) -> void:
 	if text == _displayed:
@@ -645,19 +682,12 @@ func _show_code(text: String) -> void:
 	_display.mesh = Charge.display(text, _vec(m["screen"]), _vec(m["screen_right"]), _vec(m["screen_up"]))
 
 ## The same display on the case that lies on the floor.
-func lying_code() -> ArrayMesh:
+func lying_code(text: String = code) -> ArrayMesh:
 	var m: Dictionary = _meta["c4"]
 	var half: Basis = Basis(Vector3.UP, PI)
 	var turn: Basis = Basis.looking_at(half * _vec(m["forward"]), half * _vec(m["up"])).inverse()
 	var middle: Vector3 = (_parts["c4"]["body"] as MeshInstance3D).get_aabb().get_center()
-	return Charge.display(code, turn * (half * _vec(m["screen"]) - middle), turn * half * _vec(m["screen_right"]), turn * half * _vec(m["screen_up"]))
-
-## Where a key lies, seen from the one in the middle that the grip was made for: the 8.
-func _key_place(digit: int) -> Vector3:
-	var column: int = 1 if digit == 0 else (digit - 1) % 3
-	var row: int = 3 if digit == 0 else (digit - 1) / 3
-	var m: Dictionary = _meta["c4"]
-	return _vec(m["screen_right"]) * 0.0185 * (column - 1) - _vec(m["screen_up"]) * 0.0170 * (row - 2)
+	return Charge.display(text, turn * (half * _vec(m["screen"]) - middle), turn * half * _vec(m["screen_right"]), turn * half * _vec(m["screen_up"]))
 
 ## 0 to 1 while the C4 is being set.
 func plant_progress() -> float:
@@ -890,6 +920,7 @@ func _place_view(delta: float) -> void:
 	var right: Array = [[0.0, "hold"]]
 	var t: float = 0.0
 	var loose: float = 0.0                  # how far the right hand has let go
+	var setting: float = -1.0               # how far the C4 is set
 	var down: Vector3 = -_vec(_meta[current]["up"]).normalized()
 	var ahead: Vector3 = -_back()
 	if not is_gun():
@@ -900,15 +931,8 @@ func _place_view(delta: float) -> void:
 		if HANDLING[current]["kind"] == "plant":
 			# The left hand keeps the case; one finger of the right hand types, and only that finger goes down.
 			left = [[0.0, "fore"]]
-			t = _plant / float(data["plant"])
-			var off: Vector3 = -down * 0.026
-			right = [[0.0, "hold"], [0.10, "hold"], [KEYS[0] - 0.05, "press", off, "", Vector3(0.03, 0.03, 0.02)]]
-			for i: int in 4:
-				var key: Vector3 = _key_place(int(code[i]))   # the key that then shows on the display
-				right.append([KEYS[i], "press", key])
-				right.append([KEYS[i] + 0.03, "press", key + off * 0.7])
-			right.append([0.80, "hold", Vector3.ZERO, "", Vector3(0.03, 0.02, 0.02)])
-			hands.straight["r"] = lerpf(0.6, 1.0, _there_and_back(t, 0.02, 0.12, 0.66, 0.90))   # forearm, wrist and back of the hand in one line
+			setting = _plant / float(data["plant"])
+			hands.straight["r"] = lerpf(0.6, 1.0, Planting.typing(setting))   # forearm, wrist and back of the hand in one line
 			hands.straight["l"] = 0.6
 		if HANDLING[current]["kind"] == "throw":
 			_parts[current]["body"].visible = not _let_go
@@ -1019,6 +1043,11 @@ func _place_view(delta: float) -> void:
 	var pivot: Vector3 = GRIP if is_gun() else _vec(_meta[current]["middle"])
 	place.origin += place.basis * (pivot - twist * pivot)
 	place.basis = place.basis * twist
+	if setting > Planting.PUT_FROM:
+		var down_to: float = Planting.put(setting)
+		place = place.interpolate_with(_floor_seen(), down_to)
+	elif _give_up > 0.0 and current == "c4":
+		place = _from_place.interpolate_with(place, Planting.soft(1.0, 0.0, _give_up))
 	view.transform = place
 	_burn()
 	# The turned bolt takes the hand along by its knob; the wrist only follows a little.
@@ -1034,14 +1063,38 @@ func _place_view(delta: float) -> void:
 	_right_now = hands.squeezed(_hand_at(right, t, grips, followed), _press)
 	if loose > 0.0:
 		_right_now = hands.opened(_right_now, loose * 0.8)
-	hands.put("r", _right_now.moved(place))
+	if setting >= 0.0:
+		_right_now = _typing_hand(setting, grips)
+	hands.put("r", _off_case(_right_now, setting, Vector3(0.10, -0.16, 0.30)).moved(place))
 	if left[0][1] == "":
 		left = [[0.0, "ring", AWAY]]
 		grips = hands.grips["grenade"]
 	_left_now = _hand_at(left, t, grips, followed)
+	if setting >= 0.0 and _give_up > 0.0:
+		var back: float = Planting.soft(1.0, 0.0, _give_up)
+		_right_now = hands.blend(_from_right, _right_now, back, Vector3.ZERO, 0.0)
+		_left_now = hands.blend(_from_left, _left_now, back, Vector3.ZERO, 0.0)
+		hands.put("r", _right_now.moved(place))
 	# A free left hand hangs beside the view and does not move with the other one.
 	var free: bool = left.size() == 1 and left[0].size() > 2 and left[0][2] == AWAY
-	hands.put("l", _left_now.moved(hip if free else place))
+	hands.put("l", _off_case(_left_now, setting, Vector3(-0.10, -0.16, 0.30)).moved(hip if free else place))
+
+## The case stands on the floor: the fingers open, and the hands come back to the body.
+func _off_case(hand: ViewHands.Pose, s: float, to: Vector3) -> ViewHands.Pose:
+	if s <= Planting.PUT:
+		return hand
+	var k: float = Planting.let_go(s)
+	var p: ViewHands.Pose = hands.opened(hand, minf(1.0, k * 2.0) * 0.7)
+	p.at.origin += to * k * k + Vector3(signf(to.x) * 0.03, 0.0, 0.0) * minf(1.0, k * 2.5)
+	return p
+
+## The right hand while the C4 is set: from the side of the case over to the keys, along them, back, and off.
+func _typing_hand(s: float, grips: Dictionary) -> ViewHands.Pose:
+	var m: Dictionary = _meta["c4"]
+	var at: Vector3 = Planting.finger(s, code)
+	var key: Vector3 = _vec(m["screen_right"]) * at.x * Planting.STEP.x + _vec(m["screen_up"]) * at.y * Planting.STEP.y + _vec(m["up"]) * at.z
+	var typed: ViewHands.Pose = (grips["press"] as ViewHands.Pose).moved(Transform3D(Basis.IDENTITY, key))
+	return hands.blend(grips["hold"], typed, Planting.typing(s), Vector3(0.022, 0.030, 0.012), 0.35)
 
 ## Which grip a hand has at this moment, on its way from one key to the next.
 func _hand_at(keys: Array, t: float, grips: Dictionary, followed: Dictionary) -> ViewHands.Pose:
@@ -1107,8 +1160,8 @@ func _item_pose() -> Array:
 	if HANDLING[current]["kind"] == "plant":
 		var held: Vector3 = Vector3(0.010, 0.030, -0.045)
 		var s: float = _plant / float(data["plant"])
-		return [breath + _path(s, [[0.0, held], [0.14, Vector3(-0.005, 0.058, -0.020)], [0.70, Vector3(-0.005, 0.058, -0.020)], [0.78, Vector3(0.0, 0.050, -0.030)], [1.0, Vector3(0.0, -0.300, -0.090)]]),
-			_path(s, [[0.0, Vector3(-0.10, 0.0, 0.0)], [0.14, Vector3(0.06, 0.0, 0.0)], [0.70, Vector3(0.06, 0.0, 0.0)], [1.0, Vector3(-0.42, 0.0, 0.0)]])]
+		var near: float = Planting.soft(0.0, 0.20, s)
+		return [breath + held.lerp(Vector3(-0.005, 0.066, -0.020), near), Vector3(lerpf(-0.10, 0.06, near), 0.0, 0.0)]
 	var low: float = -0.75 if _lob else 1.0
 	var cocked: Vector3 = Vector3(0.045, 0.085 * low, 0.095)
 	var turned: Vector3 = Vector3(0.55 * low, -0.15, -0.10)
@@ -1182,7 +1235,7 @@ func _path(t: float, keys: Array) -> Vector3:
 func _even(a: float, b: float) -> float:
 	return 2.0 * a * b / (a + b) if a * b > 0.0 else 0.0
 
-func _vec(a: Array) -> Vector3:
+static func _vec(a: Array) -> Vector3:
 	return Vector3(a[0], a[1], a[2])
 
 func show_all(on: bool) -> void:

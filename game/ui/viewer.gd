@@ -25,6 +25,7 @@ var pieces: Dictionary = {}     # name -> node
 var who: PerfWalker
 var holds: String = ""          # the weapon in the hands; "-" for the one the character came with
 var held: MeshInstance3D
+var planting: PlantBody = null  # the C4 is being set
 var _again: int = 0             # frames in which the arms are set once more
 var _choice: OptionButton = OptionButton.new()
 var _offers: Array[String] = []
@@ -171,6 +172,7 @@ func _build_panels() -> void:
 	_choice.add_item("Empty hands")
 	_choice.item_selected.connect(func(i: int) -> void: hold(_offers[i]))
 	row.add_child(_choice)
+	row.add_child(_button("Plant C4", plant))
 	row.add_child(_button("Whole body", func() -> void: whole()))
 	row.add_child(_button("Face", func() -> void: face()))
 	row.add_child(_button("Back", func() -> void: closed.emit()))
@@ -224,6 +226,8 @@ func show_person(which: String) -> void:
 	id = which
 	alone = ""
 	taken_off.clear()
+	if planting:
+		_planted()
 	if who:
 		who.queue_free()
 	who = PerfWalker.new()
@@ -366,8 +370,22 @@ func _loose_things() -> void:
 			sorted[n] = pieces[n]
 	pieces = sorted
 
+## Down on one knee and up again, as the others see it in the game.
+func plant() -> void:
+	hold("c4")
+	whole()
+	held.visible = false
+	planting = PlantBody.new()
+	planting.begin(who, held.material_override)
+
+func _planted() -> void:
+	planting.end()
+	planting = null
+
 ## Another weapon for the hands. The arms and the fingers close around it.
 func hold(item: String) -> void:
+	if planting:
+		_planted()
 	holds = item
 	_choice.select(_offers.find(item))
 	if held:
@@ -468,8 +486,15 @@ func _process(delta: float) -> void:
 	_shown_spread = lerpf(_shown_spread, spread, quick)
 	_shown_far = lerpf(_shown_far, far + 1.5 * spread * (1.0 if alone.is_empty() else 0.0), quick)
 	who.rotation.y = lerp_angle(who.rotation.y, turn, quick)
-	who.stride(Vector3.ZERO, delta)
-	if _again > 0:
+	if planting:
+		held.visible = false
+		if planting.time > planting.needs + Planting.RISE + 0.9:   # a moment with empty hands, and then it is there again
+			hold("c4")
+		else:
+			planting.tick(delta)
+	else:
+		who.stride(Vector3.ZERO, delta)
+	if _again > 0 and planting == null:
 		_again -= 1
 		Hold.take(who.skeleton, holds)
 	for n: String in pieces:
