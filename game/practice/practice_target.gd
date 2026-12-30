@@ -149,7 +149,9 @@ func _go(delta: float) -> void:
 	nav = brain.squad.nav
 	glide(Vector3(velocity.x, 0.0, velocity.z) * delta)
 	nav = null
-	position.y = move_toward(position.y, 0.0, delta * 1.5)
+	var floor: float = brain.squad.nav.floor_at(position)
+	position.y = move_toward(position.y, floor, delta * (6.0 if floor > 0.0 or position.y > 0.3 else 1.5))
+	slope = Basis(Vector3.UP, rotation.y).inverse() * Vector3(brain.squad.nav.grade_at(position), 0.0, 0.0)
 	# The body stands turned to the right of where the gun points.
 	var want: float = brain.facing() - arms.turned()
 	rotation.y = lerp_angle(rotation.y, want, 1.0 - exp(-delta * (11.0 if arms.aim > 0.3 else 8.0)))

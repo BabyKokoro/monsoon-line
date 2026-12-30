@@ -1,6 +1,7 @@
 extends SceneTree
 ## Second half of making game/assets/nav.json, after tools/blender/export_nav.py: takes out every cell where a body does not fit between the solid
-## things of the real game, such as thin posts, and writes the file again.
+## things of the real game, such as thin posts, adds the loft with its two ramps, chooses the places from where a marksman can watch,
+## and writes the file again.
 ## Run: cp tools/dev/nav_trim.gd game/_trim.gd; $GODOT --headless --path game -s res://_trim.gd; rm game/_trim.gd*
 const GIRTH: float = 0.27
 
@@ -33,8 +34,78 @@ func _run() -> void:
 				row[c] = "0"
 				gone += 1
 		data["walk"][r] = row
+	_loft(map, data, q)
+	_posts(map, data)
 	var f: FileAccess = FileAccess.open("res://assets/nav.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(data, "", false))
 	f.close()
+	print("LOFT %d cells, %d places to watch from, %d of them up there" % [("".join(data["up"]) as String).count("1"), data["posts"].size(), data["posts"].filter(func(p: Array) -> bool: return p[1] > 1.0).size()])
 	print("TRIM %d cells taken out, %d left" % [gone, left])
 	quit()
+
+## The upper floor has rows of its own on the same grid: the loft, and the ramps that lead to it.
+func _loft(map: SpiceDepot, data: Dictionary, q: PhysicsShapeQueryParameters3D) -> void:
+	var space: PhysicsDirectSpaceState3D = map.get_world_3d().direct_space_state
+	data["up"] = []
+	for r: int in int(data["depth"]):
+		var row: String = ""
+		for c: int in int(data["width"]):
+			var at: Vector3 = Vector3(data["x0"] + c * data["step"], 0.0, data["z0"] + r * data["step"])
+			at.y = BotNav.height_up(at)
+			var free: bool = false
+			if absf(at.x) < 10.3 and at.z < -14.2:
+				var floor: Dictionary = space.intersect_ray(Ray.make(at + Vector3.UP * 0.9, at + Vector3.DOWN * 0.35))
+				if not floor.is_empty() and absf(floor["position"].y - at.y) < 0.14:
+					q.transform = Transform3D(Basis.IDENTITY, at + Vector3.UP * 1.12)
+					free = space.intersect_shape(q, 1).is_empty()
+			row += "1" if free else "0"
+		data["up"].append(row)
+
+## Good places to wait with a rifle: near something solid, far from what is watched, and with a view of spots where people step out from behind
+## something. Each is [x, y, z, [spot, spot, ...]].
+func _posts(map: SpiceDepot, data: Dictionary) -> void:
+	var space: PhysicsDirectSpaceState3D = map.get_world_3d().direct_space_state
+	var all: Array = []
+	for r: int in range(0, int(data["depth"]), 2):
+		for c: int in range(0, int(data["width"]), 2):
+			for up: bool in [false, true]:
+				if (data["up"] if up else data["walk"])[r][c] != "1":
+					continue
+				var at: Vector3 = Vector3(data["x0"] + c * data["step"], 0.0, data["z0"] + r * data["step"])
+				if up:
+					at.y = BotNav.height_up(at)
+					if at.y < 3.0:
+						continue   # nobody waits on a ramp
+				var walls: int = 0
+				for i: int in 8:
+					var way: Vector3 = Vector3(cos(TAU * i / 8.0), 0, sin(TAU * i / 8.0))
+					walls += 0 if space.intersect_ray(Ray.make(at + Vector3.UP, at + Vector3.UP + way * 1.4)).is_empty() else 1
+				var steps: Array = []   # [quality, spot]
+				var open: int = 0
+				for lane: String in map.paths:
+					var line: PackedVector3Array = map.paths[lane]
+					var sees: Array[bool] = []
+					for p: Vector3 in line:
+						sees.append(space.intersect_ray(Ray.make(at + Vector3.UP * 1.62, p + Vector3.UP * 1.25)).is_empty())
+					for i: int in range(1, line.size() - 1):
+						open += 1 if sees[i] else 0
+						var far: float = at.distance_to(line[i])
+						if sees[i] and (not sees[i - 1] or not sees[i + 1]) and far > 13.0 and far < 46.0:
+							steps.append([minf(far, 32.0), line[i]])
+				if steps.size() < 2 or walls == 0:
+					continue
+				steps.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+				var spots: Array = []
+				for s: Array in steps:
+					if spots.size() < 4 and spots.all(func(o: Array) -> bool: return Vector3(o[0], 0, o[2]).distance_to(s[1]) > 4.0):
+						spots.append([snappedf(s[1].x, 0.01), 0.0, snappedf(s[1].z, 0.01)])
+				all.append([spots.size() * 6.0 + steps[0][0] * 0.4 + walls * 1.2 - open * 0.10 + (6.0 if up else 0.0), at, spots])
+	all.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	data["posts"] = []
+	var taken: Array[Vector3] = []
+	for p: Array in all:
+		var at: Vector3 = p[1]
+		var many_up: int = taken.filter(func(t: Vector3) -> bool: return t.y > 1.0).size()
+		if taken.size() < 30 and taken.all(func(t: Vector3) -> bool: return t.distance_to(at) > (4.5 if at.y < 1.0 else 2.6)) and (at.y < 1.0 or many_up < 8):
+			taken.append(at)
+			data["posts"].append([snappedf(at.x, 0.01), snappedf(at.y, 0.01), snappedf(at.z, 0.01), p[2]])
