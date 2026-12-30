@@ -15,6 +15,12 @@ const PLACE: Dictionary = {
 	"squall": [Vector3(-0.178, 1.216, 0.332), Vector3(15, 6, 1), Vector2(39, 32)], "fogbank": [Vector3(-0.178, 1.216, 0.332), Vector3(15, 6, 1), Vector2(39, 32)],
 	"whiteout": [Vector3(-0.178, 1.216, 0.332), Vector3(15, 6, 1), Vector2(39, 32)], "parrot": [Vector3(-0.178, 1.216, 0.332), Vector3(15, 6, 1), Vector2(39, 32)],
 }
+## The same for a gun at the shoulder, with the head bent down to it. The body stands turned to the right of where the gun points, as shooters do.
+const AIM: Dictionary = {
+	"ironhorn": [Vector3(-0.049, 1.383, 0.486), Vector3(28, 2, -13), Vector2(60, 20)], "swiftlet": [Vector3(-0.117, 1.365, 0.437), Vector3(23, 2, -13), Vector2(59, 35)],
+	"bulkhead": [Vector3(-0.039, 1.390, 0.489), Vector3(28, 3, -15), Vector2(62, 27)], "heron": [Vector3(-0.107, 1.305, 0.406), Vector3(19, 4, -14), Vector2(63, 42)],
+	"tern": [Vector3(-0.062, 1.501, 0.642), Vector3(9, -1, 5), Vector2(15, 16)],
+}
 ## Empty hands: the way of the upper arm and of the forearm. Nearly one line, with the elbow a little loose.
 const HANG: Dictionary = {"r": [Vector3(-0.29, -1.0, 0.0), Vector3(-0.25, -1.0, 0.08)], "l": [Vector3(0.29, -1.0, 0.0), Vector3(0.25, -1.0, 0.08)]}
 ## Degrees that the three joints of a finger bend in a hand that does nothing: most at the ring finger.
@@ -50,27 +56,38 @@ static func _name_of(id: String) -> String:
 	return Weapons.HANDS_OF.get(id, id)
 
 ## The picture seen by the eyes, moved in front of this body.
-static func frame(id: String) -> Transform3D:
+## place: another place than the usual one, see between().
+static func frame(id: String, place: Array = []) -> Transform3D:
 	_load()
-	var at: Vector3 = PLACE[id][0]
-	var way: Vector3 = PLACE[id][1]
+	if place.is_empty():
+		place = PLACE[id]
+	var at: Vector3 = place[0]
+	var way: Vector3 = place[1]
 	var m: Dictionary = _meta[_name_of(id)]
 	var turn: Basis = Basis(Vector3.UP, PI + deg_to_rad(way.x)) * Basis(Vector3.RIGHT, deg_to_rad(way.y)) * Basis(Vector3.BACK, deg_to_rad(way.z))
 	return Transform3D(turn, at - turn * Vector3(m["middle"][0], m["middle"][1], m["middle"][2]))
 
+## On the way from the carried weapon (0) to the shoulder (1).
+static func between(id: String, k: float) -> Array:
+	var a: Array = PLACE[id]
+	var b: Array = AIM.get(id, a)
+	return [(a[0] as Vector3).lerp(b[0], k), (a[1] as Vector3).lerp(b[1], k), (a[2] as Vector2).lerp(b[2], k)]
+
 ## A skeleton that was made in this very frame does not take the pose over yet, so call it again in the next frames.
 ## Bends both arms around the thing and returns how far the hands are from where they should be, in metres.
-static func take(skeleton: Skeleton3D, id: String) -> float:
+static func take(skeleton: Skeleton3D, id: String, place: Array = []) -> float:
 	_load()
+	if place.is_empty() and id != NOTHING:
+		place = PLACE[id]
 	var worst: float = 0.0
-	var by: Transform3D = frame(id) if id != NOTHING else Transform3D(ViewHands.HALF, Vector3.ZERO)
+	var by: Transform3D = frame(id, place) if id != NOTHING else Transform3D(ViewHands.HALF, Vector3.ZERO)
 	var grips: Dictionary = _grips[_name_of(id)] if id != NOTHING else {}
 	for side: String in ["r", "l"]:
 		var key: String = "hold" if side == "r" else "fore"
 		if grips.has(key):
 			var g: Dictionary = grips[key]
 			var hand: Transform3D = by * Transform3D(ViewHands.HALF * Basis(ViewHands._turn(g["turn"])), ViewHands._point(g["at"]))
-			var out: float = deg_to_rad((PLACE[id][2] as Vector2).x if side == "r" else (PLACE[id][2] as Vector2).y)
+			var out: float = deg_to_rad((place[2] as Vector2).x if side == "r" else (place[2] as Vector2).y)
 			var pole: Vector3 = Vector3(-sin(out), -cos(out), -0.25) if side == "r" else Vector3(sin(out), -cos(out), -0.05)
 			worst = maxf(worst, _reach(skeleton, side, hand, by.basis, pole))
 			for f: String in ViewHands.FINGERS:
