@@ -768,16 +768,19 @@ func _lying(foe: PracticeTarget) -> void:
 	p.global_position = foe.position - Vector3(5.0, -0.05, 0)
 	await frames(150)
 	var shell: MeshInstance3D = foe._loose[0]["node"]
-	var lay: Vector3 = shell.global_transform * shell.get_aabb().get_center()
 	foe.position = Vector3(0, -30, 0)
-	_look_at(lay)
-	await frames(20)
-	w.trigger = true
-	await frames(2)
-	w.trigger = false
-	await frames(40)
-	var now: Vector3 = shell.global_transform * shell.get_aabb().get_center()
-	check("a shot at a loose helmet kicks it %.2f m away" % now.distance_to(lay), now.distance_to(lay) > 0.4)
+	var flew: Array[float] = []   # three shots: one of them may press it onto the floor
+	for i: int in 3:
+		var lay: Vector3 = shell.global_transform * shell.get_aabb().get_center()
+		_look_at(lay)
+		await frames(20)
+		w.trigger = true
+		await frames(2)
+		w.trigger = false
+		await frames(70)
+		flew.append((shell.global_transform * shell.get_aabb().get_center()).distance_to(lay))
+	flew.sort()
+	check("a shot at a loose helmet kicks it %.2f m away, in the middle of three" % flew[1], flew[1] > 0.4)
 
 func _look_at(at: Vector3) -> void:
 	var to: Vector3 = at - scene.camera.global_position
@@ -1636,11 +1639,12 @@ func _charge() -> void:
 			time += 1.0 / 60.0
 			await physics_frame
 			await process_frame
-			bent = maxf(bent, w.hands.bent["r"])
+			if w.current == "c4":   # not the rifle that comes up afterwards
+				bent = maxf(bent, w.hands.bent["r"])
 		w.trigger = false
 		await frames(5)
 		check("then it lies on the floor of site %s after %.1f s, and the bag is empty" % [site, time], scene.charge != null and scene.charge.site == site and absf(scene.charge.global_position.y) < 0.12 and absf(time - float(Items.weapon("c4")["plant"])) < 0.2 and not w.has("c4") and w.current != "c4")
-		check("the wrist that types bends %.0f degrees at most" % bent, bent < 30.0)
+		check("the wrist that types bends %.0f degrees at most" % bent, bent > 1.0 and bent < 25.0)
 		await frames(200)
 		check("nothing else happens: no countdown and no harm", scene.charge != null and scene.health == 100.0)
 		scene.respawn()

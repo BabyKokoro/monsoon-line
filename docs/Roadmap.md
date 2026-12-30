@@ -19,10 +19,11 @@
 | 2D2a | Training: bot yang melihat, mendengar, menembak, mengisi peluru, melempar, berlindung, dan bergerak saat buta, dengan animasi seluruh tubuh | Selesai |
 | 2D2a+ | Masukan uji main bot: kebal 1 detik yang berkedip, sniper, pistol, pisau, memungut senjata, menghindari flash sambil bergerak, mendengar isi ulang pemain, tingkat Expert, jumlah bot | Selesai |
 | 2D2v | Suara: radio karakter dan komentator (keputusan 154, 155, 157), tembakan lebih tegas, tanda X di radar, kebal 1,5 detik | Selesai |
-| 2D2L | Bot tingkat Legend dan taktik baru (keputusan 161 dan 162), termasuk bot di loteng, serta sepuluh masukan suara (keputusan 163 sampai 167) | Selesai, menunggu uji main |
-| 2D2b | Training: pasang C4 tanpa hitung mundur dan tanpa penjinakan. Sekalian: radio di dada Luo Tieshan melayang sekitar 8 cm dari talinya, dan bot yang memakai smoke dan decoy | Berikutnya |
+| 2D2L | Bot tingkat Legend dan taktik baru (keputusan 161 dan 162), termasuk bot di loteng, serta sepuluh masukan suara (keputusan 163 sampai 167) | Selesai |
+| 2D2b | Training: pasang C4 di lokasi A dan B tanpa hitung mundur dan tanpa penjinakan, radio Luo dan Wei masuk ke kantongnya, bot memakai smoke dan decoy, bot memegang seluruh map, dan jangkauan shotgun ditambah | Selesai, menunggu uji main |
+| 2D2c | Perapian kode tanpa perubahan yang terlihat: aturan pertandingan dipisah dari `practice.gd` supaya bisa dipakai Team Deathmatch, otak bot (`bot.gd`), senjata (`weapons.gd`), dan efek (`effects.gd`) dipecah per tugas, tes berulang disatukan, dan beban per frame diukur sebelum dan sesudahnya | Berikutnya |
 | 2D3 | Sesi khusus inspect: gerak tiap senjata berbeda, tangan kiri memegang pisau, lengan tidak meliuk. Beberapa pose Holds disesuaikan | |
-| 3 | Aturan Team Deathmatch: skor, waktu, muncul di markas, pilihan 60/120/240 eliminasi dan 8/15 menit, hasil | Setelah 2D2b |
+| 3 | Aturan Team Deathmatch: skor, waktu, muncul di markas, pilihan 60/120/240 eliminasi dan 8/15 menit, hasil | Setelah 2D3 |
 | 4 | Bot | |
 | R1 | **Rilis Match** | |
 | 5 | Nickname, lobby, Points, Shop, pangkat, title 1 sampai 3 | |
