@@ -86,7 +86,7 @@ Angka pisau Shop berbeda dan ada di `data/build_items.py`.
 
 ### Mengambil senjata
 
-Arahkan crosshair ke senjata di lantai dalam jarak 2,6 m, lalu tekan E. Bila slotnya terisi, senjata lama ditaruh sebagai gantinya bersama sisa pelurunya. Berjalan di atas senjata tidak mengambilnya. Senjata di lantai hilang setelah 45 detik.
+Arahkan crosshair ke senjata di lantai dalam jarak 2,6 m sampai muncul "[E] Pick up", lalu tekan E. Bila slotnya terisi, senjata lama ditaruh sebagai gantinya bersama sisa pelurunya. Berjalan di atas senjata tidak mengambilnya. Senjata di lantai hilang setelah 45 detik.
 
 ### Sniper menembus
 
@@ -95,7 +95,7 @@ Arahkan crosshair ke senjata di lantai dalam jarak 2,6 m, lalu tekan E. Bila slo
 | Remington 700, SV-98, SSG 3000 | 100% | 70% | Tidak kena |
 | AX308, CheyTac M200 | 100% | 100% | 100% |
 
-Dinding tetap menghentikan peluru. Senjata lain berhenti pada orang pertama. Angkanya ada pada `pierce` dan `pierce_most` di `data/build_items.py`.
+Dinding tetap menghentikan peluru. Senjata lain berhenti pada musuh pertama, tetapi menembus rekan (lihat Mengenai teman). Angkanya ada pada `pierce` dan `pierce_most` di `data/build_items.py`.
 
 ### Kaca jendela
 
@@ -120,7 +120,7 @@ Tepi map menahan karakter, tubuh, dan helm. Peluru, granat, utility, dan senjata
 
 ### Mengenai teman
 
-Teman tersentak, dengan debu dan percikan kecil. Tidak ada darah dan HP tidak berkurang.
+Teman tersentak, dengan debu dan percikan kecil. Tidak ada darah dan HP tidak berkurang. Peluru rifle, SMG, shotgun, dan pistol terus melaju menembusnya dengan tenaga penuh. Peluru sniper kehilangan tenaga menurut tabel Sniper menembus.
 
 ### Shotgun
 
@@ -129,13 +129,14 @@ Sembilan butir, masing-masing 15.
 | Jarak | Kerusakan rata-rata ke dada, dibidik | Langsung tumbang | Tanpa bidik | Langsung tumbang |
 |---|---|---|---|---|
 | 3 m | 135 | 100% | 135 | 100% |
-| 5 m | 135 | 100% | 135 | 100% |
-| 6 m | 131 | 100% | 121 | 95% |
-| 8 m | 101 | 61% | 90 | 36% |
-| 10 m | 77 | 17% | 69 | 9% |
-| 12 m | 49 | 0% | 43 | 0% |
-| 15 m | 22 | 0% | 19 | 0% |
-| 18 m | 6 | 0% | 5 | 0% |
+| 5 m | 135 | 100% | 134 | 100% |
+| 6 m | 135 | 100% | 119 | 92% |
+| 8 m | 110 | 78% | 88 | 33% |
+| 10 m | 86 | 30% | 67 | 8% |
+| 12 m | 62 | 3% | 48 | 0% |
+| 15 m | 39 | 0% | 29 | 0% |
+| 18 m | 25 | 0% | 19 | 0% |
+| 25 m | 7 | 0% | 6 | 0% |
 
 ### C4
 
@@ -145,6 +146,7 @@ Sembilan butir, masing-masing 15.
 - Kodenya empat angka acak. Telunjuk menekan tombol angka itu, dan angkanya muncul satu per satu di layar C4. Kode yang sama tetap menyala di C4 yang terpasang.
 - Bunyi tombolnya terdengar oleh bot dalam 12 m.
 - Di training tidak ada hitung mundur, ledakan, atau penjinakan. C4 yang terpasang berkedip dan berbunyi pelan, dan bisa diambil lagi dengan E. Hanya ada satu: selama masih terpasang, kehidupan baru tidak membawa yang kedua.
+- Di lokasi bom muncul "[E] Plant Bomb". Menahan E mengeluarkan C4 dan memasangnya, melepasnya membatalkan. Bila crosshair tepat di senjata yang tergeletak, E mengambil senjata itu.
 - G menjatuhkannya, E mengambilnya. C4 yang jatuh tidak pernah hilang dan terlihat di minimap. Kalau pembawanya tumbang, C4 tertinggal di situ. Bot tidak mengambilnya. Yang jatuh ke laut kembali ke tas.
 - Di Fighters, tombol Plant C4 memperlihatkan seluruh tubuh yang memasangnya.
 - Aturan lengkap modenya ada di [Bomb_Mission.md](Bomb_Mission.md).
@@ -211,7 +213,7 @@ Target uji setinggi 1,8 meter dan tidak bergerak. Bidikan awal selalu tepat di d
 | Rifle | Serbaguna sampai 45 m | Buruk sambil berlari |
 | LMG | Magazen sangat besar | Berat, isi ulang lama |
 | SMG | Akurat sambil bergerak | Kerusakan turun setelah 10 m |
-| Shotgun | Satu tembakan sampai 6 m, dua tembakan sampai 10 m | Hampir tidak berguna dari 18 m ke atas |
+| Shotgun | Satu tembakan sampai 8 m, dua tembakan sampai 12 m | Lemah dari 18 m, hampir tidak berguna dari 25 m |
 | Marksman rifle | Tembakan berulang jarak jauh | Lambat dari dekat |
 | Sniper | Tepat di semua jarak | Harus membidik, jeda antartembakan lama |
 | Pistol | Cepat diambil | Magazen kecil |

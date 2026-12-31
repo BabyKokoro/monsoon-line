@@ -5,7 +5,8 @@ extends Node3D
 ## Sounds that tell everybody near that somebody is loading, and how far they carry.
 const LOADING: Array[String] = ["mag_out", "mag_in", "smg_mag_out", "smg_mag_in", "sniper_mag_out", "sniper_mag_in", "pistol_mag_out", "pistol_mag_in", "shell"]
 const RELOAD_REACH: float = 11.0
-const OWN_STEP: float = -19.0
+const OWN_STEP: float = -13.0     # running: loud enough to remember that others hear it too
+const OWN_WALK: float = -19.0     # with the key for walking quietly
 
 var map: SpiceDepot
 var player: Player
@@ -157,7 +158,7 @@ func _ready() -> void:
 				radio.say(me, "reload", "", 0.4))
 	weapons.dry.connect(func() -> void: sounds.own("dry", -8.0))
 	player.stepped.connect(func(loudness: float) -> void:
-		sounds.own("step_" + ears.ground(player.global_position), OWN_STEP + linear_to_db(loudness), 0.06)
+		sounds.own("step_" + ears.ground(player.global_position), (OWN_STEP if loudness > 0.5 else OWN_WALK) + linear_to_db(loudness), 0.06)
 		if away < 0.0 and ghost.state == Ghost.OFF:
 			squad.noise(player.global_position, ears.step_reach(loudness), me, weapons.team, "step"))
 	player.landed.connect(func() -> void: sounds.own("land", -8.0))
@@ -170,6 +171,7 @@ func _ready() -> void:
 		var id: String = weapons.current if weapons.is_gun() else _best_gun()
 		drops.put_down(id, weapons.ammo[id], weapons.reserve[id], Transform3D(Basis.looking_at(death.body.global_basis.z, Vector3.UP), place * death.body.gun.get_aabb().get_center()), speed))
 	respawn()
+	rules.place_for_menu(player)
 	hud.visible = false
 	_apply_settings()
 	await _warm_up()
@@ -340,6 +342,7 @@ func start() -> void:
 	playing = true
 	if score.seconds <= 0.0 and not player.remote:
 		rules.line_up()
+		rules.place_player(player)
 	if inventory.visible:
 		close_inventory()
 	_capture_wait = 1.2
@@ -477,6 +480,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif Controls.matches(event, "aim"):
 		if weapons.aim_key(event.pressed):
 			sounds.own("aim", -12.0)
+	elif Controls.matches(event, "take"):
+		if not event.pressed:
+			drops.stop_planting()
+		elif not drops.take_aimed():
+			drops.start_planting()
 	elif event.pressed:
 		if event is InputEventKey and (event as InputEventKey).physical_keycode == KEY_ESCAPE:
 			pause()
@@ -491,8 +499,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			sounds.own(weapons.draw_sound(), -7.0)
 		elif Controls.matches(event, "zoom_in") or Controls.matches(event, "zoom_out"):
 			hud.minimap.turn_zoom(-1 if Controls.matches(event, "zoom_in") else 1)
-		elif Controls.matches(event, "take"):
-			drops.take_aimed()
 		elif Controls.matches(event, "drop"):
 			if not weapons.drop() and not weapons.is_gun():
 				hud.show_word("Only guns and the C4 can be dropped")

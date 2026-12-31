@@ -1,7 +1,7 @@
 class_name Minimap
 extends Control
 ## The map from above with the player in the middle. North stays up; the arrow shows where the player looks.
-## Friends are always there. An enemy only while a friend sees them, or for a moment after they fire.
+## Friends are always there. An enemy while the player or a friend sees them, and for a moment after they fire.
 
 const REACH: Array[float] = [13.0, 20.0, 30.0]   # metres from the middle to the edge, for each zoom step
 const PIXELS: float = 16.0      # of the picture, for one metre

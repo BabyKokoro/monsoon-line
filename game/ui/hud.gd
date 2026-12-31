@@ -19,7 +19,8 @@ var _frames: int = 0
 var _since: int = 0
 var _word: String = ""
 var _word_left: float = 0.0
-var _seen: Dictionary = {}
+var _named: PracticeTarget = null   # who is in the crosshair
+var _named_left: float = 0.0
 var _count: int = 0
 var score: Score
 var mode: String = ""            # what is played, over the clock
@@ -41,6 +42,10 @@ const INK: Color = Color("ece7da")
 const YELLOW: Color = Color("f2a81d")
 const PLATE: Color = Color(0.03, 0.06, 0.07, 0.72)
 const TEAM: Dictionary = {"ember": Color("ff7a5c"), "reef": Color("5fe0d3")}
+const FOE_NAME: Color = Color("ff4a3d")      # the name of whoever is in the crosshair
+const FRIEND_NAME: Color = Color("5aa9ff")
+const BADGE_SIZE: float = 38.0             # its width near by, at a screen of 720 lines; 27 far away
+const BADGE_STAYS: float = 3.0            # seconds the sign of the weapon stays over a friend who has just come back
 const FEED_STAYS: float = 5.0
 const PRAISE_STAYS: float = 1.9
 const RADIO_STAYS: float = 3.4
@@ -51,9 +56,10 @@ var _praise_firm: int = 0
 var radio: Array[Dictionary] = []   # what the own team said last
 
 func _ready() -> void:
+	Crosshair.fetch()
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
-	for id: String in Items.VIEW.keys() + ["head", "helmet_on", "helmet_off", "arrow", "dot"]:
+	for id: String in Items.VIEW.keys() + ["head", "helmet_on", "helmet_off", "arrow", "dot", "class_rifle", "class_smg", "class_shotgun", "class_sniper"]:
 		_icons[id] = load("res://assets/icons/%s.png" % id)
 	_ring.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_ring.mouse_filter = MOUSE_FILTER_IGNORE
@@ -153,6 +159,12 @@ func _process(delta: float) -> void:
 	white = maxf(0.0, white - delta)
 	red = maxf(0.0, red - delta * 1.6)
 	_count += 1
+	_named_left = maxf(0.0, _named_left - delta)
+	if weapons and _count % 2 == 0 and visible:
+		var there: PracticeTarget = aimed_person()
+		if there:
+			_named = there
+			_named_left = 0.2
 	for f: Dictionary in feed:
 		f["left"] -= delta
 	feed = feed.filter(func(f: Dictionary) -> bool: return f["left"] > 0.0)
@@ -207,16 +219,15 @@ func _draw() -> void:
 		pass   # without the scope this rifle only guesses, so there is nothing to show
 	elif not weapons.is_gun():
 		_dot(c, 2.6 * u, Color(0, 0, 0, 0.5))
-		_dot(c, 1.7 * u, Color.WHITE)
+		_dot(c, 1.7 * u, Crosshair.ink())
 	elif weapons.aim > 0.6:
 		_dot(c, 2.4 * u, Color("ff5a2a"))
 	else:
 		var pixels: float = size.y * 0.5 / tan(deg_to_rad(weapons.camera.fov * 0.5))
 		var gap: float = maxf(4.0, tan(deg_to_rad(weapons.spread_now())) * pixels)
-		var alpha: float = 1.0 - weapons.aim * 1.4
-		for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
-			draw_line(c + d * gap, c + d * (gap + 9.0 * u), Color(0, 0, 0, 0.55 * alpha), 4.0 * u)
-			draw_line(c + d * gap, c + d * (gap + 9.0 * u), Color(1, 1, 1, alpha), 2.0 * u)
+		Crosshair.draw(self, c, u, gap, 1.0 - weapons.aim * 1.4)
+	if ghost.is_empty() and fallen.is_empty():
+		_who_is_there(c, u)
 	if _hit > 0.0 and fallen.is_empty():
 		var hc: Color = Color("ff6a3a") if _hit_down else Color.WHITE
 		hc.a = _hit
@@ -257,31 +268,59 @@ func _directions(c: Vector2, u: float) -> void:
 		draw_colored_polygon(rim + back, Color(1.0, 0.13, 0.05, 0.92 * a))
 		draw_polyline(rim, Color(0.12, 0.0, 0.0, 0.55 * a), 1.2 * u, true)
 
-## Friends carry their name above the head, as long as nothing is in between.
+## Friends carry their name above the head, also behind walls and at any distance. Who has just come back shows for three seconds what kind of
+## weapon he has.
 func _names(u: float) -> void:
 	var cam: Camera3D = weapons.camera
-	for i: int in targets.size():
-		var t: PracticeTarget = targets[i]
-		if t.team != weapons.team or t.down >= 0.0:
+	for t: PracticeTarget in targets:
+		if t.team != weapons.team or t.down >= 0.0 or t.global_position.y < -5.0:
 			continue
 		var top: Vector3 = t.global_position + Vector3.UP * 2.02
-		var far: float = top.distance_to(cam.global_position)
-		if far > 45.0 or cam.is_position_behind(top):
-			continue
-		if (_count + i) % 8 == 0 or not _seen.has(t):
-			_seen[t] = t.get_world_3d().direct_space_state.intersect_ray(Ray.make(cam.global_position, top - Vector3.UP * 0.4)).is_empty() and effects.smoke_between(cam.global_position, top) < 0.5
-		if not _seen[t]:
+		if cam.is_position_behind(top):
 			continue
 		var at: Vector2 = cam.unproject_position(top)
 		if not Rect2(Vector2.ZERO, size).grow(20).has_point(at):
 			continue
-		var fs: int = int(13 * u)
-		var wide: float = _text.get_string_size(t.nickname, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string(_text, at + Vector2(-wide * 0.5, 1), t.nickname, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.7))
-		draw_string(_text, at + Vector2(-wide * 0.5, 0), t.nickname, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("5fe0d3"))
+		var fs: int = int(lerpf(14.0, 10.0, smoothstep(8.0, 45.0, top.distance_to(cam.global_position))) * u)
+		_outlined(t.nickname, at, fs, Color.WHITE)
 		draw_set_transform(at + Vector2(0, 8) * u, PI * 0.5)
-		draw_texture_rect(_icons["arrow"], Rect2(-5 * u, -5 * u, 10 * u, 10 * u), false, Color("5fe0d3"))
+		draw_texture_rect(_icons["arrow"], Rect2(-5 * u, -5 * u, 10 * u, 10 * u), false, TEAM[t.team])
 		draw_set_transform(Vector2.ZERO)
+		var badge: String = badge_of(t.brain.main) if t.fresh > 0.0 and t.brain else ""
+		if not badge.is_empty():
+			var side: float = BADGE_SIZE * fs / 14.0
+			draw_texture_rect(_icons[badge], Rect2(at + Vector2(-side * 0.5, -fs - side - 2.0 * u), Vector2(side, side)), false, Color(1, 1, 1, minf(1.0, t.fresh * 2.5)))
+
+## The sign for a kind of main weapon, not for one weapon. Pistols and the rest have none.
+static func badge_of(id: String) -> String:
+	return {"Rifle": "class_rifle", "LMG": "class_rifle", "SMG": "class_smg", "Shotgun": "class_shotgun", "Sniper": "class_sniper", "Marksman rifle": "class_sniper"}.get(Items.weapon(id)["class"], "") if not id.is_empty() else ""
+
+func _outlined(words: String, at: Vector2, fs: int, ink: Color) -> void:
+	var from: Vector2 = at - Vector2(_text.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x * 0.5, 0.0)
+	draw_string_outline(_text, from, words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(3, int(fs * 0.32)), Color(0, 0, 0, 0.92 * ink.a))
+	draw_string(_text, from, words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+
+## Whom the crosshair is on: never through a wall or through smoke.
+func aimed_person() -> PracticeTarget:
+	var from: Vector3 = weapons.camera.global_position
+	var dir: Vector3 = -weapons.camera.global_basis.z
+	var best: PracticeTarget = null
+	var close: float = 1e9
+	for t: PracticeTarget in targets:
+		var r: Dictionary = t.trace(from, dir) if t.down < 0.0 else {}
+		if not r.is_empty() and float(r["distance"]) < close:
+			close = r["distance"]
+			best = t
+	if best == null:
+		return null
+	var there: Vector3 = from + dir * close
+	if not best.get_world_3d().direct_space_state.intersect_ray(Ray.make(from, there)).is_empty() or effects.smoke_between(from, there) > 0.5:
+		return null
+	return best
+
+func _who_is_there(c: Vector2, u: float) -> void:
+	if _named_left > 0.0 and is_instance_valid(_named) and _named.down < 0.0:
+		_outlined(_named.nickname, c + Vector2(0, 44 * u), int(15 * u), Color(FRIEND_NAME if _named.team == weapons.team else FOE_NAME, minf(1.0, _named_left * 8.0)))
 
 ## Built once for a size of the screen, not in every frame.
 func _draw_ring() -> void:

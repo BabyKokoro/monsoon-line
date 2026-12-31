@@ -9,6 +9,8 @@ var guns: Array[Pickup] = []
 var charge: Charge = null        # the C4 on the floor
 var charge_near: bool = false    # and close enough to take it back
 var loose: Pickup = null         # the C4 that somebody dropped. It is not one of the guns, so no bot goes for it, and it waits for ever.
+var _holds: bool = false        # the key for the C4 is down
+var _by_key: bool = false       # and it has brought the C4 out
 var aimed: Pickup = null        # the gun in front of the crosshair
 
 func _init(practice: Practice) -> void:
@@ -67,7 +69,7 @@ func set_charge(site: String) -> void:
 ## The gun on the ground the player looks at, close enough to reach.
 func _aimed_at() -> Pickup:
 	var best: Pickup = null
-	var close: float = 0.34
+	var close: float = 0.34 if not can_plant() else 0.20   # where the same key sets the C4, the crosshair has to be on the gun
 	var eye: Vector3 = scene.camera.global_position
 	var ahead: Vector3 = -scene.camera.global_basis.z
 	for p: Pickup in guns + ([loose] as Array[Pickup] if loose else [] as Array[Pickup]):
@@ -95,12 +97,40 @@ func tick(_delta: float) -> void:
 		var to: Vector3 = charge.global_position + Vector3.UP * 0.05 - scene.camera.global_position
 		charge_near = to.length() < Charge.REACH and to.normalized().dot(-scene.camera.global_basis.z) > 0.94
 	if charge_near:
-		scene.hud.offer = "%s   Take back the C4" % Controls.label("take")
+		scene.hud.offer = "[%s]   Take back the C4" % Controls.label("take")
 		return
 	if aimed and aimed == loose:
-		scene.hud.offer = "%s   Take the C4" % Controls.label("take")
+		scene.hud.offer = "[%s]   Pick up the C4" % Controls.label("take")
 		return
-	scene.hud.offer = "" if aimed == null else "%s   %s %s" % [Controls.label("take"), "Take" if scene.weapons.carried[Weapons.slot_of(aimed.id)].is_empty() else "Swap for", Items.weapon(aimed.id)["name"]]
+	if aimed == null:
+		scene.hud.offer = "[%s]   Plant Bomb" % Controls.label("take") if can_plant() and scene.weapons.plant_progress() <= 0.0 else ""
+		return
+	scene.hud.offer = "[%s]   %s %s" % [Controls.label("take"), "Pick up" if scene.weapons.carried[Weapons.slot_of(aimed.id)].is_empty() else "Swap for", Items.weapon(aimed.id)["name"]]
+
+## On one of the two places, with the C4 in the bag.
+func can_plant() -> bool:
+	return charge == null and scene.away < 0.0 and scene.ghost.state == Ghost.OFF and scene.weapons.has("c4") and not (scene.weapons.site_here.call() as String).is_empty()
+
+## The key held down brings the C4 out and sets it. Letting go gives it up, and the weapon from before is back.
+func start_planting() -> void:
+	if not can_plant() or scene.weapons.locked:
+		return
+	if scene.weapons.current != "c4":
+		scene.weapons.select("c4")
+		scene.sounds.own(scene.weapons.draw_sound(), -7.0)
+		_by_key = true
+	scene.weapons.trigger = true
+	_holds = true
+
+func stop_planting() -> void:
+	if not _holds:
+		return
+	_holds = false
+	scene.weapons.trigger = false
+	if _by_key and scene.weapons.current == "c4" and scene.away < 0.0:
+		scene.weapons.previous()
+		scene.sounds.own(scene.weapons.draw_sound(), -9.0)
+	_by_key = false
 
 func _hold_charge() -> void:
 	scene.weapons.ammo["c4"] = 1

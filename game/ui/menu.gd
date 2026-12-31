@@ -27,6 +27,7 @@ var team: int = 0               # 0: the player is a Counter Terrorist, 1: a Ter
 var friends: int = 4
 var controls: ControlsPanel
 var viewer: ModelViewer
+var cross: CrosshairPanel
 var play_button: Button
 var _heading: Label
 const QUALITY: Array[String] = ["Low", "Medium", "High", "Ultra"]
@@ -191,27 +192,39 @@ func _ready() -> void:
 	else:
 		look.free()
 	add_child(side)
-	var keys: Button = Button.new()
-	keys.tooltip_text = "Controls"
-	keys.custom_minimum_size = Vector2(74, 52)
-	keys.anchor_left = 1.0
-	keys.anchor_right = 1.0
-	keys.offset_left = -102
-	keys.offset_right = -28
-	keys.offset_top = 26
-	keys.offset_bottom = 78
-	for state: Array in [["normal", Color(0.07, 0.13, 0.15, 0.85)], ["hover", Color("294650")], ["pressed", Color("14252b")], ["focus", Color("294650")]]:
-		var face: StyleBoxFlat = StyleBoxFlat.new()
-		face.bg_color = state[1]
-		keys.add_theme_stylebox_override(state[0], face)
-	add_child(keys)
+	var keys: Button = _corner_button("Controls", -102)
 	var icon: KeyboardIcon = KeyboardIcon.new()
 	icon.position = Vector2(14, 11)
 	keys.add_child(icon)
+	var mark: Button = _corner_button("Crosshair", -186)
+	mark.draw.connect(func() -> void: Crosshair.draw(mark, mark.size * 0.5, 1.15, 5.0))
+	mark.pressed.connect(func() -> void:
+		if cross == null:
+			cross = CrosshairPanel.new()
+			add_child(cross)
+			cross.closed.connect(mark.queue_redraw)
+		cross.visible = true)
 	controls = ControlsPanel.new()
 	controls.visible = false
 	add_child(controls)
 	keys.pressed.connect(func() -> void: controls.visible = true)
+
+func _corner_button(hint: String, left: float) -> Button:
+	var b: Button = Button.new()
+	b.tooltip_text = hint
+	b.custom_minimum_size = Vector2(74, 52)
+	b.anchor_left = 1.0
+	b.anchor_right = 1.0
+	b.offset_left = left
+	b.offset_right = left + 74
+	b.offset_top = 26
+	b.offset_bottom = 78
+	for state: Array in [["normal", Color(0.07, 0.13, 0.15, 0.85)], ["hover", Color("294650")], ["pressed", Color("14252b")], ["focus", Color("294650")]]:
+		var face: StyleBoxFlat = StyleBoxFlat.new()
+		face.bg_color = state[1]
+		b.add_theme_stylebox_override(state[0], face)
+	add_child(b)
+	return b
 
 ## Leaving needs a second click, so nobody drops out of a match by accident.
 func ask_to_leave() -> void:

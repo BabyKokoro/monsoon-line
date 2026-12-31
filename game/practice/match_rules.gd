@@ -20,8 +20,14 @@ func respawn_after() -> float:
 
 ## Where a new life of the player begins, and which way he looks.
 func place_player(player: Player) -> void:
-	var nav: BotNav = scene.squad.nav
-	player.position = Vector3(-17.0, 0.1, -4.6) if BotSquad.end_of(scene.weapons.team) > 0.0 else nav.place(nav.nearest(Vector3(17.0, 0.0, -4.6))) + Vector3.UP * 0.1
+	player.position = scene.squad.birthplace(scene.weapons.team) + Vector3.UP * 0.1
+	var out: Vector3 = BotSquad.way_out(player.position)
+	player.heading = rad_to_deg(atan2(out.x, -out.z))
+	player.elevation = 0.0
+
+## Behind the menu: the yard, and not the wall of the base.
+func place_for_menu(player: Player) -> void:
+	player.position = Vector3(-17.0, 0.1, -4.6) if BotSquad.end_of(scene.weapons.team) > 0.0 else scene.squad.nav.place(scene.squad.nav.nearest(Vector3(17.0, 0.0, -4.6))) + Vector3.UP * 0.1
 	player.heading = 88.0 * BotSquad.end_of(scene.weapons.team)
 	player.elevation = 0.0
 
@@ -40,9 +46,10 @@ func line_up() -> void:
 	scene.squad.forget_player()
 	scene.spare()
 	for t: PracticeTarget in scene.targets:
+		t.fresh = Hud.BADGE_STAYS   # also for those who only stand or walk
 		if t.fights and not t.frozen and t.down < 0.0:
 			t.position = scene.squad.birthplace(t.team)
-			t.rotation.y = PI * 0.5 * BotSquad.end_of(t.team)
+			t.rotation.y = atan2(BotSquad.way_out(t.position).x, BotSquad.way_out(t.position).z)
 			t.brain.reborn()
 			t.spare()
 

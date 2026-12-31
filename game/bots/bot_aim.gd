@@ -159,7 +159,7 @@ func _shoot(delta: float) -> void:
 	var n: int = 0
 	while _burst > 0 and _since_shot >= gap and rounds > 0 and n < 3:
 		var dir: Vector3 = way_of(yaw, pitch)
-		if not (seen or just_gone) or squad.mate_in_line(self, dir, far):
+		if not (seen or just_gone) or squad.mate_in_line(self, dir, far if _is("Sniper") else 1.4):
 			_burst = 0
 			_pause = 0.15
 			return

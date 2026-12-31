@@ -67,6 +67,7 @@ func _run() -> void:
 	await _charge()
 	await _trial()
 	await _agreed()
+	await _readable()
 	done()
 
 ## What the screen tells: score, list of kills, small map, helmet and where a shot came from.
@@ -399,3 +400,168 @@ func _trial() -> void:
 	check("the frame limit is kept and used", Engine.max_fps == 30)
 	scene.menu.limit = 0
 	scene.menu._store()
+
+## Names of friends, the sign of their weapon, the name in the crosshair, the small map, where a life begins, the key for the C4, and rounds
+## that go on through a mate.
+func _readable() -> void:
+	var p: Player = scene.player
+	var w: Weapons = scene.weapons
+	var hud: Hud = scene.hud
+	for t: PracticeTarget in scene.targets:
+		t.frozen = true
+		t.position = Vector3(0, 60.0 + t.number * 4.0, 0)
+		t.fresh = 0.0
+	scene.respawn()
+	w.refill(Weapons.ALL)
+	var foe: PracticeTarget = null
+	var friend: PracticeTarget = null
+	for t: PracticeTarget in scene.targets:
+		if t.team == w.team:
+			friend = t
+		else:
+			foe = t
+	for t: PracticeTarget in [foe, friend]:
+		if t.down >= 0.0:
+			t._stand_up()
+		t.safe = 0.0
+	# The sign of the weapon: main weapons only, three seconds.
+	var signs: Array[String] = []
+	for id: String in ["ironhorn", "swiftlet", "bulkhead", "heron", "tern", "kelp_knife", ""]:
+		signs.append(Hud.badge_of(id))
+	check("each kind of main weapon has its sign, a pistol and a knife have none %s" % str(signs), signs == ["class_rifle", "class_smg", "class_shotgun", "class_sniper", "", "", ""])
+	friend.spare()
+	var shown: float = friend.fresh
+	await frames(200)
+	check("the sign stays %.0f seconds after a friend has come back" % shown, shown == 3.0 and friend.fresh == 0.0)
+	friend.safe = 0.0
+	# Whom the crosshair is on.
+	var names: Array[String] = []
+	hud.visible = true
+	for who: PracticeTarget in [foe, friend]:
+		_open_line(who, 14.0)
+		await _aim_at(who)
+		names.append(hud._named.nickname if hud._named_left > 0.0 else "")
+		if who == foe:
+			check("an enemy the player sees himself is on the small map", foe.seen > 0.0)
+		who.position = Vector3(0, 60.0 + who.number * 4.0, 0)
+	check("the name of whoever is in the crosshair shows: %s" % str(names), names == [foe.nickname, friend.nickname])
+	_open_line(foe, 14.0)
+	await _aim_at(foe)
+	scene.effects.smoke_cloud(foe.position.lerp(p.global_position, 0.5) + Vector3.UP * 0.2, 5.0, 14.0)
+	await frames(150)
+	foe.seen = 0.0
+	await frames(40)
+	var thick: float = scene.effects.smoke_between(scene.camera.global_position, foe.global_position + Vector3.UP * 1.4)
+	check("not through smoke, and the small map does not show him either (smoke %.2f, seen %.1f)" % [thick, foe.seen], hud.aimed_person() == null and foe.seen == 0.0)
+	for c: Dictionary in scene.effects._clouds:
+		c["age"] = -1.0
+	foe.position = Vector3(26.0, 0.0, 0.0)
+	p.global_position = Vector3(-26.0, 0.1, 0.0)
+	await _aim_at(foe)
+	check("and not through a wall", hud.aimed_person() == null)
+	foe.seen = 0.0
+	scene.ears.bot_fired(foe, foe.position + Vector3.UP * 1.4)
+	check("a shot puts an enemy on the small map", foe.seen >= 1.5)
+	foe.position = Vector3(0, 64.0, 0)
+	# The crosshair of the player's own choice is kept.
+	Crosshair.shape = 4
+	Crosshair.colour = 2
+	Crosshair.length = 1.4
+	Crosshair.keep()
+	Crosshair.shape = 0
+	Crosshair._ready = false
+	Crosshair.fetch()
+	check("the crosshair is kept for the next time", Crosshair.shape == 4 and Crosshair.colour == 2 and is_equal_approx(Crosshair.length, 1.4))
+	Crosshair.reset()
+	# A round goes on through a mate, with its power, and does not hurt him.
+	for id: String in ["ironhorn", "tern"]:
+		_open_line(foe, 14.0)
+		friend.position = foe.position - Vector3(6.0, 0, 0)
+		foe.health = 100.0
+		friend.health = 100.0
+		foe.has_helmet = false
+		w.select(id)
+		await frames(60)
+		await _aim_at(foe)
+		w.trigger = true
+		await frames(2)
+		w.trigger = false
+		await frames(6)
+		check("a round of the %s goes on through a friend: enemy at %.0f, friend at %.0f" % [Items.weapon(id)["name"], foe.health, friend.health], foe.health < 100.0 and friend.health == 100.0)
+		if foe.down >= 0.0:
+			foe._stand_up()
+			foe.safe = 0.0
+	foe.position = Vector3(0, 64.0, 0)
+	friend.position = Vector3(0, 70.0, 0)
+	# Where a life begins.
+	var began: Array[Vector3] = []
+	for i: int in 24:
+		scene.respawn()
+		began.append(p.global_position)
+	var inside: bool = began.all(func(v: Vector3) -> bool: return absf(v.x) > 23.4 and signf(v.x) == -BotSquad.end_of(w.team) and v.z > -5.4 and v.z < 3.8)
+	var apart: float = 0.0
+	for v: Vector3 in began:
+		apart = maxf(apart, v.distance_to(began[0]))
+	check("24 lives of the player all begin in the own base, up to %.1f m from each other" % apart, inside and apart > 4.0)
+	for team: String in ["reef", "ember"]:
+		check("the base of %s has %d places to begin" % [team, scene.squad.places_at_home(team).size()], scene.squad.places_at_home(team).size() >= 20)
+	await _plant_with_key()
+
+func _aim_at(who: PracticeTarget) -> void:
+	await frames(3)
+	var to: Vector3 = who.global_position + Vector3.UP * 1.25 - scene.camera.global_position
+	scene.player.heading = rad_to_deg(atan2(to.x, -to.z))
+	scene.player.elevation = rad_to_deg(atan2(to.y, Vector2(to.x, to.z).length()))
+	await frames(20)
+
+## The key for taking things also sets the C4: whichever the crosshair is on.
+func _plant_with_key() -> void:
+	var w: Weapons = scene.weapons
+	scene.respawn()
+	if scene.drops.charge:
+		scene.drops.charge.queue_free()
+		scene.drops.charge = null
+	w.refill(Weapons.ALL)
+	w.select("ironhorn")
+	await frames(50)
+	check("away from the sites nothing is offered", not scene.drops.can_plant() and not scene.hud.offer.contains("Plant"))
+	scene.player.global_position = scene.squad.nav.place(scene.squad.nav.nearest(_site("A"))) + Vector3.UP * 0.1
+	scene.player.elevation = -10.0
+	await frames(20)
+	check("on a site the screen says %s" % scene.hud.offer, scene.hud.offer == "[E]   Plant Bomb")
+	_key(true)
+	await frames(70)
+	var working: bool = w.current == "c4" and w.plant_progress() > 0.0
+	_key(false)
+	await frames(50)
+	check("holding E brings the C4 out and sets it; letting go brings the gun back", working and w.current == "ironhorn" and scene.drops.charge == null)
+	# A gun on the ground, with the crosshair on it.
+	var away: Vector3 = -scene.camera.global_basis.z * Vector3(1, 0, 1)
+	scene.drops.put_down("swiftlet", 20, 60, Transform3D(Basis.IDENTITY, scene.player.global_position + away.normalized() * 1.1 + Vector3.UP * 0.3), Vector3.ZERO)
+	await frames(60)
+	await _look_at_floor(scene.drops.guns[-1].global_position)
+	check("with the crosshair on a gun it says %s" % scene.hud.offer, scene.hud.offer.begins_with("[E]") and scene.hud.offer.contains("MP5"))
+	scene.player.elevation = 10.0
+	await frames(10)
+	check("and looking away from it, the C4 again", scene.hud.offer == "[E]   Plant Bomb")
+	_key(true)
+	await frames(int(float(Items.weapon("c4")["plant"]) * 60.0) + 60)
+	_key(false)
+	await frames(30)
+	check("held to the end, the C4 is set", scene.drops.charge != null)
+	scene.respawn()
+
+func _site(name: String) -> Vector3:
+	var c: Vector2 = (SpiceDepot.SITES[name] as Rect2).get_center()
+	return Vector3(c.x, 0.0, c.y)
+
+func _key(down: bool) -> void:
+	var e: InputEventKey = InputEventKey.new()
+	e.physical_keycode = KEY_E
+	e.pressed = down
+	var was: bool = scene.playing
+	scene.playing = true
+	scene.player.remote = false
+	scene._unhandled_input(e)
+	scene.player.remote = true
+	scene.playing = was

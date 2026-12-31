@@ -21,6 +21,8 @@ func _walled(at: Vector3) -> bool:
 	return not scene.get_world_3d().direct_space_state.intersect_ray(Ray.make(scene.camera.global_position, at)).is_empty()
 
 func bot_fired(who: PracticeTarget, muzzle: Vector3) -> void:
+	if who.team != scene.weapons.team:
+		who.seen = maxf(who.seen, Crowd.SPOTTED)   # a shot gives him away on the small map
 	who.show_shot(scene.effects)
 	var far: float = muzzle.distance_to(scene.camera.global_position)
 	scene.sounds.at(("shot_" if far < 14.0 else "far_") + who.weapon_id, muzzle, (SoundBank.SHOT_NEAR if far < 14.0 else SoundBank.SHOT_FAR) - (6.0 if _walled(muzzle) else 0.0), 9.0 if far < 14.0 else 13.0, 120.0)

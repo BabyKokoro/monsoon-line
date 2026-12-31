@@ -443,7 +443,27 @@ func _aim() -> void:
 	mate.position = spot + Vector3(5, 0, 0)
 	b.brain.fired = 0
 	await frames(180)
-	check("no shot while a friend stands in the line (%d)" % b.brain.fired, b.brain.fired == 0 and mate.health == 100.0)
+	# A round goes on through a friend, so a friend in the line does not hold back a rifle. Right in front of the muzzle he does, and a sniper
+	# always waits, because his round loses power in everybody.
+	check("a rifle shoots past a friend in the line, who is not hurt (%d shots)" % b.brain.fired, b.brain.fired > 0 and mate.health == 100.0)
+	_player(spot + Vector3(12, 0, 0))
+	_put(b, spot, spot + Vector3(5, 0, 0))
+	mate.position = spot + Vector3(1.0, 0, 0)
+	b.brain.fired = 0
+	await frames(120)
+	check("but not into a back right in front of him (%d shots)" % b.brain.fired, b.brain.fired == 0)
+	var gun: String = b.brain.fixed
+	b.brain.fixed = "heron"
+	b.brain._arm()
+	_player(spot + Vector3(12, 0, 0))
+	_put(b, spot, spot + Vector3(5, 0, 0))
+	mate.position = spot + Vector3(5, 0, 0)
+	b.brain.fired = 0
+	await frames(180)
+	check("and a sniper waits until the line is free (%d shots)" % b.brain.fired, b.brain.fired == 0 and b.brain._is("Sniper"))
+	b.brain.fixed = gun
+	b.brain._arm()
+	b.brain.fired = 0
 
 func _friends() -> void:
 	var friend: PracticeTarget = scene.targets[5]

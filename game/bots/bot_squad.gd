@@ -178,31 +178,61 @@ func forget_player() -> void:
 static func end_of(team: String) -> float:
 	return 1.0 if team == "reef" else -1.0
 
-## Where a fallen bot comes back: on its own side of the map, away from enemies and out of their sight.
+## The bases: behind the long wall at each end of the map, numbers 26 (Counter Terrorists) and 27 (Terrorists) on the plan.
+const HOME: Rect2 = Rect2(23.9, -5.0, 5.2, 8.4)   # in the east; the west is its mirror
+const APART: float = 1.5
+var _homes: Dictionary = {}
+
+func places_at_home(team: String) -> PackedVector3Array:
+	if not _homes.has(team):
+		var list: PackedVector3Array = []
+		var x: float = HOME.position.x
+		while x <= HOME.end.x:
+			var z: float = HOME.position.y
+			while z <= HOME.end.y:
+				var at: Vector3 = Vector3(-x * end_of(team), 0.0, z)
+				if nav.can_stand(at):
+					list.append(at)
+				z += 0.8
+			x += 0.8
+		_homes[team] = list
+	return _homes[team]
+
+## From a place at home round the nearer end of the wall and out.
+static func way_out(from: Vector3) -> Vector3:
+	var end: Vector3 = Vector3(22.9 * signf(from.x), 0.0, 5.6 if from.z > -0.8 else -7.2)
+	return ((end - from) * Vector3(1, 0, 1)).normalized()
+
+## Where a life begins, for the player and for bots alike: anywhere in the own base, never the same place by habit, not on top of a mate, and
+## out of sight of an enemy who has come in.
 func birthplace(team: String) -> Vector3:
+	var foes: Array[int] = []
+	var mates: Array[int] = []
+	for n: int in bots.size() + 1:
+		var who: int = scene.me if n == bots.size() else bots[n].body.number
+		if alive(who):
+			(mates if team_of(who) == team else foes).append(who)
 	var best: Vector3 = Vector3.ZERO
 	var most: float = -1e9
-	for name: String in scene.map.paths:
-		var line: PackedVector3Array = scene.map.paths[name]
-		for i: int in 8:
-			var k: int = rng.randi_range(1, 14)
-			var at: Vector3 = nav.place(nav.nearest(line[k] if end_of(team) > 0.0 else line[line.size() - 1 - k]))
-			var score: float = rng.randf() * 4.0
-			for n: int in bots.size() + 1:
-				var who: int = scene.me if n == bots.size() else bots[n].body.number
-				if not alive(who):
-					continue
-				var far: float = feet(who).distance_to(at)
-				if team_of(who) == team:
-					score -= maxf(0.0, 2.0 - far) * 10.0
-				else:
-					score -= maxf(0.0, 22.0 - far)
-					if far < 45.0 and scene.get_world_3d().direct_space_state.intersect_ray(Ray.make(head_of(who), at + Vector3.UP * 1.5)).is_empty():
-						score -= 34.0 if far < 32.0 else 14.0   # rather near somebody behind a wall than in front of his gun
-			if score > most:
-				most = score
-				best = at
+	for at: Vector3 in places_at_home(team):
+		var score: float = rng.randf() * 10.0
+		for who: int in mates:
+			score -= maxf(0.0, APART - feet(who).distance_to(at)) * 20.0
+		for who: int in foes:
+			var far: float = feet(who).distance_to(at)
+			if far > 60.0:
+				continue
+			score -= maxf(0.0, 9.0 - far) * 2.0
+			if scene.get_world_3d().direct_space_state.intersect_ray(Ray.make(head_of(who), at + Vector3.UP * 1.5)).is_empty():
+				score -= 60.0 if _faces(who, at) else 35.0   # behind his back is better than in front of him
+		if score > most:
+			most = score
+			best = at
 	return best
+
+func _faces(who: int, at: Vector3) -> bool:
+	var turn: float = PI - deg_to_rad(scene.player.heading) if who == scene.me else body_of(who).rotation.y
+	return ((at - feet(who)) * Vector3(1, 0, 1)).normalized().dot(Vector3(sin(turn), 0, cos(turn))) > 0.6
 
 ## A mate is in trouble and says where. The two nearest who have nothing better to do run there. Returns who answers, or -1.
 func help(who: int, team: String, at: Vector3, by: int) -> int:
@@ -301,7 +331,13 @@ func fire(b: Bot, yaw: float, pitch: float, cone: float) -> void:
 			if not r.is_empty() and r["distance"] < limit:
 				struck.append([r["distance"], scene.me, r])
 		struck.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		# A sniper round loses power in everybody on its way. Of the other weapons a round goes on through a mate, who only jerks.
 		var most: int = int(data.get("pierce_most", 1))   # how many people one round can go through
+		if data["class"] != "Sniper":
+			var ahead: int = 0
+			while ahead < struck.size() and team_of(struck[ahead][1]) == me.team:
+				ahead += 1
+			most += ahead
 		var end: float = struck[most - 1][0] if struck.size() >= most else limit
 		scene.weapons._through_glass(from, dir, end, i < 2)
 		if i == 0 and (rng.randf() < 0.5 or data["class"] == "Sniper"):

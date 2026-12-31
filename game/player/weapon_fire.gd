@@ -111,7 +111,8 @@ func _shoot() -> void:
 				end = s[0]
 				break
 			var share: float = pow(float(data.get("pierce", 1.0)), people)
-			people += 1
+			if who.team != team or data["class"] == "Sniper":
+				people += 1   # of the other weapons a round goes on through a friend and keeps its power
 			if who.team == team:
 				# Friends jerk but are never hurt.
 				friend = who

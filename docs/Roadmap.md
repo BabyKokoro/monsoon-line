@@ -26,11 +26,13 @@
 | 2D2d | Scoping bot: pose membidik per senjata, gerak masuk dan keluar bidikan, keadaan santai, siaga, dan membidik, serta tombol Aim di Fighters. Gambaran posenya disetujui dulu (keputusan 190, 194 sampai 196) | Selesai |
 | 2D2e | Gerak bertarung bot: strafe, mengintip dan menembak, berhenti sekejap saat menembak dari jauh, dan quick shot untuk shotgun dan sniper, mengikuti pangkat Ditambah tangan yang tidak menembus senjata dan aturan kapan membidik (keputusan 191, 192, 197, 199 sampai 203) | Selesai, menunggu merge |
 | 2D2f | Bot yang membaca keadaan dan masukan uji main: pembidik sekali tekan, isi ulang di balik benda, tidak menoleh ke laut, shotgun menunggu atau menyerbu menurut tanda, bermain sebagai CT atau T di Training, senjata di ghost mode, sepatu dan pelindung lutut saat jongkok, jangkauan shotgun dan lemparan (keputusan 204 sampai 210 dan 213) | Selesai, menunggu uji main |
-| 2D3 | Sesi menghaluskan gerakan. PR pertama: animasi lempar baru (klik kiri dan kanan), isi ulang kelima senjata yang terlihat pemain lain, dan contoh suara "Fire in the Hole!" yang lebih tegas untuk dipilih. Lalu: isi ulang, inspect yang berbeda untuk tiap senjata, ganti senjata, dan gerakan tangan lain yang masih patah. Beberapa pose Holds disesuaikan (keputusan 193 dan 198) | Berikutnya |
+| 2D2g | Layar yang lebih mudah dibaca: nama dan lambang rekan, nama di crosshair, pengaturan crosshair, radar yang lengkap, muncul acak di markas, E untuk memasang C4, peluru menembus rekan, shotgun lebih kuat, langkah sendiri lebih terdengar, dan magazen Glock (keputusan 216 sampai 225) | Selesai, menunggu uji main |
+| 2D2h | Kecerdasan bot: ghost mode dari mata bot beserta rencananya, jarak deteksi yang sama untuk pemain dan bot (keputusan 226), insting yang dikurangi, isi ulang yang aman dari segala arah, rencana yang tidak berubah tanpa alasan, Q-Q dan tembakan sambil melompat untuk shotgun, trade kill, dan crossfire | Berikutnya |
+| 2D3 | Sesi menghaluskan gerakan. PR pertama: animasi lempar baru (klik kiri dan kanan), isi ulang kelima senjata yang terlihat pemain lain, kaki yang menapak di anak tangga, serta contoh suara "Fire in the Hole!" dan Remington yang lebih tegas untuk dipilih. Lalu: isi ulang, inspect yang berbeda untuk tiap senjata, ganti senjata, dan gerakan tangan lain yang masih patah. Beberapa pose Holds disesuaikan (keputusan 193 dan 198) | Setelah 2D2h |
 | 3 | Aturan Team Deathmatch: skor, waktu, muncul di markas, pilihan 60/120/240 eliminasi dan 8/15 menit, hasil | Setelah 2D3 |
 | 4 | Bomb Mission: ronde, ledakan, penjinakan, Defuse Kit, komentator, serta Kapten dan peran bot ([aturannya](Bomb_Mission.md)) | Setelah 3 |
 | R1 | **Rilis Match** | |
-| 5 | Nickname, lobby, Points, Shop, pangkat, title 1 sampai 3, dan peluru shotgun buckshot atau slug di Inventory lobby (keputusan 211) | |
+| 5 | Nickname, lobby, Points, Shop, pangkat, title 1 sampai 3, dan peluru shotgun buckshot atau slug di Inventory lobby (keputusan 211), dan nama bot yang mirip pemain sungguhan (keputusan 227) | |
 | R2 | **Rilis Lobby** | |
 | 6 | Dunia bot, clan, clan war, title 4 dan 5, baret | |
 | R3 | **Rilis Living World** | |
