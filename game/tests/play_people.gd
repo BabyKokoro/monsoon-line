@@ -473,5 +473,26 @@ func _living_people() -> void:
 	check("the case stands flat on the floor", absf((flat * v.planting.case.mesh.get_aabb()).position.y) < 0.01 and flat.basis.y.normalized().dot(v.planting.lies().basis.y.normalized()) > 0.9999)
 	await frames(90)
 	check("then the body stands with the C4 in its hands again", v.planting == null and v.holds == "c4" and v.held.visible and v.who.sink == 0.0)
+	await _viewer_aims(v)
 	v.closed.emit()
 	check("the viewer closes", not v.visible)
+
+## Aiming, seen from all sides.
+func _viewer_aims(v: ModelViewer) -> void:
+	var worst: float = 0.0
+	var wrists: float = 0.0
+	for gun: String in Shoulder.AIM:
+		v.hold(gun)
+		v.take_aim(true)
+		for i: int in 70:
+			await process_frame
+			for side: String in ["l", "r"]:
+				wrists = maxf(wrists, Hold.wrist_bend(v.who.skeleton, side))
+		var sight: Vector3 = v.held.global_transform * Weapons._vec(Hold.meta(gun)["sight"])
+		var along: Vector3 = (v.held.global_basis * Weapons._vec(Hold.meta(gun)["forward"])).normalized()
+		var eye: Vector3 = v.who.skeleton.global_transform * v.who.skeleton.get_bone_global_pose(v.who.skeleton.find_bone("eye_r")).origin - sight
+		worst = maxf(worst, (eye - along * eye.dot(along)).length())
+	check("the Aim button brings the eye behind the sights of all five guns (%.1f cm off, wrists bend %.0f degrees at most)" % [worst * 100.0, wrists], worst < 0.01 and wrists <= 30.0)
+	v.hold("squall")
+	await frames(5)
+	check("a grenade cannot be aimed, and the head is straight again", not v.aims and v.seat == 0.0 and v._aim_button.disabled and v.who.skeleton.get_bone_pose_rotation(v.who.skeleton.find_bone("neck_01")).is_equal_approx(v.who.skeleton.get_bone_rest(v.who.skeleton.find_bone("neck_01")).basis.get_rotation_quaternion()))

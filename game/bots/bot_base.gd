@@ -101,9 +101,13 @@ func skill() -> Dictionary:
 func eyes() -> Vector3:
 	return body.global_position + Vector3.UP * body.eye_height()
 
+## Straight ahead for him. With a gun at the shoulder the body itself stands turned to the right of that.
+func heading() -> float:
+	return body.rotation.y + body.arms.turned()
+
 ## The way the face looks, level with the ground.
 func gaze_way() -> Vector3:
-	var a: float = yaw if body.arms.aim > 0.3 else body.rotation.y + _look_way
+	var a: float = yaw if body.arms.aim > 0.3 else heading() + _look_way
 	return Vector3(sin(a), 0.0, cos(a))
 
 static func way_of(a: float, up: float) -> Vector3:

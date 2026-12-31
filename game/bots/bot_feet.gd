@@ -134,7 +134,7 @@ func _walk(delta: float) -> void:
 		pace = minf(pace, Player.WALK)
 	var dir: Vector3 = to.normalized()
 	# Sideways is a little slower for everybody.
-	pace *= lerpf(1.0, Player.SIDEWAYS, absf(dir.cross(Vector3(sin(body.rotation.y), 0, cos(body.rotation.y))).y) if aiming else 0.0)
+	pace *= lerpf(1.0, Player.SIDEWAYS, absf(dir.cross(Vector3(sin(heading()), 0, cos(heading()))).y) if aiming else 0.0)
 	wish = _around_others(dir) * pace
 	# Getting nowhere: another way, and in the end another plan.
 	_stuck += delta
@@ -233,7 +233,7 @@ func _go_round() -> void:
 ## Of eight ways, the one with the longest free view: that is where somebody who waits looks.
 func _long_view() -> float:
 	var space: PhysicsDirectSpaceState3D = body.get_world_3d().direct_space_state
-	var best: float = body.rotation.y
+	var best: float = heading()
 	var most: float = 0.0
 	for i: int in 8:
 		var a: float = TAU * i / 8.0

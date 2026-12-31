@@ -16,18 +16,15 @@ const PLACE: Dictionary = {
 	"whiteout": [Vector3(-0.178, 1.216, 0.332), Vector3(15, 6, 1), Vector2(39, 32)], "parrot": [Vector3(-0.178, 1.216, 0.332), Vector3(15, 6, 1), Vector2(39, 32)],
 	"c4": [Vector3(0.0, 1.14, 0.44), Vector3(0, -36, 0), Vector2(8, 8)],
 }
-## The same for a gun at the shoulder, with the head bent down to it. The body stands turned to the right of where the gun points, as shooters do.
-const AIM: Dictionary = {
-	"ironhorn": [Vector3(-0.049, 1.383, 0.486), Vector3(28, 2, -13), Vector2(60, 20)], "swiftlet": [Vector3(-0.117, 1.365, 0.437), Vector3(23, 2, -13), Vector2(59, 35)],
-	"bulkhead": [Vector3(-0.039, 1.390, 0.489), Vector3(28, 3, -15), Vector2(62, 27)], "heron": [Vector3(-0.107, 1.305, 0.406), Vector3(19, 4, -14), Vector2(63, 42)],
-	"tern": [Vector3(-0.062, 1.501, 0.642), Vector3(9, -1, 5), Vector2(15, 16)],
-}
 ## Empty hands: the way of the upper arm and of the forearm. Nearly one line, with the elbow a little loose.
 const HANG: Dictionary = {"r": [Vector3(-0.29, -1.0, 0.0), Vector3(-0.25, -1.0, 0.08)], "l": [Vector3(0.29, -1.0, 0.0), Vector3(0.25, -1.0, 0.08)]}
 const STRAIGHT: float = deg_to_rad(12.0)   # a wrist at the side of the case may bend this far along it
 ## Degrees that the three joints of a finger bend in a hand that does nothing: most at the ring finger.
 const LOOSE: Dictionary = {"index": [14.0, 22.0, 12.0], "middle": [18.0, 27.0, 15.0], "ring": [20.0, 28.0, 15.0], "pinky": [18.0, 22.0, 12.0], "thumb": [4.0, 8.0, 12.0]}
 
+const EASY: float = 16.0         # degrees that a wrist bends without anybody noticing
+
+static var in_hand: Transform3D  # how the thing lay in the right hand after the last take()
 static var _grips: Dictionary = {}
 static var _arms: Dictionary = {}
 static var _open: Dictionary = {}
@@ -54,6 +51,11 @@ static func _load() -> void:
 			_open[side].append(bones.get_bone_rest(bones.find_bone("%s_%s" % [f, side])).basis.get_rotation_quaternion())
 	model.free()
 
+## Where the sights, the muzzle and the stock of a weapon are, seen from the eyes.
+static func meta(id: String) -> Dictionary:
+	_load()
+	return _meta[_name_of(id)]
+
 static func has_grip(id: String, key: String) -> bool:
 	_load()
 	return _grips[_name_of(id)].has(key)
@@ -72,12 +74,6 @@ static func frame(id: String, place: Array = []) -> Transform3D:
 	var m: Dictionary = _meta[_name_of(id)]
 	var turn: Basis = Basis(Vector3.UP, PI + deg_to_rad(way.x)) * Basis(Vector3.RIGHT, deg_to_rad(way.y)) * Basis(Vector3.BACK, deg_to_rad(way.z))
 	return Transform3D(turn, at - turn * Vector3(m["middle"][0], m["middle"][1], m["middle"][2]))
-
-## On the way from the carried weapon (0) to the shoulder (1).
-static func between(id: String, k: float) -> Array:
-	var a: Array = PLACE[id]
-	var b: Array = AIM.get(id, a)
-	return [(a[0] as Vector3).lerp(b[0], k), (a[1] as Vector3).lerp(b[1], k), (a[2] as Vector2).lerp(b[2], k)]
 
 ## A skeleton that was made in this very frame does not take the pose over yet, so call it again in the next frames.
 ## Bends both arms around the thing and returns how far the hands are from where they should be, in metres.
@@ -101,11 +97,31 @@ static func take(skeleton: Skeleton3D, id: String, place: Array = [], other: Dic
 			var out: float = deg_to_rad((place[2] as Vector2).x if side == "r" else (place[2] as Vector2).y)
 			var pole: Vector3 = Vector3(-sin(out), -cos(out), -0.25) if side == "r" else Vector3(sin(out), -cos(out), -0.05)
 			worst = maxf(worst, _reach(skeleton, side, hand, by.basis, pole))
+			if place.size() > 3:
+				hand = _settle(skeleton, side, hand, by.basis, pole, (place[3] as Vector2).x if side == "r" else (place[3] as Vector2).y)
+			if side == "r":
+				in_hand = hand.affine_inverse() * by
 			for f: String in ViewHands.FINGERS:
 				skeleton.set_bone_pose_rotation(skeleton.find_bone("%s_%s" % [f, side]), ViewHands._turn(g["fingers"][f]))
 		else:
 			_hang(skeleton, side)
 	return worst
+
+## A hand turns a little on the grip, towards where its forearm comes from, as every hand does with a stock at the cheek. most: degrees.
+static func _settle(skeleton: Skeleton3D, side: String, hand: Transform3D, seen: Basis, pole: Vector3, most: float) -> Transform3D:
+	var knuckle: Vector3 = skeleton.get_bone_rest(skeleton.find_bone("middle_01_" + side)).origin
+	var was: Transform3D = hand
+	for n: int in 3:
+		var low: Vector3 = hand.origin - skeleton.get_bone_global_pose(skeleton.find_bone("lowerarm_" + side)).origin
+		var palm: Vector3 = was.basis * knuckle
+		var by: float = clampf(palm.angle_to(low) - deg_to_rad(EASY), 0.0, deg_to_rad(most))
+		if by < 0.001:
+			return hand
+		var turn: Basis = Basis(palm.cross(low).normalized(), by)
+		var pivot: Vector3 = was * (knuckle * 0.75)
+		hand = Transform3D(turn * was.basis, pivot + turn * (was.origin - pivot))
+		_reach(skeleton, side, hand, seen, pole)
+	return hand
 
 ## The C4 in both hands while it is set. by: the picture seen by the eyes, in the space of the skeleton. typing: 0 both hands at the sides of the case,
 ## 1 the right one over the keys. key: where its finger is, seen from the 8. open: 0 to 1, the hands let go and move away by off (left, right).

@@ -98,7 +98,7 @@ func _dazzled(t: PracticeTarget, at: Vector3, radius: float) -> float:
 	if not t.fights:
 		return 1.0
 	var to: Vector3 = at - t.brain.eyes()
-	var way: Vector3 = Vector3(sin(t.rotation.y), 0, cos(t.rotation.y)) if t.brain._look_off > 0.0 else t.brain.gaze_way()
+	var way: Vector3 = Vector3(sin(t.brain.heading()), 0, cos(t.brain.heading())) if t.brain._look_off > 0.0 else t.brain.gaze_way()
 	return lerpf(0.18, 1.0, smoothstep(-0.2, 0.6, Vector3(to.x, 0, to.z).normalized().dot(way))) * (1.0 - 0.5 * smoothstep(radius * 0.5, radius, to.length()))
 
 func clear(a: Vector3, b: Vector3) -> bool:

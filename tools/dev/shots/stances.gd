@@ -1,5 +1,5 @@
 extends SceneTree
-## A character with a gun at the shoulder, from four sides. what: character:weapons, as elias_marlow:swiftlet,bulkhead
+## The Aim button of the Fighters page: a character with a gun at the shoulder, from four sides. what: character:weapons, as elias_marlow:swiftlet,bulkhead
 var out: String = OS.get_environment("OUT")
 func _initialize() -> void:
 	go()
@@ -24,15 +24,10 @@ func go() -> void:
 		v.hold(id)
 		for i: int in 5: await process_frame
 		v.set_process(true)
-		var gun_way: float = deg_to_rad(Hold.AIM[id][1].x)
-		for s: Array in [["front", -gun_way, 3.6], ["left", -gun_way - PI * 0.5, 3.6], ["right", -gun_way + PI * 0.5, 3.6], ["back", -gun_way + PI * 0.85, 3.6]]:
+		v.take_aim(true)
+		for s: Array in [["front", 0.0, 3.6], ["left", -PI * 0.5, 3.6], ["right", PI * 0.5, 3.6], ["back", PI * 0.85, 3.6]]:
 			v.turn = s[1]; v.tilt = 0.05; v.far = s[2]; v._aim = Vector3(0, 1.15, 0)
 			for i: int in 70:
 				await process_frame
-				Hold.take(v.who.skeleton, id, Hold.between(id, 1.0))
-				v.who.pose("spine_02", Vector3.RIGHT, 0.10)
-				v.who.pose("head", Vector3.RIGHT, 0.16)
-				v.who.bend("head", Vector3.UP, gun_way * 0.8)
-				v.who.bend("head", Vector3.BACK, 0.12)
 			await snap("stances_%s_%s" % [id, s[0]])
 	quit()

@@ -8,6 +8,7 @@ Status: versi 0.4. Bagian 2, 3, 4a (semua benda lempar), 4b, dan 5 sudah berjala
 | `bot.gd` | Ingatan, keputusan, langkah, bidikan, dan lemparan satu bot |
 | `bot_nav.gd` | Peta jalan setengah meter per kotak untuk lantai dasar dan loteng, rute, tempat berlindung, dan tempat berjaga |
 | `bot_arms.gd` | Lengan, dada, dan kepala: membawa, membidik, mengisi peluru, melempar |
+| `../core/shoulder.gd` | Letak setiap senjata di tubuh: dibawa, siaga, dan di pembidik |
 
 Batas yang diketahui: bot belum memasang, membawa, atau mengambil C4 (rencananya di [Bomb_Mission.md](Bomb_Mission.md) bagian 6), dan belum menembak ke dalam smoke dengan menebak.
 
@@ -125,6 +126,20 @@ Bot tidak berdiri diam. Urutannya:
 - Kecerdikan (`wits`): mudah 0,05, normal 0,35, sulit 0,7, expert 0,86, legend 1. Makin tinggi, makin sering bot berhenti dulu untuk menembak, memutar lewat jalur lain, menyerbu orang yang mengisi peluru, dan memeriksa tempat musuh biasa menembak.
 - Bot tidak menembak jika ada rekan di garis tembaknya.
 - Kesulitan tidak mengubah kesehatan atau kerusakan.
+
+### Cara bot memegang senjata
+
+| Keadaan | Kapan | Wujudnya |
+|---|---|---|
+| Santai | Berpatroli atau berlari | Senjata di depan perut, badan tegak |
+| Siaga | Ada musuh di sekitar, menahan posisi, mencari, atau 4 detik setelah kena tembak, lalu bertahan 3 detik lagi | Popor di bahu, laras turun, kepala tegak dan bebas menoleh |
+| Membidik | Menembak atau menjaga sudut | Pipi di popor, mata kanan tepat di garis pembidik, badan condong, kaki melangkah |
+
+- Popor naik ke bahu lebih dulu, lalu kepala turun ke popor. Glock dan MP5 paling cepat, Remington 700 paling lambat.
+- Bahu berputar lebih dulu, kaki menyusul, jadi laras tidak pernah menyapu ke samping.
+- Saat membidik, badan bernapas, tembakan mendorong bahu, dan hanya mata yang bergerak. Sniper paling tenang.
+- Sniper mengangkat mata dari scope saat menarik tuas, lalu membidik lagi.
+- Ini hanya wujud. Kapan bot boleh menembak dan seberapa tepat ia menembak tetap diatur bagian di atas.
 
 ## 6. Senjata di lantai
 

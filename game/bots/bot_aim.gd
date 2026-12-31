@@ -32,7 +32,7 @@ func facing() -> float:
 		return atan2(body.global_position.x - _look_off_from.x, body.global_position.z - _look_off_from.z)
 	if wish.length() > 0.3:
 		return atan2(wish.x, wish.z)
-	return body.rotation.y
+	return heading()
 
 func _off_target() -> float:
 	var to: Vector3 = _aim_point() - eyes()
@@ -89,7 +89,7 @@ func _point(delta: float) -> void:
 		goal_pitch = 0.0
 	elif not body.arms.want_aim and has_gun():
 		# With the gun down the aim goes where the body goes.
-		goal_yaw = body.rotation.y
+		goal_yaw = heading()
 		goal_pitch = 0.0
 	var w: float = float(k["turn"])
 	var off: Vector2 = Vector2(angle_difference(yaw, goal_yaw + deg_to_rad(_off.x)), goal_pitch + deg_to_rad(_off.y) - pitch)

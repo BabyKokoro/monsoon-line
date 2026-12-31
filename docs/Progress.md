@@ -1,6 +1,6 @@
 # Progress: Monsoon Line
 
-Terakhir diperbarui: 30 Desember 2026
+Terakhir diperbarui: 31 Desember 2026
 
 ## Selesai
 
@@ -62,6 +62,8 @@ Terakhir diperbarui: 30 Desember 2026
 
 - Perapian kode (2D2c): otak bot, senjata, dan efek dipecah menjadi lapisan, `practice.gd` dibagi menurut tugas, aturan mode dipisah untuk Team Deathmatch, dan tes memakai satu dasar. Perilakunya sama persis dengan versi sebelumnya. Enam semprotan arah dihapus.
 
+- Scoping bot (2D2d): bot menempelkan popor ke bahu dan pipi ke popor, dengan mata tepat di garis pembidik, untuk kelima senjata. Ada keadaan santai, siaga, dan membidik. Badannya bernapas, sniper mengangkat mata dari scope saat menarik tuas, dan lengan berpindah halus saat ganti senjata. Tombol Aim di Fighters memperlihatkannya dari semua sisi. Kesulitan bot tidak berubah.
+
 ## Belum ada
 
 - Batas skor dan layar hasil. Pencatat skornya sudah ada.
@@ -69,12 +71,10 @@ Terakhir diperbarui: 30 Desember 2026
 
 ## Berikutnya
 
-1. Scoping bot (2D2d). Gambaran posenya dibuat dan disetujui dulu.
-2. Gerak bertarung bot (2D2e).
+1. Gerak bertarung bot (2D2e).
+2. Sesi menghaluskan gerakan (2D3): isi ulang, inspect untuk tiap senjata, dan ganti senjata.
 3. Team Deathmatch.
 4. Bomb Mission.
-
-Sesi menghaluskan gerakan (2D3) juga diminta. Tempatnya di urutan belum dipastikan.
 
 Graphics check di laptop acuan perlu diulang untuk melihat hasil Bagian A.
 

@@ -46,6 +46,9 @@ Setelah itu impor proyek satu kali: `sh tools/dev/import.sh`. Ulangi setiap kali
 | `python3 tools/audio/check_voices.py` | Pengenal suara memeriksa apakah setiap ucapan masih terdengar benar |
 | `python3 tools/audio/master_shots.py` | Memperkuat rekaman tembakan, selalu dari rekaman aslinya |
 | `sh tools/dev/shoot.sh bots` | Pose bertarung: membidik, jongkok, mengisi peluru, melempar. Tulis `throw` untuk lemparan saja |
+| `sh tools/dev/shoot.sh shoulder tern` | Bot dengan senjata dibawa, siaga, membidik, berlutut, dan menyamping. Mencatat jarak mata dari garis pembidik dan sudut pergelangan |
+| `sh tools/dev/shoot.sh stances elias_marlow:swiftlet,tern` | Tombol Aim di Fighters dari empat sisi |
+| `sh tools/dev/shoot.sh pose_sights`, lalu `pose_ready` | Mencari angka pose membidik dan siaga untuk `game/core/shoulder.gd`. Dipakai saat ada senjata baru |
 | `sh tools/dev/shoot.sh fight` | Pertarungan dari mata pemain |
 | `sh tools/dev/shoot.sh tactics` | Tempat yang dipilih bot: sniper di loteng, shotgun di sudut, dan tulisan komentator |
 | `sh tools/dev/shoot.sh fighters elias_marlow` | Karakter dari depan, samping, belakang, dan wajah. Tulis `menu` untuk seluruh layar Fighters |

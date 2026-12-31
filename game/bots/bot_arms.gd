@@ -3,7 +3,8 @@ extends RefCounted
 ## What the arms, the chest and the head of a fighter do with a weapon: carry it, bring it to the shoulder, point it, take the kick,
 ## load it, and throw a grenade. The grips are the ones of Hold. They are worked out once and then only copied onto the bones.
 
-const STEPS: int = 14            # poses between the carried weapon and the shoulder
+const STEPS: int = 14            # poses from the carried weapon to the ready, and as many from there to the sights
+const SIDE: int = 18             # bones of one arm and its hand
 const RAISE: float = 6.5         # as quick as the sights of the player
 const PIN: float = Weapons.PIN   # the pin and the backswing
 const RELEASE: float = PIN + 0.11
@@ -25,15 +26,23 @@ const CUT_TO: Array[Vector3] = [Vector3(-0.12, -0.04, 0.99), Vector3(0.72, -0.08
 const STAB_FROM: Array[Vector3] = [Vector3(-0.50, -0.55, -0.62), Vector3(-0.12, 0.10, 0.98)]
 const STAB_TO: Array[Vector3] = [Vector3(-0.26, -0.04, 0.96), Vector3(0.02, 0.02, 1.0)]
 const BLADE: float = 0.85        # radians that the blade leans ahead in the fist while it cuts: held upright it would only be shown
+const SWAP: float = 4.0          # a quarter of a second from one weapon to the grip of another
+const TURN: float = 9.0
 const PULL: float = 0.075        # metres that the bolt of the sniper rifle travels
 const PALM: float = 1.45
 
-static var _poses: Dictionary = {}   # character, weapon and step -> the turns of all bones of both arms
+static var _poses: Dictionary = {}   # character, weapon and step -> the turns of all bones of both arms and of the shoulder
+static var _grips: Dictionary = {}   # the same -> how the gun lies in the right hand
 
 var who: PracticeTarget
 var id: String = ""
 var want_aim: bool = false
-var aim: float = 0.0             # 0: carried, 1: at the shoulder
+var aim: float = 0.0             # 0: carried, 1: the sights are up and he may shoot
+var wary: bool = false           # somebody may be near: the stock goes to the shoulder, the muzzle stays down
+var seat: float = 0.0            # where the gun is on its way, see Shoulder: 0 carried, 1 ready, 2 on the sights
+var _alert: float = 0.0
+var _raised: float = 0.0
+var _breath: float = randf() * 9.0
 var pitch: float = 0.0           # radians the weapon is lifted
 var kick: float = 0.0
 var loading: float = -1.0        # how far the reload is, 0 to 1
@@ -43,10 +52,17 @@ var low: bool = false            # thrown from below
 var item: String = ""
 var slashing: float = -1.0       # seconds since the knife began to move
 var stabs: bool = false
+var _nodded: bool = false
+var _before: Array[Quaternion] = []   # the arms as they were when another weapon was taken
+var _swapped: float = 1.0        # how far they are on their way to the new one
+var _turn: float = 0.0           # what the feet have done so far of the turn that belongs to the gun
+var _lean_now: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY, Quaternion.IDENTITY]   # chest, head on it, neck
+var _lean_before: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY, Quaternion.IDENTITY]
 var bolting: float = -1.0        # seconds since the last shot of a rifle that is loaded by hand
 var _guns: Dictionary = {}
 var _items: Dictionary = {}
 var _bones: PackedInt32Array = []
+var _neck: int = -1
 var _on: String = ""             # the pose that the bones have now
 var _age: int = 0
 var _lies: Transform3D           # how the gun lies in the right hand
@@ -58,9 +74,15 @@ func _init(body: PracticeTarget) -> void:
 			_bones.append(who.skeleton.find_bone(n + side))
 		for f: String in ViewHands.FINGERS:
 			_bones.append(who.skeleton.find_bone("%s_%s" % [f, side]))
+	_bones.append(who.skeleton.find_bone("clavicle_r"))
+	_neck = who.skeleton.find_bone("neck_01")
 
 func take(what: String) -> void:
+	if what != id:
+		_leave()
 	id = what
+	if not Shoulder.can_aim(id):
+		_drop()   # nothing to put to the shoulder
 	slashing = -1.0
 	bolting = -1.0
 	_on = ""
@@ -75,6 +97,21 @@ func take(what: String) -> void:
 	who.gun.transform = _lies
 	who.gun.visible = true
 
+func _drop() -> void:
+	seat = 0.0
+	_alert = 0.0
+	_raised = 0.0
+
+## Remembers how he stands with this weapon, to go over from there to the next one.
+func _leave() -> void:
+	if _age < 3:
+		return
+	_before.clear()
+	for b: int in _bones:
+		_before.append(who.skeleton.get_bone_pose_rotation(b))
+	_lean_before = _lean_now.duplicate()
+	_swapped = 0.0
+
 ## Something else has moved the arms: lay them again.
 func forget() -> void:
 	_on = ""
@@ -82,6 +119,11 @@ func forget() -> void:
 func reset() -> void:
 	want_aim = false
 	aim = 0.0
+	wary = false
+	_drop()
+	_turn = 0.0
+	_swapped = 1.0
+	who.pose_by("neck_01", Basis.IDENTITY)
 	pitch = 0.0
 	kick = 0.0
 	loading = -1.0
@@ -93,15 +135,16 @@ func reset() -> void:
 		(_items[i] as MeshInstance3D).visible = false
 
 func start_throw(what: String, from_below: bool) -> void:
+	_leave()
 	item = what
 	low = from_below
 	throwing = 0.0
 	if not _items.has(item):
 		_items[item] = Hold.give(who.skeleton, item)
 
-## Radians that the weapon points to the left of the body right now.
+## Radians that the weapon points to the left of the body right now. The shoulders turn first, the feet follow a moment later.
 func turned() -> float:
-	return deg_to_rad((Hold.AIM.get(id, Hold.PLACE[id])[1] as Vector3).x) * smoothstep(0.0, 1.0, aim)
+	return _turn
 
 ## Where the weight is during a throw, in metres ahead of the middle.
 func weight() -> float:
@@ -115,6 +158,8 @@ func tick(delta: float) -> void:
 	_age += 1
 	kick *= exp(-delta * 13.0)
 	aim = move_toward(aim, 1.0 if want_aim and loading < 0.0 and throwing < 0.0 else 0.0, delta * RAISE)
+	_seat(delta)
+	_turn = lerpf(_turn, Shoulder.turned(id, seat), 1.0 - exp(-delta * TURN))
 	if bolting >= 0.0:
 		bolting += delta
 		if bolting > 1.1 or loading >= 0.0:
@@ -124,20 +169,23 @@ func tick(delta: float) -> void:
 	if throwing >= 0.0:
 		throwing += delta
 		if throwing > THROW:
+			_leave()
 			throwing = -1.0
 	var hand: MeshInstance3D = _items.get(item)
 	if hand:
 		hand.visible = throwing >= 0.0 and throwing < RELEASE
 	who.gun.visible = throwing < 0.0
-	if slashing < 0.0 and bolting < 0.0 and who.gun.transform != _lies:
-		who.gun.transform = _lies
 	if _age < 3:
 		return   # a new skeleton does not know its bones yet
 	if throwing >= 0.0:
-		_put(item, 0)
+		_put(item, 0.0)
 		_throw()
+		_come_over(delta)
 	else:
-		_put(id, _step())
+		_put(id, seat * STEPS)
+		_come_over(delta)
+		if slashing < 0.0 and bolting < 0.0 and who.gun.transform != _lies:
+			who.gun.transform = _lies
 		if loading >= 0.0:
 			_load()
 		elif slashing >= 0.0:
@@ -145,23 +193,57 @@ func tick(delta: float) -> void:
 		elif bolting >= 0.0:
 			_work_bolt()
 
+## Nobody's arms jump from one weapon to the next.
+func _come_over(delta: float) -> void:
+	if _swapped >= 1.0:
+		return
+	_swapped = minf(1.0, _swapped + delta * SWAP)
+	var k: float = smoothstep(0.0, 1.0, _swapped)
+	for i: int in _bones.size():
+		who.skeleton.set_bone_pose_rotation(_bones[i], _before[i].slerp(who.skeleton.get_bone_pose_rotation(_bones[i]), k))
+	_on = ""
+
 func _step() -> int:
-	return roundi(smoothstep(0.0, 1.0, aim) * STEPS)
+	return roundi(seat * STEPS)
+
+## The gun follows what the aim wants, each gun at its own pace, softly at both ends.
+func _seat(delta: float) -> void:
+	if not Shoulder.can_aim(id):
+		_drop()
+		return
+	var busy: bool = loading >= 0.0 or throwing >= 0.0
+	var pace: float = Shoulder.PACE[id]
+	_alert = move_toward(_alert, 1.0 if (wary or want_aim) and not busy else 0.0, delta * (5.0 if busy else 3.4 if wary or want_aim else 1.5))
+	_raised = move_toward(_raised, 1.0 if want_aim and not busy else 0.0, delta * (pace if want_aim else pace * 0.55))
+	_breath += delta
+	seat = lerpf(smoothstep(0.0, 1.0, _alert), Shoulder.SIGHTS, smoothstep(0.0, 1.0, _raised))
 
 ## The turns of all bones of both arms. other: see Hold.take().
 func _pose(what: String, step: int, other: Dictionary = {}) -> Array[Quaternion]:
 	var key: String = "%s %s %d %s" % [who.character, what, step, other]
 	if not _poses.has(key):
 		_poses[key] = _work_out(what, step, other)
+		_grips[key] = Hold.in_hand
 	return _poses[key]
 
-func _put(what: String, step: int) -> void:
-	var key: String = "%s %d" % [what, step]
+func _put(what: String, at: float) -> void:
+	var step: int = int(at)
+	var more: float = at - step
+	var key: String = "%s %.3f" % [what, at]
 	if key == _on:
 		return
 	var turns: Array[Quaternion] = _pose(what, step)
-	for i: int in _bones.size():
-		who.skeleton.set_bone_pose_rotation(_bones[i], turns[i])
+	var lies: Transform3D = _grips["%s %s %d %s" % [who.character, what, step, {}]]
+	if more > 0.002:
+		var next: Array[Quaternion] = _pose(what, step + 1)
+		for i: int in _bones.size():
+			who.skeleton.set_bone_pose_rotation(_bones[i], turns[i].slerp(next[i], more))
+		lies = lies.interpolate_with(_grips["%s %s %d %s" % [who.character, what, step + 1, {}]], more)
+	else:
+		for i: int in _bones.size():
+			who.skeleton.set_bone_pose_rotation(_bones[i], turns[i])
+	if what == id:
+		_lies = lies
 	_on = key
 
 ## The grip is found with a straight back, and then goes wherever the chest goes.
@@ -172,28 +254,39 @@ func _work_out(what: String, step: int, other: Dictionary = {}) -> Array[Quatern
 	for b: int in back:
 		kept.append(s.get_bone_pose_rotation(b))
 		s.set_bone_pose_rotation(b, s.get_bone_rest(b).basis.get_rotation_quaternion())
+	var arms: Array[Quaternion] = []
+	for b: int in _bones:
+		arms.append(s.get_bone_pose_rotation(b))
+	who.pose_by("clavicle_r", Basis.IDENTITY)
 	if what == Hold.NOTHING:
 		Hold.take(s, what)
 	else:
-		Hold.take(s, what, Hold.between(what, float(step) / STEPS), other)
+		Shoulder.hold(who, what, float(step) / STEPS, other)
 	var turns: Array[Quaternion] = []
 	for b: int in _bones:
 		turns.append(s.get_bone_pose_rotation(b))
+	# Everything goes back to where it was, or the arms would flick for one frame when a pose is found for the first time.
 	for i: int in 3:
 		s.set_bone_pose_rotation(back[i], kept[i])
+	for i: int in _bones.size():
+		s.set_bone_pose_rotation(_bones[i], arms[i])
 	return turns
 
 ## The chest follows the weapon. Call it whenever the legs have been laid anew.
 func lean() -> void:
-	var way: Vector3 = Hold.AIM.get(id, Hold.PLACE[id])[1]
-	var k: float = smoothstep(0.0, 1.0, aim)
-	var left: float = deg_to_rad(way.x) * k
-	var side: Vector3 = Basis(Vector3.UP, left) * Vector3.RIGHT
+	var k: float = seat
 	var chest: Basis = who.chest_now
-	var up: float = pitch - deg_to_rad(way.y) + kick * 0.030
+	var head: Basis = Basis.IDENTITY
 	if k > 0.0:
-		chest = Basis(chest.get_rotation_quaternion().slerp(Basis(side, -up).get_rotation_quaternion(), k))
-	var head: Basis = Basis(Vector3.UP, left * 0.9) * Basis(Vector3.RIGHT, -pitch * 0.8 * k + 0.10 * k) * Basis(Vector3.BACK, 0.12 * k)
+		# The eye comes up from the scope while the hand works the bolt, and goes down again.
+		var off: float = 0.62 * smoothstep(0.12, 0.32, bolting) * (1.0 - smoothstep(0.80, 1.06, bolting)) if bolting >= 0.0 else 0.0
+		var calm: float = 0.0035 if id == "heron" else 0.0060
+		var both: Array[Basis] = Shoulder.brace(who, id, seat, pitch + kick * 0.030, chest, 1.0 - off, Vector2(sin(_breath * 1.1), sin(_breath * 1.9)) * calm)
+		chest = Basis(Vector3.UP, _turn - Shoulder.turned(id, seat)) * both[0]
+		head = chest * both[1]
+	elif _nodded:
+		who.pose_by("neck_01", Basis.IDENTITY)
+	_nodded = k > 0.0
 	if loading >= 0.0:
 		var busy: float = smoothstep(0.0, 0.15, loading) * (1.0 - smoothstep(0.85, 1.0, loading))
 		chest = chest * Basis(Vector3.RIGHT, 0.10 * busy)
@@ -207,8 +300,16 @@ func lean() -> void:
 		var go: float = smoothstep(0.05, 0.24, slashing) * (1.0 - smoothstep(0.34, 0.52, slashing))
 		var pull: float = smoothstep(0.0, 0.08, slashing) * (1.0 - smoothstep(0.08, 0.2, slashing))
 		chest = chest * Basis(Vector3.UP, -0.30 * pull + 0.42 * go) * Basis(Vector3.RIGHT, 0.16 * go)
-	if k > 0.0 or loading >= 0.0 or throwing >= 0.0 or slashing >= 0.0:
-		who.pose_chest(chest, chest.transposed() * head)
+	var all: Array[Quaternion] = [chest.get_rotation_quaternion(), (chest.transposed() * head).get_rotation_quaternion(), who.skeleton.get_bone_pose_rotation(_neck)]
+	if _swapped < 1.0:
+		var over: float = smoothstep(0.0, 1.0, _swapped)
+		for i: int in 3:
+			all[i] = _lean_before[i].slerp(all[i], over)
+		who.skeleton.set_bone_pose_rotation(_neck, all[2])
+	_nodded = _nodded or _swapped < 1.0
+	_lean_now = all
+	if _nodded or loading >= 0.0 or throwing >= 0.0 or slashing >= 0.0:
+		who.pose_chest(Basis(all[0]), Basis(all[1]))
 
 func _arm(side: String, a: Array[Vector3], b: Array[Vector3], k: float, amount: float) -> void:
 	who.aim_bone("upperarm" + side, "lowerarm" + side, a[0].normalized().lerp(b[0].normalized(), k), amount)
@@ -228,7 +329,7 @@ func _load() -> void:
 
 ## One arm and its hand go over to another pose.
 func _slide(side: String, to: Array[Quaternion], by: float) -> void:
-	var n: int = _bones.size() / 2
+	var n: int = SIDE
 	var first: int = 0 if side == "l" else n
 	for i: int in range(first, first + n):
 		who.skeleton.set_bone_pose_rotation(_bones[i], who.skeleton.get_bone_pose_rotation(_bones[i]).slerp(to[i], by))
@@ -288,7 +389,7 @@ func _palm_in(by: float) -> void:
 ## Turns a hand and its fingers towards those of a hand that holds nothing.
 func _loosen(side: String, wrist: float, fingers: float) -> void:
 	var empty: Array[Quaternion] = _pose(Hold.NOTHING, 0)
-	var n: int = _bones.size() / 2
+	var n: int = SIDE
 	var first: int = 0 if side == "l" else n
 	for i: int in range(2, n):
 		var by: float = wrist if i == 2 else fingers
