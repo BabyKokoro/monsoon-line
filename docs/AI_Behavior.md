@@ -130,6 +130,7 @@ Bot tidak berdiri diam. Urutannya:
 - Pada jarak jauh bot menembak pendek. Saat panik, bot cenderung menahan pelatuk.
 - Tangan bot ikut arah lari sasaran, lalu tertipu sebentar setiap kali arah itu berganti. Itu sebabnya orang yang bergerak ke kiri dan kanan lebih sulit kena.
 - Kecerdikan (`wits`): mudah 0,05, normal 0,35, sulit 0,7, expert 0,86, legend 1. Makin tinggi, makin sering bot berhenti dulu untuk menembak, memutar lewat jalur lain, menyerbu orang yang mengisi peluru, dan memeriksa tempat musuh biasa menembak.
+- Bot tidak berjaga dua kali berturut-turut di titik yang sama, dan tidak berjaga di dalam markasnya sendiri.
 - Bot menembak melewati rekan, karena pelurunya menembus rekan. Ia menahan tembakan bila rekan tepat di depan larasnya (1,4 m). Bot sniper selalu menunggu garisnya kosong.
 - Kesulitan tidak mengubah kesehatan atau kerusakan.
 

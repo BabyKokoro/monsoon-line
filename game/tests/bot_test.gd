@@ -1182,11 +1182,12 @@ func _battle() -> void:
 				up += 1
 				climbers[Items.weapon(t.brain.main)["class"]] = true
 			guns[t.brain.main] = true
-			close[1] += 1
-			for m: PracticeTarget in scene.targets:
-				if m != t and m.team == t.team and m.down < 0.0 and m.position.distance_to(t.position) < 3.0:
-					close[0] += 1
-					break
+			if absf(t.position.x) < 23.0:   # at home they all begin in one room
+				close[1] += 1
+				for m: PracticeTarget in scene.targets:
+					if m != t and m.team == t.team and m.down < 0.0 and m.position.distance_to(t.position) < 3.0:
+						close[0] += 1
+						break
 			if t.brain.doing == Bot.Doing.FIGHT and not t.brain._is("Sniper"):
 				stands[1] += 1
 				stands[0] += 1 if t.velocity.length() < 0.3 else 0

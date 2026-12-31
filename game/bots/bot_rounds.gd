@@ -6,6 +6,7 @@ const THINK: float = 0.1
 
 var astray: bool = false         # off the route, on the way back to it
 var _watch_next: float = 0.0
+var _held_at: Vector3 = Vector3.INF   # where he last stood and watched
 var _posts_left: Array = []      # places it has just been to
 var _left_for: float = -99.0     # the hit for which he has left his place already
 var _roams: float = 0.0          # until then he goes looking instead of waiting in a corner
@@ -40,8 +41,10 @@ func _patrol() -> void:
 	var lanes: Dictionary = squad.lanes
 	# The patient ones stay a while and watch, the marksman most of all.
 	var above: bool = body.global_position.y > 2.8
-	if not _lane.is_empty() and doing == Doing.PATROL and _loading <= 0.0 and rng.randf() < float(temper["patience"]) * 0.45 - 0.12 + (0.40 if above else 0.0):
+	var fresh_place: bool = body.global_position.distance_to(_held_at) > 4.0 and absf(body.global_position.x) < BotSquad.HOME.position.x - 1.0   # not twice on one spot, and not at home
+	if fresh_place and not _lane.is_empty() and doing == Doing.PATROL and _loading <= 0.0 and rng.randf() < float(temper["patience"]) * 0.45 - 0.12 + (0.40 if above else 0.0):
 		_watch = _long_view() if not above else _window_view()
+		_held_at = body.global_position
 		_do(Doing.HOLD, 2.0 + 4.0 * float(temper["patience"]) * rng.randf())
 		return
 	# Who remembers from where the others like to shoot looks there again.
