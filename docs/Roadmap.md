@@ -22,10 +22,11 @@
 | 2D2L | Bot tingkat Legend dan taktik baru (keputusan 161 dan 162), termasuk bot di loteng, serta sepuluh masukan suara (keputusan 163 sampai 167) | Selesai |
 | 2D2b | Training: pasang C4 di lokasi A dan B tanpa hitung mundur dan tanpa penjinakan, radio Luo dan Wei masuk ke kantongnya, bot memakai smoke dan decoy, bot memegang seluruh map, dan jangkauan shotgun ditambah | Selesai, menunggu uji main |
 | 2D2b+ | C4 disempurnakan: B di E9, tanda arah A dan B, tulisan tombol, animasi memasang yang halus untuk pemain dan orang lain, C4 bisa dijatuhkan, dan suara peluru yang mengenai musuh | Selesai, menunggu uji main |
-| 2D2c | Perapian kode tanpa perubahan yang terlihat: aturan pertandingan dipisah dari `practice.gd` supaya bisa dipakai Team Deathmatch, otak bot (`bot.gd`), senjata (`weapons.gd`), dan efek (`effects.gd`) dipecah per tugas, tes berulang disatukan, dan beban per frame diukur sebelum dan sesudahnya | Selesai, menunggu merge |
+| 2D2c | Perapian kode tanpa perubahan yang terlihat: aturan pertandingan dipisah dari `practice.gd` supaya bisa dipakai Team Deathmatch, otak bot (`bot.gd`), senjata (`weapons.gd`), dan efek (`effects.gd`) dipecah per tugas, tes berulang disatukan, dan beban per frame diukur sebelum dan sesudahnya | Selesai |
 | 2D2d | Scoping bot: pose membidik per senjata, gerak masuk dan keluar bidikan, keadaan santai, siaga, dan membidik, serta tombol Aim di Fighters. Gambaran posenya disetujui dulu (keputusan 190) | Berikutnya |
-| 2D3 | Sesi khusus inspect: gerak tiap senjata berbeda, tangan kiri memegang pisau, lengan tidak meliuk. Beberapa pose Holds disesuaikan | Ditunda (keputusan 186) |
-| 3 | Aturan Team Deathmatch: skor, waktu, muncul di markas, pilihan 60/120/240 eliminasi dan 8/15 menit, hasil | Setelah 2D2d |
+| 2D2e | Gerak bertarung bot: strafe, mengintip dan menembak, berhenti sekejap saat menembak dari jauh, dan quick shot untuk shotgun dan sniper, mengikuti pangkat (keputusan 191 dan 192) | Setelah 2D2d |
+| 2D3 | Sesi menghaluskan gerakan: isi ulang, inspect yang berbeda untuk tiap senjata, ganti senjata, dan gerakan tangan lain yang masih patah. Beberapa pose Holds disesuaikan (keputusan 193) | Tempatnya di urutan belum dipastikan |
+| 3 | Aturan Team Deathmatch: skor, waktu, muncul di markas, pilihan 60/120/240 eliminasi dan 8/15 menit, hasil | Setelah 2D2e |
 | 4 | Bomb Mission: ronde, ledakan, penjinakan, Defuse Kit, komentator, serta Kapten dan peran bot ([aturannya](Bomb_Mission.md)) | Setelah 3 |
 | R1 | **Rilis Match** | |
 | 5 | Nickname, lobby, Points, Shop, pangkat, title 1 sampai 3 | |

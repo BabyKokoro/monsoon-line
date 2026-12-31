@@ -70,8 +70,11 @@ Terakhir diperbarui: 30 Desember 2026
 ## Berikutnya
 
 1. Scoping bot (2D2d). Gambaran posenya dibuat dan disetujui dulu.
-2. Team Deathmatch.
-3. Bomb Mission.
+2. Gerak bertarung bot (2D2e).
+3. Team Deathmatch.
+4. Bomb Mission.
+
+Sesi menghaluskan gerakan (2D3) juga diminta. Tempatnya di urutan belum dipastikan.
 
 Graphics check di laptop acuan perlu diulang untuk melihat hasil Bagian A.
 
