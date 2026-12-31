@@ -1,15 +1,9 @@
-extends SceneTree
+extends "res://tests/test_base.gd"
 ## Listens to the mixed sound: a step on the left must be louder in the left ear, and a far one softer.
 ## Run: godot --headless --path game -s res://tests/sound_test.gd
 
-var failed: int = 0
 var capture: AudioEffectCapture = AudioEffectCapture.new()
 var bank: SoundBank
-
-func check(what: String, ok: bool) -> void:
-	print(("PASS " if ok else "FAIL ") + what)
-	if not ok:
-		failed += 1
 
 func _initialize() -> void:
 	_run()
@@ -39,7 +33,7 @@ func _run() -> void:
 	check("a step at 26 m is softer than at 8 m, but can be heard", far.x < ahead.x * 0.5 and far.x > 0.002)
 	check("a step at 40 m cannot be heard", out.x < 0.0005)
 	await _balance()
-	quit(1 if failed > 0 else 0)
+	done()
 
 func _hear(where: Vector3, db: float) -> Vector2:
 	capture.clear_buffer()

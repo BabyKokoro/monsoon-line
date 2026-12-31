@@ -60,15 +60,16 @@ Terakhir diperbarui: 30 Desember 2026
 
 - Penyempurnaan C4 (2D2b+): lokasi B pindah ke E9 dengan peti rendah, tanda arah A dan B di dinding, tulisan tombol, animasi memasang yang mengalir untuk pemain dan seluruh tubuh (tombol Plant C4 di Fighters), tangan yang tidak bergetar saat batal, C4 yang bisa dijatuhkan dan diambil, serta suara peluru yang mengenai badan dan kepala. Aturan Bomb Mission dicatat lengkap di [Bomb_Mission.md](Bomb_Mission.md).
 
+- Perapian kode (2D2c): otak bot, senjata, dan efek dipecah menjadi lapisan, `practice.gd` dibagi menurut tugas, aturan mode dipisah untuk Team Deathmatch, dan tes memakai satu dasar. Perilakunya sama persis dengan versi sebelumnya. Enam semprotan arah dihapus.
+
 ## Belum ada
 
-- Perapian kode. Baru modelnya dan fps yang pernah diringankan.
 - Batas skor dan layar hasil. Pencatat skornya sudah ada.
 - Model untuk senjata Shop.
 
 ## Berikutnya
 
-1. Perapian kode tanpa perubahan yang terlihat (2D2c).
+1. Scoping bot (2D2d). Gambaran posenya dibuat dan disetujui dulu.
 2. Team Deathmatch.
 3. Bomb Mission.
 

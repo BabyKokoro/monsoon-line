@@ -232,13 +232,13 @@ func thrown(team: String) -> void:
 
 ## The nearest live grenade that this one can know about.
 func danger(b: Bot) -> Thrown:
-	for g: Thrown in scene.in_the_air():
+	for g: Thrown in scene.blasts.in_the_air():
 		if g.data["class"] == "Grenade" and g.life > 0.35 and (g.team != b.body.team or g.by == b.body.number) and g.global_position.distance_to(b.body.global_position) < 6.5 and absf(g.global_position.y - b.body.global_position.y) < 2.6:
 			return g
 	return null
 
 func flash_near(b: Bot) -> Thrown:
-	for g: Thrown in scene.in_the_air():
+	for g: Thrown in scene.blasts.in_the_air():
 		var to: Vector3 = g.global_position - b.eyes()
 		if g.data["class"] == "Flashbang" and g.life > 0.3 and to.length() < 12.0 and (g.team == b.body.team or Vector3(to.x, 0, to.z).normalized().dot(b.gaze_way()) > ANGLE):
 			return g
@@ -306,7 +306,7 @@ func fire(b: Bot, yaw: float, pitch: float, cone: float) -> void:
 			scene.effects.bullet(wall, dir, i < 1 and eye.distance_to(wall["position"]) < 30.0)
 		for k: int in mini(most, struck.size()):
 			marks += _hit(b, from, dir, struck[k], pow(float(data.get("pierce", 1.0)), k), stopped, marks)
-	scene.bot_fired(me, muzzle[0])
+	scene.ears.bot_fired(me, muzzle[0])
 	noise(from, 45.0, me.number, me.team, "shot")
 	fire_seen(muzzle[0], me.number, me.team)
 
@@ -366,7 +366,7 @@ func cut(b: Bot, stab: bool) -> bool:
 		if to.length() - 0.25 < close and to.normalized().dot(dir) > 0.80 and scene.get_world_3d().direct_space_state.intersect_ray(Ray.make(from, chest_of(n))).is_empty():
 			close = to.length() - 0.25
 			who = n
-	scene.bot_slashes(me, who >= 0, stab)
+	scene.ears.bot_slashes(me, who >= 0, stab)
 	if who < 0:
 		return false
 	var behind: bool = faces(who).dot(dir) > 0.45

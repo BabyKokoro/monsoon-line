@@ -1,12 +1,5 @@
-extends SceneTree
+extends "res://tests/test_base.gd"
 ## Headless checks. Run: godot --headless --path game -s res://tests/run_tests.gd
-
-var failed: int = 0
-
-func check(what: String, ok: bool) -> void:
-	print(("PASS " if ok else "FAIL ") + what)
-	if not ok:
-		failed += 1
 
 func _init() -> void:
 	for id: String in People.ALL:
@@ -90,7 +83,7 @@ func _init() -> void:
 	_loadout()
 	_praise()
 	_voices()
-	quit(1 if failed > 0 else 0)
+	done()
 
 ## The arms are one model for all weapons. Every grip has a place and a turn for each finger joint.
 func _hands() -> void:

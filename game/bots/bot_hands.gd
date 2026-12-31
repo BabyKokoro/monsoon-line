@@ -1,0 +1,217 @@
+class_name BotHands
+extends BotAim
+## What a fighter has in his hands: which gun he takes, when he loads it, when he changes to the pistol or the knife.
+
+const DRAW: float = 0.46         # seconds to change what is in the hands, as for the player
+const SECOND: String = "tern"
+const KNIFE: String = "kelp_knife"
+const SLASH: float = 0.52
+const STAB: float = 0.62
+
+var grenades: Array[String] = []
+var _slash: float = -1.0         # seconds since the knife began to move
+var _slash_done: bool = false
+var _stab: bool = false
+var _rest: float = 0.0
+var _gun: Pickup = null          # the gun on the ground it is on its way to
+var _took: bool = false          # one better gun in a life is enough
+var _load_time: float = 1.0
+
+func _arm() -> void:
+	main = _choose_main()
+	bag = {KNIFE: [0, 0]}
+	for id: String in [main, SECOND]:
+		bag[id] = [int(Items.weapon(id)["magazine"]), int(Items.weapon(id)["reserve"])]
+	if body.weapon_id != main:
+		body.hold(main)
+	data = Items.weapon(main)
+	rounds = bag[main][0]
+	spare = bag[main][1]
+	_loading = 0.0
+	_drawing = 0.0
+	_slash = -1.0
+	_gun = null
+	_took = false
+	_open_until = -1.0
+	grenades = []
+	if rng.randf() < 0.35 + float(temper["throws"]) * 0.6:
+		grenades.append("squall")
+	if rng.randf() < 0.45 + float(temper["throws"]) * 0.5:
+		# The bold ones like to dazzle, the careful ones like to hide.
+		var dice: float = rng.randf() + 0.35 * (0.5 - float(temper["care"]))
+		grenades.append("fogbank" if dice < 0.36 else ("parrot" if dice < 0.62 else "whiteout"))
+
+func _reload() -> void:
+	if not has_gun() or _loading > 0.0 or _drawing > 0.0 or rounds >= int(data["magazine"]) or spare <= 0:
+		return
+	_burst = 0
+	_load_time = float(data["reload"])
+	body.arms.shells = 0
+	if Weapons.HANDLING[body.weapon_id]["kind"] == "shells":
+		body.arms.shells = mini(int(data["magazine"]) - rounds, spare)
+		_load_time = (float(data["reload"]) + 0.6) / float(data["magazine"]) * 0.86 * body.arms.shells + 0.95
+	_loading = _load_time
+	squad.scene.ears.bot_loads(body)
+	squad.noise(body.global_position, 9.0, body.number, body.team, "reload")
+
+func _load(delta: float) -> void:
+	if _loading <= 0.0:
+		body.arms.loading = -1.0
+		return
+	_loading -= delta
+	body.arms.loading = clampf(1.0 - _loading / _load_time, 0.0, 1.0)
+	if _loading <= 0.0:
+		var more: int = mini(int(data["magazine"]) - rounds, spare)
+		rounds += more
+		spare -= more
+		body.arms.loading = -1.0
+
+func _switch(id: String) -> void:
+	if id == body.weapon_id or _drawing > 0.0:
+		return
+	bag[body.weapon_id] = [rounds, spare]
+	_loading = 0.0
+	_burst = 0
+	_slash = -1.0
+	recoil = Vector2.ZERO
+	_heat = 0.0
+	body.arms.loading = -1.0
+	body.hold(id)
+	data = Items.weapon(id)
+	rounds = bag[id][0]
+	spare = bag[id][1]
+	_drawing = DRAW
+	body.arms.aim = 0.0
+	squad.scene.ears.bot_draws(body)
+
+func _back_to_main() -> void:
+	var second: Array = left_in(SECOND)
+	if left_in(main)[0] + left_in(main)[1] > 0:
+		_switch(main)
+	else:
+		_switch(SECOND if second[0] + second[1] > 0 else KNIFE)   # nobody walks about with an empty rifle
+
+## With an enemy in sight: is this the right thing to hold? Returns true when the knife decides about the feet.
+func _choose_weapon(m: Dictionary, far: float) -> bool:
+	if _drawing > 0.0:
+		return false
+	var second: Array = left_in(SECOND)
+	if body.weapon_id == main:
+		# An empty magazine and somebody near: the pistol is quicker than a new one.
+		if rounds <= 0 and far < 24.0 and second[0] > 0 and (_loading <= 0.0 or _loading > _load_time * 0.35):
+			_switch(SECOND)
+		elif _is("Sniper") and far < 9.0 and second[0] > 0 and _loading <= 0.0 and _since_shot < 1.3:
+			_switch(SECOND)      # the bolt is too slow for this
+		elif _is("Sniper") and far < 5.0 and second[0] > 0 and _loading <= 0.0:
+			_switch(SECOND)
+		elif _is("Shotgun") and far > 14.5 and far < 34.0 and second[0] > 0 and _loading <= 0.0 and rng.randf() < 0.25 + 0.65 * wits():
+			_switch(SECOND)      # too far for shot, not too far for a pistol
+		elif rounds + spare <= 0:
+			_switch(SECOND if second[0] + second[1] > 0 else KNIFE)
+		elif _behind(far) and not body.frozen and _since < 0.3 and rng.randf() < 0.85 - near() * 0.02:
+			_switch(KNIFE)   # they have not noticed anything
+	elif body.weapon_id == SECOND:
+		if rounds <= 0:
+			if far < 2.6 and not body.frozen:
+				_switch(KNIFE)
+			elif left_in(main)[0] > 0:
+				_switch(main)
+			elif second[1] <= 0 and left_in(main)[1] <= 0:
+				_switch(KNIFE)
+		elif Items.weapon(main)["class"] == "Sniper" and far > 13.0 and left_in(main)[0] > 0:
+			_switch(main)
+		elif Items.weapon(main)["class"] == "Shotgun" and far < 7.0 and left_in(main)[0] > 0 and _since_shot > 0.35:
+			_switch(main)
+	if body.weapon_id != KNIFE:
+		return false
+	# With the knife there is only one way: to them. Unless they are too far and there is something to shoot with.
+	if (far > 8.5 or (far > 3.0 and not _behind(far))) and left_in(main)[0] + left_in(main)[1] + second[0] > 0:
+		_switch(main if left_in(main)[0] > 0 or second[0] <= 0 else SECOND)
+		return false
+	crouched = false
+	_pace = Player.RUN
+	_way = PackedVector3Array([m["at"]]) if squad.nav.free_way(body.global_position, m["at"]) else squad.nav.way(body.global_position, m["at"])
+	_step = 0
+	if far < 1.15:
+		_way = []   # near enough: not past them
+	return true
+
+func _behind(far: float) -> bool:
+	var to: Vector3 = ((known[_target]["at"] as Vector3) - body.global_position) * Vector3(1, 0, 1)
+	return far < 8.0 and squad.faces(_target).dot(to.normalized()) > 0.6
+
+func _cut(delta: float) -> void:
+	if _slash >= 0.0:
+		_slash += delta
+		body.arms.slashing = _slash
+		if _slash > (0.20 if _stab else 0.17) and not _slash_done:
+			_slash_done = true
+			squad.cut(self, _stab)
+		if _slash > (STAB if _stab else SLASH):
+			_slash = -1.0
+			body.arms.slashing = -1.0
+		return
+	if not body.fights or not squad.awake or _drawing > 0.0 or _rest > 0.0 or blind > 0.0 or not sees(_target) or squad.is_safe(_target):
+		return
+	var far: float = Vector2(squad.feet(_target).x - body.global_position.x, squad.feet(_target).z - body.global_position.z).length()
+	if far < float(data["reach"]) + 0.15 and _off_target() < 0.6:
+		_slash = 0.0
+		_slash_done = false
+		_stab = _behind(far) or rng.randf() < 0.3
+		_rest = float(data["stab_delay"]) if _stab else 0.0
+		body.arms.stabs = _stab
+
+## A gun on the ground, seen on the way: worth it when nothing is left to shoot, or when it is the kind this one likes.
+func _wants_gun() -> bool:
+	if body.frozen:
+		return false
+	if doing == Doing.TAKE:
+		if not is_instance_valid(_gun) or not squad.scene.drops.guns_on_ground().has(_gun) or _since > 6.0:
+			_gun = null
+			_do(Doing.PATROL, 0.0)
+			return false
+		if Vector2(_gun.global_position.x - body.global_position.x, _gun.global_position.z - body.global_position.z).length() < 0.9:
+			_take_gun()
+		elif _way.is_empty():
+			_walk_to(_gun.global_position)
+		return doing == Doing.TAKE
+	var empty: bool = left_in(main)[0] + left_in(main)[1] <= 0
+	if not empty and (_took or _spot.is_finite() or not fixed.is_empty()):
+		return false
+	var space: PhysicsDirectSpaceState3D = body.get_world_3d().direct_space_state
+	for p: Pickup in squad.scene.drops.guns_on_ground():
+		var far: float = p.global_position.distance_to(body.global_position)
+		if not p.resting or far > 12.0 or absf(p.global_position.y - body.global_position.y) > 0.6 or p.ammo + p.reserve <= 0 or p.id == SECOND or p.id == main or not (empty or worth(p.id) > worth(main) + 0.30):
+			continue
+		if not space.intersect_ray(Ray.make(eyes(), p.global_position + Vector3.UP * 0.25)).is_empty():
+			continue
+		_gun = p
+		_do(Doing.TAKE, 6.0)
+		_pace = Player.RUN
+		crouched = false
+		body.arms.want_aim = false
+		_walk_to(p.global_position)
+		return true
+	return false
+
+func _take_gun() -> void:
+	var old: String = main
+	var left: Array = left_in(old)
+	bag.erase(old)
+	squad.scene.drops.bot_takes(body, _gun, old, left[0], left[1])
+	main = _gun.id
+	bag[main] = [_gun.ammo, _gun.reserve]
+	_gun = null
+	_took = true
+	if body.weapon_id == old:
+		bag[old] = [0, 0]
+	if body.weapon_id == main:
+		rounds = bag[main][0]
+		spare = bag[main][1]
+	else:
+		_drawing = 0.0
+		_loading = 0.0
+		var kept: Dictionary = {main: bag[main], SECOND: left_in(SECOND)}
+		_switch(main)
+		bag = {KNIFE: [0, 0], SECOND: kept[SECOND], main: kept[main]}
+	_do(Doing.PATROL, 0.0)

@@ -138,7 +138,7 @@ Sembilan butir, masing-masing 15.
 ### C4
 
 - Tombol 6 mengambilnya. Tahan tombol tembak selama 3,2 detik di lokasi A atau B. Pemain berlutut dan menunduk, dan tidak bisa berjalan. Yang membatalkannya hanya melepas tombol atau tumbang. Terkena tembakan tidak membatalkannya.
-- Lokasi A di lorong rak gudang barat, lokasi B di dermaga tengah (kotak E9) dengan dua pasang peti rendah. Hurufnya dicat di lantai dan tertulis di minimap. Huruf dan panah semprotan di 16 tempat menunjukkan arahnya.
+- Lokasi A di lorong rak gudang barat, lokasi B di dermaga tengah (kotak E9) dengan dua pasang peti rendah. Hurufnya dicat di lantai dan tertulis di minimap. Huruf dan panah semprotan di 10 tempat menunjukkan arahnya.
 - Tombolnya bertulisan 1 2 3, 4 5 6, 7 8 9, dan * 0 #, dihitung dari baris yang paling jauh dari pemain.
 - Kodenya empat angka acak. Telunjuk menekan tombol angka itu, dan angkanya muncul satu per satu di layar C4. Kode yang sama tetap menyala di C4 yang terpasang.
 - Bunyi tombolnya terdengar oleh bot dalam 12 m.

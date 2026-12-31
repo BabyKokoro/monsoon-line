@@ -31,15 +31,40 @@ flowchart TD
 
 | Folder | Isi |
 |---|---|
-| `game/core/` | Ballistics, progression, economy, clan |
-| `game/match/` | Skor, waktu, respawn, mode |
-| `game/actor/` | Gerak, kesehatan, senjata yang dipegang |
-| `game/ai/` | Indra, ingatan, keputusan, navigasi |
-| `game/world/` | Dunia bot, jadwal, clan war |
-| `game/ui/` | Layar dan HUD |
+| `game/core/` | Aturan dan perhitungan: balistik, barang, skor, genggaman, luka |
+| `game/player/` | Pemain: gerak, senjata di tangan, gambar tangan |
+| `game/bots/` | Bot: otak, lengan, regu, jalan |
+| `game/practice/` | Pertandingan di map: aturan, benda di lantai, granat, suara orang lain, efek |
+| `game/perf/` | Gerak tubuh |
 | `game/maps/` | Spice Depot |
-| `game/assets/` | Model, tekstur, suara |
+| `game/ui/` | Layar dan HUD |
 | `game/tests/` | Tes tanpa layar |
+| `game/assets/` | Model, tekstur, suara |
+
+### Lapisan
+
+Tiga hal besar dipecah menjadi lapisan, satu file untuk satu tugas. Setiap lapisan hanya memakai lapisan sebelumnya, tidak pernah sebaliknya.
+
+| Kelas | Lapisan dari bawah ke atas |
+|---|---|
+| `Bot` | `bot_base` dasar, `bot_feet` berjalan dan berlindung, `bot_senses` indra dan ingatan, `bot_aim` membidik dan menembak, `bot_hands` senjata di tangan, `bot_throws` granat, `bot_rounds` patroli dan menjaga, `bot` keputusan |
+| `Weapons` | `weapon_looks` model, `weapon_bag` isi tas dan isi ulang, `weapon_fire` tembakan, `weapon_hand` pisau, granat, dan C4, `weapon_view` gerak kamera dan tangan, `weapons` gabungannya |
+| `Effects` | `fx_base` dasar, `fx_glass` kaca, `fx_marks` bekas dan darah, `fx_fire` api, asap, dan ledakan, `effects` gabungannya |
+
+### Bagian pertandingan
+
+`Practice` menyatukan semuanya, dan setiap tugas punya bagian sendiri.
+
+| Bagian | File | Tugas |
+|---|---|---|
+| `rules` | `match_rules` | Aturan mode: nama, waktu hidup lagi, tempat mulai, isi tas, jumlah orang. Mode baru, misalnya Team Deathmatch, cukup membuat aturan yang meneruskan kelas ini |
+| `drops` | `drops` | Senjata dan C4 di lantai |
+| `blasts` | `blasts` | Granat dan decoy |
+| `ears` | `ears` | Suara orang lain |
+| `crowd` | `crowd` | Orang lain di map, supaya tidak saling menembus |
+| `smooth` | `smooth` | Menjaga fps |
+| `jolt` | `jolt` | Cahaya tembakan dan guncangan layar |
+| `page` | `web_page` | Hubungan dengan halaman browser |
 
 ## 4. Urutan satu frame
 

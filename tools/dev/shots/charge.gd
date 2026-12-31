@@ -25,7 +25,7 @@ func go() -> void:
 		var c: Vector2 = (SpiceDepot.SITES[site] as Rect2).get_center()
 		s.player.position = Vector3(c.x + 4.2, 0.1, c.y + 0.4)
 		s.player.heading = -92.0; s.player.elevation = -16.0
-		if s.charge: s.charge.queue_free(); s.charge = null
+		if s.drops.charge: s.drops.charge.queue_free(); s.drops.charge = null
 		s.weapons.ammo["c4"] = 1
 		s.weapons.select("c4", true)
 		for i: int in 70: await process_frame
@@ -52,18 +52,18 @@ func go() -> void:
 				if site == "A" and last == k and s.weapons._plant / 3.2 > at:
 					last += 1
 					await snap("A_%d" % (k + 1))
-			if s.charge: break
+			if s.drops.charge: break
 		s.weapons.trigger = false
-		print("SHOT set on ", s.charge.site if s.charge else "NOTHING", ", the right wrist bends %.0f degrees at most" % bent)
+		print("SHOT set on ", s.drops.charge.site if s.drops.charge else "NOTHING", ", the right wrist bends %.0f degrees at most" % bent)
 		s.player.position += Vector3(1.1, 0, 0.5); s.player.elevation = -33.0; s.player.heading = -105.0
 		for i: int in 130: await process_frame
-		s.charge._next = 0.0
+		s.drops.charge._next = 0.0
 		await snap(site + "_9_set")
 		# From close by: the code on the display.
 		s.hud.visible = false; s.weapons.visible = false
-		s.player.global_position = s.charge.global_position + s.charge.global_basis.z * -0.75 + Vector3.UP * 0.05
+		s.player.global_position = s.drops.charge.global_position + s.drops.charge.global_basis.z * -0.75 + Vector3.UP * 0.05
 		s.player.want_crouch = true
-		var way: Vector3 = s.charge.global_basis.z
+		var way: Vector3 = s.drops.charge.global_basis.z
 		s.player.heading = rad_to_deg(atan2(way.x, -way.z)); s.player.elevation = -56.0
 		s.camera.fov = 35
 		for i: int in 40: await process_frame

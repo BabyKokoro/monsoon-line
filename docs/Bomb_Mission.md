@@ -9,9 +9,9 @@ Aturan mode Bomb Mission. Modenya belum dibuat. Yang sudah ada baru cara memasan
 | Tim | Terrorist memasang C4, Counter Terrorist menjaga lokasi A dan B |
 | Panjang | Paling banyak 16 ronde. Tim yang lebih dulu menang 9 ronde menang |
 | Tukar sisi | Otomatis di awal ronde ke-9 |
-| 8-8 | Overtime paling banyak 6 ronde. Yang lebih dulu menang 4 ronde menang. Sisi ditukar setelah ronde ketiga (usulan) |
+| 8-8 | Overtime paling banyak 6 ronde. Yang lebih dulu menang 4 ronde menang. Sisi ditukar setelah ronde ketiga |
 | 3-3 di overtime | Seri |
-| Waktu satu ronde | 1 menit 30 detik di map S, ditambah 5 detik persiapan (usulan) |
+| Waktu satu ronde | 1 menit 30 detik di map S, ditambah 5 detik persiapan |
 | Hidup lagi | Tidak ada sampai ronde berikutnya. Yang tumbang melihat lewat mata rekannya (usulan) |
 
 Terrorist menang kalau C4 meledak atau semua Counter Terrorist tumbang. Counter Terrorist menang kalau C4 dijinakkan, waktu habis sebelum C4 terpasang, atau semua Terrorist tumbang sebelum C4 terpasang.
@@ -20,7 +20,7 @@ Terrorist menang kalau C4 meledak atau semua Counter Terrorist tumbang. Counter 
 
 - Setiap ronde C4 dibawa satu Terrorist yang dipilih acak (usulan). C4 bisa dijatuhkan dengan G, diambil rekan dengan E, dan tertinggal di tempat pembawanya tumbang.
 - Memasang butuh 3,2 detik di lokasi A atau B. Terkena tembakan tidak membatalkannya. Yang membatalkan hanya melepas tombol atau tumbang.
-- C4 meledak 30 detik setelah terpasang di map S. Untuk map M dan L diusulkan 40 dan 45 detik (usulan).
+- C4 meledak 30 detik setelah terpasang di map S. Di map M 40 detik, di map L 45 detik.
 - Bunyinya makin cepat menjelang meledak. Ledakan melukai siapa pun di dekatnya, termasuk Terrorist.
 - Ledakannya punya VFX dan SFX sendiri: kilat, bola api, asap, debu, puing, guncangan layar, dentuman dekat dan jauh, serta telinga berdenging.
 

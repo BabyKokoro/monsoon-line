@@ -33,7 +33,7 @@ func go() -> void:
 		for k: int in 24:
 			var at: Vector3 = foe.position + Vector3(sin(TAU * k / 24.0), 0, cos(TAU * k / 24.0)) * 5.5
 			var way: Vector3 = Bot.way_of(foe.brain.yaw, 0.0)
-			if s.squad.nav.can_stand(at) and way.dot((at - foe.position).normalized()) > 0.45 and way.dot((at - foe.position).normalized()) < 0.93 and s._clear(at + Vector3.UP * 1.6, foe.position + Vector3.UP * 1.2):
+			if s.squad.nav.can_stand(at) and way.dot((at - foe.position).normalized()) > 0.45 and way.dot((at - foe.position).normalized()) < 0.93 and s.blasts.clear(at + Vector3.UP * 1.6, foe.position + Vector3.UP * 1.2):
 				from = at
 		if not from.is_finite(): continue
 		s.player.global_position = from + Vector3.UP * 0.05

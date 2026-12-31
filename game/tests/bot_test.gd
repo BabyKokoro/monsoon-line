@@ -1,32 +1,17 @@
-extends SceneTree
+extends "res://tests/test_base.gd"
 ## What bots may know, how well they shoot, and how they get about. The rules are in docs/AI_Behavior.md.
 ## Run: godot --headless --fixed-fps 60 --path game -s res://tests/bot_test.gd
 
-var failed: int = 0
-var scene: Practice
 var squad: BotSquad
 ## Who has which gun in the tests that need a certain one. In a fight everybody chooses for himself.
 const GUNS: Array[String] = ["ironhorn", "heron", "ironhorn", "bulkhead", "ironhorn", "swiftlet", "heron", "swiftlet", "bulkhead"]
 var spot: Vector3              # open ground, free to the east for 15 metres
 
-func check(what: String, ok: bool) -> void:
-	print(("PASS " if ok else "FAIL ") + what)
-	if not ok:
-		failed += 1
-
 func _initialize() -> void:
 	_run()
 
-func frames(n: int) -> void:
-	for i: int in n:
-		await physics_frame
-
 func _run() -> void:
-	scene = (load("res://practice/practice.tscn") as PackedScene).instantiate()
-	root.add_child(scene)
-	await frames(5)
-	scene.player.remote = true
-	scene.start()
+	await open_scene()
 	squad = scene.squad
 	seed(5)
 	squad.rng.seed = 5   # the same luck in every run
@@ -53,7 +38,7 @@ func _run() -> void:
 	await _switch()
 	await _battle()
 	await _numbers()
-	quit(1 if failed > 0 else 0)
+	done()
 
 func _hand_out(guns: Array[String]) -> void:
 	for i: int in scene.targets.size():
@@ -72,11 +57,11 @@ func _alone(who: Array) -> void:
 			t.position = Vector3(0, -30, 0)
 		t.brain.reborn()
 		t.brain.grenades.clear()
-	for p: Pickup in scene._pickups.duplicate():
-		scene._pickups.erase(p)
+	for p: Pickup in scene.drops.guns.duplicate():
+		scene.drops.guns.erase(p)
 		p.queue_free()
-	for g: Thrown in scene.in_the_air().duplicate():
-		scene.in_the_air().erase(g)
+	for g: Thrown in scene.blasts.in_the_air().duplicate():
+		scene.blasts.in_the_air().erase(g)
 		g.queue_free()
 	scene.effects.clear()
 	squad._tales.clear()
@@ -353,7 +338,7 @@ func _friends() -> void:
 	var left: int = friend.brain.rounds
 	friend.hurt(500.0, false)
 	await frames(3)
-	var gun: Pickup = scene._pickups.back()
+	var gun: Pickup = scene.drops.guns.back()
 	check("a fallen bot drops its gun with the %d rounds that were left" % left, gun.id == friend.weapon_id and gun.ammo == left and left < int(Items.weapon(friend.weapon_id)["magazine"]))
 
 func _grenades() -> void:
@@ -366,7 +351,7 @@ func _grenades() -> void:
 		scene.away = 0.1
 		var to: Vector3 = spot + Vector3(far, 0, 0)
 		var from: Vector3 = spot + Vector3.UP * 1.67
-		var g: Thrown = scene._let_fly("squall", from, Bot.arc(from, to, 14.0), from, b.number, "ember")
+		var g: Thrown = scene.blasts.let_fly("squall", from, Bot.arc(from, to, 14.0), from, b.number, "ember")
 		g.fuse = 9.0
 		for i: int in 150:
 			await physics_frame
@@ -380,7 +365,7 @@ func _grenades() -> void:
 		scene.targets[1].position = spot + Vector3(3, 0, 1)
 		scene.targets[6].position = spot + Vector3(3, 0, -1)
 		await frames(3)
-		var g: Thrown = scene._let_fly("squall", spot + Vector3.UP * 0.3, Vector3.ZERO, spot + Vector3.UP * 0.3, scene.targets[0].number if team == "ember" else scene.targets[5].number, team)
+		var g: Thrown = scene.blasts.let_fly("squall", spot + Vector3.UP * 0.3, Vector3.ZERO, spot + Vector3.UP * 0.3, scene.targets[0].number if team == "ember" else scene.targets[5].number, team)
 		g.fuse = 0.3
 		await frames(30)
 		hurt[team] = [scene.health < 100.0, scene.targets[1].health < 100.0, scene.targets[6].health < 100.0]
@@ -393,10 +378,10 @@ func _grenades() -> void:
 		_player(Vector3(0, -40, 0))
 		scene.away = 0.1
 		_put(b, spot + Vector3(5, 0, 0), spot + Vector3(8, 0, 0))
-		var g: Thrown = scene._let_fly("squall", spot + Vector3(7, 1.0, 0), Vector3.ZERO, spot + Vector3(7, 1.0, 0), scene.me, "reef")
+		var g: Thrown = scene.blasts.let_fly("squall", spot + Vector3(7, 1.0, 0), Vector3.ZERO, spot + Vector3(7, 1.0, 0), scene.me, "reef")
 		g.fuse = 1.8
 		await frames(105)
-		got_away += 1 if scene._blast(g.global_position + Vector3.UP * 0.05, b.position, g.data) < 100.0 else 0
+		got_away += 1 if scene.blasts._harm(g.global_position + Vector3.UP * 0.05, b.position, g.data) < 100.0 else 0
 	check("bots run from a grenade at their feet (%d of 12 would live)" % got_away, got_away >= 8)
 	# And they throw themselves when somebody is known to be behind something.
 	var thrown: int = 0
@@ -411,7 +396,7 @@ func _grenades() -> void:
 			b.brain.rumours = [{"at": spot + Vector3(12, 0, 0), "sure": 0.8}]
 			b.position = spot
 			await physics_frame
-			if not scene.in_the_air().is_empty():
+			if not scene.blasts.in_the_air().is_empty():
 				thrown += 1
 				break
 	check("bots throw at a place where somebody must be (%d of 12 in six seconds)" % thrown, thrown >= 6)
@@ -444,8 +429,8 @@ func _blind() -> void:
 	# Looking away spares the eyes.
 	_alone([b])
 	_put(b, spot, spot + Vector3(5, 0, 0))
-	var facing: float = scene._dazzled(b, spot + Vector3(4, 1, 0), 9.0)
-	var away: float = scene._dazzled(b, spot + Vector3(-4, 1, 0), 9.0)
+	var facing: float = scene.blasts._dazzled(b, spot + Vector3(4, 1, 0), 9.0)
+	var away: float = scene.blasts._dazzled(b, spot + Vector3(-4, 1, 0), 9.0)
 	check("a flash in the face blinds, one behind the back hardly does (%.2f, %.2f)" % [facing, away], facing > 0.9 and away < 0.3)
 
 ## Nothing hurts in the first second of a life, whatever one does, and everybody can see it.
@@ -534,13 +519,13 @@ func _other_weapons() -> void:
 	_put(b, spot, spot + Vector3(5, 0, 0))
 	b.brain.rounds = 0
 	b.brain.spare = 0
-	scene.put_down("swiftlet", 17, 40, Transform3D(Basis.IDENTITY, spot + Vector3(6, 0.4, 0)), Vector3.ZERO)
+	scene.drops.put_down("swiftlet", 17, 40, Transform3D(Basis.IDENTITY, spot + Vector3(6, 0.4, 0)), Vector3.ZERO)
 	time = 0.0
 	while b.weapon_id != "swiftlet" and time < 8.0:
 		scene.away = 0.1
 		time += 1.0 / 60.0
 		await physics_frame
-	check("a bot without rounds takes the gun it sees on the ground (%.1f s), with what was in it" % time, b.weapon_id == "swiftlet" and b.brain.rounds == 17 and b.brain.spare == 40 and scene._pickups.is_empty())
+	check("a bot without rounds takes the gun it sees on the ground (%.1f s), with what was in it" % time, b.weapon_id == "swiftlet" and b.brain.rounds == 17 and b.brain.spare == 40 and scene.drops.guns.is_empty())
 	b.health = 1.0
 	b.hurt(50.0, false)
 	b._stand_up()
@@ -570,7 +555,7 @@ func _other_weapons() -> void:
 		b.velocity = Vector3.ZERO
 		b.brain._way = PackedVector3Array()
 		var from: Vector3 = b.position
-		var g: Thrown = scene._let_fly("whiteout", spot + Vector3(8, 1.0, 0), Vector3.ZERO, spot + Vector3(8, 1.0, 0), scene.me, "reef")
+		var g: Thrown = scene.blasts.let_fly("whiteout", spot + Vector3(8, 1.0, 0), Vector3.ZERO, spot + Vector3(8, 1.0, 0), scene.me, "reef")
 		var walked: float = 0.0   # all the way, for some turn round and pass the place where they were
 		for f: int in int(g.fuse * 60.0) - 2:
 			await physics_frame
@@ -735,16 +720,16 @@ func _tactics() -> void:
 				scene.away = 0.1
 				r.brain._suspect(place + Vector3(15, 0, 0), 1.0)
 				await physics_frame
-				seen_it = scene.in_the_air()[0] if not scene.in_the_air().is_empty() else null
+				seen_it = scene.blasts.in_the_air()[0] if not scene.blasts.in_the_air().is_empty() else null
 			if seen_it:
 				await frames(200)   # the fuse, and the cloud grows
 				if what == "fogbank":
 					clouds += 1 if scene.effects.smoke_between(spot + Vector3.UP * 1.5, spot + Vector3(15, 1.5, 0)) > 0.4 else 0
 				else:
-					fooled += 1 if not scene._decoys.is_empty() and absf((scene._decoys[0]["at"] as Vector3).z - place.z) > 2.5 else 0
-			for d: Dictionary in scene._decoys:
+					fooled += 1 if not scene.blasts.decoys.is_empty() and absf((scene.blasts.decoys[0]["at"] as Vector3).z - place.z) > 2.5 else 0
+			for d: Dictionary in scene.blasts.decoys:
 				(d["node"] as Node).queue_free()
-			scene._decoys.clear()
+			scene.blasts.decoys.clear()
 	r.brain.temper = before
 	check("bots put smoke between themselves and open ground (%d of 10), and a decoy to one side (%d of 10)" % [clouds, fooled], clouds >= 6 and fooled >= 4)
 	# A decoy of theirs is heard by the others, not by their own side.
@@ -752,12 +737,12 @@ func _tactics() -> void:
 	scene.away = 0.1
 	r.position = spot
 	scene.targets[8].position = spot + Vector3(4, 0, 0)
-	scene._let_fly("parrot", spot + Vector3(8, 0.3, 0), Vector3.ZERO, spot + Vector3(8, 0.3, 0), r.number, r.team).fuse = 0.1
+	scene.blasts.let_fly("parrot", spot + Vector3(8, 0.3, 0), Vector3.ZERO, spot + Vector3(8, 0.3, 0), r.number, r.team).fuse = 0.1
 	await frames(90)
 	check("their decoy fools the other side only", r.brain.rumours.is_empty() and (r.team == scene.targets[8].team or not scene.targets[8].brain.rumours.is_empty()))
-	for d: Dictionary in scene._decoys:
+	for d: Dictionary in scene.blasts.decoys:
 		(d["node"] as Node).queue_free()
-	scene._decoys.clear()
+	scene.blasts.decoys.clear()
 	# Away from the flash only for as long as it matters.
 	var a: PracticeTarget = scene.targets[0]
 	var longest: float = 0.0
@@ -765,7 +750,7 @@ func _tactics() -> void:
 		_alone([a])
 		scene.away = 0.1   # held in the open: whoever can run is behind something before it goes off
 		_put(a, spot + Vector3(2, 0, 0), spot + Vector3(9, 0, 0))
-		scene._let_fly("whiteout", spot + Vector3(8, 1.0, 0), Vector3.ZERO, spot + Vector3(8, 1.0, 0), scene.me, "reef")
+		scene.blasts.let_fly("whiteout", spot + Vector3(8, 1.0, 0), Vector3.ZERO, spot + Vector3(8, 1.0, 0), scene.me, "reef")
 		var off: float = 0.0
 		for f: int in 180:
 			scene.away = 0.1
@@ -803,7 +788,7 @@ func _calls() -> void:
 	scene.targets[0].position = spot + Vector3(1.0, 0, 0)
 	scene.targets[1].position = spot + Vector3(-1.0, 0, 0)
 	await frames(3)
-	var g: Thrown = scene._let_fly("squall", spot + Vector3.UP * 0.3, Vector3.ZERO, spot + Vector3.UP * 0.3, scene.me, "reef")
+	var g: Thrown = scene.blasts.let_fly("squall", spot + Vector3.UP * 0.3, Vector3.ZERO, spot + Vector3.UP * 0.3, scene.me, "reef")
 	g.fuse = 0.2
 	await frames(30)
 	check("a grenade that takes two is a mass kill %s" % [scene.voices.said], scene.voices.said.has("announcer_mass_kill"))
@@ -892,7 +877,7 @@ func _battle() -> void:
 		t.position = squad.nav.place(squad.nav.nearest(Vector3(-24.0 if t.team == "reef" else 24.0, 0, -9 + (i % 5) * 4)))
 		t.brain.reborn()
 		i += 1
-	scene.line_up()
+	scene.rules.line_up()
 	var apart: bool = true
 	for a: PracticeTarget in scene.targets:
 		for b: PracticeTarget in scene.targets:
@@ -990,11 +975,7 @@ func _numbers() -> void:
 	file.save(Menu.FILE)
 	scene.queue_free()
 	await frames(3)
-	scene = (load("res://practice/practice.tscn") as PackedScene).instantiate()
-	root.add_child(scene)
-	await frames(5)
-	scene.player.remote = true
-	scene.start()
+	await open_scene()
 	await frames(300)
 	var teams: Array = scene.targets.map(func(t: PracticeTarget) -> String: return t.team)
 	check("two enemies and no friend take part when the menu says so", teams == ["ember", "ember"] and scene.score.people.size() == 3)
