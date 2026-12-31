@@ -16,8 +16,9 @@ func _tell(what: String) -> void:
 func ready() -> void:
 	_tell("ready()")
 
-func play() -> void:
-	_tell("play(true)")
+## The page has to know that somebody plays, also without full screen: then it keeps the browser's own shortcuts away from the game.
+func play(full_screen: bool) -> void:
+	_tell("play(%s)" % ("true" if full_screen else "false"))
 
 func pause() -> void:
 	_tell("pause()")

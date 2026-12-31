@@ -342,8 +342,8 @@ func start() -> void:
 	if inventory.visible:
 		close_inventory()
 	_capture_wait = 1.2
-	if menu.full_screen and not player.remote:
-		page.play()
+	if not player.remote:
+		page.play(menu.full_screen)
 	player.enabled = away < 0.0 and ghost.state != Ghost.FREE
 	menu.visible = false
 	hud.visible = true

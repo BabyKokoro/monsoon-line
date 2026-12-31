@@ -12,6 +12,9 @@ const ACTIONS: Array[Array] = [
 	["ghost", "Ghost mode (trial version)", "K78"],
 ]
 
+## A second key for the same thing, as long as nothing else has it. In a browser tab Ctrl is dangerous: Ctrl+W closes the tab.
+const ALSO: Dictionary = {"crouch": "K67"}
+
 static var _bound: Dictionary = {}
 
 ## The keys that this version of the game uses.
@@ -42,10 +45,18 @@ static func code_of(event: InputEvent) -> String:
 	return ""
 
 static func matches(event: InputEvent, action: String) -> bool:
-	return code_of(event) == _bound.get(action, "")
+	var code: String = code_of(event)
+	return not code.is_empty() and (code == _bound.get(action, "") or code == second(action))
+
+## The second key of an action, or nothing.
+static func second(action: String) -> String:
+	var code: String = ALSO.get(action, "")
+	return "" if _bound.values().has(code) else code
 
 static func held(action: String) -> bool:
-	var code: String = _bound.get(action, "")
+	return _down(_bound.get(action, "")) or _down(second(action))
+
+static func _down(code: String) -> bool:
 	if code.is_empty():
 		return false
 	var number: int = code.substr(1).to_int()
@@ -68,6 +79,11 @@ static func label(action: String) -> String:
 	if code[0] == "M":
 		return {1: "Left mouse", 2: "Right mouse", 3: "Middle mouse", 8: "Mouse 4", 9: "Mouse 5"}.get(number, "Mouse %d" % number)
 	return {KEY_EQUAL: "+ =", KEY_MINUS: "-"}.get(number, OS.get_keycode_string(number as Key))
+
+## Both keys, for the list in the menu.
+static func both(action: String) -> String:
+	var more: String = second(action)
+	return label(action) + ("" if more.is_empty() else " or " + OS.get_keycode_string(more.substr(1).to_int() as Key))
 
 static func _store() -> void:
 	var file: ConfigFile = ConfigFile.new()
