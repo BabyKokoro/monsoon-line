@@ -81,7 +81,9 @@ func _claim() -> void:
 		var value: float = rng.randf() * 1.6
 		if name in ["warehouse", "loft"]:
 			value += {"Shotgun": 1.1, "SMG": 0.25}.get(kind, 0.0)
-		elif kind == "Shotgun":
+		if name == "loft" and kind in ["Rifle", "SMG"]:
+			value += 0.35   # not only the marksmen know the way up
+		elif kind == "Shotgun" and not name in ["warehouse", "loft"]:
 			value -= 0.7   # out there everybody else reaches further
 		for b: Bot in squad.bots:
 			if b != self and b.body.team == body.team and b.body.fights and b.body.down < 0.0 and b._lane == name:

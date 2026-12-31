@@ -184,7 +184,7 @@ func birthplace(team: String) -> Vector3:
 	var most: float = -1e9
 	for name: String in scene.map.paths:
 		var line: PackedVector3Array = scene.map.paths[name]
-		for i: int in 4:
+		for i: int in 8:
 			var k: int = rng.randi_range(1, 14)
 			var at: Vector3 = nav.place(nav.nearest(line[k] if end_of(team) > 0.0 else line[line.size() - 1 - k]))
 			var score: float = rng.randf() * 4.0
@@ -198,7 +198,7 @@ func birthplace(team: String) -> Vector3:
 				else:
 					score -= maxf(0.0, 22.0 - far)
 					if far < 45.0 and scene.get_world_3d().direct_space_state.intersect_ray(Ray.make(head_of(who), at + Vector3.UP * 1.5)).is_empty():
-						score -= 14.0
+						score -= 34.0 if far < 32.0 else 14.0   # rather near somebody behind a wall than in front of his gun
 			if score > most:
 				most = score
 				best = at
