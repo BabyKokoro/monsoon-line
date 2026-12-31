@@ -94,6 +94,16 @@ static func place(who: PerfWalker, id: String, p: float) -> Array:
 		now.append(all[0][i] * a + all[1][i] * b + all[2][i] * c)
 	return now
 
+## The chest turned a little further, so that a gun that is not at the eye points where it has to all the same. by: 0 to 1, how much of it.
+static func levelled(who: PerfWalker, id: String, p: float, chest: Basis, pitch: float, by: float) -> Basis:
+	if by <= 0.0:
+		return chest
+	var way: Vector3 = place(who, id, p)[1]
+	var points: Vector3 = chest * (Basis(Vector3.UP, deg_to_rad(way.x)) * Basis(Vector3.RIGHT, -deg_to_rad(way.y))).z
+	var side: Vector3 = Vector3.UP.cross(points).normalized()
+	var aside: float = angle_difference(atan2(points.x, points.z), turned(id, p))
+	return Basis(Vector3.UP, aside * by) * Basis(side, (asin(clampf(points.y, -1.0, 1.0)) - pitch) * by) * chest
+
 ## Both arms around the gun, and the right shoulder behind it. The back has to be straight. Returns how far the hands are off, in metres.
 static func hold(who: PerfWalker, id: String, p: float, other: Dictionary = {}) -> float:
 	if not AIM.has(id):

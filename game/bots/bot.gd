@@ -1,5 +1,5 @@
 class_name Bot
-extends BotRounds
+extends BotDuel
 ## The mind of one fighter. It keeps what it has seen and heard, decides ten times a second what to do, and moves the aim like a hand does.
 ## The rules are in docs/AI_Behavior.md. The layers below hold how it is done, this one decides what is done.
 
@@ -7,10 +7,6 @@ const FADE: float = 11.0         # seconds until a sure memory is gone
 const TURN_AWAY: float = 0.55    # seconds before a flash goes off in which the face turns away
 
 var _wary_until: float = -9.0
-var _rush: float = 0.0
-var _back: Vector3 = Vector3.INF
-var _side: float = 1.0
-var _side_left: float = 0.0
 var _fled: int = 0               # the flash it is already running from
 
 func _init(who: PracticeTarget, group: BotSquad, kind: String) -> void:
@@ -49,7 +45,9 @@ func reborn() -> void:
 	astray = false
 	_post = {}
 	_watch_at = Vector3.INF
-	_rush = 0.0
+	_calm()
+	_swapped_at = -1.0
+	_fast = false
 	_roams = 0.0
 	_guards = false
 	_ground_until = 0.0
@@ -128,6 +126,8 @@ func tick(delta: float) -> void:
 		_shoot(delta)
 	else:
 		_cut(delta)
+	_flick()
+	body.arms.scoped = _use_sights()
 	body.arms.pitch = pitch
 	_be_ready()
 	body.look_at_point = _track + Vector3.UP * 0.2 if sees(_target) else Vector3.INF
@@ -183,6 +183,8 @@ func _decide() -> void:
 	if doing == Doing.COVER and _since < _for and not (seen and _arrived() and _loading <= 0.0) and not in_reach:
 		_in_cover(seen)
 		return
+	if _work_the_corner():
+		return
 	if seen:
 		_fight()
 		return
@@ -230,110 +232,6 @@ func _stand_watch() -> void:
 	_way = []
 	crouched = crouched or (_since < 0.2 and rng.randf() < 0.25)
 	body.arms.want_aim = _loading <= 0.0 and has_gun()
-
-func _fight() -> void:
-	var m: Dictionary = known[_target]
-	var far: float = body.global_position.distance_to(m["at"])
-	if doing != Doing.FIGHT:
-		_do(Doing.FIGHT, 0.0)
-		_way = []
-		_side_left = 0.0
-		if rng.randf() < 0.5:
-			_side = -_side
-	body.arms.want_aim = _loading <= 0.0 and has_gun()
-	if _choose_weapon(m, far):
-		return
-	var hurt: bool = _clock - _hurt_at < 1.2 and body.health < 30.0 + 45.0 * float(temper["care"])
-	if (_loading > 0.0 or (has_gun() and rounds <= 0) or hurt) and _clock - _covers_asked > 1.0 and not body.frozen:
-		if _go_behind(m["at"], 0.0):
-			return
-	if has_gun() and rounds <= 0 and _loading <= 0.0:
-		_reload()
-	if body.frozen:
-		return
-	if _is("Shotgun") and _close_in(m["at"], far):
-		return
-	if _is("Sniper") and far > 9.0 and _duck_away(m["at"]):
-		return
-	# They shoot while they step aside, come closer or give way. Few stand still, and nobody for long.
-	_side_left -= THINK
-	if _side_left > 0.0:
-		return
-	_side_left = rng.randf_range(0.40, 1.05)
-	if _is("Sniper") and far > 9.0:
-		_side_left += 1.2   # one good shot, then another place
-	var to: Vector3 = ((m["at"] as Vector3) - body.global_position) * Vector3(1, 0, 1)
-	to = to.normalized()
-	var across: Vector3 = Vector3.UP.cross(to)
-	var dice: float = rng.randf()
-	crouched = dice > 0.80 and far > 7.0 and _free_line(1.62 - CROUCH, m["at"])
-	if crouched or dice > (0.70 if _is("Sniper") else 0.78 + 0.14 * wits()):
-		_way = []
-		return
-	_side = -_side if rng.randf() < 0.65 else _side
-	var mate: Vector3 = _nearest_mate()
-	if mate.is_finite() and mate.distance_to(body.global_position) < 4.0:
-		_side = -1.0 if (mate - body.global_position).dot(across) > 0.0 else 1.0   # away from each other: two in one place are one target
-	var near: float = near()
-	var go: Vector3 = across * _side * rng.randf_range(1.0, 2.4)
-	if far > near * 1.5:
-		go += to * rng.randf_range(0.6, 2.4)
-	elif far < near * 0.5:
-		go -= to * rng.randf_range(0.4, 1.6)
-	for way: Vector3 in [go, go - across * 2.0 * go.dot(across)]:
-		var at: Vector3 = body.global_position + way
-		if squad.nav.free_way(body.global_position, at):
-			_way = PackedVector3Array([at])
-			_step = 0
-			return
-	_way = []
-
-## A shotgun is worth nothing from afar. Across open ground they do not stand and shoot: they run at the enemy from side to side,
-## or get out of sight and let him come. Returns true when that decides about the feet.
-func _close_in(at: Vector3, far: float) -> bool:
-	if far < 8.0:
-		_rush = 0.0
-		return false
-	body.arms.want_aim = far < 10.0 and _loading <= 0.0
-	if _rush <= 0.0:
-		# Only when it is a few steps, or when they look elsewhere or cannot shoot.
-		var to_me: Vector3 = ((body.global_position - at) * Vector3(1, 0, 1)).normalized()
-		var bold: bool = far < 10.5 + 2.5 * (1.0 - float(temper["care"])) or _clock < _open_until or (far < 17.0 and squad.faces(_target).dot(to_me) < 0.3)
-		if not bold and _clock - _covers_asked > 0.8 and _go_behind(at, 0.0):
-			return true
-		_rush = rng.randf_range(0.45, 0.75)
-		_side = -_side
-		var to: Vector3 = ((at - body.global_position) * Vector3(1, 0, 1)).normalized()
-		var step: Vector3 = body.global_position + to * 2.6 + Vector3.UP.cross(to) * _side * 1.5
-		_way = PackedVector3Array([step]) if squad.nav.free_way(body.global_position, step) else squad.nav.way(body.global_position, at, true)
-		_step = 0
-	_pace = Player.RUN
-	crouched = false
-	return true
-
-## While the bolt is worked nobody has to stand in the open: a step out of the line, and back when the next round is in.
-func _duck_away(at: Vector3) -> bool:
-	if _since_shot > 0.95:
-		if _hidden:
-			_hidden = false
-			if _back.is_finite():
-				_way = PackedVector3Array([_back])
-				_step = 0
-		return not _way.is_empty()
-	if _hidden:
-		return true
-	_hidden = true
-	_back = body.global_position
-	var space: PhysicsDirectSpaceState3D = body.get_world_3d().direct_space_state
-	for i: int in 8:
-		var to: Vector3 = body.global_position + Vector3(cos(TAU * i / 8.0), 0, sin(TAU * i / 8.0)) * 1.5
-		if squad.nav.free_way(body.global_position, to) and not space.intersect_ray(Ray.make(at + Vector3.UP * 1.62, to + Vector3.UP * 1.55)).is_empty():
-			_way = PackedVector3Array([to])
-			_step = 0
-			crouched = false
-			return true
-	crouched = _free_line(1.62 - CROUCH, at) or rng.randf() < 0.5
-	return true
 
 func _in_cover(seen: bool) -> void:
 	if _arrived():

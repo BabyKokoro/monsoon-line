@@ -19,6 +19,10 @@ var _heat: float = 0.0
 var _in_a_row: int = 0
 var _pause: float = 0.0
 
+# the quick shot
+const QUICK: float = 0.60        # seconds from one shot to the next with Q Q, as measured for the player
+var _swapped_at: float = -1.0    # when he began to change to the pistol and back
+
 # throwing
 var _throw_speed: Vector3 = Vector3.ZERO
 var _look_off: float = 0.0       # seconds to keep the eyes away from a flash
@@ -116,7 +120,9 @@ func _shoot(delta: float) -> void:
 	if not body.fights or not squad.awake or rounds <= 0 or _loading > 0.0 or _drawing > 0.0 or body.arms.throwing >= 0.0 or _look_off > 0.0:
 		_burst = 0
 		return
-	var gap: float = 60.0 / float(data["rpm"])
+	if body.arms.id != body.weapon_id:
+		return   # the pistol of a quick shot is in the hands
+	var gap: float = QUICK if _fast else 60.0 / float(data["rpm"])
 	var single: bool = not Items.is_automatic(data)
 	var seen: bool = sees(_target)
 	var far: float = eyes().distance_to(_aim_point())
@@ -163,7 +169,7 @@ func _since_seen_from_watch() -> bool:
 	return not _post.is_empty() and _far_to(_post["at"]) < 1.2
 
 func _one_shot() -> void:
-	var cone: float = Ballistics.spread(data, _stance(), body.arms.aim > 0.6, _heat)
+	var cone: float = Ballistics.spread(data, _stance(), body.arms.scope > 0.6, _heat)
 	squad.fire(self, yaw - deg_to_rad(recoil.x), pitch + deg_to_rad(recoil.y), cone)
 	recoil += Ballistics.recoil_step(data, _in_a_row) * (1.0 - float(skill()["control"]))
 	_heat += float(data["bloom"])
@@ -171,6 +177,9 @@ func _one_shot() -> void:
 	_burst -= 1
 	rounds -= 1
 	fired += 1
-	if data["class"] == "Sniper":
+	# Those who know how change to the pistol and back at once: that is quicker than the bolt or the pump.
+	_fast = data["class"] in ["Sniper", "Shotgun"] and rounds > 0 and rng.randf() < smoothstep(0.62, 1.05, wits())
+	_swapped_at = _clock if _fast else -1.0
+	if data["class"] == "Sniper" and not _fast:
 		body.arms.bolting = 0.0
 	body.arms.kick = minf(1.6, body.arms.kick + (1.0 if data["class"] != "Shotgun" else 1.6))
