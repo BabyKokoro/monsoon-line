@@ -6,6 +6,7 @@ extends BotRounds
 const FADE: float = 11.0         # seconds until a sure memory is gone
 const TURN_AWAY: float = 0.55    # seconds before a flash goes off in which the face turns away
 
+var _wary_until: float = -9.0
 var _rush: float = 0.0
 var _back: Vector3 = Vector3.INF
 var _side: float = 1.0
@@ -44,6 +45,7 @@ func reborn() -> void:
 	_way = []
 	_lane = ""
 	_hurt_at = -99.0
+	_wary_until = -9.0
 	astray = false
 	_post = {}
 	_watch_at = Vector3.INF
@@ -95,7 +97,7 @@ func tick(delta: float) -> void:
 	var sweep: float = (0.95 if body.velocity.length() > 0.5 else 0.55) * sin(_clock * 1.7 + body.number)
 	if _spot.is_finite() and _far_to(_spot) < 26.0:
 		var to: Vector3 = _spot - body.global_position
-		sweep = clampf(angle_difference(body.rotation.y, atan2(to.x, to.z)), -1.3, 1.3) + sweep * 0.35
+		sweep = clampf(angle_difference(heading(), atan2(to.x, to.z)), -1.3, 1.3) + sweep * 0.35
 	_look_way = lerpf(_look_way, sweep, 1.0 - exp(-delta * 7.0))
 	_since_shot += delta
 	if not squad.awake or not body.fights:
@@ -127,9 +129,16 @@ func tick(delta: float) -> void:
 	else:
 		_cut(delta)
 	body.arms.pitch = pitch
+	_be_ready()
 	body.look_at_point = _track + Vector3.UP * 0.2 if sees(_target) else Vector3.INF
 	if not body.look_at_point.is_finite() and body.fights and squad.awake and body.arms.aim < 0.3 and blind <= 0.0 and _look_off <= 0.0:
 		body.look_at_point = eyes() + gaze_way() * 7.0   # the head shows where he looks
+
+## With somebody near in mind the stock is in the shoulder and the muzzle down, unless he runs. It only looks different: the sights come up as fast as before.
+func _be_ready() -> void:
+	if doing in [Doing.FIGHT, Doing.HUNT, Doing.HOLD, Doing.COVER, Doing.WATCH] or _clock - _hurt_at < 4.0:
+		_wary_until = _clock + 3.0
+	body.arms.wary = _clock < _wary_until and body.velocity.length() < 3.8 and has_gun()
 
 func _decide() -> void:
 	if not body.fights:

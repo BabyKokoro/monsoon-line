@@ -135,11 +135,12 @@ func tick(delta: float) -> void:
 		arms.lean()
 	_react(delta)
 	if _distant == null or not _distant.visible:
-		gaze.free_head = _jolt <= 0.01 and stunned <= 0.0 and sway <= 0.0
+		gaze.free_head = _jolt <= 0.01 and stunned <= 0.0 and sway <= 0.0 and arms.seat < 1.2   # on the stock only the eyes move
 		gaze.tick(delta, look_at_point, minf(1.0, stunned * 3.0))
 
 ## Where the brain wants to go, on its own feet: no route, but the same body that never enters a thing.
 const QUICK: float = 17.0       # metres per second gained in a second
+var _stood: float = 0.0         # arms.turned() a frame ago
 func _go(delta: float) -> void:
 	aside = Vector3.ZERO
 	drift = Vector3.ZERO
@@ -147,7 +148,7 @@ func _go(delta: float) -> void:
 	var throws: bool = arms.throwing >= 0.0 or arms.slashing >= 0.0
 	sink = move_toward(sink, maxf(brain.crouch_by(), 0.07 if throws else 0.0), delta * 1.9)
 	# Whoever throws steps into it: the left foot goes ahead, the weight first back and then over it.
-	split = move_toward(split, 0.24 if throws else 0.10 * arms.aim + 0.32 * sink, delta * (0.8 if arms.slashing < 0.0 else 1.6))
+	split = move_toward(split, 0.24 if throws else 0.17 * arms.aim + 0.32 * sink, delta * (0.8 if arms.slashing < 0.0 else 1.6))
 	lunge = arms.weight()
 	var before: Vector3 = position
 	nav = brain.squad.nav
@@ -157,7 +158,9 @@ func _go(delta: float) -> void:
 	position.y = move_toward(position.y, floor, delta * (6.0 if floor > 0.0 or position.y > 0.3 else 1.5))
 	slope = Basis(Vector3.UP, rotation.y).inverse() * Vector3(brain.squad.nav.grade_at(position), 0.0, 0.0)
 	# The body stands turned to the right of where the gun points.
-	var want: float = brain.facing() - arms.turned()
+	rotation.y -= arms.turned() - _stood       # what the feet turn, the gun does not
+	_stood = arms.turned()
+	var want: float = brain.facing() - _stood
 	rotation.y = lerp_angle(rotation.y, want, 1.0 - exp(-delta * (11.0 if arms.aim > 0.3 else 8.0)))
 	stride((position - before).limit_length(velocity.length() * delta * 1.6), delta)
 

@@ -26,6 +26,12 @@ var who: PerfWalker
 var holds: String = ""          # the weapon in the hands; "-" for the one the character came with
 var held: MeshInstance3D
 var planting: PlantBody = null  # the C4 is being set
+var aims: bool = false          # the gun goes to the shoulder and stays there
+var seat: float = 0.0           # where it is on its way: 0 carried, 1 ready, 2 on the sights
+var _alert: float = 0.0
+var _raised: float = 0.0
+var _breath: float = 0.0
+var _aim_button: Button
 var _again: int = 0             # frames in which the arms are set once more
 var _choice: OptionButton = OptionButton.new()
 var _offers: Array[String] = []
@@ -172,6 +178,9 @@ func _build_panels() -> void:
 	_choice.add_item("Empty hands")
 	_choice.item_selected.connect(func(i: int) -> void: hold(_offers[i]))
 	row.add_child(_choice)
+	_aim_button = _button("Aim", func() -> void: take_aim(not aims))
+	_aim_button.custom_minimum_size.x = 76
+	row.add_child(_aim_button)
 	row.add_child(_button("Plant C4", plant))
 	row.add_child(_button("Whole body", func() -> void: whole()))
 	row.add_child(_button("Face", func() -> void: face()))
@@ -378,6 +387,44 @@ func plant() -> void:
 	planting = PlantBody.new()
 	planting.begin(who, held.material_override)
 
+## The gun goes to the shoulder as the others see it in the game, or down again.
+func take_aim(on: bool) -> void:
+	if on and not Shoulder.can_aim(holds):
+		return
+	if on and planting:
+		_planted()
+	if on and not alone.is_empty():
+		whole()
+	aims = on
+	_aim_button.text = "Lower" if aims else "Aim"
+
+func _shoulder(delta: float) -> void:
+	var before: float = seat
+	var pace: float = Shoulder.PACE.get(holds, 5.0)
+	_alert = move_toward(_alert, 1.0 if aims else 0.0, delta * (3.4 if aims else 1.5))
+	# Here he waits at the ready for a moment, so that it can be seen.
+	_raised = move_toward(_raised, 1.0 if aims and _alert >= 1.0 else 0.0, delta * pace * (1.0 if aims else 0.55))
+	seat = lerpf(smoothstep(0.0, 1.0, _alert), Shoulder.SIGHTS, smoothstep(0.0, 1.0, _raised))
+	who.split = 0.17 * _raised
+	if seat <= 0.0 and before <= 0.0:
+		return
+	_breath += delta
+	who.pose_chest(Basis.IDENTITY, Basis.IDENTITY)
+	who.pose_by("neck_01", Basis.IDENTITY)
+	var s: Skeleton3D = who.skeleton
+	var back: Array[int] = [s.find_bone("pelvis"), s.find_bone("spine_01"), s.find_bone("spine_02")]
+	var kept: Quaternion = s.get_bone_pose_rotation(back[0])
+	for b: int in back:
+		s.set_bone_pose_rotation(b, s.get_bone_rest(b).basis.get_rotation_quaternion())
+	Shoulder.hold(who, holds, seat)
+	held.transform = Hold.in_hand
+	_homes["gun"] = held.position
+	s.set_bone_pose_rotation(back[0], kept)
+	if seat <= 0.0:
+		return
+	var both: Array[Basis] = Shoulder.brace(who, holds, seat, 0.0, who.chest_now, 1.0, Vector2(sin(_breath * 1.1), sin(_breath * 1.9)) * 0.005)
+	who.pose_chest(both[0], both[1])
+
 func _planted() -> void:
 	planting.end()
 	planting = null
@@ -387,10 +434,17 @@ func hold(item: String) -> void:
 	if planting:
 		_planted()
 	holds = item
+	_aim_button.disabled = not Shoulder.can_aim(item)
+	if _aim_button.disabled:
+		take_aim(false)
+		_alert = 0.0
+		_raised = 0.0
 	_choice.select(_offers.find(item))
 	if held:
 		held.get_parent().queue_free()
 		held = null
+	who.pose_by("neck_01", Basis.IDENTITY)
+	who.pose_by("clavicle_r", Basis.IDENTITY)
 	Hold.take(who.skeleton, item)
 	_again = 3
 	if item == Hold.NOTHING:
@@ -485,7 +539,7 @@ func _process(delta: float) -> void:
 	var quick: float = 1.0 - exp(-delta * 9.0)
 	_shown_spread = lerpf(_shown_spread, spread, quick)
 	_shown_far = lerpf(_shown_far, far + 1.5 * spread * (1.0 if alone.is_empty() else 0.0), quick)
-	who.rotation.y = lerp_angle(who.rotation.y, turn, quick)
+	who.rotation.y = lerp_angle(who.rotation.y, turn - Shoulder.turned(holds, seat), quick)
 	if planting:
 		held.visible = false
 		if planting.time > planting.needs + Planting.RISE + 0.9:   # a moment with empty hands, and then it is there again
@@ -497,6 +551,9 @@ func _process(delta: float) -> void:
 	if _again > 0 and planting == null:
 		_again -= 1
 		Hold.take(who.skeleton, holds)
+	if planting == null:
+		_shoulder(delta)
+	who.gaze.free_head = seat < 1.2
 	for n: String in pieces:
 		if pieces[n] == null:
 			continue

@@ -161,20 +161,42 @@ func _paths() -> void:
 func _hands() -> void:
 	var bent: float = 0.0
 	var off: float = 0.0
-	for t: PracticeTarget in [scene.targets[0], scene.targets[3], scene.targets[5]]:
+	var eye: float = 0.0
+	var low_muzzle: float = 90.0
+	var jump: float = 0.0
+	var at: int = 0
+	for id: String in Shoulder.AIM:
+		var t: PracticeTarget = scene.targets[[0, 3, 5, 6, 1][at]]
+		at += 1
 		_alone([])
-		for down: bool in [false, true]:
-			_put(t, spot, spot + Vector3(5, 0, 0))
-			t.arms.want_aim = true
-			for i: int in 60:
-				t.arms.want_aim = true
+		_put(t, spot, spot + Vector3(5, 0, 0))
+		t.hold(id)
+		await frames(30)
+		var way: Vector3 = Weapons._vec(Hold.meta(id)["forward"])
+		var was: Vector3 = Vector3.INF
+		for state: Array in [[true, false], [true, true], [true, false], [false, false]]:   # ready, on the sights, ready, carried
+			for i: int in 70:
+				t.arms.wary = state[0]
+				t.arms.want_aim = state[1]
 				await physics_frame
-			for side: String in ["l", "r"]:
-				bent = maxf(bent, Hold.wrist_bend(t.skeleton, side))
+				for side: String in ["l", "r"]:
+					bent = maxf(bent, Hold.wrist_bend(t.skeleton, side))
+				var hand: Vector3 = t.skeleton.get_bone_global_pose(t.skeleton.find_bone("hand_r")).origin
+				if was.is_finite():
+					jump = maxf(jump, hand.distance_to(was))
+				was = hand
 			t.arms.lean()
-			var points: Vector3 = t.muzzle()[1]
-			var way: Vector3 = Vector3(sin(t.rotation.y + t.arms.turned()), 0, cos(t.rotation.y + t.arms.turned()))
-			off = maxf(off, rad_to_deg(points.angle_to(way)))
+			var points: Vector3 = (t.gun.global_basis * way).normalized()
+			if state[1]:
+				off = maxf(off, rad_to_deg(points.angle_to(Vector3(sin(t.brain.heading()), 0, cos(t.brain.heading())))))
+				var line: Vector3 = t.skeleton.global_transform * t.skeleton.get_bone_global_pose(t.skeleton.find_bone("eye_r")).origin - t.gun.global_transform * Weapons._vec(Hold.meta(id)["sight"])
+				eye = maxf(eye, (line - points * line.dot(points)).length())
+			elif state[0]:
+				low_muzzle = minf(low_muzzle, -rad_to_deg(asin(points.y)))
+		t.arms.reset()
+	check("on the sights of all five guns the right eye is in line with them (%.1f cm off at most)" % (eye * 100.0), eye < 0.01)
+	check("at the ready the muzzle is down (%.0f degrees at least), and on the way the hands never jump (%.1f cm in a frame at most)" % [low_muzzle, jump * 100.0], low_muzzle > 3.0 and jump < 0.09)
+	await _swap_hands()
 	# Through a whole throw the hands go on in the line of the arms.
 	var drooped: float = 0.0
 	for low: bool in [false, true]:
@@ -188,6 +210,39 @@ func _hands() -> void:
 				drooped = maxf(drooped, maxf(Hold.wrist_bend(t.skeleton, "l"), Hold.wrist_bend(t.skeleton, "r")))
 	check("no hand droops while throwing (%.0f degrees at most)" % drooped, drooped < 12.0)
 	check("at the shoulder no wrist bends more than 30 degrees (%.0f), and the barrel points where the bot aims (%.1f degrees off)" % [bent, off], bent <= 30.0 and off < 4.0)
+
+## From the sights of one gun to the next one, and to the knife: arms, head and heading glide.
+func _swap_hands() -> void:
+	var t: PracticeTarget = scene.targets[0]
+	scene.crowd.every_frame = true
+	_alone([])
+	_put(t, spot, spot + Vector3(5, 0, 0))
+	t.hold("ironhorn")
+	var hand: int = t.skeleton.find_bone("hand_r")
+	var head: int = t.skeleton.find_bone("head")
+	var jump: float = 0.0
+	var turn: float = 0.0
+	var swing: float = 0.0
+	for id: String in ["ironhorn", "tern", "kelp_knife", "heron"]:
+		var was: Transform3D = t.skeleton.get_bone_global_pose(hand)
+		var face: Quaternion = t.skeleton.get_bone_global_pose(head).basis.get_rotation_quaternion()
+		var way: float = t.brain.heading()
+		if id != "ironhorn":
+			t.hold(id)
+		for i: int in 60:
+			t.arms.wary = true
+			t.arms.want_aim = id != "kelp_knife"
+			await physics_frame
+			if id != "ironhorn":
+				jump = maxf(jump, t.skeleton.get_bone_global_pose(hand).origin.distance_to(was.origin))
+				turn = maxf(turn, rad_to_deg(t.skeleton.get_bone_global_pose(head).basis.get_rotation_quaternion().angle_to(face)))
+				swing = maxf(swing, rad_to_deg(absf(angle_difference(way, t.brain.heading()))))
+			was = t.skeleton.get_bone_global_pose(hand)
+			face = t.skeleton.get_bone_global_pose(head).basis.get_rotation_quaternion()
+			way = t.brain.heading()
+	t.arms.reset()
+	scene.crowd.every_frame = false
+	check("from one weapon to the next nothing jumps in a frame (hand %.1f cm, head %.0f and heading %.0f degrees at most)" % [jump * 100.0, turn, swing], jump < 0.07 and turn < 8.0 and swing < 6.0)
 
 func _eyes() -> void:
 	var b: PracticeTarget = scene.targets[0]

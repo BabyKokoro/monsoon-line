@@ -52,7 +52,7 @@ func setup(model: PackedScene, path: PackedVector3Array, start: float, direction
 	body.add_child(model.instantiate())
 	_dress()
 	skeleton = body.find_children("*", "Skeleton3D", true, false)[0]
-	for bone_name: String in ["pelvis", "thigh_l", "thigh_r", "calf_l", "calf_r", "spine_02", "head", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "hand_l", "hand_r", "spine_01", "foot_l", "foot_r", "ball_l", "ball_r", "neck_01"]:
+	for bone_name: String in ["pelvis", "thigh_l", "thigh_r", "calf_l", "calf_r", "spine_02", "head", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "hand_l", "hand_r", "spine_01", "foot_l", "foot_r", "ball_l", "ball_r", "neck_01", "clavicle_r"]:
 		var index: int = skeleton.find_bone(bone_name)
 		if index < 0:
 			push_error("Missing bone " + bone_name)
