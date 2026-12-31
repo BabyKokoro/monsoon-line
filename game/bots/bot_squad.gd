@@ -214,8 +214,12 @@ func birthplace(team: String) -> Vector3:
 			(mates if team_of(who) == team else foes).append(who)
 	var best: Vector3 = Vector3.ZERO
 	var most: float = -1e9
-	for at: Vector3 in places_at_home(team):
-		var score: float = rng.randf() * 10.0
+	var places: PackedVector3Array = places_at_home(team)
+	var first: int = rng.randi_range(0, places.size() - 1)
+	for i: int in places.size():
+		# In an order without a pattern. The first place where nobody is near and nobody looks is good enough.
+		var at: Vector3 = places[(first + i * 31) % places.size()]
+		var score: float = 0.0
 		for who: int in mates:
 			score -= maxf(0.0, APART - feet(who).distance_to(at)) * 20.0
 		for who: int in foes:
@@ -228,6 +232,8 @@ func birthplace(team: String) -> Vector3:
 		if score > most:
 			most = score
 			best = at
+			if score >= 0.0:
+				break
 	return best
 
 func _faces(who: int, at: Vector3) -> bool:

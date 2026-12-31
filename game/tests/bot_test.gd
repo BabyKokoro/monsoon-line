@@ -448,18 +448,21 @@ func _aim() -> void:
 	check("a rifle shoots past a friend in the line, who is not hurt (%d shots)" % b.brain.fired, b.brain.fired > 0 and mate.health == 100.0)
 	_player(spot + Vector3(12, 0, 0))
 	_put(b, spot, spot + Vector3(5, 0, 0))
-	mate.position = spot + Vector3(1.0, 0, 0)
 	b.brain.fired = 0
-	await frames(120)
+	for i: int in 120:
+		# He walks along in front, wherever the shooter steps.
+		mate.position = b.position + ((scene.player.global_position - b.position) * Vector3(1, 0, 1)).normalized()
+		await physics_frame
 	check("but not into a back right in front of him (%d shots)" % b.brain.fired, b.brain.fired == 0)
 	var gun: String = b.brain.fixed
 	b.brain.fixed = "heron"
 	b.brain._arm()
 	_player(spot + Vector3(12, 0, 0))
 	_put(b, spot, spot + Vector3(5, 0, 0))
-	mate.position = spot + Vector3(5, 0, 0)
 	b.brain.fired = 0
-	await frames(180)
+	for i: int in 180:
+		mate.position = b.position + ((scene.player.global_position - b.position) * Vector3(1, 0, 1)).normalized() * 5.0
+		await physics_frame
 	check("and a sniper waits until the line is free (%d shots)" % b.brain.fired, b.brain.fired == 0 and b.brain._is("Sniper"))
 	b.brain.fixed = gun
 	b.brain._arm()
