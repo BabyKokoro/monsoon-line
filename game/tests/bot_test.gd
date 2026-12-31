@@ -1023,8 +1023,10 @@ func _duels() -> void:
 		for f: int in 3600:
 			b.health = 100.0
 			b.brain.spare = 20
+			b.brain._head = false   # one round to the chest leaves the player alive for the next one
+			scene.hud.helmet = true
 			if scene.away >= 0.0:
-				_player(spot + Vector3(14.0, 0, 0))   # one to the head is enough
+				_player(spot + Vector3(14.0, 0, 0))
 				last = -1
 			scene.health = 100.0 if scene.health > 0.0 else scene.health
 			var before: int = b.brain.fired
@@ -1034,7 +1036,7 @@ func _duels() -> void:
 					gaps[level].append(snappedf((f - last) / 60.0, 0.01))
 				last = f
 		gaps[level].sort()
-	check("a legend works the quick shot, never quicker than the player can (%s), and somebody ordinary does not (%s)" % [gaps["legend"], gaps["normal"]], gaps["legend"].size() >= 2 and gaps["legend"][0] >= 0.58 and gaps["legend"][1] <= 0.80 and gaps["normal"].size() > 2 and gaps["normal"][0] >= 1.3)
+	check("a legend works the quick shot, never quicker than the player can (%s), and somebody ordinary does not (%s)" % [gaps["legend"], gaps["normal"]], gaps["legend"].size() >= 3 and gaps["legend"][0] >= 0.58 and gaps["legend"][2] <= 0.80 and gaps["normal"].size() > 2 and gaps["normal"][0] >= 1.3)
 	# Fifty seconds in front of somebody who does not fall.
 	squad.level = "legend"
 	b.brain.fixed = "swiftlet"
@@ -1048,6 +1050,7 @@ func _duels() -> void:
 	var stood: int = 0
 	var all: int = 0
 	for f: int in 3000:
+		b.brain._head = false
 		if scene.away >= 0.0:
 			_player(spot + Vector3(12.0, 0, 0))
 			side = 0.0
