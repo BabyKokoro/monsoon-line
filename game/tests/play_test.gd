@@ -215,6 +215,7 @@ func _agreed() -> void:
 		await frames(3)
 	check("in ghost mode the body holds what the player held: %s" % ", ".join(hands), hands == wanted)
 	await _down_on_one_knee()
+	await _arms_hang()
 	await _as_terrorist()
 
 ## The boots and the knee pads go along with a bent leg, and the foot behind stands on its toes.
@@ -254,6 +255,42 @@ func _down_on_one_knee() -> void:
 	check("down on one knee (%.2f m lower) no ankle bends more than %.0f degrees" % [t.sink, most], t.sink > 0.40 and most < 45.0)
 	t.brain.crouched = false
 	t.position = Vector3(0, -30, 0)
+
+## With empty hands both shoulders are level and both sleeves alike, on every character.
+func _arms_hang() -> void:
+	var worst: Array[float] = [0.0, 0.0]
+	for id: String in People.ALL:
+		var w: PerfWalker = PerfWalker.new()
+		root.add_child(w)
+		w.setup(People.model(id), PackedVector3Array([Vector3.ZERO, Vector3(0, 0, 1), Vector3(0, 0, 2)]), 0.0, 1.0, People.ALL[id]["folder"])
+		w.stride(Vector3.ZERO, 0.1)
+		for i: int in 4:
+			await process_frame
+			Hold.take(w.skeleton, Hold.NOTHING)
+		var m: MeshInstance3D = w.skeleton.find_children("char_*", "MeshInstance3D", true, false)[0]
+		var a: Array = m.mesh.surface_get_arrays(0)
+		var moved: Array[Transform3D] = []
+		for b: int in m.skin.get_bind_count():
+			moved.append(w.skeleton.get_bone_global_pose(w.skeleton.find_bone(m.skin.get_bind_name(b))) * m.skin.get_bind_pose(b))
+		var edge: Dictionary = {}
+		var top: Array[float] = [0.0, 0.0]
+		for i: int in (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
+			if roundi(a[Mesh.ARRAY_TEX_UV2][i].x * 32.0 - 0.5) != 1:
+				continue   # only the uniform
+			var at: Vector3 = Vector3.ZERO
+			for k: int in 4:
+				at += moved[a[Mesh.ARRAY_BONES][i * 4 + k]] * (a[Mesh.ARRAY_VERTEX][i] as Vector3) * float(a[Mesh.ARRAY_WEIGHTS][i * 4 + k])
+			var side: int = 0 if at.x > 0.0 else 1
+			if absf(absf(at.x) - 0.19) < 0.03:
+				top[side] = maxf(top[side], at.y)
+			for row: int in 12:
+				if absf(at.y - 1.34 + 0.03 * row) < 0.022:
+					edge[[side, row]] = maxf(edge.get([side, row], 0.0), absf(at.x))
+		for row: int in 12:
+			worst[0] = maxf(worst[0], absf(edge[[0, row]] - edge[[1, row]]) * 1000.0)
+		worst[1] = maxf(worst[1], absf(top[0] - top[1]) * 1000.0)
+		w.queue_free()
+	check("with the arms down both sleeves are alike (%.0f mm apart at most) and the shoulders level (%.0f mm)" % worst, worst[0] < 22.0 and worst[1] < 10.0)
 
 ## The same training from the other side: team, friends, enemies, character, sleeves and the end of the map.
 func _as_terrorist() -> void:

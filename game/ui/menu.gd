@@ -150,16 +150,18 @@ func _ready() -> void:
 	lines.add_child(_number("Friends", 0, 4, friends, text_font, func(n: int) -> void: friends = n))
 	var end: OptionButton = OptionButton.new()
 	end.add_theme_font_override("font", text_font)
-	end.custom_minimum_size = Vector2(110, 34)
-	end.add_item("CT")
-	end.add_item("T")
+	end.custom_minimum_size = Vector2(184, 34)
+	end.add_item("Counter Terrorist")
+	end.add_item("Terrorist")
 	end.selected = team
-	end.tooltip_text = "Counter Terrorist or Terrorist. Changing it starts the training anew."
+	end.tooltip_text = "The team you play in. Changing it starts the training anew."
 	end.item_selected.connect(func(i: int) -> void:
 		team = i
 		_store()
 		number_changed.emit())
-	lines.add_child(_row("Your side", end, text_font))
+	var row: HBoxContainer = _row("Your side", end, text_font)
+	(row.get_child(0) as Control).custom_minimum_size.x = 96   # the names of the teams are long
+	lines.add_child(row)
 	lines.add_child(_tick("Enemies walk", enemies_walk, text_font, func(v: bool) -> void: enemies_walk = v))
 	lines.add_child(_tick("Friends walk", friends_walk, text_font, func(v: bool) -> void: friends_walk = v))
 	lines.add_child(_tick("Enemies shoot", enemies_shoot, text_font, func(v: bool) -> void: enemies_shoot = v))
