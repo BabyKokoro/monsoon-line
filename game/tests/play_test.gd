@@ -106,6 +106,7 @@ func _screen() -> void:
 		friend.position = foe.position - Vector3(8, 0, 0)
 		friend.stunned = 0.0
 		friend.rotation.y = PI / 2.0 if way != 1 else -PI / 2.0
+		p.heading = -90.0   # the player looks the other way: what he sees himself counts too
 		if way == 2:
 			foe.position = Vector3(foe.position.x, 0, foe.position.z - 60.0)
 		foe.seen = 0.0
@@ -243,6 +244,7 @@ func _down_on_one_knee() -> void:
 	var t: PracticeTarget = scene.targets[0]
 	_open_line(t, 10.0)
 	t.fights = true
+	scene.safe = 30.0   # he may shoot, and that is not what is asked here
 	t.brain.reborn()
 	var most: float = 0.0
 	for i: int in 60:
@@ -255,6 +257,7 @@ func _down_on_one_knee() -> void:
 		most = maxf(most, 90.0 - rad_to_deg((line[0] - line[1]).angle_to(line[2] - line[1])))
 	check("down on one knee (%.2f m lower) no ankle bends more than %.0f degrees" % [t.sink, most], t.sink > 0.40 and most < 45.0)
 	t.brain.crouched = false
+	t.fights = false
 	t.position = Vector3(0, -30, 0)
 
 ## With empty hands both shoulders are level and both sleeves alike, on every character.
@@ -409,6 +412,7 @@ func _readable() -> void:
 	var hud: Hud = scene.hud
 	for t: PracticeTarget in scene.targets:
 		t.frozen = true
+		t.fights = false
 		t.position = Vector3(0, 60.0 + t.number * 4.0, 0)
 		t.fresh = 0.0
 	scene.respawn()
@@ -521,6 +525,9 @@ func _plant_with_key() -> void:
 	if scene.drops.charge:
 		scene.drops.charge.queue_free()
 		scene.drops.charge = null
+	if scene.drops.loose:
+		scene.drops.loose.queue_free()
+		scene.drops.loose = null
 	w.refill(Weapons.ALL)
 	w.select("ironhorn")
 	await frames(50)
