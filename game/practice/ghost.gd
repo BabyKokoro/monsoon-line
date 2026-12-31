@@ -26,7 +26,7 @@ func _dress() -> void:
 	body.nickname = "You"
 	body.frozen = true
 	body.setup(People.model(People.mine), PackedVector3Array([Vector3(0, -40, 0), Vector3(1, -40, 0), Vector3(2, -40, 0), Vector3(3, -40, 0)]), 0.5, 1.0, People.ALL[People.mine]["folder"])
-	body.prepare("reef")
+	body.prepare(People.side)
 	(body._solid.get_child(0) as CollisionShape3D).disabled = true
 
 ## Off, behind the body, free, off again.

@@ -211,5 +211,6 @@
 | 207 | Bot shotgun menunggu hanya selama ada tanda musuh, dan boleh menyerbu | Permintaan pemilik proyek. Terukur: 42% hidupnya untuk menunggu menjadi 15%, dan kill per menit naik dari 1,5 menjadi 2,1 |
 | 208 | Shotgun: kerusakan penuh sampai 10 m dan pola lebih rapat. Aturan lama "di 12 m di bawah 50 dan di 18 m di bawah 14" tetap berlaku, jadi jarak di atas 15 m tidak ikut naik | Permintaan pemilik proyek, dicoba dulu. Menaikkan jarak jauhnya perlu mengubah aturan itu dan menunggu jawabannya |
 | 209 | Lemparan klik kiri 16 m/detik, dari 14. M67 meledak sekitar 17 m dari pelempar, dari 14,5 m. Bot memakai angka yang sama | Permintaan pemilik proyek: kurang jauh sedikit |
-| 210 | Your side di menu Training menukar ujung map untuk kedua tim, dan skor mulai dari nol. Tim dan karakter tetap | Permintaan pemilik proyek |
+| 210 | Your side di menu Training memilih CT atau T. Pemain ikut tim itu: rekan, lawan, markas, karakter, dan lengan bajunya menyesuaikan, dan skor mulai dari nol | Ditetapkan pemilik proyek |
 | 211 | Nanti shotgun punya dua jenis peluru, buckshot dan slug. Di server utama jenisnya dipilih di Inventory lobby sebelum masuk | Ditetapkan pemilik proyek, dikerjakan di tahap lobby dan Shop |
+| 212 | Di Bomb Mission, CT yang memegang shotgun boleh menunggu di sudut tanpa tanda musuh, selain menyerbu. Batas 3,5 sampai 6 detik di keputusan 207 hanya untuk Training dan Deathmatch | Ditetapkan pemilik proyek |

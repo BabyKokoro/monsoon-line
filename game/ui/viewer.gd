@@ -107,7 +107,7 @@ func _build_panels() -> void:
 	_walks.toggled.connect(_let_walk)
 	column.add_child(_walks)
 	_mine = _button("Play as this character", func() -> void:
-		People.mine = id
+		People.chosen[People.ALL[id]["team"]] = id
 		People.keep()
 		people_changed = true
 		_tell())
@@ -227,9 +227,9 @@ func _tell() -> void:
 	_walks.set_pressed_no_signal(People.walking.has(id))
 	for n: String in _names:
 		(_names[n] as Button).add_theme_color_override("font_color", YELLOW if n == id else Color(INK, 0.75))
-	_mine.visible = People.ALL[id]["team"] == "reef"
-	_mine.disabled = People.mine == id
-	_mine.text = "You play as this character" if People.mine == id else "Play as this character"
+	var plays: bool = People.chosen[People.ALL[id]["team"]] == id
+	_mine.disabled = plays
+	_mine.text = "You play as this character" if plays else "Play as this character"
 
 func show_person(which: String) -> void:
 	id = which

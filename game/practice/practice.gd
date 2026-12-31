@@ -48,7 +48,7 @@ var page: WebPage = WebPage.new(self)
 func _ready() -> void:
 	Controls.ready()
 	Loadout.ready()
-	People.ready()
+	People.ready("ember" if Menu.stored("side", 0) == 1 else "reef")
 	map = SpiceDepot.new()
 	add_child(map)
 	camera = Camera3D.new()
@@ -66,12 +66,12 @@ func _ready() -> void:
 	effects.sounds = sounds
 	add_child(effects)
 	squad = BotSquad.new(self)
-	squad.swapped = Menu.stored("east", 0) == 1
 	voices = Voices.new()
 	add_child(voices)
 	radio = Radio.new(self)
 	crowd.gather()
 	weapons = Weapons.new()
+	weapons.team = People.side
 	weapons.effects = effects
 	weapons.player = player
 	weapons.camera = camera

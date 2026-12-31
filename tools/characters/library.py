@@ -24,6 +24,7 @@ def check():
 def use(i,folder=''):
     c=book()[i]
     for f in c['files']: shutil.copyfile(BOX/i/f,GAME/folder/f)
+    import limbs; limbs.main([])   # boots and knee pads that go along with the leg
     print('IN THE GAME',i,'as',c['team'])
 if __name__=='__main__':
     a=sys.argv[1:] or ['list']

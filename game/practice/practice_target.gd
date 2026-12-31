@@ -415,7 +415,7 @@ func _stand_up() -> void:
 	if brain:
 		if fights:
 			position = brain.squad.birthplace(team)
-			rotation.y = PI * 0.5 * brain.squad.end_of(team)
+			rotation.y = PI * 0.5 * BotSquad.end_of(team)
 		brain.reborn()
 		if fights:
 			spare()

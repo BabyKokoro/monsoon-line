@@ -214,22 +214,71 @@ func _agreed() -> void:
 		scene.haunt(Ghost.OFF)
 		await frames(3)
 	check("in ghost mode the body holds what the player held: %s" % ", ".join(hands), hands == wanted)
-	# The other end of the map.
-	var ends: Array = []
-	for other: bool in [false, true]:
-		scene.squad.swapped = other
-		scene.respawn()
+	await _down_on_one_knee()
+	await _as_terrorist()
+
+## The boots and the knee pads go along with a bent leg, and the foot behind stands on its toes.
+func _down_on_one_knee() -> void:
+	var apart: int = 0
+	var bare: Array[String] = []
+	for id: String in People.ALL:
+		for distant: bool in [false, true]:
+			var model: Node = People.model(id, distant).instantiate()
+			for m: Node in model.find_children("*char_*", "MeshInstance3D", true, false):
+				var skin: Skin = (m as MeshInstance3D).skin
+				var a: Array = (m as MeshInstance3D).mesh.surface_get_arrays(0)
+				var toes: int = 0
+				for i: int in (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
+					for k: int in 4:
+						var bone: String = skin.get_bind_name(a[Mesh.ARRAY_BONES][i * 4 + k])
+						var share: float = a[Mesh.ARRAY_WEIGHTS][i * 4 + k]
+						apart += 1 if bone.begins_with("foot_") and share > 0.3 and a[Mesh.ARRAY_VERTEX][i].y > 0.17 else 0
+						toes += 1 if bone.begins_with("ball_") and share > 0.5 else 0
+				if toes < 20:
+					bare.append(id)
+			model.free()
+	check("the shaft of every boot belongs to the leg, and its toes can bend (%d places wrong, %s)" % [apart, bare], apart == 0 and bare.is_empty())
+	var t: PracticeTarget = scene.targets[0]
+	_open_line(t, 10.0)
+	t.fights = true
+	t.brain.reborn()
+	var most: float = 0.0
+	for i: int in 60:
+		t.brain.crouched = true
+		await physics_frame
+	for s: String in ["_l", "_r"]:
+		var line: Array[Vector3] = []
+		for n: String in ["calf", "foot", "ball"]:
+			line.append(t.skeleton.get_bone_global_pose(t.skeleton.find_bone(n + s)).origin)
+		most = maxf(most, 90.0 - rad_to_deg((line[0] - line[1]).angle_to(line[2] - line[1])))
+	check("down on one knee (%.2f m lower) no ankle bends more than %.0f degrees" % [t.sink, most], t.sink > 0.40 and most < 45.0)
+	t.brain.crouched = false
+	t.position = Vector3(0, -30, 0)
+
+## The same training from the other side: team, friends, enemies, character, sleeves and the end of the map.
+func _as_terrorist() -> void:
+	var file: ConfigFile = ConfigFile.new()
+	file.load(Menu.FILE)
+	var before: Variant = file.get_value("training", "side", 0)
+	var seen: Array = []
+	for plays: int in 2:
+		file.set_value("training", "side", plays)
+		file.save(Menu.FILE)
+		var s: Practice = (load("res://practice/practice.tscn") as PackedScene).instantiate()
+		root.add_child(s)
+		await frames(5)
+		s.player.remote = true
+		s.start()
 		await frames(30)
-		var ahead: Vector3 = Basis(Vector3.UP, -deg_to_rad(p.heading)) * Vector3.FORWARD
-		var mine: float = 0.0
-		var theirs: float = 0.0
-		for i: int in 12:
-			mine += scene.squad.birthplace(w.team).x / 12.0
-			theirs += scene.squad.birthplace(scene.targets[0].team).x / 12.0
-		ends.append([signf(p.global_position.x), signf(ahead.x), signf(mine), signf(theirs), p.is_on_floor()])
-	scene.squad.swapped = false
-	scene.respawn()
-	check("the player, friends and enemies change ends %s" % str(ends), ends == [[-1.0, 1.0, -1.0, 1.0, true], [1.0, -1.0, 1.0, -1.0, true]])
+		var ahead: Vector3 = Basis(Vector3.UP, -deg_to_rad(s.player.heading)) * Vector3.FORWARD
+		var others: Array = [s.targets.filter(func(t: PracticeTarget) -> bool: return t.team == s.weapons.team).size(), s.targets.filter(func(t: PracticeTarget) -> bool: return t.team != s.weapons.team).size()]
+		seen.append([s.weapons.team, People.ALL[People.mine]["team"], People.sleeves(People.mine).contains("ember"), others, signf(s.player.global_position.x), signf(ahead.x), s.player.is_on_floor(), s.score.people[s.me]["team"]])
+		s.queue_free()
+		await frames(5)
+	file.set_value("training", "side", before)
+	file.save(Menu.FILE)
+	People.ready("reef")
+	check("the menu puts the player among the Counter Terrorists or the Terrorists: %s" % str(seen), seen == [["reef", "reef", false, [4, 5], -1.0, 1.0, true, "reef"], ["ember", "ember", true, [4, 5], 1.0, -1.0, true, "ember"]])
 
 ## The trial version: ghost mode, all characters, and people who walk round the player.
 func _trial() -> void:

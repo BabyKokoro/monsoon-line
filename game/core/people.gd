@@ -20,7 +20,11 @@ const ALL: Dictionary = {
 const FILE: String = "user://people.cfg"
 const BEFORE: Dictionary = {"reef_balaclava": "elias_marlow", "ember_balaclava": "luo_tieshan"}   # names from before they had a name
 
-static var mine: String = "elias_marlow"      # who the player is
+static var side: String = "reef"              # the side the player is on
+static var chosen: Dictionary = {"reef": "elias_marlow", "ember": "luo_tieshan"}   # who the player is on each side
+static var mine: String:                      # and who he is now
+	get:
+		return chosen[side]
 static var walking: Array[String] = []        # who else is seen in training
 
 ## The characters that this version of the game may use.
@@ -38,13 +42,14 @@ static func starter(team: String) -> String:
 			return id
 	return ""
 
-static func ready() -> void:
+static func ready(which: String = side) -> void:
+	side = which
 	var file: ConfigFile = ConfigFile.new()
 	var known: bool = file.load(FILE) == OK
-	mine = str(file.get_value("training", "mine", starter("reef"))) if known else starter("reef")
-	mine = BEFORE.get(mine, mine)
-	if not open("reef").has(mine):
-		mine = starter("reef")
+	for team: String in SIDES:
+		var who: String = str(file.get_value("training", "mine" if team == "reef" else "mine_" + team, starter(team))) if known else starter(team)
+		who = BEFORE.get(who, who)
+		chosen[team] = who if open(team).has(who) else starter(team)
 	walking.clear()
 	for id: String in (file.get_value("training", "walking", []) if known else open()):
 		id = BEFORE.get(id, id)
@@ -56,7 +61,8 @@ static func ready() -> void:
 
 static func keep() -> void:
 	var file: ConfigFile = ConfigFile.new()
-	file.set_value("training", "mine", mine)
+	file.set_value("training", "mine", chosen["reef"])
+	file.set_value("training", "mine_ember", chosen["ember"])
 	file.set_value("training", "walking", walking)
 	file.save(FILE)
 
@@ -76,4 +82,4 @@ static func of(folder: String, team: String) -> Dictionary:
 
 ## The cloth on the player's own arms.
 static func sleeves(id: String) -> String:
-	return "res://assets/starters/hands_colour.png" if id == "elias_marlow" else "res://assets/hands_colour.png"
+	return ALL[id]["folder"] + ("hands_colour.png" if ALL[id]["team"] == "reef" else "hands_ember_colour.png")

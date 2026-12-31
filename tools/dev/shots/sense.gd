@@ -1,21 +1,21 @@
 extends SceneTree
-## The menu with the side, the start in the east, the ghost with the weapon of the player, and a bot that loads behind something.
+## The menu with the side, the start as a Terrorist, the ghost with the weapon of the player, and a bot that loads behind something.
 func _initialize() -> void: go()
 func snap(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(OS.get_environment("OUT") + "sense_" + name + ".png")
 func go() -> void:
+	var file: ConfigFile = ConfigFile.new(); file.load(Menu.FILE); file.set_value("training", "side", 1); file.save(Menu.FILE)
 	var s: Practice = (load("res://practice/practice.tscn") as PackedScene).instantiate()
 	root.add_child(s)
 	for i: int in 20: await process_frame
 	await snap("menu")
-	s.squad.swapped = true
 	s.player.remote = true
 	s.start(); s.respawn()
 	for t: PracticeTarget in s.targets: t.frozen = true; t.position = Vector3(0, -30, 0)
 	for i: int in 110: await physics_frame
-	await snap("east")
-	for id: String in ["heron", "bulkhead", "tern", "kelp_knife", "squall"]:
+	await snap("terrorist")
+	for id: String in ["heron", "bulkhead"]:
 		s.weapons.refill(Weapons.ALL); s.weapons.select(id)
 		for i: int in 50: await physics_frame
 		s.haunt(Ghost.REAR)
