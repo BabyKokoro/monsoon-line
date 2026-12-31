@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://dbn6aiavc1mvh"
+path.s3tc="res://.godot/imported/hands_ember_colour.png-63d354ba18a9eeafd8154d92c1847da1.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -10,6 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/starters/hands_ember_colour.png"
+dest_files=["res://.godot/imported/hands_ember_colour.png-63d354ba18a9eeafd8154d92c1847da1.s3tc.ctex"]
 
 [params]
 
