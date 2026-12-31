@@ -8,6 +8,9 @@ const HIP: Dictionary = {"Rifle": 10.0, "SMG": 12.0, "Pistol": 8.0, "Shotgun": 1
 ## How restless the feet are with each kind of gun: 1 for short steps and many turns.
 const LIVELY: Dictionary = {"SMG": 1.0, "Pistol": 1.0, "Machine pistol": 1.0, "Shotgun": 0.9, "Rifle": 0.65, "Sniper": 0.4}
 
+var storms: int = 0              # how often he has gone in like that
+var _storms_until: float = -9.0
+var _storm_asked: float = -9.0
 var _rush: float = 0.0
 var _back: Vector3 = Vector3.INF
 var _side: float = 1.0
@@ -49,7 +52,7 @@ func _use_sights() -> bool:
 	if _judged != (_target if seen else _judged) or _judged == -1:
 		_judged = _target if seen else -2
 		_limit = float(HIP[data["class"]]) * rng.randf_range(0.7, 1.3)
-		_first = _clock + (rng.randf_range(0.35, 0.80) if seen and body.arms.aim < 0.4 and far < _limit * 1.25 else 0.0)
+		_first = _clock + (rng.randf_range(0.35, 0.80) if seen and body.arms.aim < 0.4 and far < _limit else 0.0)
 	if _by_sights:
 		_by_sights = far > 2.5
 	elif seen:
@@ -68,10 +71,10 @@ func _fight() -> void:
 		_still_until = -9.0
 		if rng.randf() < 0.5:
 			_side = -_side
-	body.arms.want_aim = _loading <= 0.0 and has_gun()
+	body.arms.want_aim = has_gun()   # while he loads the gun stays down, but he does not turn his back
 	if _swapped_at < 0.0 and _choose_weapon(m, far):
 		return
-	var hurt: bool = _clock - _hurt_at < 1.2 and body.health < 30.0 + 45.0 * float(temper["care"])
+	var hurt: bool = not (_is("Shotgun") and far < 10.0 and rounds > 0) and _clock - _hurt_at < 1.2 and body.health < 30.0 + 45.0 * float(temper["care"])
 	if (_loading > 0.0 or (has_gun() and rounds <= 0) or hurt) and _clock - _covers_asked > 1.0 and not body.frozen:
 		if _go_behind(m["at"], 0.0):
 			return
@@ -91,11 +94,12 @@ func _fight() -> void:
 ## Whoever knows less stops more often to think about it.
 func _dance(at: Vector3, far: float) -> void:
 	_side_left -= THINK
-	if _clock < _still_until or (not _arrived() and _side_left > 0.0):
+	var loads: bool = _loading > 0.0
+	if (_clock < _still_until and not loads) or (not _arrived() and _side_left > 0.0):
 		return
 	crouched = false
 	var marksman: bool = _is("Sniper") and far > 9.0
-	if _arrived() and _clock - _still_until > 0.6 and rng.randf() < (0.35 if marksman else lerpf(0.55, 0.05, wits())):
+	if not loads and _arrived() and _clock - _still_until > 0.6 and rng.randf() < (0.35 if marksman else lerpf(0.55, 0.05, wits())):
 		_still_until = _clock + (rng.randf_range(0.4, 0.9) if marksman else rng.randf_range(0.20, 0.90) * lerpf(1.0, 0.45, wits()))
 		_way = []
 		crouched = far > 9.0 and rng.randf() < 0.35 and _free_line(1.62 - CROUCH, at)
@@ -207,6 +211,48 @@ func _leave_corner() -> bool:
 	_side_left = 0.0
 	return false
 
+## The other thing to do with a shotgun: in through the narrow ways before they expect it. Rather with a mate at his side, best after a flash,
+## and not over open ground. How well he picks the moment follows his wits. Returns true while he storms.
+func _storm() -> bool:
+	var far: float = _far_to(_spot)
+	if _clock < _storms_until:
+		if _loading > 0.0 or rounds <= 1 or body.health < 30.0:
+			_storms_until = -9.0
+			return false
+		_hunt()
+		_pace = Player.RUN
+		return true
+	if _clock < _storm_asked or _loading > 0.0 or rounds < 3 or body.health < 45.0 or body.frozen or far < 4.0 or far > 21.0:
+		return false
+	_storm_asked = _clock + rng.randf_range(2.0, 4.0)
+	var line: PackedVector3Array = squad.nav.way(body.global_position, _spot, true)
+	if line.is_empty() or BotNav.length_of(line, body.global_position) > 30.0:
+		return false
+	var open: float = 0.0
+	for p: Vector3 in line:
+		open += float(squad.nav.openness(p)) / line.size()
+	var mate: Bot = null
+	for b: Bot in squad.bots:
+		if b != self and b.body.team == body.team and b.body.fights and b.body.down < 0.0 and b.blind <= 0.0 and b._loading <= 0.0 and not b.sees(b._target) and not b._is("Sniper") and b.body.global_position.distance_to(body.global_position) < 9.0:
+			mate = b
+	var will: float = 0.08 + 0.34 * wits() + (0.30 if mate else 0.0) - 0.25 * float(temper["patience"]) - 0.12 * maxf(0.0, open - 3.0) * wits()
+	if rng.randf() > will:
+		return false
+	_storms_until = _clock + far / 4.0 + 1.5
+	_hurry = _storms_until - _clock
+	storms += 1
+	if mate:
+		mate.called(_spot)   # come with me
+	if grenades.has("whiteout") and far > 8.0 and far < 17.0 and squad.may_throw(body.team) and rng.randf() < wits() and _throw("whiteout", _spot):
+		_storms_until += 2.0
+		return true
+	_hunt()
+	_pace = Player.RUN
+	return true
+
+func _hunt() -> void:
+	pass
+
 ## A shotgun is worth nothing from afar. Across open ground they do not stand and shoot: they run at the enemy from side to side,
 ## or get out of sight and let him come. Returns true when that decides about the feet.
 func _close_in(at: Vector3, far: float) -> bool:
@@ -217,7 +263,7 @@ func _close_in(at: Vector3, far: float) -> bool:
 	if _rush <= 0.0:
 		# Only when it is a few steps, or when they look elsewhere or cannot shoot.
 		var to_me: Vector3 = ((body.global_position - at) * Vector3(1, 0, 1)).normalized()
-		var bold: bool = far < 10.5 + 2.5 * (1.0 - float(temper["care"])) or _clock < _open_until or (far < 17.0 and squad.faces(_target).dot(to_me) < 0.3)
+		var bold: bool = (_clock < _storms_until and far < 18.0) or far < 10.5 + 2.5 * (1.0 - float(temper["care"])) or _clock < _open_until or (far < 17.0 and squad.faces(_target).dot(to_me) < 0.3)
 		if not bold and _clock - _covers_asked > 0.8 and _go_behind(at, 0.0):
 			return true
 		_rush = rng.randf_range(0.45, 0.75)

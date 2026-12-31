@@ -62,7 +62,7 @@ func _hand_item(delta: float) -> void:
 			ammo[current] = int(ammo[current]) - 1
 			var b: Basis = Basis(Vector3.UP, -deg_to_rad(player.heading)) * Basis(Vector3.RIGHT, deg_to_rad(player.elevation + (9.0 if not _lob else 14.0)))
 			sound.emit("throw", -10.0)
-			thrown.emit(current, camera.global_position - camera.global_basis.z * 0.25 + camera.global_basis.x * 0.12, -b.z * (14.0 if not _lob else 7.0) + player.velocity * 0.6)
+			thrown.emit(current, camera.global_position - camera.global_basis.z * 0.25 + camera.global_basis.x * 0.12, -b.z * Items.rule("throw" if not _lob else "lob") + player.velocity * 0.6)
 		if _throwing > THROW:
 			previous()
 			sound.emit(draw_sound(), -9.0)

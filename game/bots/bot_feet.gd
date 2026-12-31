@@ -8,6 +8,11 @@ var wish: Vector3 = Vector3.ZERO
 var _hidden: bool = false        # out of the line for as long as the bolt takes
 var _clock: float = 0.0
 var _think: float = 0.0
+var _glance: float = 0.0         # where the eyes go, from straight ahead
+var _glance_left: float = 0.0
+var _haunts: Array[Vector3] = [] # where enemies have fired from, the last ones
+var _hurt_at: float = -99.0
+var _news_at: float = -99.0      # when he last learned of a new place
 var _way: PackedVector3Array = []
 var _step: int = 0
 var _pace: float = 0.0
@@ -27,7 +32,7 @@ var _loading: float = 0.0
 var _fast: bool = false          # the pause after this shot is cut short with Q Q, see BotAim
 
 ## To the nearest place where something stands between this one and the danger. wrong: metres that memory may be off by.
-func _go_behind(danger: Vector3, wrong: float) -> bool:
+func _go_behind(danger: Vector3, wrong: float, most: float = 13.0) -> bool:
 	if body.frozen:
 		return false
 	_covers_asked = _clock
@@ -42,7 +47,7 @@ func _go_behind(danger: Vector3, wrong: float) -> bool:
 		if space.intersect_ray(Ray.make(danger + Vector3.UP * 1.62, at + Vector3.UP * height)).is_empty():
 			continue
 		var line: PackedVector3Array = squad.nav.way(body.global_position, at)
-		if line.is_empty() or BotNav.length_of(line, body.global_position) > 13.0:
+		if line.is_empty() or BotNav.length_of(line, body.global_position) > most:
 			continue
 		if wrong > 0.0:
 			_walk_to(at + Vector3(rng.randfn(0.0, wrong), 0.0, rng.randfn(0.0, wrong)))
@@ -119,10 +124,11 @@ func _walk(delta: float) -> void:
 	while _step < _way.size() and Vector2(_way[_step].x - here.x, _way[_step].z - here.z).length() < (0.45 if _step < _way.size() - 1 else 0.22):
 		_step += 1
 	if _step >= _way.size():
+		var arrives: bool = not _way.is_empty()   # only now, not for as long as he stands there
 		_way = []
 		_step = 0
 		_stuck = 0.0
-		if doing in [Doing.PATROL, Doing.HUNT, Doing.WATCH]:
+		if arrives and doing in [Doing.PATROL, Doing.HUNT, Doing.WATCH]:
 			_think = minf(_think, 0.02)
 		elif doing == Doing.FIGHT:
 			_think = 0.0   # the next step comes at once
@@ -233,16 +239,54 @@ func _go_round() -> void:
 	_way = first
 	_step = 0
 
-## Of eight ways, the one with the longest free view: that is where somebody who waits looks.
+## How far that way there is ground in view on which somebody could stand. Out to sea that is nothing, however far the eye reaches.
+func _ground_that_way(a: float) -> float:
+	var way: Vector3 = Vector3(sin(a), 0, cos(a))
+	var hit: Dictionary = body.get_world_3d().direct_space_state.intersect_ray(Ray.make(eyes(), eyes() + way * 40.0))
+	var end: float = 40.0 if hit.is_empty() else eyes().distance_to(hit["position"])
+	var far: float = 0.0
+	var d: float = 2.0
+	while d < end:
+		if squad.nav.can_stand(body.global_position + way * d):
+			far = d
+		d += 2.0
+	return far
+
+## The way from which somebody may come: the longest view over ground where people can stand. Rather not right behind him, and rather where
+## they have fired from before.
 func _long_view() -> float:
-	var space: PhysicsDirectSpaceState3D = body.get_world_3d().direct_space_state
 	var best: float = heading()
 	var most: float = 0.0
-	for i: int in 8:
-		var a: float = TAU * i / 8.0
-		var hit: Dictionary = space.intersect_ray(Ray.make(eyes(), eyes() + Vector3(sin(a), 0, cos(a)) * 60.0))
-		var far: float = (60.0 if hit.is_empty() else eyes().distance_to(hit["position"])) * rng.randf_range(0.8, 1.2)
+	for i: int in 12:
+		var a: float = TAU * i / 12.0
+		var far: float = _ground_that_way(a) * rng.randf_range(0.75, 1.2) * (1.0 - 0.45 * absf(angle_difference(heading(), a)) / PI)
+		for h: Vector3 in _haunts:
+			if absf(angle_difference(a, atan2(h.x - body.global_position.x, h.z - body.global_position.z))) < 0.3:
+				far += 6.0 * wits()
 		if far > most:
 			most = far
 			best = a
 	return best
+
+## Where the eyes go while he walks or waits: ahead, to one side, ahead again, each look held for a moment. They follow a place where somebody
+## may be, but nobody walks along with his face to his back for something he heard a while ago.
+func _look_about(delta: float) -> void:
+	_glance_left -= delta
+	var goal: float = _glance
+	if _spot.is_finite() and _far_to(_spot) < 26.0:
+		var to: Vector3 = _spot - body.global_position
+		var off: float = angle_difference(heading(), atan2(to.x, to.z))
+		if absf(off) < 1.75 or _clock - _hurt_at < 2.0 or _clock - _news_at < 1.5:
+			goal = clampf(off, -1.2, 1.2)
+	if _glance_left <= 0.0:
+		var moves: bool = body.velocity.length() > 0.5
+		_glance_left = rng.randf_range(0.5, 1.3) if moves else rng.randf_range(0.8, 1.9)
+		var ahead: bool = absf(_glance) > 0.2
+		_glance = rng.randf_range(-0.12, 0.12)
+		if not ahead or rng.randf() < 0.3:
+			var side: float = rng.randf_range(0.35, 0.90 if moves else 0.60) * (1.0 if rng.randf() < 0.5 else -1.0)
+			for way: float in [side, -side]:
+				if _ground_that_way(heading() + way) >= 4.0:
+					_glance = way
+					break
+	_look_way = lerpf(_look_way, goal, 1.0 - exp(-delta * 6.0))

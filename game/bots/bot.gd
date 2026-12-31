@@ -41,6 +41,7 @@ func reborn() -> void:
 	_way = []
 	_lane = ""
 	_hurt_at = -99.0
+	_news_at = -99.0
 	_wary_until = -9.0
 	astray = false
 	_post = {}
@@ -53,7 +54,13 @@ func reborn() -> void:
 	_ground_until = 0.0
 	_glimpsed = -9.0
 	_look_way = 0.0
+	_glance = 0.0
+	_glance_left = 0.7
 	_hidden = false
+	_storms_until = -9.0
+	_storm_asked = -9.0
+	_quiet = 0.0
+	_asked_at = Vector3.INF
 	_arm()
 	_do(Doing.PATROL, 0.0)
 
@@ -91,12 +98,7 @@ func tick(delta: float) -> void:
 			_way = []            # it has gone off: in, while they see nothing
 			_do(Doing.HUNT, 0.0)
 			_hurry = 3.0
-	# Who walks about looks to both sides, and keeps an eye on where somebody might be.
-	var sweep: float = (0.95 if body.velocity.length() > 0.5 else 0.55) * sin(_clock * 1.7 + body.number)
-	if _spot.is_finite() and _far_to(_spot) < 26.0:
-		var to: Vector3 = _spot - body.global_position
-		sweep = clampf(angle_difference(heading(), atan2(to.x, to.z)), -1.3, 1.3) + sweep * 0.35
-	_look_way = lerpf(_look_way, sweep, 1.0 - exp(-delta * 7.0))
+	_look_about(delta)
 	_since_shot += delta
 	if not squad.awake or not body.fights:
 		if not known.is_empty() or not rumours.is_empty():
@@ -192,7 +194,10 @@ func _decide() -> void:
 		return
 	# Whoever goes somewhere drops it for an enemy who may be near. What is far away has to wait: somebody else is there, and the map is to be held.
 	var here: bool = doing == Doing.WATCH and not _post.is_empty() and _far_to(_post["at"]) < 1.0
-	if (Items.weapon(main)["class"] in ["Sniper", "Shotgun"] or _guards) and not body.frozen and (here or not _urgent()) and _watch_over():
+	var short: bool = Items.weapon(main)["class"] == "Shotgun"
+	if short and _is("Shotgun") and not body.frozen and _urgent() and _storm():
+		return
+	if (Items.weapon(main)["class"] in ["Sniper", "Shotgun"] or _guards) and not body.frozen and (here or not _urgent() or short) and _watch_over():
 		return
 	if not _spot.is_finite() or (not _urgent() and not body.frozen):
 		if doing == Doing.HOLD and _since < _for:
@@ -202,12 +207,14 @@ func _decide() -> void:
 		return
 	# Something is there, but not to be seen.
 	_back_to_main()
-	if has_gun() and _loading <= 0.0 and rounds < int(data["magazine"]) * 0.45 and spare > 0:
-		_reload()
+	if _needs_load(0.45) and _load_safely(_spot):
+		return
 	if _clock < _open_until and body.global_position.distance_to(_spot) < 14.0:
 		# Now, before the magazine is in.
 		_hunt()
 		_pace = Player.RUN
+		return
+	if _load_moving():
 		return
 	if _may_throw():
 		return
@@ -243,11 +250,31 @@ func _in_cover(seen: bool) -> void:
 	else:
 		crouched = false
 		body.arms.want_aim = seen and _loading <= 0.0 and has_gun()
+		if not seen and _needs_load(0.35):
+			_reload()   # out of their sight already: the hands do not have to wait for the feet
+
+## Loading, with nothing to stand behind: he keeps moving, his face to where they may be, and does not run into them with an empty gun.
+func _load_moving() -> bool:
+	if _loading <= 0.0 or body.frozen or not _exposed():
+		return false
+	if _clock - _covers_asked > 1.0 and _go_behind(_spot, 0.0):
+		return true
+	body.arms.want_aim = true   # the gun stays down until it is loaded, only the body turns
+	_pace = Player.RUN
+	_dance(_spot, _far_to(_spot))
+	return true
+
+## The way to them begins in another direction, round a wall: then he looks where he walks and not at the wall.
+func _way_leads_off() -> bool:
+	if _way.is_empty() or _step >= _way.size():
+		return false
+	var there: Vector3 = (_way[_step] - body.global_position) * Vector3(1, 0, 1)
+	return there.length() > 0.5 and there.normalized().dot(((_spot - body.global_position) * Vector3(1, 0, 1)).normalized()) < -0.1 and not _free_line(1.62, _spot)
 
 func _hunt() -> void:
 	var far: float = _far_to(_spot)
 	crouched = false
-	body.arms.want_aim = far < (17.0 if not _is("Shotgun") else 9.0) and _loading <= 0.0 and has_gun()
+	body.arms.want_aim = far < (17.0 if not _is("Shotgun") else 9.0) and _loading <= 0.0 and has_gun() and not _way_leads_off()
 	_pace = Player.RUN if far > (15.0 if _hurry <= 0.0 else 8.0) or (_is("Shotgun") and far > 6.0) else Player.WALK
 	if body.frozen:
 		return
@@ -267,5 +294,5 @@ func _hunt() -> void:
 		var follows: bool = mate.is_finite() and mate.distance_to(body.global_position) < 5.0 and mate.distance_to(_spot) < far
 		if far > 10.0 and _hurry <= 0.0 and rng.randf() < (0.35 + 0.5 * wits() if follows else 0.5 * wits()):
 			_go_round()
-		elif follows and rng.randf() < 0.4:
+		elif follows and _clock > _storms_until and rng.randf() < 0.4:
 			_do(Doing.HOLD, rng.randf_range(0.6, 1.3))

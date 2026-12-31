@@ -140,6 +140,7 @@ func tick(delta: float) -> void:
 
 ## Where the brain wants to go, on its own feet: no route, but the same body that never enters a thing.
 const QUICK: float = 17.0       # metres per second gained in a second
+const TURNS: float = 6.5       # radians per second the body turns at most while the gun is down
 var _stood: float = 0.0         # arms.turned() a frame ago
 func _go(delta: float) -> void:
 	aside = Vector3.ZERO
@@ -161,7 +162,8 @@ func _go(delta: float) -> void:
 	rotation.y -= arms.turned() - _stood       # what the feet turn, the gun does not
 	_stood = arms.turned()
 	var want: float = brain.facing() - _stood
-	rotation.y = lerp_angle(rotation.y, want, 1.0 - exp(-delta * (11.0 if arms.aim > 0.3 else 8.0)))
+	var swing: float = angle_difference(rotation.y, want) * (1.0 - exp(-delta * (11.0 if arms.aim > 0.3 else 8.0)))
+	rotation.y += clampf(swing, -TURNS * delta, TURNS * delta) if arms.aim <= 0.3 else swing   # nobody spins round on the spot
 	stride((position - before).limit_length(velocity.length() * delta * 1.6), delta)
 
 func eye_height() -> float:
@@ -413,7 +415,7 @@ func _stand_up() -> void:
 	if brain:
 		if fights:
 			position = brain.squad.birthplace(team)
-			rotation.y = PI * 0.5 if team == "reef" else -PI * 0.5
+			rotation.y = PI * 0.5 * brain.squad.end_of(team)
 		brain.reborn()
 		if fights:
 			spare()

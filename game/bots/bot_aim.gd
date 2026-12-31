@@ -48,6 +48,8 @@ func _aim_point() -> Vector3:
 	if doing == Doing.WATCH and _watch_at.is_finite() and _way.is_empty():
 		return _watch_at
 	var ahead: float = _watch if doing == Doing.HOLD else (yaw if wish.length() < 0.5 else atan2(wish.x, wish.z))
+	if _spot.is_finite():
+		_watch = atan2(_spot.x - body.global_position.x, _spot.z - body.global_position.z)   # and there he goes on looking when it is forgotten
 	return _spot + Vector3.UP * CHEST if _spot.is_finite() else eyes() + Vector3(sin(ahead), 0, cos(ahead)) * 5.0
 
 ## The aim swings to its goal, goes a little too far, and comes back, as a hand on a mouse does. It never quite rests.
@@ -96,13 +98,16 @@ func _point(delta: float) -> void:
 		goal_yaw = heading()
 		goal_pitch = 0.0
 	var w: float = float(k["turn"])
+	var calm: bool = not seen and not _spot.is_finite() and _clock - _hurt_at > 2.0 and not _is("Sniper")
+	if calm:
+		w *= 0.55
 	var off: Vector2 = Vector2(angle_difference(yaw, goal_yaw + deg_to_rad(_off.x)), goal_pitch + deg_to_rad(_off.y) - pitch)
 	var along: Vector2 = Vector2.ZERO
 	if seen and _look_off <= 0.0:
 		var flat: Vector2 = Vector2(want.x, want.z)
 		along.x = (_run.x * flat.y - _run.z * flat.x) / maxf(flat.length_squared(), 1.0) * (0.55 + 0.5 * float(k["control"]))
 	_turning += (off * w * w - (_turning - along) * 2.0 * 0.74 * w) * delta
-	_turning = _turning.limit_length(9.0)
+	_turning = _turning.limit_length(9.0 if not calm else 3.6)
 	yaw = wrapf(yaw + _turning.x * delta, -PI, PI)
 	pitch = clampf(pitch + _turning.y * delta, -1.2, 1.2)
 

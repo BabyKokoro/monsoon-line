@@ -31,6 +31,16 @@ var _fire: MuzzleFire = MuzzleFire.new()
 var _lit: Array[ShaderMaterial] = []                      # what the fire shines on: the weapons and the hands
 var effects: Effects
 
+## With a gun one press brings the sights up and the next one takes them down. The knife and the grenades want the button held.
+## Returns true when the sights come up.
+func aim_key(down: bool) -> bool:
+	if not is_gun():
+		want_aim = down
+		return false
+	if down:
+		want_aim = not want_aim
+	return down and want_aim
+
 func scoped() -> bool:
 	return data["class"] in ["Sniper", "Marksman rifle"] and aim > 0.92
 

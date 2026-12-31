@@ -66,6 +66,7 @@ func _run() -> void:
 	_signs()
 	await _charge()
 	await _trial()
+	await _agreed()
 	done()
 
 ## What the screen tells: score, list of kills, small map, helmet and where a shot came from.
@@ -134,6 +135,101 @@ func _screen() -> void:
 	scene.menu.friends_walk = true
 	scene._apply_settings()
 	check("enemies can stand still while friends walk", scene.targets.all(func(t: PracticeTarget) -> bool: return t.frozen == (t.team != w.team)))
+
+## The button for the sights, how far a grenade flies, what the ghost holds, and the two ends of the map.
+func _agreed() -> void:
+	var p: Player = scene.player
+	var w: Weapons = scene.weapons
+	for t: PracticeTarget in scene.targets:
+		t.frozen = true
+		t.position = Vector3(0, -30, 0)
+	scene.respawn()
+	w.refill(Weapons.ALL)
+	w.select("ironhorn")
+	await frames(60)
+	w.want_aim = false
+	var states: Array[bool] = []
+	for press: int in 2:
+		w.aim_key(true)
+		w.aim_key(false)
+		await frames(40)
+		states.append(w.aim > 0.95)
+	check("the right button brings the sights up, and the next press takes them down %s" % str(states), states == [true, false])
+	w.aim_key(true)
+	w.aim_key(false)
+	await frames(40)
+	w.ammo["ironhorn"] = 5
+	w.reload()
+	await frames(200)
+	check("after loading the sights stay down until the button is pressed again (%d rounds)" % w.ammo["ironhorn"], w.reloading <= 0.0 and w.ammo["ironhorn"] == 30 and w.aim < 0.05 and not w.want_aim)
+	w.aim_key(true)
+	w.aim_key(false)
+	await frames(40)
+	w.select("tern")
+	await frames(60)
+	check("the sights go down with a change of the weapon", w.aim < 0.05 and not w.want_aim)
+	w.select("kelp_knife")
+	w.aim_key(true)
+	var held: bool = w.want_aim
+	w.aim_key(false)
+	check("the knife still wants the button held", held and not w.want_aim)
+	# How far from the feet a grenade goes off, thrown level and with the right button.
+	var flights: Array[float] = []
+	for low: bool in [false, true]:
+		w.refill(Weapons.ALL)
+		w.select("squall")
+		_open_line(scene.targets[0], 25.0)
+		p.global_position = scene.targets[0].position - Vector3(24.0, -0.05, 0)
+		scene.targets[0].position = Vector3(0, -30, 0)
+		p.velocity = Vector3.ZERO
+		p.heading = 90.0
+		p.elevation = 0.0
+		await frames(60)
+		if low:
+			w.want_aim = true
+		else:
+			w.trigger = true
+		await frames(4)
+		w.trigger = false
+		w.want_aim = false
+		var from: Vector3 = p.global_position
+		var far: float = 0.0
+		for i: int in 240:
+			await physics_frame
+			for g: Thrown in scene.blasts.in_the_air():
+				if g.life < g.fuse:
+					far = Vector2(g.global_position.x - from.x, g.global_position.z - from.z).length()
+		flights.append(far)
+	check("a grenade thrown level goes off %.1f m away, with the right button %.1f m" % flights, flights[0] > 16.0 and flights[0] < 18.5 and flights[1] > 3.0 and flights[1] < 7.5)
+	# The body in ghost mode has in its hands what the player had.
+	var hands: Array[String] = []
+	var wanted: Array[String] = ["heron", "bulkhead", "tern", "kelp_knife"]
+	w.refill(Weapons.ALL)
+	for id: String in wanted:
+		w.select(id)
+		await frames(40)
+		scene.haunt(Ghost.REAR)
+		await frames(5)
+		hands.append(scene.ghost.body.weapon_id if scene.ghost.body.gun.visible else "nothing")
+		scene.haunt(Ghost.OFF)
+		await frames(3)
+	check("in ghost mode the body holds what the player held: %s" % ", ".join(hands), hands == wanted)
+	# The other end of the map.
+	var ends: Array = []
+	for other: bool in [false, true]:
+		scene.squad.swapped = other
+		scene.respawn()
+		await frames(30)
+		var ahead: Vector3 = Basis(Vector3.UP, -deg_to_rad(p.heading)) * Vector3.FORWARD
+		var mine: float = 0.0
+		var theirs: float = 0.0
+		for i: int in 12:
+			mine += scene.squad.birthplace(w.team).x / 12.0
+			theirs += scene.squad.birthplace(scene.targets[0].team).x / 12.0
+		ends.append([signf(p.global_position.x), signf(ahead.x), signf(mine), signf(theirs), p.is_on_floor()])
+	scene.squad.swapped = false
+	scene.respawn()
+	check("the player, friends and enemies change ends %s" % str(ends), ends == [[-1.0, 1.0, -1.0, 1.0, true], [1.0, -1.0, 1.0, -1.0, true]])
 
 ## The trial version: ghost mode, all characters, and people who walk round the player.
 func _trial() -> void:

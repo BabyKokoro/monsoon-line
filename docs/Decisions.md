@@ -205,3 +205,11 @@
 | 201 | Bot yang kaget dari dekat menembak dulu, lalu membidik kalau musuhnya belum tumbang | Disetujui bersama keputusan 200 |
 | 202 | Di depan musuh, bot terus melangkah dengan langkah yang tidak sama panjang, bekerja dari sudut (keluar, menembak, masuk), dan kadang hanya memperlihatkan bahu. Sniper boleh lebih banyak diam | Target untuk Expert dan Legend: diam kurang dari 25% saat melihat musuh |
 | 203 | Ctrl tetap untuk jongkok, C menjadi tombol kedua, dan Ctrl memunculkan layar penuh lebih dulu bila game terbuka di tab biasa | Ctrl+W menutup tab, dan halaman web tidak bisa mencegahnya di luar layar penuh. Terbukti dengan tombol asli di Chrome |
+| 204 | Klik kanan sekali untuk membidik dan sekali lagi untuk melepas. Setelah isi ulang atau ganti senjata, tombol ditekan lagi | Ditetapkan pemilik proyek |
+| 205 | Bot mengisi peluru di balik benda atau sambil bergerak, tidak pernah berdiri di tempat terbuka | Permintaan pemilik proyek |
+| 206 | Bot melihat hanya ke arah yang bisa didatangi orang, dan tidak berbalik tanpa kabar baru. Terukur dalam 24 menit permainan bot Expert: berbalik saat berdiri tanpa alasan turun dari 226 menjadi 64 kali | Permintaan pemilik proyek: bot tiba-tiba menoleh ke laut |
+| 207 | Bot shotgun menunggu hanya selama ada tanda musuh, dan boleh menyerbu | Permintaan pemilik proyek. Terukur: 42% hidupnya untuk menunggu menjadi 15%, dan kill per menit naik dari 1,5 menjadi 2,1 |
+| 208 | Shotgun: kerusakan penuh sampai 10 m dan pola lebih rapat. Aturan lama "di 12 m di bawah 50 dan di 18 m di bawah 14" tetap berlaku, jadi jarak di atas 15 m tidak ikut naik | Permintaan pemilik proyek, dicoba dulu. Menaikkan jarak jauhnya perlu mengubah aturan itu dan menunggu jawabannya |
+| 209 | Lemparan klik kiri 16 m/detik, dari 14. M67 meledak sekitar 17 m dari pelempar, dari 14,5 m. Bot memakai angka yang sama | Permintaan pemilik proyek: kurang jauh sedikit |
+| 210 | Your side di menu Training menukar ujung map untuk kedua tim, dan skor mulai dari nol. Tim dan karakter tetap | Permintaan pemilik proyek |
+| 211 | Nanti shotgun punya dua jenis peluru, buckshot dan slug. Di server utama jenisnya dipilih di Inventory lobby sebelum masuk | Ditetapkan pemilik proyek, dikerjakan di tahap lobby dan Shop |

@@ -66,6 +66,7 @@ func _ready() -> void:
 	effects.sounds = sounds
 	add_child(effects)
 	squad = BotSquad.new(self)
+	squad.swapped = Menu.stored("east", 0) == 1
 	voices = Voices.new()
 	add_child(voices)
 	radio = Radio.new(self)
@@ -474,8 +475,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if Controls.matches(event, "fire"):
 		weapons.trigger = event.pressed
 	elif Controls.matches(event, "aim"):
-		weapons.want_aim = event.pressed
-		if event.pressed and weapons.is_gun():
+		if weapons.aim_key(event.pressed):
 			sounds.own("aim", -12.0)
 	elif event.pressed:
 		if event is InputEventKey and (event as InputEventKey).physical_keycode == KEY_ESCAPE:
@@ -514,4 +514,6 @@ func haunt(to: int) -> void:
 	weapons.locked = to != Ghost.OFF
 	player.enabled = playing
 	ghost.set_state(to)
+	if to != Ghost.OFF:
+		ghost.carry(weapons.current)
 	hud.ghost = ghost.says()

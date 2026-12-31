@@ -7,10 +7,13 @@ const THINK: float = 0.1
 var astray: bool = false         # off the route, on the way back to it
 var _watch_next: float = 0.0
 var _posts_left: Array = []      # places it has just been to
+var _left_for: float = -99.0     # the hit for which he has left his place already
 var _roams: float = 0.0          # until then he goes looking instead of waiting in a corner
 var _mile: float = 0.0
 var _going: float = 1.0
 var _ground_until: float = 0.0   # until then this part of the map is his
+var _quiet: float = 0.0          # seconds without a sign of anybody, in his corner
+var _bored: float = 4.0          # and after how many he has had enough
 var _guards: bool = false        # he keeps watch from a good place for a while, whatever gun he has
 
 func _patrol() -> void:
@@ -27,16 +30,17 @@ func _patrol() -> void:
 			_lane = ""
 		else:
 			_mile = _nearest_mile()   # back to what he was doing
+			_going = _onward()
 			_pace = Player.WALK if rng.randf() < float(temper["quiet"]) else Player.RUN
 	_back_to_main()
-	if has_gun() and _loading <= 0.0 and rounds < int(data["magazine"]) * 0.7 and spare > 0:
-		_reload()
+	if _needs_load(0.7) and _load_safely(_spot):
+		return
 	if not _way.is_empty():
 		return
 	var lanes: Dictionary = squad.lanes
 	# The patient ones stay a while and watch, the marksman most of all.
 	var above: bool = body.global_position.y > 2.8
-	if not _lane.is_empty() and doing == Doing.PATROL and rng.randf() < float(temper["patience"]) * 0.45 - 0.12 + (0.40 if above else 0.0):
+	if not _lane.is_empty() and doing == Doing.PATROL and _loading <= 0.0 and rng.randf() < float(temper["patience"]) * 0.45 - 0.12 + (0.40 if above else 0.0):
 		_watch = _long_view() if not above else _window_view()
 		_do(Doing.HOLD, 2.0 + 4.0 * float(temper["patience"]) * rng.randf())
 		return
@@ -51,7 +55,7 @@ func _patrol() -> void:
 		if _guards:
 			return
 		_mile = _nearest_mile()
-		_going = 1.0 if rng.randf() < 0.5 else -1.0
+		_going = _onward()
 		if _lane == "loft":
 			_going = 1.0 if _mile < squad.lanes[_lane].size() * 0.5 else -1.0   # over it, not away from it
 		_pace = Player.WALK if rng.randf() < float(temper["quiet"]) else Player.RUN
@@ -60,9 +64,13 @@ func _patrol() -> void:
 	if _mile < 1.0 or _mile > route.size() - 2.0:
 		_mile = clampf(_mile, 1.0, route.size() - 2.0)
 		_going = -_going
+		var was: String = _lane
 		_claim()
 		route = lanes[_lane]
-		_mile = 1.0 if _going > 0.0 else route.size() - 2.0
+		if _lane != was:
+			_mile = _nearest_mile()
+			_going = _onward()
+			_mile = clampf(_mile + _going * 4.0, 1.0, route.size() - 2.0)
 	_walk_to(route[int(_mile)] + Vector3(rng.randf_range(-0.8, 0.8), 0, rng.randf_range(-0.8, 0.8)))
 
 ## Which part of the map is his for the next while: rather one where no mate is, so that together they hold all of it. The loft is a part like any other.
@@ -72,7 +80,9 @@ func _claim() -> void:
 	for name: String in squad.lanes:
 		var value: float = rng.randf() * 1.6
 		if name in ["warehouse", "loft"]:
-			value += {"Shotgun": 0.7, "SMG": 0.25}.get(kind, 0.0)
+			value += {"Shotgun": 1.1, "SMG": 0.25}.get(kind, 0.0)
+		elif kind == "Shotgun":
+			value -= 0.7   # out there everybody else reaches further
 		for b: Bot in squad.bots:
 			if b != self and b.body.team == body.team and b.body.fights and b.body.down < 0.0 and b._lane == name:
 				value -= 0.75
@@ -85,6 +95,15 @@ func _claim() -> void:
 			_lane = name
 	_ground_until = _clock + rng.randf_range(18.0, 34.0)
 	_guards = kind in ["Rifle", "SMG"] and rng.randf() < 0.08 + 0.38 * float(temper["patience"])
+
+## Which way along his lane: rather on in the direction he looks than back to where he came from. He turns round where the lane ends.
+func _onward() -> float:
+	var line: PackedVector3Array = squad.lanes[_lane]
+	var here: int = clampi(int(_mile), 0, line.size() - 1)
+	var on: Vector3 = line[mini(here + 8, line.size() - 1)] - line[maxi(here - 8, 0)]
+	if _lane == "loft" and body.global_position.y < 1.0 or here < 6 or here > line.size() - 7 or rng.randf() < 0.12:   # over the loft, not away from it
+		return 1.0 if here < line.size() * 0.5 else -1.0
+	return 1.0 if on.dot(Vector3(sin(heading()), 0, cos(heading()))) > 0.0 else -1.0
 
 ## The place on a lane that is nearest to somebody.
 func _nearest_mile(name: String = _lane, to: Vector3 = body.global_position) -> float:
@@ -117,17 +136,20 @@ func _watch_over() -> bool:
 	var close: bool = _spot.is_finite() and _far_to(_spot) < (9.0 if not short else 4.5)
 	if close or _hurry > 0.0 or _clock < _open_until:
 		return false   # somebody is near, or needs help, or is loading: that comes first
-	if short and doing != Doing.WATCH and ((_spot.is_finite() and _far_to(_spot) < 14.0) or _clock < _roams):
+	if short and doing != Doing.WATCH and ((_spot.is_finite() and _far_to(_spot) < 7.0) or _clock < _roams):
 		return false   # already after somebody, or on the way through the warehouses
-	if short and doing != Doing.WATCH and rng.randf() > float(temper["patience"]) + 0.25:
-		_roams = _clock + rng.randf_range(8.0, 16.0)
+	if short and doing != Doing.WATCH and rng.randf() > float(temper["patience"]) * 0.4 + 0.65:
+		_roams = _clock + rng.randf_range(5.0, 10.0)
+		return false
+	if short and not _guards_quietly():
 		return false
 	_back_to_main()
 	if _guards and doing == Doing.WATCH and _since > _for:
 		_guards = false   # long enough: on through his part of the map
 		_post = {}
 		return false
-	if _post.is_empty() or (doing == Doing.WATCH and (_since > _for or _clock - _hurt_at < 0.5 or row_kills > int(_post["kills"]) and rng.randf() < 0.06)):
+	if _post.is_empty() or (doing == Doing.WATCH and (_since > _for or (_clock - _hurt_at < 0.5 and _left_for != _hurt_at) or row_kills > int(_post["kills"]) and rng.randf() < 0.06)):
+		_left_for = _hurt_at
 		_new_post()
 		if _post.is_empty():
 			return false
@@ -145,8 +167,8 @@ func _watch_over() -> bool:
 				_post = {}
 		return true
 	_way = []
-	if has_gun() and _loading <= 0.0 and rounds <= (1 if not short else 4) and spare > 0:
-		_reload()
+	if has_gun() and _loading <= 0.0 and rounds <= (1 if not short else 4) and spare > 0 and _load_safely(_spot if _spot.is_finite() else _watch_at):
+		return true
 	body.arms.want_aim = _loading <= 0.0
 	_watch_next -= THINK
 	if _spot.is_finite() and (short and _far_to(_spot) < 13.0 or _free_line(eyes().y - body.global_position.y, _spot)):
@@ -154,10 +176,24 @@ func _watch_over() -> bool:
 		_watch_next = 0.8
 	elif _watch_next <= 0.0 or not _watch_at.is_finite():
 		var spots: Array = _post["spots"]
-		_watch_at = (spots[rng.randi() % spots.size()] as Vector3) + Vector3.UP * 1.35
+		_watch_at = (_next_spot(spots) if short else spots[rng.randi() % spots.size()] as Vector3) + Vector3.UP * 1.35
 		_watch_next = rng.randf_range(1.8, 4.2) if not short else rng.randf_range(0.9, 2.0)
 		crouched = rng.randf() < 0.4 and body.global_position.y < 1.0 and _free_line(1.62 - CROUCH, _watch_at - Vector3.UP * CHEST)
 	return true
+
+## A corner is worth waiting in only while somebody may come: heard, seen, or told of by a mate. After a few quiet seconds he goes on.
+func _guards_quietly() -> bool:
+	if _spot.is_finite() and _far_to(_spot) < 30.0:
+		_quiet = 0.0
+		return true
+	_quiet += THINK
+	if doing == Doing.WATCH and _quiet < _bored:
+		return true
+	_bored = rng.randf_range(3.5, 6.0)
+	_quiet = 0.0
+	_post = {}
+	_roams = _clock + rng.randf_range(4.0, 8.0)
+	return false
 
 func _new_post() -> void:
 	var best: float = -1e9
@@ -167,6 +203,8 @@ func _new_post() -> void:
 		var at: Vector3 = p["at"]
 		var short: bool = Items.weapon(main)["class"] == "Shotgun"
 		var value: float = rng.randf() * 7.0 - (0.22 if not short else 0.45) * _far_to(at) + ((7.5 if not _guards and not short else 11.0) if at.y > 1.0 else 0.0)
+		if short and _spot.is_finite():
+			value -= 0.35 * at.distance_to(_spot)   # where they come by, not at the other end of the map
 		if at == old or _posts_left.has(at):
 			value -= 14.0
 		for b: Bot in squad.bots:
@@ -182,6 +220,12 @@ func _new_post() -> void:
 	if _posts_left.size() > 3:
 		_posts_left.pop_front()
 	_watch_at = Vector3.INF
+
+## From one place to the next one beside it, and only now and then to one behind him.
+func _next_spot(spots: Array) -> Vector3:
+	var beside: Array = spots.filter(func(s: Vector3) -> bool: return absf(angle_difference(yaw, atan2(s.x - body.global_position.x, s.z - body.global_position.z))) < 1.6)
+	var from: Array = beside if beside.size() > 1 or (not beside.is_empty() and rng.randf() < 0.7) else spots
+	return from[rng.randi() % from.size()]
 
 ## Back to the route, where the walk without a brain goes on.
 func _go_home() -> void:

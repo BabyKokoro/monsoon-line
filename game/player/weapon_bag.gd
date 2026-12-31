@@ -142,6 +142,7 @@ func select(id: String, again: bool = false) -> void:
 	if (id == current and not data.is_empty() and not again) or not has(id):
 		return
 	_let_everything_go()
+	want_aim = false
 	(_views[current] as Node3D).visible = false
 	if current != id:
 		_last_slot = current
@@ -195,6 +196,7 @@ func previous() -> void:
 func reload() -> void:
 	if not is_gun() or reloading > 0.0 or ammo[current] >= int(data["magazine"]) or _swap > 0.0 or _since_shot < 0.12 or reserve[current] <= 0:
 		return
+	want_aim = false   # after loading the sights stay down until the button is pressed again
 	_said.clear()
 	_reload_time = 0.0
 	_first_shell = true

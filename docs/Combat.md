@@ -6,6 +6,8 @@ Status: draf 0.2, recoil diringankan setelah uji pemilik proyek. Data: `data/ite
 
 **Aturan utama:** saat pemain diam dan crosshair tepat di target, tembakan pertama harus kena, dengan atau tanpa membidik. Pengecualiannya sniper dan marksman rifle, yang perlu membidik.
 
+**Pembidik:** klik kanan sekali untuk membidik, klik lagi untuk melepasnya. Mengisi peluru, berganti senjata, tumbang, dan membuka menu menurunkan pembidik, lalu tombolnya harus ditekan lagi. Pisau dan granat tetap memakai klik kanan seperti biasa.
+
 Tembakan berikutnya tidak otomatis kena. Arah peluru ditentukan oleh dua hal terpisah:
 
 | | Recoil | Spread |
@@ -127,13 +129,13 @@ Sembilan butir, masing-masing 15.
 | Jarak | Kerusakan rata-rata ke dada, dibidik | Langsung tumbang | Tanpa bidik | Langsung tumbang |
 |---|---|---|---|---|
 | 3 m | 135 | 100% | 135 | 100% |
-| 5 m | 135 | 100% | 128 | 99% |
-| 6 m | 128 | 99% | 108 | 74% |
-| 8 m | 96 | 50% | 77 | 18% |
-| 10 m | 64 | 4% | 51 | 1% |
-| 12 m | 43 | 0% | 33 | 0% |
-| 15 m | 22 | 0% | 17 | 0% |
-| 18 m | 11 | 0% | 8 | 0% |
+| 5 m | 135 | 100% | 135 | 100% |
+| 6 m | 131 | 100% | 121 | 95% |
+| 8 m | 101 | 61% | 90 | 36% |
+| 10 m | 77 | 17% | 69 | 9% |
+| 12 m | 49 | 0% | 43 | 0% |
+| 15 m | 22 | 0% | 19 | 0% |
+| 18 m | 6 | 0% | 5 | 0% |
 
 ### C4
 
@@ -149,7 +151,7 @@ Sembilan butir, masing-masing 15.
 
 ### Granat
 
-- Tahan tombol tembak untuk bersiap, lepas untuk melempar jauh. Tombol bidik melempar pelan dari bawah.
+- Tahan tombol tembak untuk bersiap, lepas untuk melempar jauh. Tombol bidik melempar pelan dari bawah. Dilempar lurus ke depan, M67 meledak sekitar 17 m dari pelempar, dan 7 m dengan tombol bidik.
 - M67: meledak 1,8 detik setelah lepas dari tangan, 140 di pusat, turun sampai nol di 5 m. Dinding melindungi. Pelempar ikut terluka. Teman tidak kehilangan HP, tetapi terguncang sampai sekitar 14 m. Flashbang, smoke, dan decoy memengaruhi teman sama seperti lawan. Layar berguncang sampai sekitar 22 m, makin dekat makin kuat, lalu mereda dalam satu detik.
 - Granat dan utility memantul saat mengenai tubuh siapa pun dan tidak berhenti di atas kepala.
 - M18: asap 14 detik dengan radius 5 m, menutup pandangan pemain dan bot.

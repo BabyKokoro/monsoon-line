@@ -12,6 +12,7 @@ var nav: BotNav = BotNav.new()
 var bots: Array[Bot] = []
 var level: String = "normal"
 var lanes: Dictionary = {}       # the ways across the map, the one over the loft among them
+var swapped: bool = false        # both teams have changed ends
 var awake: bool = true           # false: they walk about and notice nobody, as behind the menu
 var clock: float = 0.0
 var looks: int = 0               # rays used in the last frame, for the tests
@@ -174,6 +175,10 @@ func _tell() -> void:
 func forget_player() -> void:
 	gone(scene.me)
 
+## 1 for the team that starts in the west, where the Counter Terrorists begin at first, and -1 for the one in the east.
+func end_of(team: String) -> float:
+	return (1.0 if team == "reef" else -1.0) * (-1.0 if swapped else 1.0)
+
 ## Where a fallen bot comes back: on its own side of the map, away from enemies and out of their sight.
 func birthplace(team: String) -> Vector3:
 	var best: Vector3 = Vector3.ZERO
@@ -182,7 +187,7 @@ func birthplace(team: String) -> Vector3:
 		var line: PackedVector3Array = scene.map.paths[name]
 		for i: int in 4:
 			var k: int = rng.randi_range(1, 14)
-			var at: Vector3 = nav.place(nav.nearest(line[k] if team == "reef" else line[line.size() - 1 - k]))
+			var at: Vector3 = nav.place(nav.nearest(line[k] if end_of(team) > 0.0 else line[line.size() - 1 - k]))
 			var score: float = rng.randf() * 4.0
 			for n: int in bots.size() + 1:
 				var who: int = scene.me if n == bots.size() else bots[n].body.number

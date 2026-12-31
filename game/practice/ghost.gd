@@ -47,6 +47,11 @@ func set_state(to: int) -> void:
 		_speed = Vector3.ZERO
 	player.enabled = state != FREE and player.enabled
 
+## The body has in its hands what the player had.
+func carry(id: String) -> void:
+	if body.weapon_id != id:
+		body.hold(id)
+
 func tick(delta: float) -> void:
 	if state == OFF:
 		return
