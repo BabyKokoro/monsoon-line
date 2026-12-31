@@ -819,6 +819,10 @@ func _tactics() -> void:
 		while t < 5.0 and not r.brain.sees(scene.me):
 			t += 1.0 / 60.0
 			scene.safe = 1.0
+			# Beside him, also when he walks off the other way: who runs silently behind his back is not to be noticed.
+			var goes: Vector3 = (r.velocity * Vector3(1, 0, 1)).normalized()
+			if r.velocity.length() > 1.0 and goes.dot(beside) < -0.5:
+				beside = Vector3.UP.cross(goes) * (1.0 if _clear(r.position, r.position + Vector3.UP.cross(goes) * 6.0, 1.8) else -1.0)
 			scene.player.global_position = r.position + beside * 6.0 + Vector3.UP * 0.05
 			scene.player.velocity = Vector3(Player.RUN, 0, 0)
 			await physics_frame

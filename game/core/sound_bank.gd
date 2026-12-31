@@ -8,6 +8,7 @@ var _placed: Array[AudioStreamPlayer3D] = []
 var _next_flat: int = 0
 var _next_placed: int = 0
 var _last: Dictionary = {}
+static var muted: bool = false   # tests that run faster than real time play nothing in the world: the audio thread of the engine cannot keep up and stops
 
 ## How loud things are against each other, in dB. Shots stand out, cries stay below them, and voices are heard through both.
 ## tests/sound_test.gd listens to the result. The recordings themselves: tools/audio/master_shots.py.
@@ -86,4 +87,5 @@ func at(id: String, where: Vector3, db: float = 0.0, size: float = 5.0, reach: f
 	p.unit_size = size
 	p.max_distance = reach
 	p.pitch_scale = voice * randf_range(0.95, 1.05)
-	p.play()
+	if not muted:
+		p.play()

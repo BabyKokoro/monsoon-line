@@ -214,3 +214,4 @@
 | 210 | Your side di menu Training memilih CT atau T. Pemain ikut tim itu: rekan, lawan, markas, karakter, dan lengan bajunya menyesuaikan, dan skor mulai dari nol | Ditetapkan pemilik proyek |
 | 211 | Nanti shotgun punya dua jenis peluru, buckshot dan slug. Di server utama jenisnya dipilih di Inventory lobby sebelum masuk | Ditetapkan pemilik proyek, dikerjakan di tahap lobby dan Shop |
 | 212 | Di Bomb Mission, CT yang memegang shotgun boleh menunggu di sudut tanpa tanda musuh, selain menyerbu. Batas 3,5 sampai 6 detik di keputusan 207 hanya untuk Training dan Deathmatch | Ditetapkan pemilik proyek |
+| 213 | Leher sepatu ikut tulang betis, ujungnya bisa menekuk, dan pelindung lutut mengikuti kain di bawahnya. Saat berlutut, tumit belakang terangkat | Pemilik proyek melihat lutut dan pergelangan kaki terpisah dari badan. Dikerjakan `tools/characters/limbs.py`, karakter di pustaka tidak diubah |

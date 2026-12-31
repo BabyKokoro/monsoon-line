@@ -66,7 +66,7 @@ Terakhir diperbarui: 31 Desember 2026
 
 - Gerak bertarung bot (2D2e): bot terus melangkah di depan musuh, bekerja dari sudut, menembak tanpa membidik dari dekat, dan bot tingkat tinggi memakai quick shot 0,60 detik. Semua jari karakter dihitung ulang: telunjuk di pelatuk dan tidak ada yang menembus senjata. Game tidak lagi tertutup saat jongkok sambil maju di tab biasa.
 
-- Bot yang membaca keadaan (2D2f): bot mengisi peluru di balik benda atau sambil bergerak, melihat hanya ke arah yang bisa didatangi orang, dan tidak berbalik tanpa alasan. Bot shotgun menunggu hanya bila ada tanda musuh dan bisa menyerbu bersama rekan. Klik kanan sekali untuk membidik, sekali lagi untuk melepas. Shotgun lebih kuat sampai 12 m, lemparan lebih jauh, sisi map bisa ditukar di menu Training, dan karakter di ghost mode memegang senjata terakhir. Bug lama ikut diperbaiki: bot yang diam berpikir beberapa kali terlalu sering, sehingga sniper memindahkan bidikannya jauh lebih cepat dari rencana.
+- Bot yang membaca keadaan (2D2f): bot mengisi peluru di balik benda atau sambil bergerak, melihat hanya ke arah yang bisa didatangi orang, dan tidak berbalik tanpa alasan. Bot shotgun menunggu hanya bila ada tanda musuh dan bisa menyerbu bersama rekan. Klik kanan sekali untuk membidik, sekali lagi untuk melepas. Shotgun lebih kuat sampai 12 m, lemparan lebih jauh, pemain bisa memilih CT atau T di menu Training, dan karakter di ghost mode memegang senjata terakhir. Saat jongkok, leher sepatu dan pelindung lutut mengikuti kaki, dan kaki belakang bertumpu pada jari. Bug lama ikut diperbaiki: bot yang diam berpikir beberapa kali terlalu sering, sehingga sniper memindahkan bidikannya jauh lebih cepat dari rencana.
 
 ## Belum ada
 

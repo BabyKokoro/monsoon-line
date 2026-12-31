@@ -15,6 +15,7 @@ func frames(n: int) -> void:
 
 ## The whole game, as it is after loading.
 func open_scene() -> void:
+	SoundBank.muted = true
 	scene = (load("res://practice/practice.tscn") as PackedScene).instantiate()
 	root.add_child(scene)
 	await frames(5)
