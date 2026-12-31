@@ -28,7 +28,6 @@ const STAB_TO: Array[Vector3] = [Vector3(-0.26, -0.04, 0.96), Vector3(0.02, 0.02
 const BLADE: float = 0.85        # radians that the blade leans ahead in the fist while it cuts: held upright it would only be shown
 const SWAP: float = 4.0          # a quarter of a second from one weapon to the grip of another
 const TURN: float = 9.0
-const HALF_UP: float = 0.56        # where the gun is raised to without the sights, on its way from the ready to them
 const PULL: float = 0.075        # metres that the bolt of the sniper rifle travels
 const PALM: float = 1.45
 
@@ -223,7 +222,7 @@ func _seat(delta: float) -> void:
 	var pace: float = Shoulder.PACE[id]
 	_alert = move_toward(_alert, 1.0 if (wary or want_aim) and not busy else 0.0, delta * (5.0 if busy else 3.4 if wary or want_aim else 1.5))
 	level = move_toward(level, 1.0 if want_aim and not scoped and not busy else 0.0, delta * pace)
-	_raised = move_toward(_raised, (1.0 if scoped else HALF_UP) if want_aim and not busy else 0.0, delta * (pace if want_aim else pace * 0.55))
+	_raised = move_toward(_raised, (1.0 if scoped else Shoulder.half_up(id)) if want_aim and not busy else 0.0, delta * (pace if want_aim else pace * 0.55))
 	_breath += delta
 	seat = lerpf(smoothstep(0.0, 1.0, _alert), Shoulder.SIGHTS, smoothstep(0.0, 1.0, _raised))
 

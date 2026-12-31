@@ -29,6 +29,10 @@ const WAIT: Dictionary = {
 const PACE: Dictionary = {"tern": 7.0, "swiftlet": 6.5, "ironhorn": 5.6, "bulkhead": 5.2, "heron": 3.6}
 const LEAN: float = 0.09         # radians that the chest leans ahead at the ready
 
+## Where the gun is raised to when it is fired without the sights, on its way from the ready to them. A pistol comes up nearly all the way.
+static func half_up(id: String) -> float:
+	return 0.80 if id == "tern" else 0.56
+
 static var _places: Dictionary = {}
 
 static func can_aim(id: String) -> bool:

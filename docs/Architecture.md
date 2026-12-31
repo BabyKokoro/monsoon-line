@@ -47,7 +47,7 @@ Tiga hal besar dipecah menjadi lapisan, satu file untuk satu tugas. Setiap lapis
 
 | Kelas | Lapisan dari bawah ke atas |
 |---|---|
-| `Bot` | `bot_base` dasar, `bot_feet` berjalan dan berlindung, `bot_senses` indra dan ingatan, `bot_aim` membidik dan menembak, `bot_hands` senjata di tangan, `bot_throws` granat, `bot_rounds` patroli dan menjaga, `bot` keputusan |
+| `Bot` | `bot_base` dasar, `bot_feet` berjalan dan berlindung, `bot_senses` indra dan ingatan, `bot_aim` membidik dan menembak, `bot_hands` senjata di tangan, `bot_throws` granat, `bot_rounds` patroli dan menjaga, `bot_duel` bertarung, `bot` keputusan |
 | `Weapons` | `weapon_looks` model, `weapon_bag` isi tas dan isi ulang, `weapon_fire` tembakan, `weapon_hand` pisau, granat, dan C4, `weapon_view` gerak kamera dan tangan, `weapons` gabungannya |
 | `Effects` | `fx_base` dasar, `fx_glass` kaca, `fx_marks` bekas dan darah, `fx_fire` api, asap, dan ledakan, `effects` gabungannya |
 

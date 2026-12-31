@@ -49,7 +49,7 @@ func _use_sights() -> bool:
 	if _judged != (_target if seen else _judged) or _judged == -1:
 		_judged = _target if seen else -2
 		_limit = float(HIP[data["class"]]) * rng.randf_range(0.7, 1.3)
-		_first = _clock + (rng.randf_range(0.35, 0.80) if seen and body.arms.aim < 0.4 and far < _limit * 1.8 else 0.0)
+		_first = _clock + (rng.randf_range(0.35, 0.80) if seen and body.arms.aim < 0.4 and far < _limit * 1.25 else 0.0)
 	if _by_sights:
 		_by_sights = far > 2.5
 	elif seen:

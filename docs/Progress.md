@@ -64,6 +64,8 @@ Terakhir diperbarui: 31 Desember 2026
 
 - Scoping bot (2D2d): bot menempelkan popor ke bahu dan pipi ke popor, dengan mata tepat di garis pembidik, untuk kelima senjata. Ada keadaan santai, siaga, dan membidik. Badannya bernapas, sniper mengangkat mata dari scope saat menarik tuas, dan lengan berpindah halus saat ganti senjata. Tombol Aim di Fighters memperlihatkannya dari semua sisi. Kesulitan bot tidak berubah.
 
+- Gerak bertarung bot (2D2e): bot terus melangkah di depan musuh, bekerja dari sudut, menembak tanpa membidik dari dekat, dan bot tingkat tinggi memakai quick shot 0,60 detik. Semua jari karakter dihitung ulang: telunjuk di pelatuk dan tidak ada yang menembus senjata. Game tidak lagi tertutup saat jongkok sambil maju di tab biasa.
+
 ## Belum ada
 
 - Batas skor dan layar hasil. Pencatat skornya sudah ada.
@@ -71,10 +73,9 @@ Terakhir diperbarui: 31 Desember 2026
 
 ## Berikutnya
 
-1. Gerak bertarung bot (2D2e).
-2. Sesi menghaluskan gerakan (2D3): isi ulang, inspect untuk tiap senjata, dan ganti senjata.
-3. Team Deathmatch.
-4. Bomb Mission.
+1. Sesi menghaluskan gerakan (2D3): isi ulang, inspect untuk tiap senjata, dan ganti senjata.
+2. Team Deathmatch.
+3. Bomb Mission.
 
 Graphics check di laptop acuan perlu diulang untuk melihat hasil Bagian A.
 

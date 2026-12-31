@@ -47,6 +47,7 @@ Setelah itu impor proyek satu kali: `sh tools/dev/import.sh`. Ulangi setiap kali
 | `python3 tools/audio/master_shots.py` | Memperkuat rekaman tembakan, selalu dari rekaman aslinya |
 | `sh tools/dev/shoot.sh bots` | Pose bertarung: membidik, jongkok, mengisi peluru, melempar. Tulis `throw` untuk lemparan saja |
 | `sh tools/dev/shoot.sh shoulder tern` | Bot dengan senjata dibawa, siaga, membidik, berlutut, dan menyamping. Mencatat jarak mata dari garis pembidik dan sudut pergelangan |
+| `sh tools/dev/shoot.sh grip tern` | Kedua tangan dari dekat dan dari tujuh sisi, saat santai dan membidik |
 | `sh tools/dev/shoot.sh stances elias_marlow:swiftlet,tern` | Tombol Aim di Fighters dari empat sisi |
 | `sh tools/dev/shoot.sh pose_sights`, lalu `pose_ready` | Mencari angka pose membidik dan siaga untuk `game/core/shoulder.gd`. Dipakai saat ada senjata baru |
 | `sh tools/dev/shoot.sh fight` | Pertarungan dari mata pemain |
@@ -63,6 +64,7 @@ Setelah itu impor proyek satu kali: `sh tools/dev/import.sh`. Ulangi setiap kali
 | `sh tools/dev/shoot.sh walk straight` | Dua belas gambar dari satu langkah, dari depan, samping, dan belakang. Tulis `turn` untuk belokan, atau arah dan kecepatan seperti `90,2.65` |
 | `sh tools/dev/shoot.sh weapon_cost ironhorn` | Waktu menggambar lengan dan senjata secara terpisah |
 | `sh tools/dev/serve.sh` lalu `node tools/dev/browser/measure.cjs` | Menjalankan versi trial di Chrome, mencatat waktu per gambar dan error |
+| `sh tools/dev/serve.sh` lalu `sh tools/dev/browser/keys.sh` | Menekan Shift dan Ctrl dengan WASD di jendela Chrome sungguhan: tab biasa, layar penuh, dan versi terpasang. Perlu `xdotool` dan `openbox` |
 | `node tools/dev/browser/update.cjs [folder versi trial lama]` | Membuktikan di Chrome bahwa pembaruan selalu sampai: perangkat yang tertahan, unduhan terputus, tanpa internet, dan saat game terbuka |
 
 Gambar tersimpan di `$WORK/shots`. Tanpa kartu grafis, waktu yang tercatat hanya berguna untuk membandingkan sebelum dan sesudah. Ukuran sebenarnya tetap Graphics check di laptop acuan.
@@ -70,7 +72,8 @@ Gambar tersimpan di `$WORK/shots`. Tanpa kartu grafis, waktu yang tercatat hanya
 ## Tangan dan senjata orang pertama
 
 1. `python3 hands.py -p heron` di `tools/blender` menghitung pegangan dan menyimpan gambarnya di `/tmp/h`.
-2. Setelah `export_hands.py` atau `export_viewmodels.py`, jalankan `sh tools/meshes/light_view.sh`. File yang sudah ringan dilewati. Selalu mulai dari hasil ekspor, bukan dari file yang sudah diringankan.
+2. `python3 body_hands.py heron` menghitung pegangan untuk tubuh yang dilihat orang lain. Jalankan setelah `hands.py`, lalu `pose_sights` dan `pose_ready`.
+3. Setelah `export_hands.py` atau `export_viewmodels.py`, jalankan `sh tools/meshes/light_view.sh`. File yang sudah ringan dilewati. Selalu mulai dari hasil ekspor, bukan dari file yang sudah diringankan.
 
 ## Membuat karakter
 
