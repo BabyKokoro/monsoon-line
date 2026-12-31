@@ -11,19 +11,19 @@ const SIGHTS: float = 2.0
 ## turn on its grip. neck, head: forward and to the right. blade: how far the right shoulder rises and comes forward. All in degrees.
 ## eye: metres from the eye to the rear sight. butt: from the rear sight back to the stock, and down to its middle.
 const AIM: Dictionary = {
-	"ironhorn": {"way": Vector3(36.0, 11.8, 0.9), "out": Vector2(65, 34), "ease": Vector2(24, 16), "neck": Vector2(38.0, 13.1), "head": Vector2(10.0, 17.1), "blade": Vector2(11.8, -10.5), "eye": 0.238, "butt": Vector2(0.388, 0.118)},
-	"swiftlet": {"way": Vector3(35.0, 13.6, 1.2), "out": Vector2(65, 37), "ease": Vector2(24, 16), "neck": Vector2(38.0, 14.3), "head": Vector2(14.2, 20.3), "blade": Vector2(16.0, -12.0), "eye": 0.181, "butt": Vector2(0.331, 0.085)},
-	"bulkhead": {"way": Vector3(33.0, 16.1, 0.9), "out": Vector2(65, 33), "ease": Vector2(24, 16), "neck": Vector2(38.0, 13.0), "head": Vector2(10.4, 17.2), "blade": Vector2(13.1, -8.6), "eye": 0.250, "butt": Vector2(0.400, 0.105)},
-	"heron": {"way": Vector3(38.5, 14.8, 0.6), "out": Vector2(65, 45), "ease": Vector2(24, 16), "neck": Vector2(38.0, 12.4), "head": Vector2(8.0, 15.8), "blade": Vector2(4.9, -17.0), "eye": 0.219, "butt": Vector2(0.409, 0.145)},
-	"tern": {"way": Vector3(10.3, 6.9, 0.9), "out": Vector2(26, 34), "ease": Vector2(24, 15), "neck": Vector2(15.8, 2.1), "head": Vector2(5.9, 5.2), "blade": Vector2(4.2, -1.7), "eye": 0.420, "butt": Vector2(-0.12, 0.20)},
+	"ironhorn": {"way": Vector3(40.7, 11.5, 2.8), "out": Vector2(65, 45), "neck": Vector2(38.0, 13.7), "head": Vector2(13.1, 19.7), "blade": Vector2(13.9, -14.3), "eye": 0.243, "butt": Vector2(0.388, 0.118)},
+	"swiftlet": {"way": Vector3(36.8, 17.5, 3.2), "out": Vector2(58, 45), "neck": Vector2(38.0, 14.9), "head": Vector2(20.0, 22.0), "blade": Vector2(16.0, -16.5), "eye": 0.189, "butt": Vector2(0.331, 0.085)},
+	"bulkhead": {"way": Vector3(40.9, 17.4, 3.3), "out": Vector2(65, 45), "neck": Vector2(38.0, 14.7), "head": Vector2(13.2, 20.5), "blade": Vector2(13.5, -17.4), "eye": 0.248, "butt": Vector2(0.400, 0.105)},
+	"heron": {"way": Vector3(42.0, 8.7, 2.1), "out": Vector2(65, 45), "neck": Vector2(38.0, 11.0), "head": Vector2(10.7, 17.1), "blade": Vector2(9.0, -16.7), "eye": 0.239, "butt": Vector2(0.409, 0.145)},
+	"tern": {"way": Vector3(13.2, 10.7, 2.7), "out": Vector2(24, 37), "neck": Vector2(20.9, 2.2), "head": Vector2(7.1, 5.5), "blade": Vector2(3.8, -3.5), "eye": 0.428, "butt": Vector2(-0.120, 0.200)},
 }
 ## The ready position. way, out, ease: as above. down: from where the stock is while aiming, in metres (left, up, ahead).
 const WAIT: Dictionary = {
-	"ironhorn": {"way": Vector3(34.6, -14.7, -2.6), "out": Vector2(66, 29), "ease": Vector2(26, 6), "down": Vector3(-0.015, -0.121, 0.010)},
-	"swiftlet": {"way": Vector3(35.9, -11.4, -1.4), "out": Vector2(70, 30), "ease": Vector2(26, 9), "down": Vector3(-0.016, -0.109, 0.014)},
-	"bulkhead": {"way": Vector3(31.5, -9.0, -2.7), "out": Vector2(70, 31), "ease": Vector2(26, 10), "down": Vector3(-0.011, -0.100, 0.017)},
-	"heron": {"way": Vector3(33.7, -4.2, -6.1), "out": Vector2(70, 35), "ease": Vector2(26, 14), "down": Vector3(-0.017, -0.130, 0.025)},
-	"tern": {"way": Vector3(15.7, -14.7, 1.4), "out": Vector2(21, 38), "ease": Vector2(17, 16), "down": Vector3(-0.001, -0.214, 0.040)},
+	"ironhorn": {"way": Vector3(42.5, -12.5, -1.4), "out": Vector2(64, 25), "down": Vector3(-0.001, -0.094, 0.018)},
+	"swiftlet": {"way": Vector3(40.6, -5.4, -0.7), "out": Vector2(60, 28), "down": Vector3(-0.005, -0.102, 0.021)},
+	"bulkhead": {"way": Vector3(43.6, -5.6, -1.2), "out": Vector2(70, 30), "down": Vector3(-0.003, -0.094, 0.029)},
+	"heron": {"way": Vector3(43.7, -15.3, -1.3), "out": Vector2(66, 25), "down": Vector3(-0.002, -0.086, 0.017)},
+	"tern": {"way": Vector3(12.3, -14.0, 2.0), "out": Vector2(26, 44), "down": Vector3(0.001, -0.211, 0.040)},
 }
 ## From carried to the sights per second: a small gun is there sooner than a long one.
 const PACE: Dictionary = {"tern": 7.0, "swiftlet": 6.5, "ironhorn": 5.6, "bulkhead": 5.2, "heron": 3.6}
@@ -72,15 +72,14 @@ static func places(who: PerfWalker, id: String) -> Array:
 	var ahead: Vector3 = Weapons._vec(m["forward"])
 	var sight: Vector3 = Weapons._vec(m["sight"])
 	var butt: Vector2 = a["butt"]
-	var up: Array = [Vector3.ZERO, a["way"], a["out"], a["ease"]]
+	var up: Array = [Vector3.ZERO, a["way"], a["out"]]
 	up[0] = eye - Hold.frame(id, up) * (sight - ahead * float(a["eye"]))
 	# At the ready the stock stays at the shoulder, a hand's width lower, and the gun hangs down from there.
 	var stock: Vector3 = sight - ahead * butt.x - Weapons._vec(m["up"]) * butt.y
 	var r: Dictionary = WAIT[id]
-	var ready: Array = [Vector3.ZERO, r["way"], r["out"], r["ease"]]
+	var ready: Array = [Vector3.ZERO, r["way"], r["out"]]
 	ready[0] = Hold.frame(id, up) * stock + (r["down"] as Vector3) - Hold.frame(id, ready) * stock
 	var carried: Array = Hold.PLACE[id].duplicate()
-	carried.append(Vector2.ZERO)
 	_places[key] = [carried, ready, up]
 	return _places[key]
 
@@ -91,9 +90,8 @@ static func place(who: PerfWalker, id: String, p: float) -> Array:
 	var b: float = p * (2.0 - p)
 	var c: float = p * (p - 1.0) * 0.5
 	var now: Array = []
-	for i: int in 4:
+	for i: int in 3:
 		now.append(all[0][i] * a + all[1][i] * b + all[2][i] * c)
-	now[3] = (now[3] as Vector2).max(Vector2.ZERO)
 	return now
 
 ## Both arms around the gun, and the right shoulder behind it. The back has to be straight. Returns how far the hands are off, in metres.

@@ -3,7 +3,7 @@ extends SceneTree
 ## Run it after pose_sights. The result goes by hand into Shoulder.WAIT. sh tools/dev/shoot.sh pose_ready
 var w: PerfWalker; var s: Skeleton3D; var r: RandomNumberGenerator = RandomNumberGenerator.new()
 var goal: Array; var wide: Array; var low: Array; var high: Array
-const NAMES: Array = ["yaw","pitch","cant","er","el","dx","dy","dz","ease_r","ease_l"]
+const NAMES: Array = ["yaw","pitch","cant","er","el","dx","dy","dz","-","-"]
 func _initialize() -> void: go()
 func straight() -> void:
 	for b: String in ["pelvis", "spine_01", "spine_02", "spine_03"]:
@@ -12,7 +12,7 @@ func ready(id: String, p: Array) -> Array:
 	var up: Array = Shoulder.places(w, id)[2]
 	var m: Dictionary = Hold.meta(id); var butt: Vector2 = Shoulder.AIM[id]["butt"]
 	var stock: Vector3 = Weapons._vec(m["sight"]) - Weapons._vec(m["forward"]) * butt.x - Weapons._vec(m["up"]) * butt.y
-	var q: Array = [Vector3.ZERO, Vector3(p[0], p[1], p[2]), Vector2(p[3], p[4]), Vector2(p[8], p[9])]
+	var q: Array = [Vector3.ZERO, Vector3(p[0], p[1], p[2]), Vector2(p[3], p[4])]
 	q[0] = Hold.frame(id, up) * stock + Vector3(p[5], p[6], p[7]) - Hold.frame(id, q) * stock
 	return q
 func cost(id: String, p: Array) -> Array:
@@ -23,7 +23,7 @@ func cost(id: String, p: Array) -> Array:
 	for at: float in [0.5, 1.0, 1.3, 1.6]:
 		straight(); var far: float = Shoulder.hold(w, id, at)
 		var a: float = Hold.wrist_bend(s, "r"); var b: float = Hold.wrist_bend(s, "l")
-		c += pow(maxf(0, a - 17.0) / 3.0, 2) + pow(maxf(0, b - 17.0) / 3.0, 2) + pow(far / 0.002, 2)
+		c += pow(maxf(0, a - 22.0) / 3.0, 2) + pow(maxf(0, b - 22.0) / 3.0, 2) + pow(far / 0.002, 2)
 		o += " %.0f/%.0f/%.0fmm" % [a, b, far * 1000]
 	return [c, o]
 func go() -> void:
@@ -52,7 +52,6 @@ func go() -> void:
 				if ct < cn: now = t; cn = ct
 				size = maxf(0.03, size * 0.9975)
 			if cn < c: best = now; c = cn
-		var o: String = ""
-		for i: int in best.size(): o += "%s %.3f  " % [NAMES[i], best[i]]
-		print("SHOT %s cost %.1f | %s | wrists %s" % [id, c, o, cost(id, best)[1]])
+		print('SHOT WAIT "%s": {"way": Vector3(%.1f, %.1f, %.1f), "out": Vector2(%.0f, %.0f), "down": Vector3(%.3f, %.3f, %.3f)},' % [id, best[0], best[1], best[2], best[3], best[4], best[5], best[6], best[7]])
+		print("SHOT   cost %.1f  wrists right/left/reach on the way: %s" % [c, cost(id, best)[1]])
 	quit()
