@@ -21,6 +21,8 @@ Tes pemain: `godot --headless --fixed-fps 60 --path game -s res://tests/play_tes
 
 Tes bot: `godot --headless --fixed-fps 60 --path game -s res://tests/bot_test.gd`. Tes ini memastikan bot tidak tahu apa-apa di balik dinding, di balik smoke, dan di belakang punggungnya, mengukur waktu reaksi dan lama pemain bertahan pada empat tingkat, menguji pendengaran, laporan rekan, kilat laras, granat, dan flash, memeriksa jalan ke loteng, sniper yang berjaga dan menembak orang yang lewat, shotgun yang mendekat dulu, senjata yang diganti kalau tidak menghasilkan, dan lamanya memalingkan muka dari flash, lalu menjalankan pertempuran 90 detik untuk mencari bot yang macet, bergerombol, terlalu banyak diam, atau masuk ke benda.
 
+Tes jari memastikan telunjuk ada di pelatuk, tidak ada jari di dalam senjata, dan jari kedua tangan pada pistol saling menempel tanpa menembus. Tes duel memeriksa kapan bot membidik, jarak waktu quick shot, dan apakah bot terus bergerak tanpa pola.
+
 Tes pose membidik ada di tes bot dan tes pemain: mata paling jauh 1 cm dari garis pembidik, pergelangan paling banyak 30 derajat, laras turun saat siaga, dan tangan, kepala, serta arah badan tidak melompat saat senjata diangkat atau diganti.
 
 Tes suara: `godot --headless --path game -s res://tests/sound_test.gd`. Tes ini mendengarkan hasil campuran suara: langkah di kiri harus lebih keras di telinga kiri, dan langkah yang jauh lebih pelan.

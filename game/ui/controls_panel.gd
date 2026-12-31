@@ -85,7 +85,7 @@ func _label(text: String, font: Font, font_size: int) -> Label:
 
 func _show() -> void:
 	for a: String in _buttons:
-		(_buttons[a] as Button).text = "Press a key" if a == _waiting else Controls.label(a)
+		(_buttons[a] as Button).text = "Press a key" if a == _waiting else Controls.both(a)
 
 func _wait_for(action: String) -> void:
 	_waiting = action

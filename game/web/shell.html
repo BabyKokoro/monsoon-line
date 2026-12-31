@@ -167,7 +167,7 @@ let playing = false;
 let entered = false;
 
 // While full screen, the browser lets the game use keys such as Ctrl+W.
-const KEYS = ['Escape', 'ControlLeft', 'ControlRight', 'AltLeft', 'Tab', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyT', 'KeyF', 'KeyG', 'KeyC', 'KeyN', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Space'];
+const KEYS = ['Escape', 'ShiftLeft', 'ControlLeft', 'ControlRight', 'AltLeft', 'Tab', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyT', 'KeyF', 'KeyG', 'KeyC', 'KeyN', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Space'];
 async function fullScreen() {
 	try {
 		if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
@@ -181,6 +181,14 @@ function wants(yes) { try { localStorage.setItem('monsoon-line-full', yes ? 'yes
 for (const kind of ['pointerup', 'keydown']) {
 	addEventListener(kind, (e) => { if (!testing && wantFull() && !document.fullscreenElement && !(e.target.closest && e.target.closest('#full, #credits')) && e.key !== 'Escape') fullScreen(); }, true);
 }
+// In a tab that is not full screen, Ctrl+W closes the game, and no page can stop that. Crouching with Ctrl and walking on is just that.
+// So Ctrl brings the full screen first; it is there before W is down. C crouches as well, for browsers without full screen.
+const inTab = () => !document.fullscreenElement && !matchMedia('(display-mode: standalone)').matches;
+addEventListener('keydown', (e) => {
+	if (!playing) return;
+	if (e.ctrlKey || e.altKey || e.metaKey) e.preventDefault();   // bookmarks, saving, menus: wherever the browser leaves the choice
+	if (e.key === 'Control' && !e.repeat && inTab()) fullScreen();
+}, true);
 let engine = null;
 // How long one picture takes: the processor's work, and the graphics card's work where the browser can tell.
 // The game shows both next to the frame rate and only makes the picture smaller when the graphics card is the slow one.

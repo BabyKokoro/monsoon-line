@@ -24,6 +24,7 @@ var _track: Vector3 = Vector3.ZERO
 var _burst: int = 0              # shots left in this burst
 var _since_shot: float = 9.0
 var _loading: float = 0.0
+var _fast: bool = false          # the pause after this shot is cut short with Q Q, see BotAim
 
 ## To the nearest place where something stands between this one and the danger. wrong: metres that memory may be off by.
 func _go_behind(danger: Vector3, wrong: float) -> bool:
@@ -123,11 +124,13 @@ func _walk(delta: float) -> void:
 		_stuck = 0.0
 		if doing in [Doing.PATROL, Doing.HUNT, Doing.WATCH]:
 			_think = minf(_think, 0.02)
+		elif doing == Doing.FIGHT:
+			_think = 0.0   # the next step comes at once
 		return
 	if doing == Doing.THROW or _steady():
 		return
 	var to: Vector3 = (_way[_step] - here) * Vector3(1, 0, 1)
-	var aiming: bool = body.arms.aim > 0.4
+	var aiming: bool = body.arms.aim > 0.4 and (body.arms.scoped or not sees(_target) or eyes().distance_to(_track) > 5.0)   # close by nobody holds back
 	var pace: float = Player.CROUCH if crouched else (_pace if doing != Doing.FIGHT else Player.RUN)
 	pace *= float(data["move_speed"]) * (Player.AIMING if aiming and pace > Player.CROUCH else 1.0)
 	if blind > 0.0:
@@ -190,9 +193,9 @@ func _steady() -> bool:
 		return false
 	var far: float = eyes().distance_to(_track)
 	if data["class"] == "Sniper":
-		return far > 9.0 and _since_shot > 1.15 and _on_target < 3.5 and not _hidden
+		return far > 9.0 and _since_shot > (0.30 if _fast else 1.15) and _on_target < 3.5 and not _hidden
 	# A step at the pace of somebody who aims hardly scatters, so only a long shot is worth a stop, and only for the burst itself.
-	return far > 19.0 and wits() > 0.5 and _burst > 0
+	return far > 17.0 and wits() > 0.35 and _burst > 0
 
 ## Behind something, away from a bright light. With nothing near, a few steps to the side.
 func _away_from(at: Vector3) -> void:

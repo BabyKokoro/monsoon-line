@@ -36,6 +36,7 @@ func _run() -> void:
 	await _tactics()
 	await _calls()
 	await _switch()
+	await _duels()
 	await _battle()
 	await _numbers()
 	done()
@@ -165,6 +166,7 @@ func _hands() -> void:
 	var low_muzzle: float = 90.0
 	var jump: float = 0.0
 	var at: int = 0
+	scene.crowd.every_frame = true
 	for id: String in Shoulder.AIM:
 		var t: PracticeTarget = scene.targets[[0, 3, 5, 6, 1][at]]
 		at += 1
@@ -174,10 +176,11 @@ func _hands() -> void:
 		await frames(30)
 		var way: Vector3 = Weapons._vec(Hold.meta(id)["forward"])
 		var was: Vector3 = Vector3.INF
-		for state: Array in [[true, false], [true, true], [true, false], [false, false]]:   # ready, on the sights, ready, carried
+		for state: Array in [[true, false, true], [true, true, false], [true, true, true], [true, false, true], [false, false, true]]:   # ready, level without the sights, on the sights, ready, carried
 			for i: int in 70:
 				t.arms.wary = state[0]
 				t.arms.want_aim = state[1]
+				t.arms.scoped = state[2]
 				await physics_frame
 				for side: String in ["l", "r"]:
 					bent = maxf(bent, Hold.wrist_bend(t.skeleton, side))
@@ -189,13 +192,16 @@ func _hands() -> void:
 			var points: Vector3 = (t.gun.global_basis * way).normalized()
 			if state[1]:
 				off = maxf(off, rad_to_deg(points.angle_to(Vector3(sin(t.brain.heading()), 0, cos(t.brain.heading())))))
+			if state[1] and state[2]:
 				var line: Vector3 = t.skeleton.global_transform * t.skeleton.get_bone_global_pose(t.skeleton.find_bone("eye_r")).origin - t.gun.global_transform * Weapons._vec(Hold.meta(id)["sight"])
 				eye = maxf(eye, (line - points * line.dot(points)).length())
-			elif state[0]:
+			elif state[0] and not state[1]:
 				low_muzzle = minf(low_muzzle, -rad_to_deg(asin(points.y)))
 		t.arms.reset()
+	scene.crowd.every_frame = false
 	check("on the sights of all five guns the right eye is in line with them (%.1f cm off at most)" % (eye * 100.0), eye < 0.01)
 	check("at the ready the muzzle is down (%.0f degrees at least), and on the way the hands never jump (%.1f cm in a frame at most)" % [low_muzzle, jump * 100.0], low_muzzle > 3.0 and jump < 0.09)
+	await _fingers()
 	await _swap_hands()
 	# Through a whole throw the hands go on in the line of the arms.
 	var drooped: float = 0.0
@@ -209,7 +215,71 @@ func _hands() -> void:
 			if t.arms.throwing > BotArms.PIN * 0.9 and t.arms.throwing < BotArms.RELEASE + 0.2:
 				drooped = maxf(drooped, maxf(Hold.wrist_bend(t.skeleton, "l"), Hold.wrist_bend(t.skeleton, "r")))
 	check("no hand droops while throwing (%.0f degrees at most)" % drooped, drooped < 12.0)
-	check("at the shoulder no wrist bends more than 30 degrees (%.0f), and the barrel points where the bot aims (%.1f degrees off)" % [bent, off], bent <= 30.0 and off < 4.0)
+	check("at the shoulder no wrist bends more than 30 degrees (%.0f), and with and without the sights the barrel points where the bot aims (%.1f degrees off)" % [bent, off], bent <= 30.0 and off < 4.0)
+
+## The right index finger is on the trigger of every gun, and no finger is inside a gun: carried, ready and on the sights.
+func _fingers() -> void:
+	var far: Dictionary = {}
+	var seen: bool = true
+	var between: float = 9.0        # the bones of two fingers of different hands on the pistol
+	var inside: Array[String] = []
+	var t: PracticeTarget = scene.targets[0]
+	var s: Skeleton3D = t.skeleton
+	scene.crowd.every_frame = true
+	_alone([])
+	_put(t, spot, spot + Vector3(5, 0, 0))
+	for id: String in Shoulder.AIM:
+		t.hold(id)
+		var solid: TriangleMesh = Hold.mesh_of(id).generate_triangle_mesh()
+		var trigger: Vector3 = ViewHands._point(Hold._grips[Hold._name_of(id)]["body"]["trigger"])
+		seen = seen and _within(solid, trigger + Weapons._vec(Hold.meta(id)["up"]) * 0.030)   # the receiver right above it
+		var near: float = 0.0
+		for state: Array in [[false, false], [true, false], [true, true]]:
+			for i: int in 60:
+				t.arms.wary = state[0]
+				t.arms.want_aim = state[1]
+				t.arms.scoped = true
+				await physics_frame
+			var into: Transform3D = t.gun.global_transform.affine_inverse() * s.global_transform
+			for side: String in ["l", "r"]:
+				for f: String in ["index", "middle", "ring", "pinky", "thumb"]:
+					var joints: Array[Vector3] = []
+					for n: int in 3:
+						joints.append(into * s.get_bone_global_pose(s.find_bone("%s_0%d_%s" % [f, n + 1, side])).origin)
+					joints.append(joints[2] + (joints[2] - joints[1]) * 0.7)
+					if f == "index" and side == "r":
+						near = maxf(near, minf(Geometry3D.get_closest_point_to_segment(trigger, joints[1], joints[2]).distance_to(trigger), Geometry3D.get_closest_point_to_segment(trigger, joints[2], joints[3]).distance_to(trigger)))
+					for n: int in 3:
+						if _within(solid, joints[n].lerp(joints[n + 1], 0.5)) or (n < 2 and _within(solid, joints[n + 1])):
+							inside.append("%s %s_%s" % [id, f, side])
+			if id == "tern":
+				for a: String in ["index", "middle", "ring", "pinky"]:
+					for b: String in ["index", "middle", "ring", "pinky"]:
+						for n: int in 2:
+							for m: int in 2:
+								var p: PackedVector3Array = []
+								for who: Array in [[a, n, "l"], [a, n + 1, "l"], [b, m, "r"], [b, m + 1, "r"]]:
+									p.append(s.get_bone_global_pose(s.find_bone("%s_0%d_%s" % [who[0], who[1] + 1, who[2]])).origin)
+								var c: PackedVector3Array = Geometry3D.get_closest_points_between_segments(p[0], p[1], p[2], p[3])
+								between = minf(between, c[0].distance_to(c[1]))
+		t.arms.reset()
+		far[id] = snappedf(near * 100.0, 0.1)
+	scene.crowd.every_frame = false
+	check("the index finger is on the trigger of all five guns, its bone this many cm from the middle: %s" % far, far.values().max() < 2.6)
+	check("the fingers of both hands on the pistol lie on one another, not in one another (%.1f cm from bone to bone at least)" % (between * 100.0), between > 0.015 and between < 0.028)
+	check("no finger is inside a gun %s, and the test does see what is inside" % [inside], inside.is_empty() and seen)
+
+## Whether a point is inside a solid thing: from most sides the first face that a ray meets is seen from behind.
+func _within(solid: TriangleMesh, at: Vector3) -> bool:
+	var behind: int = 0
+	var faces: PackedVector3Array = solid.get_faces()
+	for way: Vector3 in [Vector3(1, 0.1, 0.05), Vector3(-1, 0.07, 0.1), Vector3(0.06, 1, 0.1), Vector3(0.1, -1, 0.04), Vector3(0.05, 0.1, 1), Vector3(0.1, 0.04, -1)]:
+		var hit: Dictionary = solid.intersect_ray(at, way.normalized())
+		if hit.is_empty():
+			continue
+		var i: int = int(hit["face_index"]) * 3   # the normal in the answer always looks at whoever asks, so the face itself is taken
+		behind += 1 if Plane(faces[i], faces[i + 1], faces[i + 2]).normal.dot(way) > 0.0 else 0
+	return behind >= 4
 
 ## From the sights of one gun to the next one, and to the knife: arms, head and heading glide.
 func _swap_hands() -> void:
@@ -232,6 +302,7 @@ func _swap_hands() -> void:
 		for i: int in 60:
 			t.arms.wary = true
 			t.arms.want_aim = id != "kelp_knife"
+			t.arms.scoped = true
 			await physics_frame
 			if id != "ironhorn":
 				jump = maxf(jump, t.skeleton.get_bone_global_pose(hand).origin.distance_to(was.origin))
@@ -919,6 +990,92 @@ func _switch() -> void:
 		home += 1 if not t.brain.astray and Vector2(near.x - t.position.x, near.z - t.position.z).length() < 1.5 else 0
 	check("without shooting everybody is back on the route (%d of 9)" % home, home == 9)
 
+## When the sights are used, how quick a quick shot is, and that nobody stands or repeats himself in front of an enemy.
+func _duels() -> void:
+	var b: PracticeTarget = scene.targets[0]
+	squad.level = "legend"
+	var scoped: Dictionary = {}
+	for what: Array in [["ironhorn", 5.0], ["ironhorn", 14.5], ["heron", 6.0]]:
+		b.brain.fixed = what[0]
+		var n: int = 0
+		for i: int in 14:
+			_alone([b])
+			_player(spot + Vector3(what[1], 0, 0))
+			_put(b, spot, spot + Vector3(5, 0, 0))
+			for f: int in 150:
+				scene.health = 9000.0
+				var before: int = b.brain.fired
+				await physics_frame
+				if b.brain.fired > before:
+					n += 1 if b.arms.scope > 0.6 else 0
+					break
+		scoped["%s at %.1f m" % what] = n
+	check("the first shot is scoped from afar and not from close by, and with the long rifle always (of 14: %s)" % scoped, scoped["ironhorn at 5.0 m"] <= 2 and scoped["ironhorn at 14.5 m"] >= 9 and scoped["heron at 6.0 m"] >= 12)
+	var gaps: Dictionary = {}
+	for level: String in ["legend", "normal"]:
+		squad.level = level
+		b.brain.fixed = "heron"
+		_alone([b])
+		_player(spot + Vector3(14.0, 0, 0))
+		_put(b, spot, spot + Vector3(5, 0, 0))
+		var last: int = -1
+		gaps[level] = []
+		for f: int in 3600:
+			b.health = 100.0
+			b.brain.spare = 20
+			b.brain._head = false   # one round to the chest leaves the player alive for the next one
+			scene.hud.helmet = true
+			if scene.away >= 0.0:
+				_player(spot + Vector3(14.0, 0, 0))
+				last = -1
+			scene.health = 100.0 if scene.health > 0.0 else scene.health
+			var before: int = b.brain.fired
+			await physics_frame
+			if b.brain.fired > before and b.weapon_id == "heron":
+				if last >= 0:
+					gaps[level].append(snappedf((f - last) / 60.0, 0.01))
+				last = f
+		gaps[level].sort()
+	check("a legend works the quick shot, never quicker than the player can (%s), and somebody ordinary does not (%s)" % [gaps["legend"], gaps["normal"]], gaps["legend"].size() >= 3 and gaps["legend"][0] >= 0.58 and gaps["legend"][2] <= 0.80 and gaps["normal"].size() > 2 and gaps["normal"][0] >= 1.3)
+	# Fifty seconds in front of somebody who does not fall.
+	squad.level = "legend"
+	b.brain.fixed = "swiftlet"
+	_alone([b])
+	_player(spot + Vector3(12.0, 0, 0))
+	_put(b, spot, spot + Vector3(5, 0, 0))
+	b.frozen = false
+	var legs: Array[float] = []
+	var side: float = 0.0
+	var since: int = 0
+	var stood: int = 0
+	var all: int = 0
+	for f: int in 3000:
+		b.brain._head = false
+		if scene.away >= 0.0:
+			_player(spot + Vector3(12.0, 0, 0))
+			side = 0.0
+		scene.health = 100.0
+		b.health = 100.0
+		b.brain.spare = 90
+		await physics_frame
+		if not b.brain.sees(scene.me):
+			continue
+		all += 1
+		stood += 1 if b.velocity.length() < 0.5 else 0
+		var now: float = signf(b.velocity.z) if absf(b.velocity.z) > 1.0 else side
+		if now != side:
+			if side != 0.0:
+				legs.append((f - since) / 60.0)
+			side = now
+			since = f
+	var middle: float = legs.reduce(func(a: float, x: float) -> float: return a + x, 0.0) / maxf(legs.size(), 1.0)
+	var wide: float = sqrt(legs.reduce(func(a: float, x: float) -> float: return a + (x - middle) * (x - middle), 0.0) / maxf(legs.size(), 1.0))
+	check("in front of an enemy he keeps moving (still %.0f%% of %.0f s), and no two steps are alike (%d changes of side, %.2f s apart, give or take %.2f)" % [100.0 * stood / maxi(all, 1), all / 60.0, legs.size(), middle, wide], all > 300 and stood < all * 0.25 and legs.size() >= 6 and wide > middle * 0.35)
+	scene.health = 100.0
+	b.brain.fixed = ""
+	scene.menu.skill = 1
+	scene._apply_settings()
+
 ## Everybody against everybody for a minute and a half.
 func _battle() -> void:
 	_hand_out([])
@@ -954,6 +1111,7 @@ func _battle() -> void:
 	var climbers: Dictionary = {}   # and who goes there
 	var close: Array[int] = [0, 0]   # frames with a mate within three metres, and all
 	var stands: Array[int] = [0, 0]  # frames in a fight without a step, and all
+	var corners: int = 0             # frames behind the corner of a peek and shot
 	var guns: Dictionary = {}
 	var shape: CapsuleShape3D = CapsuleShape3D.new()
 	shape.radius = 0.2
@@ -1001,9 +1159,10 @@ func _battle() -> void:
 				if m != t and m.team == t.team and m.down < 0.0 and m.position.distance_to(t.position) < 3.0:
 					close[0] += 1
 					break
-			if t.brain.doing == Bot.Doing.FIGHT:
+			if t.brain.doing == Bot.Doing.FIGHT and not t.brain._is("Sniper"):
 				stands[1] += 1
 				stands[0] += 1 if t.velocity.length() < 0.3 else 0
+				corners += 1 if t.brain._inside else 0
 			if f % 15 == 0:
 				outside += 0 if squad.nav.can_stand(t.position) or ((squad.nav.place(squad.nav.nearest(t.position)) - t.position) * Vector3(1, 0, 1)).length() < 0.9 else 1
 				q.transform = Transform3D(Basis.IDENTITY, t.position + Vector3.UP * 1.1)
@@ -1015,7 +1174,8 @@ func _battle() -> void:
 	check("both sides win fights in a minute and a half %s" % kills, kills["ember"] >= 4 and kills["reef"] >= 4)
 	check("nobody gets stuck (%.1f s on one spot at most)" % longest, longest < 14.0)
 	check("they use the loft too (%.0f s of all together), not only one kind of gun %s, and choose their guns themselves %s" % [up / 60.0, climbers.keys(), guns.keys()], up > 180 and climbers.size() >= 2 and guns.size() >= 3)
-	check("mates keep apart (within three metres %.0f%% of the time), and few stand still in a fight (%.0f%%)" % [100.0 * close[0] / close[1], 100.0 * stands[0] / stands[1]], close[0] < close[1] * 0.20 and stands[0] < stands[1] * 0.60)
+	check("mates keep apart (within three metres %.0f%% of the time), and few stand still in a fight (%.0f%%)" % [100.0 * close[0] / close[1], 100.0 * stands[0] / stands[1]], close[0] < close[1] * 0.20 and stands[0] < stands[1] * 0.35)
+	check("they work from corners: out, a burst, and in again (%.1f s behind them)" % (corners / 60.0), corners > 60)
 	check("nobody comes back in front of an enemy (%d of %d births in sight)" % [born[1], born[0]], born[0] > 8 and born[1] <= born[0] * 0.15)
 	check("nobody leaves the floor or stands in a thing (%d, %d)" % [outside, inside], outside == 0 and inside == 0)
 	check("at most %d looks in one frame, and all thinking takes %.2f ms (%.2f at 95 percent)" % [looks, times[times.size() / 2], times[int(times.size() * 0.95)]], looks <= BotSquad.LOOKS and times[int(times.size() * 0.95)] < 3.0)

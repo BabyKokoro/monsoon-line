@@ -8,6 +8,7 @@ Status: versi 0.4. Bagian 2, 3, 4a (semua benda lempar), 4b, dan 5 sudah berjala
 | `bot.gd` | Ingatan, keputusan, langkah, bidikan, dan lemparan satu bot |
 | `bot_nav.gd` | Peta jalan setengah meter per kotak untuk lantai dasar dan loteng, rute, tempat berlindung, dan tempat berjaga |
 | `bot_arms.gd` | Lengan, dada, dan kepala: membawa, membidik, mengisi peluru, melempar |
+| `bot_duel.gd` | Dengan musuh di depan mata: kapan memakai pembidik, langkah menyamping, kerja dari sudut, cara shotgun mendekat dan sniper keluar dari garis tembak |
 | `../core/shoulder.gd` | Letak setiap senjata di tubuh: dibawa, siaga, dan di pembidik |
 
 Batas yang diketahui: bot belum memasang, membawa, atau mengambil C4 (rencananya di [Bomb_Mission.md](Bomb_Mission.md) bagian 6), dan belum menembak ke dalam smoke dengan menebak.
@@ -59,7 +60,10 @@ Beberapa kali per detik bot menilai pilihan: menyerang, berlindung, memutar, men
 
 ### Bergerak dalam pertarungan
 
-- Bot menembak sambil melangkah: menyamping, mendekat, atau mundur, dengan waktu yang berbeda-beda. Yang berhenti hanya sniper dan orang yang menembak pendek dari jauh.
+- Bot menembak sambil melangkah: menyamping, mendekat, atau mundur. Satu langkah menyambung ke langkah berikutnya, panjangnya tidak sama, dan arahnya tidak selalu berganti. Yang berhenti hanya sniper dan orang yang menembak pendek dari jauh.
+- Makin tinggi kecerdikannya, makin jarang bot berhenti untuk berpikir: mudah sekitar separuh langkah, legend 1 dari 20.
+- Peek & shot: bila ada tempat satu langkah di samping yang tidak terlihat musuh, bot bekerja dari sana. Ia keluar, menembak, masuk lagi, dan mengisi peluru di dalam. Tempat keluarnya selalu sedikit berbeda. Bot yang cerdik kadang hanya memperlihatkan bahu untuk memancing tembakan.
+- Quick shot: Expert dan Legend yang memakai Remington 700 atau 870 berganti ke pistol lalu kembali, sehingga tembakan berikutnya datang setelah 0,60 detik. Itu secepat yang bisa dilakukan pemain, tidak pernah lebih cepat.
 - Rekan yang berada dalam 4 m saling menjauh. Kalau ada yang sudah maju ke satu tempat, yang lain memutar atau menunggu sebentar.
 - Map dibagi menjadi empat wilayah: gudang, halaman, dermaga, dan loteng. Setiap bot memegang satu wilayah selama 18 sampai 34 detik, dan lebih suka wilayah yang belum dijaga rekan. Semua jenis senjata bisa naik ke loteng.
 - Tujuan tidak pernah lebih penting daripada musuh di dekatnya. Suara, laporan, atau gerakan dalam jarak sekitar 16 sampai 24 m (bergantung kesabarannya) membuat bot berhenti dan mengurusnya dulu. Kabar dari jauh diserahkan kepada rekan yang lebih dekat.
@@ -133,8 +137,10 @@ Bot tidak berdiri diam. Urutannya:
 |---|---|---|
 | Santai | Berpatroli atau berlari | Senjata di depan perut, badan tegak |
 | Siaga | Ada musuh di sekitar, menahan posisi, mencari, atau 4 detik setelah kena tembak, lalu bertahan 3 detik lagi | Popor di bahu, laras turun, kepala tegak dan bebas menoleh |
-| Membidik | Menembak atau menjaga sudut | Pipi di popor, mata kanan tepat di garis pembidik, badan condong, kaki melangkah |
+| Terangkat | Menembak dari dekat, atau saat kaget | Popor di bahu, laras lurus ke musuh, kepala tegak |
+| Membidik | Menembak dari jauh atau menjaga sudut yang jauh | Pipi di popor, mata kanan tepat di garis pembidik, badan condong, kaki melangkah |
 
+- Pembidik baru dipakai di atas batas ini: AKM 10 m, MP5 12 m, Glock 8 m, Remington 870 10 m. Batasnya berubah sampai 30% untuk setiap duel. Bot yang bertahan lebih dari 1,3 detik di depan musuh memakainya lebih awal, dan yang sudah membidik tidak menurunkannya. Remington 700 selalu dibidik. Tanpa pembidik, sebaran pelurunya sama dengan milik pemain.
 - Popor naik ke bahu lebih dulu, lalu kepala turun ke popor. Glock dan MP5 paling cepat, Remington 700 paling lambat.
 - Bahu berputar lebih dulu, kaki menyusul, jadi laras tidak pernah menyapu ke samping.
 - Saat membidik, badan bernapas, tembakan mendorong bahu, dan hanya mata yang bergerak. Sniper paling tenang.

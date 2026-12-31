@@ -66,6 +66,22 @@ func _load(delta: float) -> void:
 		spare -= more
 		body.arms.loading = -1.0
 
+## Q Q: the pistol comes up for a blink and the big gun is back, ready to fire. Only the hands do it, the gun stays the same.
+func _flick() -> void:
+	if _swapped_at < 0.0:
+		return
+	var t: float = _clock - _swapped_at
+	if not has_gun() or body.weapon_id != main or _loading > 0.0:
+		t = 9.0
+	if t > 0.24:
+		_swapped_at = -1.0
+		if body.arms.id != body.weapon_id:
+			body.arms.take(body.weapon_id)
+	elif t > 0.05 and body.arms.id == main:
+		body.arms.take(SECOND)
+		body.arms.aim = 0.0
+		squad.scene.ears.bot_draws(body)
+
 func _switch(id: String) -> void:
 	if id == body.weapon_id or _drawing > 0.0:
 		return
@@ -75,6 +91,8 @@ func _switch(id: String) -> void:
 	_slash = -1.0
 	recoil = Vector2.ZERO
 	_heat = 0.0
+	_swapped_at = -1.0
+	_fast = false
 	body.arms.loading = -1.0
 	body.hold(id)
 	data = Items.weapon(id)

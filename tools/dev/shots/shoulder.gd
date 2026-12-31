@@ -36,13 +36,15 @@ func go() -> void:
 		var b: Bot = t.brain
 		b.reborn()
 		t.hold(id)
-		for pose: Array in [["carried", 0.0, 0.0], ["ready", 1.0, 0.0], ["half", 1.0, 0.5], ["sights", 1.0, 1.0], ["low", 1.0, 1.0], ["bolt", 1.0, 1.0], ["strafe", 1.0, 1.0]]:
+		for pose: Array in [["carried", 0.0, 0.0], ["ready", 1.0, 0.0], ["half", 1.0, 0.5], ["level", 1.0, Shoulder.half_up(id)], ["sights", 1.0, 1.0], ["low", 1.0, 1.0], ["bolt", 1.0, 1.0], ["strafe", 1.0, 1.0]]:
 			if pose[0] == "bolt" and id != "heron": continue
 			for i: int in 60:
 				b.wish = Vector3(2.2, 0, 0) if pose[0] == "strafe" else Vector3.ZERO
 				b.crouched = pose[0] == "low"
 				b.yaw = 0.0; b.pitch = 0.0
 				t.arms.want_aim = pose[2] > 0.0
+				t.arms.scoped = pose[0] != "level"
+				t.arms.level = 0.0 if t.arms.scoped else 1.0
 				t.arms.wary = true
 				t.arms.aim = pose[2]; t.arms._alert = pose[1]; t.arms._raised = pose[2]
 				t.arms.bolting = 0.5 if pose[0] == "bolt" else -1.0

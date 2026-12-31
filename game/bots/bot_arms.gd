@@ -38,6 +38,9 @@ var who: PracticeTarget
 var id: String = ""
 var want_aim: bool = false
 var aim: float = 0.0             # 0: carried, 1: the sights are up and he may shoot
+var scoped: bool = true          # with the sights at the eye; otherwise the gun is up and level, and the head stays up
+var scope: float = 0.0           # how far the sights are there, as aim
+var level: float = 0.0           # how far the gun is level without them
 var wary: bool = false           # somebody may be near: the stock goes to the shoulder, the muzzle stays down
 var seat: float = 0.0            # where the gun is on its way, see Shoulder: 0 carried, 1 ready, 2 on the sights
 var _alert: float = 0.0
@@ -99,6 +102,7 @@ func take(what: String) -> void:
 
 func _drop() -> void:
 	seat = 0.0
+	level = 0.0
 	_alert = 0.0
 	_raised = 0.0
 
@@ -118,7 +122,9 @@ func forget() -> void:
 
 func reset() -> void:
 	want_aim = false
+	scoped = true
 	aim = 0.0
+	scope = 0.0
 	wary = false
 	_drop()
 	_turn = 0.0
@@ -158,6 +164,7 @@ func tick(delta: float) -> void:
 	_age += 1
 	kick *= exp(-delta * 13.0)
 	aim = move_toward(aim, 1.0 if want_aim and loading < 0.0 and throwing < 0.0 else 0.0, delta * RAISE)
+	scope = move_toward(scope, 1.0 if scoped and want_aim and loading < 0.0 and throwing < 0.0 else 0.0, delta * RAISE)
 	_seat(delta)
 	_turn = lerpf(_turn, Shoulder.turned(id, seat), 1.0 - exp(-delta * TURN))
 	if bolting >= 0.0:
@@ -214,7 +221,8 @@ func _seat(delta: float) -> void:
 	var busy: bool = loading >= 0.0 or throwing >= 0.0
 	var pace: float = Shoulder.PACE[id]
 	_alert = move_toward(_alert, 1.0 if (wary or want_aim) and not busy else 0.0, delta * (5.0 if busy else 3.4 if wary or want_aim else 1.5))
-	_raised = move_toward(_raised, 1.0 if want_aim and not busy else 0.0, delta * (pace if want_aim else pace * 0.55))
+	level = move_toward(level, 1.0 if want_aim and not scoped and not busy else 0.0, delta * pace)
+	_raised = move_toward(_raised, (1.0 if scoped else Shoulder.half_up(id)) if want_aim and not busy else 0.0, delta * (pace if want_aim else pace * 0.55))
 	_breath += delta
 	seat = lerpf(smoothstep(0.0, 1.0, _alert), Shoulder.SIGHTS, smoothstep(0.0, 1.0, _raised))
 
@@ -281,8 +289,8 @@ func lean() -> void:
 		# The eye comes up from the scope while the hand works the bolt, and goes down again.
 		var off: float = 0.62 * smoothstep(0.12, 0.32, bolting) * (1.0 - smoothstep(0.80, 1.06, bolting)) if bolting >= 0.0 else 0.0
 		var calm: float = 0.0035 if id == "heron" else 0.0060
-		var both: Array[Basis] = Shoulder.brace(who, id, seat, pitch + kick * 0.030, chest, 1.0 - off, Vector2(sin(_breath * 1.1), sin(_breath * 1.9)) * calm)
-		chest = Basis(Vector3.UP, _turn - Shoulder.turned(id, seat)) * both[0]
+		var both: Array[Basis] = Shoulder.brace(who, id, seat, pitch + kick * 0.030, chest, (1.0 - off) * (1.0 - level), Vector2(sin(_breath * 1.1), sin(_breath * 1.9)) * calm)
+		chest = Basis(Vector3.UP, _turn - Shoulder.turned(id, seat)) * Shoulder.levelled(who, id, seat, both[0], pitch + kick * 0.030, level)
 		head = chest * both[1]
 	elif _nodded:
 		who.pose_by("neck_01", Basis.IDENTITY)

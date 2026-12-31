@@ -200,3 +200,8 @@
 | 196 | Tiga keadaan: santai saat berpatroli, siaga dengan popor di bahu dan laras turun saat ada musuh di sekitar, dan membidik. Waktu sampai tembakan pertama tidak berubah | Hanya wujudnya yang berubah. Kesulitan bot tetap |
 | 197 | Quick shot tetap 0,60 detik untuk shotgun dan sniper, sama untuk pemain dan bot | Ditetapkan pemilik proyek. Yang memakainya bot tingkat tinggi |
 | 198 | Sesi menghaluskan gerakan (2D3) dikerjakan setelah gerak bertarung bot dan sebelum Team Deathmatch | Disetujui pemilik proyek |
+| 199 | Telunjuk kanan setiap karakter selalu di pelatuk, juga saat santai. Jari lain menempel pada yang dipegang dan tidak pernah menembus. Pada pistol, tangan kiri melingkari tangan kanan | Pemilik proyek melihat jari menembus senjata. Tubuh kini punya pegangan sendiri, dan tes memeriksanya |
+| 200 | Bot tidak selalu memakai pembidik. Batasnya sekitar 10 m untuk AKM, 12 m untuk MP5, 8 m untuk Glock, dan 10 m untuk Remington 870, berbeda 30% untuk setiap duel. Remington 700 selalu membidik | Ditetapkan pemilik proyek: membidik di setiap tembakan terlihat seperti AI |
+| 201 | Bot yang kaget dari dekat menembak dulu, lalu membidik kalau musuhnya belum tumbang | Disetujui bersama keputusan 200 |
+| 202 | Di depan musuh, bot terus melangkah dengan langkah yang tidak sama panjang, bekerja dari sudut (keluar, menembak, masuk), dan kadang hanya memperlihatkan bahu. Sniper boleh lebih banyak diam | Target untuk Expert dan Legend: diam kurang dari 25% saat melihat musuh |
+| 203 | Ctrl tetap untuk jongkok, C menjadi tombol kedua, dan Ctrl memunculkan layar penuh lebih dulu bila game terbuka di tab biasa | Ctrl+W menutup tab, dan halaman web tidak bisa mencegahnya di luar layar penuh. Terbukti dengan tombol asli di Chrome |

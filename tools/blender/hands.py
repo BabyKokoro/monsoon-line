@@ -93,7 +93,7 @@ def solve(H,X,g,objs,name,other=None):
     side=g['side']; r=np.array(X.to_3x3()); f=V(r@np.array(g['f'])).normalized(); n=V(r@np.array(g['n'])); n=(n-f*n.dot(f)).normalized(); w=X@V(g['w'])
     mine=[o for o in objs if any(k in o.name for k in g['on'])]; way=mine+[o for o in objs if any(k in o.name for k in g.get('avoid',()))]
     A=H.flat(side,w,f,n); hand='hand_'+side; ax=np.array(n.cross(f))*-1; nn=np.array(n); ff=np.array(f); S=Solid(way) if way else None; T=Solid(mine) if mine else None
-    if other: gl=Glove(H,other); S=Both(S,gl); T=Both(T,gl)
+    if other: gl=(Firm if g.get('firm_hand') else Glove)(H,other); S=Both(S,gl); T=Both(T,gl)
     slid=0.
     if S and 'hook' not in g and not g.get('stay'):   # press the palm against the part
         P=tf(A[hand],H.pts[hand]); lo,hi=-.06,.05
@@ -134,9 +134,9 @@ def solve(H,X,g,objs,name,other=None):
             def cost(x,full=False):
                 L=chain(fi,x[:3],x[3]); c=0
                 for k,(b,m_) in enumerate(L):
-                    d=S(tf(m_,H.pts[b][::2])); c+=1.6e5*np.sum(np.minimum(d+.0010,0)**2)/len(d)*20
+                    d=S(tf(m_,H.pts[b][::2])); c+=1.6e5*g.get('hard',1)*np.sum(np.minimum(d+.0010,0)**2)/len(d)*20
                     if T is not None: u=np.clip(T(tf(m_,pads[k][::2])),0,.035); c+=wgt[k]*1.5e4*(np.min(u)**2+.5*np.mean(u)**2)
-                c+=firm*np.sum((x[:3]-q0)**2)+.006*x[3]**2+.8*sum(max(0,-14-x[k])**2+max(0,x[k]-cap[k])**2 for k in range(3))+.004*max(0,x[2]-x[1]*.95-8)**2
+                c+=firm*np.sum((x[:3]-q0)**2)+.006*x[3]**2+(.8*max(0,abs(x[3])-g['spread'])**2 if 'spread' in g else 0)+.8*sum(max(0,-14-x[k])**2+max(0,x[k]-cap[k])**2 for k in range(3))+.004*max(0,x[2]-x[1]*.95-8)**2
                 return c
             best=min((minimize(cost,np.array(s0,float),method='Nelder-Mead',options=dict(maxiter=230,xatol=.4,fatol=1e-3,initial_simplex=np.array([s0]+[[s0[u]+(14 if u==w_ else 0)*(1 if u<3 else .4) for u in range(4)] for w_ in range(4)],float))) for s0 in((0,20,15,0),(25,50,30,0),(15,85,58,0),(60,75,45,0))),key=lambda q:q.fun); a=list(best.x[:3]); turn=best.x[3]
         if fi=='index' and g.get('trigger'):
@@ -167,7 +167,7 @@ def solve(H,X,g,objs,name,other=None):
         others=np.vstack([tf(out[b],H.pts[b])[::3] for b in out if b.startswith(('index','middle'))]); to=np.array(X@V(g['thumb_to'])) if 'thumb_to' in g else None
         def cost(x):
             L=dict(thumb(x)); pen=0
-            for b in L: q=S(tf(L[b],H.pts[b][::2])); pen+=np.sum(np.minimum(q+.0008,0)**2)
+            for b in L: q=S(tf(L[b],H.pts[b][::2])); pen+=g.get('hard',1)*np.sum(np.minimum(q+.0008,0)**2)
             p3=tf(L[ts[2]],H.pts[ts[2]]); d=max(0,np.min(T(p3)))
             if to is not None: d=np.min(np.linalg.norm(p3-to,axis=1))
             cr=np.min(np.linalg.norm(p3[:,None]-others[None],axis=2)); lim=sum(max(0,-15-v)**2+max(0,v-c)**2 for v,c in zip(x,(75,50,60,70)))
@@ -175,9 +175,13 @@ def solve(H,X,g,objs,name,other=None):
             if along is not None:
                 a=L[ts[1]][:3,3]; b=L[ts[2]][:3,3]; tip=p3[np.argmax((p3-b)@(b-a))]; t=tip-b; c+=25*(1-t@along/np.linalg.norm(t))+.5*max(0,abs(x[4])-30)**2+.5*max(0,abs(x[5])-40)**2+.5*max(0,-x[2])**2+.5*max(0,-x[3])**2
             return c
-        best=min((minimize(cost,s0,method='Nelder-Mead',options=dict(maxiter=240,xatol=.3,fatol=1e-4) if along is None else dict(maxiter=900,xatol=.3,fatol=1e-4,initial_simplex=np.vstack([s0,s0+np.eye(6)*16]))) for s0 in(x0,*(np.r_[q,np.zeros(len(x0)-4)] for q in((45,0,10,15),(10,-10,30,30),(60,20,20,10))),*([] if along is None else [np.array(q,float) for q in((-12,-10,35,20,-25,22),(-10,5,15,30,0,30),(0,-10,45,10,15,-10))]))),key=lambda q:q.fun); x0=best.x; note['thumb gap']=round(1000*float(np.min(T(tf(dict(thumb(x0))[ts[2]],H.pts[ts[2]])))),1)
+        best=min((minimize(cost,s0,method='Nelder-Mead',options=dict(maxiter=240,xatol=.3,fatol=1e-4) if along is None else dict(maxiter=900,xatol=.3,fatol=1e-4,initial_simplex=np.vstack([s0,s0+np.eye(6)*16]))) for s0 in(x0,*(np.r_[q,np.zeros(len(x0)-4)] for q in((45,0,10,15),(10,-10,30,30),(60,20,20,10))),*([] if along is None else [np.array(q,float) for q in((-12,-10,35,20,-25,22),(-10,5,15,30,0,30),(0,-10,45,10,15,-10))]))),key=lambda q:q.fun); x0=best.x
+        if to is not None: note['thumb to mm']=round(1000*float(np.min(np.linalg.norm(tf(dict(thumb(x0))[ts[2]],H.pts[ts[2]])-to,axis=1))),1)
+        note['thumb gap']=round(1000*float(np.min(T(tf(dict(thumb(x0))[ts[2]],H.pts[ts[2]])))),1)
     out.update(thumb(x0)); note['thumb']=[round(v) for v in x0]
-    print(name,side,'slid %.0f mm'%(slid*1000),note,flush=True); return out
+    g['told']=note
+    if g.get('quiet') is None: print(name,side,'slid %.0f mm'%(slid*1000),note,flush=True)
+    return out
 def loose(X): # the shell that the left hand brings, just under the loading port
     red=flat('#8c2f1c',.5); br=flat('#b08a3c',.3,.9); tube('Loose_shell',(0,-.104,-.012),(0,-.052,-.012),.0098,red,X=X); tube('Loose_brass',(0,-.052,-.012),(0,-.038,-.012),.0101,br,X=X); tube('Loose_rim',(0,-.0385,-.012),(0,-.0365,-.012),.0110,br,X=X)
 def clip(X):

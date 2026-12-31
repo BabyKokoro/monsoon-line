@@ -62,6 +62,8 @@ func setup(look: Material) -> void:
 	for id: String in data:
 		grips[id] = {}
 		for k: String in data[id]:
+			if k == "body":
+				continue   # how the others hold it, see Hold
 			var g: Dictionary = data[id][k]
 			var p: Pose = Pose.new()
 			p.at = Transform3D(HALF * Basis(_turn(g["turn"])), _point(g["at"]))
