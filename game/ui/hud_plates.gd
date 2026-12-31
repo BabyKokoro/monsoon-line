@@ -54,7 +54,7 @@ func _farewell(u: float) -> void:
 	var own: bool = by < 0 or hud.score.people[by]["me"]
 	var gun: String = hud.fallen["with"]
 	draw_rect(Rect2(x, y, wide, tall), Color(0.03, 0.06, 0.07, 0.80))
-	draw_rect(Rect2(x, y, wide, 3 * u), Hud.TEAM["reef" if own else hud.score.people[by]["team"]])
+	draw_rect(Rect2(x, y, wide, 3 * u), Hud.TEAM[hud.weapons.team if own else hud.score.people[by]["team"]])
 	# The killer on the left, the weapon as a black silhouette on a light plate on the right.
 	draw_string(_text, Vector2(x + 16 * u, y + 22 * u), "Brought down by", HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * u), Color(Hud.INK, 0.7))
 	draw_string(_title, Vector2(x + 16 * u, y + 52 * u), "YOUR OWN " + (Items.weapon(gun)["name"] as String).to_upper() if own else (hud.score.people[by]["name"] as String).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(32 * u), Hud.INK if own else Hud.TEAM[hud.score.people[by]["team"]])
@@ -80,7 +80,7 @@ func _farewell(u: float) -> void:
 	for l: Dictionary in lines:
 		y += 21 * u
 		var mine: bool = l["by"] < 0 or hud.score.people[l["by"]]["me"]
-		draw_string(_text, Vector2(x + 16 * u, y + 15 * u), "You" if mine else hud.score.people[l["by"]]["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Hud.TEAM["reef" if mine else hud.score.people[l["by"]]["team"]])
+		draw_string(_text, Vector2(x + 16 * u, y + 15 * u), "You" if mine else hud.score.people[l["by"]]["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Hud.TEAM[hud.weapons.team if mine else hud.score.people[l["by"]]["team"]])
 		draw_string(_text, Vector2(x + 160 * u, y + 15 * u), Items.weapon(l["with"])["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Hud.INK)
 		_right(_text, Vector2(x + wide - 78 * u, y + 15 * u), "%d hit%s" % [l["hits"], "" if l["hits"] == 1 else "s"], fs, Color(Hud.INK, 0.75))
 		_right(_text, Vector2(x + wide - 16 * u, y + 15 * u), str(roundi(l["amount"])), fs, Hud.YELLOW)

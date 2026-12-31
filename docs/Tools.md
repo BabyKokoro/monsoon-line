@@ -42,6 +42,10 @@ Setelah itu impor proyek satu kali: `sh tools/dev/import.sh`. Ulangi setiap kali
 | `sh tools/dev/shoot.sh signs` | Semua tanda arah di dinding |
 | `sh tools/dev/shoot.sh plant` | Tubuh yang memasang C4, dari samping dan depan, beserta sudut pergelangan |
 | `sh tools/dev/shoot.sh charge` | C4 di tangan, saat dipasang, dan di lantai kedua lokasi, beserta sudut pergelangan |
+| `sh tools/dev/catalog.sh` | Gambar setiap karakter, senjata, dan tempat dari semua arah ke `design/assets`. Beri satu id untuk membuat satu saja |
+| `python3 tools/characters/limbs.py` | Membuat leher sepatu, ujung sepatu, dan pelindung lutut mengikuti kaki pada semua karakter di `game/assets`. Jalankan setelah karakter diekspor. `library.py use` menjalankannya sendiri |
+| `python3 tools/characters/sleeves.py` | Lengan baju yang lurus dan bahu yang sama tinggi saat lengan menggantung. Jalankan setelah `limbs.py`. `library.py use` menjalankannya sendiri |
+| `python3 tools/textures/sleeve_ember.py` | Lengan baju dan sarung tangan pemain sebagai Terrorist |
 | `python3 tools/characters/seat_radio.py <file.glb>` | Memasukkan radio ke kantongnya pada model karakter Terrorist yang sudah jadi |
 | `python3 tools/audio/check_voices.py` | Pengenal suara memeriksa apakah setiap ucapan masih terdengar benar |
 | `python3 tools/audio/master_shots.py` | Memperkuat rekaman tembakan, selalu dari rekaman aslinya |

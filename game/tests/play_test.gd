@@ -66,6 +66,7 @@ func _run() -> void:
 	_signs()
 	await _charge()
 	await _trial()
+	await _agreed()
 	done()
 
 ## What the screen tells: score, list of kills, small map, helmet and where a shot came from.
@@ -134,6 +135,187 @@ func _screen() -> void:
 	scene.menu.friends_walk = true
 	scene._apply_settings()
 	check("enemies can stand still while friends walk", scene.targets.all(func(t: PracticeTarget) -> bool: return t.frozen == (t.team != w.team)))
+
+## The button for the sights, how far a grenade flies, what the ghost holds, and the two ends of the map.
+func _agreed() -> void:
+	var p: Player = scene.player
+	var w: Weapons = scene.weapons
+	for t: PracticeTarget in scene.targets:
+		t.frozen = true
+		t.position = Vector3(0, -30, 0)
+	scene.respawn()
+	w.refill(Weapons.ALL)
+	w.select("ironhorn")
+	await frames(60)
+	w.want_aim = false
+	var states: Array[bool] = []
+	for press: int in 2:
+		w.aim_key(true)
+		w.aim_key(false)
+		await frames(40)
+		states.append(w.aim > 0.95)
+	check("the right button brings the sights up, and the next press takes them down %s" % str(states), states == [true, false])
+	w.aim_key(true)
+	w.aim_key(false)
+	await frames(40)
+	w.ammo["ironhorn"] = 5
+	w.reload()
+	await frames(200)
+	check("after loading the sights stay down until the button is pressed again (%d rounds)" % w.ammo["ironhorn"], w.reloading <= 0.0 and w.ammo["ironhorn"] == 30 and w.aim < 0.05 and not w.want_aim)
+	w.aim_key(true)
+	w.aim_key(false)
+	await frames(40)
+	w.select("tern")
+	await frames(60)
+	check("the sights go down with a change of the weapon", w.aim < 0.05 and not w.want_aim)
+	w.select("kelp_knife")
+	w.aim_key(true)
+	var held: bool = w.want_aim
+	w.aim_key(false)
+	check("the knife still wants the button held", held and not w.want_aim)
+	# How far from the feet a grenade goes off, thrown level and with the right button.
+	var flights: Array[float] = []
+	for low: bool in [false, true]:
+		w.refill(Weapons.ALL)
+		w.select("squall")
+		_open_line(scene.targets[0], 25.0)
+		p.global_position = scene.targets[0].position - Vector3(24.0, -0.05, 0)
+		scene.targets[0].position = Vector3(0, -30, 0)
+		p.velocity = Vector3.ZERO
+		p.heading = 90.0
+		p.elevation = 0.0
+		await frames(60)
+		if low:
+			w.want_aim = true
+		else:
+			w.trigger = true
+		await frames(4)
+		w.trigger = false
+		w.want_aim = false
+		var from: Vector3 = p.global_position
+		var far: float = 0.0
+		for i: int in 240:
+			await physics_frame
+			for g: Thrown in scene.blasts.in_the_air():
+				if g.life < g.fuse:
+					far = Vector2(g.global_position.x - from.x, g.global_position.z - from.z).length()
+		flights.append(far)
+	check("a grenade thrown level goes off %.1f m away, with the right button %.1f m" % flights, flights[0] > 16.0 and flights[0] < 18.5 and flights[1] > 3.0 and flights[1] < 7.5)
+	# The body in ghost mode has in its hands what the player had.
+	var hands: Array[String] = []
+	var wanted: Array[String] = ["heron", "bulkhead", "tern", "kelp_knife"]
+	w.refill(Weapons.ALL)
+	for id: String in wanted:
+		w.select(id)
+		await frames(40)
+		scene.haunt(Ghost.REAR)
+		await frames(5)
+		hands.append(scene.ghost.body.weapon_id if scene.ghost.body.gun.visible else "nothing")
+		scene.haunt(Ghost.OFF)
+		await frames(3)
+	check("in ghost mode the body holds what the player held: %s" % ", ".join(hands), hands == wanted)
+	await _down_on_one_knee()
+	await _arms_hang()
+	await _as_terrorist()
+
+## The boots and the knee pads go along with a bent leg, and the foot behind stands on its toes.
+func _down_on_one_knee() -> void:
+	var apart: int = 0
+	var bare: Array[String] = []
+	for id: String in People.ALL:
+		for distant: bool in [false, true]:
+			var model: Node = People.model(id, distant).instantiate()
+			for m: Node in model.find_children("*char_*", "MeshInstance3D", true, false):
+				var skin: Skin = (m as MeshInstance3D).skin
+				var a: Array = (m as MeshInstance3D).mesh.surface_get_arrays(0)
+				var toes: int = 0
+				for i: int in (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
+					for k: int in 4:
+						var bone: String = skin.get_bind_name(a[Mesh.ARRAY_BONES][i * 4 + k])
+						var share: float = a[Mesh.ARRAY_WEIGHTS][i * 4 + k]
+						apart += 1 if bone.begins_with("foot_") and share > 0.3 and a[Mesh.ARRAY_VERTEX][i].y > 0.17 else 0
+						toes += 1 if bone.begins_with("ball_") and share > 0.5 else 0
+				if toes < 20:
+					bare.append(id)
+			model.free()
+	check("the shaft of every boot belongs to the leg, and its toes can bend (%d places wrong, %s)" % [apart, bare], apart == 0 and bare.is_empty())
+	var t: PracticeTarget = scene.targets[0]
+	_open_line(t, 10.0)
+	t.fights = true
+	t.brain.reborn()
+	var most: float = 0.0
+	for i: int in 60:
+		t.brain.crouched = true
+		await physics_frame
+	for s: String in ["_l", "_r"]:
+		var line: Array[Vector3] = []
+		for n: String in ["calf", "foot", "ball"]:
+			line.append(t.skeleton.get_bone_global_pose(t.skeleton.find_bone(n + s)).origin)
+		most = maxf(most, 90.0 - rad_to_deg((line[0] - line[1]).angle_to(line[2] - line[1])))
+	check("down on one knee (%.2f m lower) no ankle bends more than %.0f degrees" % [t.sink, most], t.sink > 0.40 and most < 45.0)
+	t.brain.crouched = false
+	t.position = Vector3(0, -30, 0)
+
+## With empty hands both shoulders are level and both sleeves alike, on every character.
+func _arms_hang() -> void:
+	var worst: Array[float] = [0.0, 0.0]
+	for id: String in People.ALL:
+		var w: PerfWalker = PerfWalker.new()
+		root.add_child(w)
+		w.setup(People.model(id), PackedVector3Array([Vector3.ZERO, Vector3(0, 0, 1), Vector3(0, 0, 2)]), 0.0, 1.0, People.ALL[id]["folder"])
+		w.stride(Vector3.ZERO, 0.1)
+		for i: int in 4:
+			await process_frame
+			Hold.take(w.skeleton, Hold.NOTHING)
+		var m: MeshInstance3D = w.skeleton.find_children("char_*", "MeshInstance3D", true, false)[0]
+		var a: Array = m.mesh.surface_get_arrays(0)
+		var moved: Array[Transform3D] = []
+		for b: int in m.skin.get_bind_count():
+			moved.append(w.skeleton.get_bone_global_pose(w.skeleton.find_bone(m.skin.get_bind_name(b))) * m.skin.get_bind_pose(b))
+		var edge: Dictionary = {}
+		var top: Array[float] = [0.0, 0.0]
+		for i: int in (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
+			if roundi(a[Mesh.ARRAY_TEX_UV2][i].x * 32.0 - 0.5) != 1:
+				continue   # only the uniform
+			var at: Vector3 = Vector3.ZERO
+			for k: int in 4:
+				at += moved[a[Mesh.ARRAY_BONES][i * 4 + k]] * (a[Mesh.ARRAY_VERTEX][i] as Vector3) * float(a[Mesh.ARRAY_WEIGHTS][i * 4 + k])
+			var side: int = 0 if at.x > 0.0 else 1
+			if absf(absf(at.x) - 0.19) < 0.03:
+				top[side] = maxf(top[side], at.y)
+			for row: int in 12:
+				if absf(at.y - 1.34 + 0.03 * row) < 0.022:
+					edge[[side, row]] = maxf(edge.get([side, row], 0.0), absf(at.x))
+		for row: int in 12:
+			worst[0] = maxf(worst[0], absf(edge[[0, row]] - edge[[1, row]]) * 1000.0)
+		worst[1] = maxf(worst[1], absf(top[0] - top[1]) * 1000.0)
+		w.queue_free()
+	check("with the arms down both sleeves are alike (%.0f mm apart at most) and the shoulders level (%.0f mm)" % worst, worst[0] < 22.0 and worst[1] < 10.0)
+
+## The same training from the other side: team, friends, enemies, character, sleeves and the end of the map.
+func _as_terrorist() -> void:
+	var file: ConfigFile = ConfigFile.new()
+	file.load(Menu.FILE)
+	var before: Variant = file.get_value("training", "side", 0)
+	var seen: Array = []
+	for plays: int in 2:
+		file.set_value("training", "side", plays)
+		file.save(Menu.FILE)
+		var s: Practice = (load("res://practice/practice.tscn") as PackedScene).instantiate()
+		root.add_child(s)
+		await frames(5)
+		s.player.remote = true
+		s.start()
+		await frames(30)
+		var ahead: Vector3 = Basis(Vector3.UP, -deg_to_rad(s.player.heading)) * Vector3.FORWARD
+		var others: Array = [s.targets.filter(func(t: PracticeTarget) -> bool: return t.team == s.weapons.team).size(), s.targets.filter(func(t: PracticeTarget) -> bool: return t.team != s.weapons.team).size()]
+		seen.append([s.weapons.team, People.ALL[People.mine]["team"], People.sleeves(People.mine).contains("ember"), others, signf(s.player.global_position.x), signf(ahead.x), s.player.is_on_floor(), s.score.people[s.me]["team"]])
+		s.queue_free()
+		await frames(5)
+	file.set_value("training", "side", before)
+	file.save(Menu.FILE)
+	People.ready("reef")
+	check("the menu puts the player among the Counter Terrorists or the Terrorists: %s" % str(seen), seen == [["reef", "reef", false, [4, 5], -1.0, 1.0, true, "reef"], ["ember", "ember", true, [4, 5], 1.0, -1.0, true, "ember"]])
 
 ## The trial version: ghost mode, all characters, and people who walk round the player.
 func _trial() -> void:

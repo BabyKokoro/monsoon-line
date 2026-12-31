@@ -338,9 +338,9 @@ func stride(by: Vector3, delta: float) -> void:
 			tip = lerpf(leave, land, smoothstep(0.1, 0.9, k)) + 0.45 * run * sin(PI * minf(k / 0.65, 1.0))
 		tip *= go * (way.z if way.z > 0.0 else way.z * 0.35) * (1.0 - 0.55 * sprint * minf(1.0, other * 3.0))   # a fast step back or aside lands flatter
 		if side == 1:
-			tip += 1.05 * kneel
+			tip += maxf(1.05 * kneel, HEEL * smoothstep(0.10, 0.42, sink) * (1.0 - go))   # the foot under a kneeling body stands on its toes
 		var ankle: Vector3 = _rest["foot" + s]
-		var ground: Vector3 = frame * Vector3(lerpf(ankle.x, out * wide, go) + way.x * z * go, 0.0, ankle.z + way.z * z * go + out * split * (1.0 - go))
+		var ground: Vector3 = frame * Vector3(lerpf(ankle.x, out * wide, go) + way.x * z * go, 0.0, ankle.z + way.z * z * go + (out * split - (BEHIND * smoothstep(0.10, 0.42, sink) if side == 1 else 0.0)) * (1.0 - go))
 		ground = frame.inverse() * (ground + _hold_foot(side, u, stay, ground, turned, go))
 		ground.x = out * maxf(ground.x * out, CLOSEST)   # the legs never cross and never touch
 		feet[side] = frame * (ground + Vector3.UP * (ankle.y + lift * go) + _roll(side, tip))
@@ -381,6 +381,8 @@ func pose_chest(chest: Basis, head: Basis) -> void:
 	pose_by("spine_02", middle.transposed() * chest)
 	pose_by("head", head)
 
+const HEEL: float = 1.0         # radians the heel behind comes up when the body is down on one knee
+const BEHIND: float = 0.13      # and how far that foot goes back, so that the knee comes near the ground
 const HIP_TURN: float = 0.32     # share of the way to the side that the hips turn along: 29 degrees for a step straight to the side
 const ASIDE: float = 0.12        # metres that the feet are further apart while stepping to the side
 const STANCE: float = 0.135      # metres from the middle of the body to each foot while moving
@@ -442,6 +444,8 @@ func _leg(side: int, ankle: Vector3, hip: Vector3, hips: Basis, frame: Basis, ti
 	var knee: Vector3 = hip + (along * cos(bend) + knee_side * sin(bend)) * a
 	var thigh: Basis = _swing("thigh" + s, "calf" + s, knee - hip, hips * _hips)
 	var calf: Basis = _swing("calf" + s, "foot" + s, hip + along * far - knee, thigh)
+	# Up on the toes the toes stay flat.
+	pose_by("ball" + s, Basis(Vector3.RIGHT, -clampf(tip, 0.0, 1.05)))
 	_swing("foot" + s, "ball" + s, frame * Basis(Vector3.UP, out * 0.07 * go) * Basis(Vector3.RIGHT, tip) * ((_rest["ball" + s] as Vector3) - (_rest["foot" + s] as Vector3)), calf)
 
 ## A foot has just met the ground.

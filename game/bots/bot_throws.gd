@@ -65,7 +65,7 @@ func _throw(what: String, goal: Vector3) -> bool:
 	var from: Vector3 = eyes() + Vector3.UP * 0.05
 	var miss: float = deg_to_rad(float(skill()["throw"]))
 	for low: bool in ([true, false] if _far_to(goal) < 7.4 else [false]):
-		var speed: Vector3 = arc(from, goal + Vector3.UP * 0.1, 7.0 if low else 14.0)
+		var speed: Vector3 = arc(from, goal + Vector3.UP * 0.1, Items.rule("lob" if low else "throw"))
 		if speed == Vector3.ZERO or not _arc_free(from, speed, goal):
 			continue
 		_throw_speed = Basis(Vector3.UP, rng.randfn(0.0, miss)) * speed * (1.0 + rng.randfn(0.0, miss * 0.6))

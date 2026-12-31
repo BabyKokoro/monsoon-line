@@ -67,7 +67,9 @@ Beberapa kali per detik bot menilai pilihan: menyerang, berlindung, memutar, men
 - Rekan yang berada dalam 4 m saling menjauh. Kalau ada yang sudah maju ke satu tempat, yang lain memutar atau menunggu sebentar.
 - Map dibagi menjadi empat wilayah: gudang, halaman, dermaga, dan loteng. Setiap bot memegang satu wilayah selama 18 sampai 34 detik, dan lebih suka wilayah yang belum dijaga rekan. Semua jenis senjata bisa naik ke loteng.
 - Tujuan tidak pernah lebih penting daripada musuh di dekatnya. Suara, laporan, atau gerakan dalam jarak sekitar 16 sampai 24 m (bergantung kesabarannya) membuat bot berhenti dan mengurusnya dulu. Kabar dari jauh diserahkan kepada rekan yang lebih dekat.
-- Sambil berjalan, kepala menoleh ke kiri dan kanan. Orang yang bergerak di samping, dalam 15 m, tertangkap sudut mata: bot tahu di mana kira-kira, belum tahu siapa.
+- Sambil berjalan, mata melihat ke depan, ke satu sisi, lalu ke depan lagi, dan setiap pandangan ditahan sejenak. Bot hanya melihat ke arah yang ada lantainya, tidak ke laut, dan tidak menoleh ke belakang untuk suara yang sudah lama. Orang yang bergerak di samping, dalam 15 m, tertangkap sudut mata: bot tahu di mana kira-kira, belum tahu siapa.
+- Mengisi peluru: bot yang terlihat dari banyak arah pergi dulu ke balik benda, lalu mengisi di sana. Tanpa tempat berlindung ia mengisi sambil terus bergerak, dengan muka ke arah musuh.
+- Di jalurnya bot terus maju dan berbalik di ujungnya. Badan berputar paling cepat 6,5 radian per detik saat senjatanya turun.
 - Di tanjakan loteng, senjata diangkat dan langkah dipelankan.
 
 ### Setiap senjata punya caranya
@@ -75,7 +77,7 @@ Beberapa kali per detik bot menilai pilihan: menyerang, berlindung, memutar, men
 | Senjata | Cara |
 |---|---|
 | Sniper | Memilih satu dari 30 tempat berjaga (4 di loteng), membidik lewat scope ke tempat orang biasa keluar dari balik benda, dan menembak siapa pun yang lewat. Setelah menembak ia bergeser ke balik benda selama tuas ditarik. Ia pindah setelah 12 sampai 24 detik, setelah kena tembak, atau setelah posisinya ketahuan |
-| Shotgun | Menyusuri dinding dan gudang supaya tidak terlihat dari jauh, menunggu di sudut yang dilewati orang, dan baru menembak setelah pola pelurunya tepat di badan. Di loteng ia menunggu di samping ujung tanjakan. Musuh yang lebih jauh dari 14 m dihadapi dengan Glock |
+| Shotgun | Menyusuri dinding dan gudang supaya tidak terlihat dari jauh, dan baru menembak setelah pola pelurunya tepat di badan. Ia menunggu di sudut hanya selama ada tanda musuh dalam 30 m, dan pergi setelah 3,5 sampai 6 detik yang sepi. Ia juga menyerbu lewat jalan sempit, lebih sering bila ada rekan dalam 9 m, dan melempar flash dulu bila punya. Makin cerdik botnya, makin tepat ia memilih waktunya. Di loteng ia menunggu di samping ujung tanjakan. Musuh yang lebih jauh dari 14 m dihadapi dengan Glock |
 | Rifle dan SMG | Bertarung di jaraknya, sambil bergerak |
 | Pistol | Saat magazen habis dan musuh dalam 24 m, saat sniper didekati, atau saat shotgun tidak menjangkau |
 | Pisau | Saat musuh dekat dan membelakangi, atau saat semua peluru habis |

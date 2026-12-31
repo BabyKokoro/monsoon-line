@@ -3,10 +3,8 @@ extends BotFeet
 ## What a fighter knows about others. All of it comes in through saw(), heard(), told() and saw_fire(), and it fades.
 
 var _open_until: float = -1.0    # until when somebody near is known to be loading
-var _haunts: Array[Vector3] = [] # where enemies have fired from, the last ones
 var _hurry: float = 0.0          # seconds in which it runs, because somebody called
 var _duck: bool = false          # sinks down when blinded, once there
-var _hurt_at: float = -99.0
 var _glimpsed: float = -9.0
 
 func saw(n: int, chest: bool, far: float, ahead: float) -> void:
@@ -36,6 +34,7 @@ func may_glimpse() -> bool:
 
 func glimpse(at: Vector3) -> void:
 	_glimpsed = _clock
+	_news_at = _clock
 	_suspect(at + Vector3(rng.randfn(0.0, 0.7), 0.0, rng.randfn(0.0, 0.7)), 0.7)
 
 func not_seen(n: int) -> void:
@@ -82,6 +81,7 @@ func _suspect(at: Vector3, sure: float) -> void:
 			r["at"] = (r["at"] as Vector3).lerp(at, 0.5)
 			r["sure"] = maxf(r["sure"], sure)
 			return
+	_news_at = _clock
 	rumours.append({"at": at, "sure": sure})
 	if rumours.size() > 3:
 		rumours.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["sure"] > b["sure"])
@@ -164,4 +164,5 @@ func _urgent() -> bool:
 	if _hurry > 0.0 or _clock - _hurt_at < 2.0 or _clock < _open_until:
 		return true
 	var far: float = _far_to(_spot) + (7.0 if absf(_spot.y - body.global_position.y) > 2.0 else 0.0)
-	return far < 24.0 - 8.0 * float(temper["patience"])
+	# Once he is after somebody he does not drop it for a metre more or less.
+	return far < 24.0 - 8.0 * float(temper["patience"]) + (6.0 if doing in [Doing.HUNT, Doing.HOLD, Doing.COVER] and not _is("Sniper") else 0.0)

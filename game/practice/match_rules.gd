@@ -20,8 +20,9 @@ func respawn_after() -> float:
 
 ## Where a new life of the player begins, and which way he looks.
 func place_player(player: Player) -> void:
-	player.position = Vector3(-17.0, 0.1, -4.6)
-	player.heading = 88.0
+	var nav: BotNav = scene.squad.nav
+	player.position = Vector3(-17.0, 0.1, -4.6) if BotSquad.end_of(scene.weapons.team) > 0.0 else nav.place(nav.nearest(Vector3(17.0, 0.0, -4.6))) + Vector3.UP * 0.1
+	player.heading = 88.0 * BotSquad.end_of(scene.weapons.team)
 	player.elevation = 0.0
 
 ## What was chosen, and the C4 as the sixth thing. There is only one: while it lies somewhere the bag has none.
@@ -41,7 +42,7 @@ func line_up() -> void:
 	for t: PracticeTarget in scene.targets:
 		if t.fights and not t.frozen and t.down < 0.0:
 			t.position = scene.squad.birthplace(t.team)
-			t.rotation.y = PI * 0.5 if t.team == "reef" else -PI * 0.5
+			t.rotation.y = PI * 0.5 * BotSquad.end_of(t.team)
 			t.brain.reborn()
 			t.spare()
 

@@ -23,6 +23,7 @@ var friends_shoot: bool = true
 var skill: int = 1
 const SKILLS: Array[String] = ["easy", "normal", "hard", "expert", "legend"]
 var enemies: int = 5            # how many take part
+var team: int = 0               # 0: the player is a Counter Terrorist, 1: a Terrorist
 var friends: int = 4
 var controls: ControlsPanel
 var viewer: ModelViewer
@@ -133,8 +134,8 @@ func _ready() -> void:
 	side.anchor_bottom = 0.5
 	side.offset_left = -372
 	side.offset_right = -72
-	side.offset_top = -206
-	side.offset_bottom = 224
+	side.offset_top = -226
+	side.offset_bottom = 244
 	var plate: StyleBoxFlat = StyleBoxFlat.new()
 	plate.bg_color = Color(0.07, 0.13, 0.15, 0.85)
 	plate.border_width_top = 3
@@ -147,6 +148,20 @@ func _ready() -> void:
 	lines.add_child(_label("TRAINING", title_font, 28))
 	lines.add_child(_number("Enemies", 1, 5, enemies, text_font, func(n: int) -> void: enemies = n))
 	lines.add_child(_number("Friends", 0, 4, friends, text_font, func(n: int) -> void: friends = n))
+	var end: OptionButton = OptionButton.new()
+	end.add_theme_font_override("font", text_font)
+	end.custom_minimum_size = Vector2(184, 34)
+	end.add_item("Counter Terrorist")
+	end.add_item("Terrorist")
+	end.selected = team
+	end.tooltip_text = "The team you play in. Changing it starts the training anew."
+	end.item_selected.connect(func(i: int) -> void:
+		team = i
+		_store()
+		number_changed.emit())
+	var row: HBoxContainer = _row("Your side", end, text_font)
+	(row.get_child(0) as Control).custom_minimum_size.x = 96   # the names of the teams are long
+	lines.add_child(row)
 	lines.add_child(_tick("Enemies walk", enemies_walk, text_font, func(v: bool) -> void: enemies_walk = v))
 	lines.add_child(_tick("Friends walk", friends_walk, text_font, func(v: bool) -> void: friends_walk = v))
 	lines.add_child(_tick("Enemies shoot", enemies_shoot, text_font, func(v: bool) -> void: enemies_shoot = v))
@@ -335,6 +350,7 @@ func _load() -> void:
 		skill = clampi(int(file.get_value("training", "skill", 1)), 0, 4)
 		enemies = clampi(int(file.get_value("training", "enemies", 5)), 1, 5)
 		friends = clampi(int(file.get_value("training", "friends", 4)), 0, 4)
+		team = clampi(int(file.get_value("training", "side", 0)), 0, 1)
 		quality = clampi(file.get_value("play", "quality", 2), 0, 3)
 		limit = int(file.get_value("play", "limit", 0))
 		if not LIMITS.has(limit):
@@ -360,5 +376,6 @@ func _store() -> void:
 	file.set_value("training", "skill", skill)
 	file.set_value("training", "enemies", enemies)
 	file.set_value("training", "friends", friends)
+	file.set_value("training", "side", team)
 	file.save(FILE)
 	changed.emit()

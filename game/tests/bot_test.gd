@@ -37,6 +37,7 @@ func _run() -> void:
 	await _calls()
 	await _switch()
 	await _duels()
+	await _sense()
 	await _battle()
 	await _numbers()
 	done()
@@ -818,6 +819,10 @@ func _tactics() -> void:
 		while t < 5.0 and not r.brain.sees(scene.me):
 			t += 1.0 / 60.0
 			scene.safe = 1.0
+			# Beside him, also when he walks off the other way: who runs silently behind his back is not to be noticed.
+			var goes: Vector3 = (r.velocity * Vector3(1, 0, 1)).normalized()
+			if r.velocity.length() > 1.0 and goes.dot(beside) < -0.5:
+				beside = Vector3.UP.cross(goes) * (1.0 if _clear(r.position, r.position + Vector3.UP.cross(goes) * 6.0, 1.8) else -1.0)
 			scene.player.global_position = r.position + beside * 6.0 + Vector3.UP * 0.05
 			scene.player.velocity = Vector3(Player.RUN, 0, 0)
 			await physics_frame
@@ -1181,6 +1186,94 @@ func _battle() -> void:
 	check("at most %d looks in one frame, and all thinking takes %.2f ms (%.2f at 95 percent)" % [looks, times[times.size() / 2], times[int(times.size() * 0.95)]], looks <= BotSquad.LOOKS and times[int(times.size() * 0.95)] < 3.0)
 
 ## The numbers chosen in the menu are the ones that take part.
+## Bots look where somebody can come from, load behind something, and know when a corner is worth waiting in.
+func _sense() -> void:
+	var b: PracticeTarget = scene.targets[3]
+	var foe: PracticeTarget = scene.targets[6]
+	var mate: PracticeTarget = scene.targets[4]
+	scene.player.global_position = Vector3(0, -60, 0)
+	_alone([b])
+	# Along the edge of the map, where most ways lead out to sea.
+	var out: int = 0
+	var asked: int = 0
+	for lane: String in scene.map.paths:
+		var line: PackedVector3Array = scene.map.paths[lane]
+		for k: int in [2, 6, line.size() - 7, line.size() - 3]:
+			_put(b, squad.nav.place(squad.nav.nearest(line[k])), Vector3(line[k].x * 2.0, 0, line[k].z))
+			await frames(1)
+			for i: int in 5:
+				var a: float = b.brain._long_view()
+				asked += 1
+				out += 1 if b.brain._ground_that_way(a) < 4.0 else 0
+	check("whoever waits looks where somebody can come from, never out to sea (%d of %d)" % [out, asked], out == 0)
+	# Loading with somebody near in mind: how long does he stand still where that one could see him?
+	squad.level = "expert"
+	var stood: int = 0
+	var loaded: int = 0
+	for turn: int in 12:
+		_alone([b])
+		b.brain.fixed = "ironhorn"
+		b.brain.reborn()
+		var danger: Vector3 = spot + Vector3(14.0, 0, 0)
+		_put(b, spot, danger)
+		b.frozen = false
+		b.brain.rounds = 3
+		b.brain._suspect(danger, 0.95)
+		for i: int in 360:
+			await physics_frame
+			if b.brain._loading > 0.0:
+				loaded += 1
+				stood += 1 if b.velocity.length() < 0.3 and b.brain._free_line(1.25, danger) else 0
+	check("bots load behind something or on the move: %d of %d frames standing in view" % [stood, loaded], loaded > 600 and stood < loaded * 0.12)
+	# A corner without any sign of anybody is left again. With somebody told of again and again he stays, or goes in.
+	var stays: Array[float] = []
+	for signs: bool in [false, true]:
+		var waited: int = 0
+		for turn: int in 8:
+			_alone([b])
+			b.brain.fixed = "bulkhead"
+			b.brain.reborn()
+			var nook: Dictionary = squad.nav.nooks[turn % squad.nav.nooks.size()]
+			_put(b, nook["at"], nook["spots"][0])
+			b.frozen = false
+			b.brain._post = {"at": nook["at"], "spots": nook["spots"], "kills": 0}
+			b.brain._do(Bot.Doing.WATCH, 30.0)
+			b.brain._storm_asked = 1e9
+			for i: int in 900:
+				if signs and i % 60 == 0:
+					b.brain._suspect(nook["at"] + ((nook["spots"][0] as Vector3) - nook["at"]).normalized() * 15.0, 0.9)
+				await physics_frame
+				waited += 1 if b.brain.doing == Bot.Doing.WATCH else 0
+		stays.append(waited / 60.0 / 8.0)
+	check("a shotgun leaves a quiet corner after %.1f s, and waits %.1f of 15 s where somebody is about" % stays, stays[0] < 8.0 and stays[1] > stays[0] + 2.0)
+	# Going in: the clever ones more often, and rather with a mate.
+	var rushes: Array[int] = []
+	for case: Array in [["easy", false], ["legend", false], ["legend", true]]:
+		squad.level = case[0]
+		var went: int = 0
+		for turn: int in 200:
+			if turn == 0:
+				_alone([b, mate] if case[1] else [b])
+				b.brain.fixed = "bulkhead"
+				mate.brain.fixed = "swiftlet"
+				b.brain.reborn()
+				mate.brain.reborn()
+				_put(b, scene.map.paths["warehouse"][20], scene.map.paths["warehouse"][30])
+				if case[1]:
+					_put(mate, scene.map.paths["warehouse"][16], scene.map.paths["warehouse"][30])
+				b.frozen = false
+				await frames(2)
+			b.brain._storm_asked = -9.0
+			b.brain._storms_until = -9.0
+			b.brain._spot = scene.map.paths["warehouse"][32]
+			went += 1 if b.brain._storm() else 0
+		rushes.append(went)
+	check("a shotgun goes in %d, %d and with a mate %d times of 200 (Easy, Legend, Legend)" % rushes, rushes[0] < rushes[1] * 0.7 and rushes[2] > rushes[1] * 1.2)
+	squad.level = "normal"
+	b.brain.fixed = GUNS[3]
+	mate.brain.fixed = GUNS[4]
+	_alone([])
+
 func _numbers() -> void:
 	var file: ConfigFile = ConfigFile.new()
 	var had: bool = file.load(Menu.FILE) == OK

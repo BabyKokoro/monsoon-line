@@ -16,6 +16,8 @@ var _rest: float = 0.0
 var _gun: Pickup = null          # the gun on the ground it is on its way to
 var _took: bool = false          # one better gun in a life is enough
 var _load_time: float = 1.0
+var _asked_at: Vector3 = Vector3.INF
+var _in_open: bool = false
 
 func _arm() -> void:
 	main = _choose_main()
@@ -40,6 +42,28 @@ func _arm() -> void:
 		# The bold ones like to dazzle, the careful ones like to hide.
 		var dice: float = rng.randf() + 0.35 * (0.5 - float(temper["care"]))
 		grenades.append("fogbank" if dice < 0.36 else ("parrot" if dice < 0.62 else "whiteout"))
+
+## Can he be seen from many sides here? Asked anew only after a step or two.
+func _exposed() -> bool:
+	if _asked_at.distance_to(body.global_position) > 1.2:
+		_asked_at = body.global_position
+		var space: PhysicsDirectSpaceState3D = body.get_world_3d().direct_space_state
+		var free: int = 0
+		for i: int in 8:
+			free += 1 if space.intersect_ray(Ray.make(eyes(), eyes() + Vector3(sin(TAU * i / 8.0), 0, cos(TAU * i / 8.0)) * 12.0)).is_empty() else 0
+		_in_open = free >= 3
+	return _in_open
+
+func _needs_load(share: float) -> bool:
+	return has_gun() and _loading <= 0.0 and rounds < int(data["magazine"]) * share and spare > 0
+
+## Nobody loads standing in the open: first behind something, seen from the place where they may be, and there the new magazine.
+## Returns true when he is on his way to such a place. Otherwise he loads now, and his feet go on.
+func _load_safely(danger: Vector3) -> bool:
+	if danger.is_finite() and _far_to(danger) < 32.0 and _exposed() and _clock - _covers_asked > 1.0 and _go_behind(danger, 0.0):
+		return true
+	_reload()
+	return false
 
 func _reload() -> void:
 	if not has_gun() or _loading > 0.0 or _drawing > 0.0 or rounds >= int(data["magazine"]) or spare <= 0:

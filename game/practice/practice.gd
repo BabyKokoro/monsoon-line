@@ -48,7 +48,7 @@ var page: WebPage = WebPage.new(self)
 func _ready() -> void:
 	Controls.ready()
 	Loadout.ready()
-	People.ready()
+	People.ready("ember" if Menu.stored("side", 0) == 1 else "reef")
 	map = SpiceDepot.new()
 	add_child(map)
 	camera = Camera3D.new()
@@ -71,6 +71,7 @@ func _ready() -> void:
 	radio = Radio.new(self)
 	crowd.gather()
 	weapons = Weapons.new()
+	weapons.team = People.side
 	weapons.effects = effects
 	weapons.player = player
 	weapons.camera = camera
@@ -474,8 +475,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if Controls.matches(event, "fire"):
 		weapons.trigger = event.pressed
 	elif Controls.matches(event, "aim"):
-		weapons.want_aim = event.pressed
-		if event.pressed and weapons.is_gun():
+		if weapons.aim_key(event.pressed):
 			sounds.own("aim", -12.0)
 	elif event.pressed:
 		if event is InputEventKey and (event as InputEventKey).physical_keycode == KEY_ESCAPE:
@@ -514,4 +514,6 @@ func haunt(to: int) -> void:
 	weapons.locked = to != Ghost.OFF
 	player.enabled = playing
 	ghost.set_state(to)
+	if to != Ghost.OFF:
+		ghost.carry(weapons.current)
 	hud.ghost = ghost.says()

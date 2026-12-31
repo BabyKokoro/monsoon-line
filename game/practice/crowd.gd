@@ -99,7 +99,7 @@ func watch() -> void:
 
 func gather() -> void:
 	var lanes: Array = scene.map.paths.keys()
-	# Up to five Terrorists against the player and up to four friends.
+	# Up to five against the player and up to four friends.
 	var foes: int = scene.rules.sizes().x
 	var friends: int = scene.rules.sizes().y
 	for i: int in 9:
@@ -111,7 +111,7 @@ func gather() -> void:
 		var line: PackedVector3Array = scene.map.paths[lanes[i % 3]]
 		t.nickname = NAMES[i]
 		# As fast as the player with the same gun. Every fourth one goes quietly, as with Shift.
-		var side: String = "ember" if i < 5 else "reef"
+		var side: String = People.side if i >= 5 else ("ember" if People.side == "reef" else "reef")
 		t.pace = Player.WALK if i % 4 == 3 else Player.RUN
 		var who: String = People.cast(side)[i % People.cast(side).size()]
 		t.character = who

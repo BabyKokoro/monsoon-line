@@ -174,15 +174,19 @@ func _tell() -> void:
 func forget_player() -> void:
 	gone(scene.me)
 
+## 1 for the team that starts in the west, the Counter Terrorists, and -1 for the one in the east.
+static func end_of(team: String) -> float:
+	return 1.0 if team == "reef" else -1.0
+
 ## Where a fallen bot comes back: on its own side of the map, away from enemies and out of their sight.
 func birthplace(team: String) -> Vector3:
 	var best: Vector3 = Vector3.ZERO
 	var most: float = -1e9
 	for name: String in scene.map.paths:
 		var line: PackedVector3Array = scene.map.paths[name]
-		for i: int in 4:
+		for i: int in 8:
 			var k: int = rng.randi_range(1, 14)
-			var at: Vector3 = nav.place(nav.nearest(line[k] if team == "reef" else line[line.size() - 1 - k]))
+			var at: Vector3 = nav.place(nav.nearest(line[k] if end_of(team) > 0.0 else line[line.size() - 1 - k]))
 			var score: float = rng.randf() * 4.0
 			for n: int in bots.size() + 1:
 				var who: int = scene.me if n == bots.size() else bots[n].body.number
@@ -194,7 +198,7 @@ func birthplace(team: String) -> Vector3:
 				else:
 					score -= maxf(0.0, 22.0 - far)
 					if far < 45.0 and scene.get_world_3d().direct_space_state.intersect_ray(Ray.make(head_of(who), at + Vector3.UP * 1.5)).is_empty():
-						score -= 14.0
+						score -= 34.0 if far < 32.0 else 14.0   # rather near somebody behind a wall than in front of his gun
 			if score > most:
 				most = score
 				best = at

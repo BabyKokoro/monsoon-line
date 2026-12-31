@@ -93,6 +93,7 @@ Sniper menjaga garis jauh dan shotgun menjaga sudut, tetapi ada juga tim yang ti
 1. **Kapten** memilih rencana setiap ronde menurut skor, senjata yang ada, dan hasil ronde sebelumnya.
 2. **Peran** membagi rencana: masuk lebih dulu, menyusul, memutar, menjaga garis jauh, pembawa C4, dan penjaga lokasi.
 3. **Otak bot** yang sudah ada menjalankan perannya, tetapi tetap menomorsatukan musuh di dekatnya.
+   CT yang memegang shotgun menjadi penjaga lokasi: ia menunggu di sudut yang akan didatangi musuh di sekitar A atau B, juga selama belum ada tanda musuh, dan menyerbu saat lokasi harus direbut kembali (keputusan 212).
 4. **Ingatan** mencatat kebiasaan lawan, termasuk pemain: lokasi yang sering dipilih, tempat menunggu, dan kecepatan menyerbu.
 
 Kapten hanya tahu apa yang dilihat, didengar, atau dilaporkan timnya. Tidak ada informasi curang.
