@@ -23,6 +23,8 @@ Tes bot: `godot --headless --fixed-fps 60 --path game -s res://tests/bot_test.gd
 
 Tes jari memastikan telunjuk ada di pelatuk, tidak ada jari di dalam senjata, dan jari kedua tangan pada pistol saling menempel tanpa menembus. Tes duel memeriksa kapan bot membidik, jarak waktu quick shot, dan apakah bot terus bergerak tanpa pola.
 
+Tes otak bot: `godot --headless --fixed-fps 60 --path game -s res://tests/brain_test.gd`. Tes ini memastikan peta dugaan mulai dari markas lawan, menyebar tidak lebih cepat dari orang berlari, mencoret tempat yang kosong, dan tidak pernah memakai posisi asli. Tes ini juga memeriksa laras di tepi tempat musuh akan muncul, tidak menoleh ke belakang di markas, ingatan tentang penembak, lemparan bersama, tiga serbuan shotgun, langkah selama pompa ditarik, dan tujuan dari aturan mode.
+
 Tes keadaan memastikan bot tidak menunggu sambil melihat ke laut, mengisi peluru di balik benda atau sambil bergerak, meninggalkan sudut yang sepi, dan lebih sering menyerbu bila cerdik dan ditemani rekan. Tes pemain memeriksa tombol bidik, jarak lemparan, senjata di ghost mode, sepatu dan lutut saat jongkok, serta bermain sebagai CT dan T.
 
 Tes kecerdasan bot (`_minds`) memeriksa jarak dengar yang sama dengan pemain di sekitar 100 tempat, lebar pandangan, insting, laporan dari pemain, tempat isi ulang, rencana yang tetap, quick shot, lompatan, dan trade kill. Tes suara memeriksa langkah kaki lewat tiruan speaker kecil (tanpa nada di bawah 300 Hz).

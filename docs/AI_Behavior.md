@@ -1,11 +1,15 @@
 # AI Behavior: Monsoon Line
 
-Status: versi 0.4. Bagian 2, 3, 4a (semua benda lempar), 4b, dan 5 sudah berjalan di Training (`game/bots/`). Bagian 6 sudah berjalan, bagian 7 menyusul.
+Status: versi 0.5 (PR 34, otak tanpa patroli). Bagian 2, 3, 4a (semua benda lempar), 4b, dan 5 sudah berjalan di Training (`game/bots/`). Bagian 6 sudah berjalan, bagian 7 menyusul.
 
 | File | Isi |
 |---|---|
 | `bot_squad.gd` | Siapa terlihat oleh siapa, suara, laporan rekan, granat di dekatnya, jalannya peluru, tempat hidup kembali |
 | `bot.gd` | Ingatan, keputusan, langkah, bidikan, dan lemparan satu bot |
+| `bot_plan.gd` | Apa yang dikerjakan saat tidak ada musuh di depan mata: rencana, jalan, menunggu, berjaga, dan ingatan tentang penembaknya |
+| `bot_guess.gd` | Peta dugaan satu tim: di mana lawan mungkin berada |
+| `bot_map.gd` | 238 tempat di map: jaraknya, mana yang saling terlihat, dan tepi tempat orang muncul. Datanya `assets/ground.json` |
+| `bot_throws.gd`, `bot_plays.gd` | Lemparan satu bot, dan lemparan satu tim yang direncanakan bersama |
 | `bot_nav.gd` | Peta jalan setengah meter per kotak untuk lantai dasar dan loteng, rute, tempat berlindung, dan tempat berjaga |
 | `bot_arms.gd` | Lengan, dada, dan kepala: senjata terangkat, membidik, tuas dan pompa, mengisi peluru, melempar |
 | `bot_duel.gd` | Dengan musuh di depan mata: kapan memakai pembidik, langkah menyamping, kerja dari sudut, cara shotgun mendekat dan sniper keluar dari garis tembak |
@@ -60,9 +64,58 @@ Smoke menutup mata, juga mata rekan. Orang di dalam atau di balik smoke tidak te
 
 Bot menyimpan lokasi terakhir musuh beserta tingkat keyakinan yang menurun seiring waktu. Setelah keyakinan habis, bot berhenti mencari.
 
+### Peta dugaan
+
+Setiap tim punya satu peta dugaan yang dipakai bersama.
+
+- Lawan dianggap mulai dari markasnya, lalu menyebar paling cepat secepat orang berlari.
+- Tempat yang sedang dilihat seorang rekan dan ternyata kosong dicoret.
+- Suara, tembakan, kilat laras, dan laporan rekan menaikkan dugaan di tempat itu.
+- Lawan yang tumbang tidak dicari. Setelah waktunya hidup lagi, ia dianggap mulai dari markasnya.
+- Posisi asli lawan tidak pernah masuk ke peta ini. Tes memindahkan lawan tanpa suara dan memastikan petanya tetap sama.
+
+### Ingatan dari kehidupan sebelumnya
+
+Bot yang tertembak ingat dari mana tembakannya datang, paling lama 60 detik. Ia menghindari jalan yang terlihat dari sana dan datang dari sisi lain. Ingatan itu hilang setelah penembaknya tumbang atau setelah tempatnya diperiksa dan kosong. Ia tidak diberi tahu bila penembaknya sudah pindah.
+
 ## 4. Keputusan
 
 Beberapa kali per detik bot menilai pilihan: menyerang, berlindung, memutar, menahan posisi, menolong rekan, melempar utilitas, atau mengisi peluru. Kepribadian mengubah bobotnya.
+
+### Rencana saat tidak ada musuh di depan mata
+
+Tidak ada jalur patroli. Bot melihat peta dugaan timnya dan memilih yang paling membantu:
+
+| Rencana | Isi |
+|---|---|
+| Menyerang | Ke tempat yang melihat lawan dari jarak yang cocok dengan senjatanya |
+| Memutar | Sama, tetapi lewat jalan yang jarang terlihat atau belum dipakai rekan |
+| Menunggu | Beberapa detik di sudut yang akan dilewati lawan |
+| Tempat penting | Disebutkan oleh mode permainan, nanti dipakai untuk lokasi bom dan C4 |
+
+- Dua rekan ke tempat yang sama itu baik, tiga terlalu banyak. Yang lain memilih sasaran atau sisi lain.
+- Keberanian datang dari mode (`MatchRules.orders()`), sifat bot, HP, dan jumlah rekan di dekatnya dibanding dugaan lawan. Tim yang tertinggal lebih berani, tim yang unggul di akhir waktu lebih hati-hati.
+
+### Hasil pengukuran kesulitan
+
+Pemain buatan yang selalu bermain sama melawan bot, 40 sampai 90 menit permainan per tingkat (`tools/dev/shots/match.gd`). Angkanya adalah kill pemain dibagi kematiannya.
+
+| Tingkat | PR 33 | PR 34 |
+|---|---|---|
+| Normal | 1,99 | 1,27 |
+| Hard | 1,14 | 0,73 |
+| Expert | 0,89 | 0,55 |
+| Legend | 0,63 | 0,40 |
+
+Angka ini naik turun sekitar 20% dari satu pengukuran ke pengukuran berikutnya, dan pemain buatan tidak menghindari granat.
+
+### Arah mata dan laras
+
+- Laras selalu searah pandangan. Saat tidak ada musuh yang terlihat, bot membidik tepi tempat lawan akan muncul, setinggi kepala, bukan benda di depannya. Sesekali ia memeriksa tepi lain.
+- Mata tetap di tempat yang baru terdengar selama 3 detik, dan pada sesuatu yang bergerak di tepi pandangan sampai ia tahu siapa itu.
+- Bot yang kena tembak langsung menoleh ke arah datangnya peluru.
+- Mendengar langkah mendekat dalam 15 m, bot yang cerdik berhenti 1 sampai 2 detik dengan laras di tepi itu.
+- Di markas sendiri bot tidak menoleh ke belakang tanpa tanda.
 
 | Kepribadian | Kecenderungan |
 |---|---|
@@ -76,13 +129,13 @@ Beberapa kali per detik bot menilai pilihan: menyerang, berlindung, memutar, men
 - Bot menembak sambil melangkah: menyamping, mendekat, atau mundur. Satu langkah menyambung ke langkah berikutnya, panjangnya tidak sama, dan arahnya tidak selalu berganti. Yang berhenti hanya sniper dan orang yang menembak pendek dari jauh.
 - Makin tinggi kecerdikannya, makin jarang bot berhenti untuk berpikir: mudah sekitar separuh langkah, legend 1 dari 20.
 - Peek & shot: bila ada tempat satu langkah di samping yang tidak terlihat musuh, bot bekerja dari sana. Ia keluar, menembak, masuk lagi, dan mengisi peluru di dalam. Tempat keluarnya selalu sedikit berbeda. Bot yang cerdik kadang hanya memperlihatkan bahu untuk memancing tembakan.
-- Quick shot: bot berganti ke pistol lalu kembali, sehingga tembakan berikutnya datang setelah 0,60 detik. Itu secepat yang bisa dilakukan pemain, tidak pernah lebih cepat. Dengan Remington 870 dilakukan mulai Normal (20% tembakan, Hard 57%, Expert 77%, Legend 97%). Dengan Remington 700 hanya mulai Hard (9%, Expert 59%, Legend 96%).
+- Quick shot: bot berganti ke pistol lalu kembali, sehingga tembakan berikutnya datang setelah 0,60 detik. Itu secepat yang bisa dilakukan pemain, tidak pernah lebih cepat. Dengan Remington 870 dilakukan mulai Normal (21% tembakan, Hard 53%, Expert 81%, Legend 97%). Dengan Remington 700 hanya mulai Hard (10%, Expert 72%, Legend 96%).
 - Tembakan sambil melompat: bot shotgun yang sedang menyerbu kadang melompat di 5 m terakhir, makin sering makin tinggi pangkatnya. Tinggi, lama, dan sebaran tembakannya sama dengan pemain.
 - Trade kill: saat rekan tumbang dalam 15 m, dua rekan terdekat langsung mengejar penembaknya. Peluangnya 24% untuk Easy sampai 95% untuk Legend.
 - Crossfire: bila rekan sudah berhadapan dengan musuh di satu tempat, bot memilih jalan yang mendatanginya dari sisi lain.
 - Mendekat diam-diam: karena langkah lari terdengar 25 m, bot yang cerdik sering berjalan tanpa suara di 24 m terakhir.
 - Rekan yang berada dalam 4 m saling menjauh. Kalau ada yang sudah maju ke satu tempat, yang lain memutar atau menunggu sebentar.
-- Map dibagi menjadi empat wilayah: gudang, halaman, dermaga, dan loteng. Setiap bot memegang satu wilayah selama 18 sampai 34 detik, dan lebih suka wilayah yang belum dijaga rekan. Semua jenis senjata bisa naik ke loteng.
+- Bot yang pelurunya siap tidak lari jauh membelakangi musuh. Tempat berlindung harus dalam 4 m, kalau tidak ia bertarung sambil bergerak.
 - Tujuan tidak pernah lebih penting daripada musuh di dekatnya. Suara, laporan, atau gerakan dalam jarak sekitar 16 sampai 24 m (bergantung kesabarannya) membuat bot berhenti dan mengurusnya dulu. Kabar dari jauh diserahkan kepada rekan yang lebih dekat.
 - Sambil berjalan, mata melihat ke depan, ke satu sisi, lalu ke depan lagi, dan setiap pandangan ditahan sejenak. Bot hanya melihat ke arah yang ada lantainya, tidak ke laut, dan tidak menoleh ke belakang untuk suara yang sudah lama. Orang yang berlari di sampingnya ia ketahui dari langkahnya.
 - Mengisi peluru: bot yang terlihat dari banyak arah pergi dulu ke sudut atau dinding yang hanya punya sedikit jalan masuk, tidak terlihat oleh semua musuh yang ia ketahui, dan tidak melewati mereka. Di sana ia membelakangi dinding dan menghadap jalan masuknya. Tanpa tempat seperti itu ia mengisi sambil terus bergerak, dengan muka ke arah musuh.
@@ -91,7 +144,7 @@ Beberapa kali per detik bot menilai pilihan: menyerang, berlindung, memutar, men
 - Satu rencana pada satu waktu: tujuan lain harus jelas lebih baik (setara 14 m lebih dekat) sebelum bot meninggalkan yang sedang ia kerjakan.
 - Jalan terlindung: bot yang cerdik memilih jalan yang jarang terlihat bila tidak lebih dari 35% lebih panjang, dan melihat ke dua sisi sebelum melangkah ke tempat terbuka.
 - Bot shotgun yang ditembaki dari jauh mundur satu langkah ke balik benda dan mendekat dari sana, bila bendanya dalam 3,5 m.
-- Di jalurnya bot terus maju dan berbalik di ujungnya. Badan berputar paling cepat 6,5 radian per detik.
+- Badan berputar paling cepat 6,5 radian per detik.
 - Gerak bot sama dengan player: lari, jalan pelan (Shift), jongkok, menyamping 90%, dan percepatan 52. Tidak ada langkah khusus di tanjakan loteng.
 
 ### Setiap senjata punya caranya
@@ -99,10 +152,16 @@ Beberapa kali per detik bot menilai pilihan: menyerang, berlindung, memutar, men
 | Senjata | Cara |
 |---|---|
 | Sniper | Memilih satu dari 30 tempat berjaga (4 di loteng), membidik lewat scope ke tempat orang biasa keluar dari balik benda, dan menembak siapa pun yang lewat. Setelah menembak ia keluar dari scope dan bergeser ke balik benda selama tuas ditarik. Ia pindah setelah 12 sampai 24 detik, setelah kena tembak, atau setelah posisinya ketahuan |
-| Shotgun | Menyusuri dinding dan gudang supaya tidak terlihat dari jauh, dan baru menembak setelah pola pelurunya tepat di badan. Ia menunggu di sudut hanya selama ada tanda musuh dalam 30 m, dan pergi setelah 3,5 sampai 6 detik yang sepi. Ia juga menyerbu lewat jalan sempit, lebih sering bila ada rekan dalam 9 m, dan melempar flash dulu bila punya. Makin cerdik botnya, makin tepat ia memilih waktunya. Di loteng ia menunggu di samping ujung tanjakan. Musuh yang lebih jauh dari 14 m dihadapi dengan Glock |
+| Shotgun | Menyusuri dinding dan gudang supaya tidak terlihat dari jauh, dan baru menembak setelah pola pelurunya tepat di badan. Ia menunggu di sudut hanya selama ada tanda musuh dalam 30 m, dan pergi setelah 3,5 sampai 6 detik yang sepi. Ia lebih sering mendatangi daripada menunggu, dan menyerbu lewat jalan sempit di balik lemparannya sendiri (lihat di bawah). Setelah menembak ia melangkah ke balik benda terdekat selama pompa ditarik dan keluar lagi di sisi lain, atau melangkah jauh ke samping bila tidak ada benda. Di loteng ia menunggu di samping ujung tanjakan. Musuh yang lebih jauh dari 14 m dihadapi dengan Glock |
 | Rifle dan SMG | Bertarung di jaraknya, sambil bergerak |
 | Pistol | Saat magazen habis dan musuh dalam 24 m, saat sniper didekati, atau saat shotgun tidak menjangkau |
 | Pisau | Saat musuh dekat dan membelakangi, atau saat semua peluru habis |
+
+Tiga cara shotgun menyerbu:
+
+1. Flash dilempar, bot menunggu di balik sudut terakhir, lalu masuk begitu flash meledak.
+2. M67 dilempar, lalu bot masuk begitu meledak.
+3. Smoke dilempar beberapa langkah di depan lawan. Bot masuk ke dalamnya, menunggu di dekat tepinya 6 sampai 9 detik, keluar sebentar di sisi yang berbeda-beda, dan menerkam yang ada dalam 10 m.
 
 Tempat berjaga dihitung dari map oleh `tools/dev/nav_trim.gd`, bukan ditulis tangan.
 
@@ -123,7 +182,22 @@ Bot tidak perlu melihat musuh untuk melempar. Cukup ada alasan, misalnya mau mas
 | Medkit (nanti) | Bisa dipakai untuk rekan |
 
 - Titik jatuh dihitung dulu dengan lengkung lemparan yang sama seperti pemain. Pangkat tinggi lebih tepat.
-- Jumlahnya terbatas, jadi bot memilih waktu dan tidak melempar di setiap sudut.
+- Bekal setiap bot sama dengan pemain: satu M67 dan satu benda lain. Shotgun hanya membawa flash atau smoke.
+- Lemparan hanya direncanakan bila lengkungnya benar-benar sampai: ke tempat musuh, atau ke bukaan di depannya.
+
+### Lemparan bersama
+
+Jeda 5 detik per tim dihapus. Dua sampai empat bot dalam 27 m bisa memakai satu rencana, makin sering makin tinggi pangkatnya:
+
+| Rencana | Isi |
+|---|---|
+| Smoke lalu flash | Smoke menutup pandangan, 1,5 detik kemudian flash, lalu masuk bersama |
+| Dari dua sisi | Dua atau tiga M67 dilempar pada saat yang sama dari arah berbeda |
+| Flash lalu M67 | M67 meledak selagi lawan masih buta |
+| Berurutan | M67 menyusul setiap 1,1 detik |
+| Flash lalu masuk | Satu flash, semua masuk begitu meledak |
+
+Tanpa rencana, tidak ada smoke kedua dalam 9 m selama 12 detik, M67 kedua dalam 7 m selama 2,8 detik, atau flash kedua dalam 14 m selama 2,5 detik.
 
 Menghadapi lemparan lawan:
 
@@ -147,11 +221,14 @@ Bot tidak berdiri diam. Urutannya:
 ## 5. Menembak seperti manusia
 
 - Waktu reaksi awal: mudah 420 ms, normal 300 ms, sulit 220 ms, expert 180 ms, legend 155 ms, dengan variasi.
+- Musuh yang memang diduga ada di sana dikenali lebih cepat, hanya bila bot sedang melihat ke arah itu: 40% mulai Normal, sekitar 15% untuk Easy.
+- Orang di tepi pandangan dikenali lebih lambat, dan begitu bot menatapnya lurus keterlambatan itu hilang.
+- Di atas 11 m, rifle dan SMG mengangkat pembidik dulu sebelum tembakan pertama, kecuali sedang ditembaki.
 - Bidikan bergerak ke sasaran, melewatinya sedikit, lalu dikoreksi.
 - Bot memakai model recoil yang sama. Kontrol recoil: mudah 0,25, normal 0,50, sulit 0,75, expert 0,86, legend 0,94.
 - Pada jarak jauh bot menembak pendek. Saat panik, bot cenderung menahan pelatuk.
 - Tangan bot ikut arah lari sasaran, lalu tertipu sebentar setiap kali arah itu berganti. Itu sebabnya orang yang bergerak ke kiri dan kanan lebih sulit kena.
-- Kecerdikan (`wits`): mudah 0,05, normal 0,35, sulit 0,7, expert 0,86, legend 1. Makin tinggi, makin sering bot berhenti dulu untuk menembak, memutar lewat jalur lain, menyerbu orang yang mengisi peluru, dan memeriksa tempat musuh biasa menembak.
+- Kecerdikan (`wits`): mudah 0,15, normal 0,60, sulit 0,82, expert 0,94, legend 1 (dinaikkan di PR 34). Makin tinggi, makin sering bot berhenti dulu untuk menembak, memutar lewat jalur lain, menyerbu orang yang mengisi peluru, dan memeriksa tempat musuh biasa menembak.
 - Bot tidak berjaga dua kali berturut-turut di titik yang sama, dan tidak berjaga di dalam markasnya sendiri.
 - Bot menembak melewati rekan, karena pelurunya menembus rekan. Ia menahan tembakan bila rekan tepat di depan larasnya (1,4 m). Bot sniper selalu menunggu garisnya kosong.
 - Kesulitan tidak mengubah kesehatan atau kerusakan.
@@ -196,6 +273,6 @@ Bot memiliki pangkat, Points, title, senjata, clan, jadwal online, dan pendapat 
 
 ## 8. Batas beban
 
-Terukur di mesin pengembangan: sekitar 1,85 ms per frame untuk sembilan bot beserta animasinya (sebelum PR 33 1,70 ms, diukur dengan cara yang sama). Laptop acuan belum diukur.
+Terukur di mesin pengembangan: sekitar 1,85 ms per frame untuk sembilan bot beserta animasinya (PR 33). Tes bot PR 34 mencatat 0,94 ms untuk seluruh pikiran bot, dan 2,38 ms pada 5% frame terberat. Laptop acuan belum diukur.
 
 Perangkat acuan hanya memiliki 2 inti CPU. Penglihatan dihitung bergiliran, paling banyak 3 bot per frame. Sasaran waktu untuk seluruh AI adalah di bawah 3 ms per frame.

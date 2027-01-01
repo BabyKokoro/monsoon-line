@@ -154,13 +154,14 @@ func _people() -> void:
 			for b: int in range(a + 1, scene.targets.size()):
 				var gap: Vector3 = t.position - scene.targets[b].position
 				closest = minf(closest, Vector2(gap.x, gap.z).length())
-		var w: PracticeTarget = scene.targets[1]
-		for s: String in ["_l", "_r"]:
-			var u: float = fposmod(w._phase + (0.0 if s == "_l" else 0.5), 1.0)
-			var f: Vector3 = w.skeleton.to_global(w.skeleton.get_bone_global_pose(w.skeleton.find_bone("ball" + s)).origin)
-			if last.has(s) and u > 0.10 and u < PerfWalker.planted(w._v) - 0.02 and last[s][1] < u and last[s][1] > 0.09:
-				slides.append(Vector2(f.x - last[s][0].x, f.z - last[s][0].z).length() * 60.0)
-			last[s] = [f, u]
+		for w: PracticeTarget in scene.targets:   # all of them: one alone may just have much dodging to do
+			for s: String in ["_l", "_r"]:
+				var u: float = fposmod(w._phase + (0.0 if s == "_l" else 0.5), 1.0)
+				var f: Vector3 = w.skeleton.to_global(w.skeleton.get_bone_global_pose(w.skeleton.find_bone("ball" + s)).origin)
+				var key: String = str(w.number) + s
+				if last.has(key) and u > 0.10 and u < PerfWalker.planted(w._v) - 0.02 and last[key][1] < u and last[key][1] > 0.09:
+					slides.append(Vector2(f.x - last[key][0].x, f.z - last[key][0].z).length() * 60.0)
+				last[key] = [f, u]
 	check("nobody walks into anybody in 25 s (closest %.2f m)" % closest, closest > 0.58)
 	slides.sort()
 	var usual: float = slides[slides.size() / 2]

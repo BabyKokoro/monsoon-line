@@ -48,6 +48,7 @@ func sizes() -> Vector2i:
 ## Both sides begin at their own end of the map.
 func line_up() -> void:
 	scene.squad.forget_player()
+	scene.squad.begin()
 	scene.spare()
 	for t: PracticeTarget in scene.targets:
 		t.fresh = Hud.BADGE_STAYS   # also for those who only stand or walk
@@ -56,6 +57,25 @@ func line_up() -> void:
 			t.face(atan2(BotSquad.way_out(t.position).x, BotSquad.way_out(t.position).z))
 			t.brain.reborn()
 			t.spare()
+
+## What counts for a side now, for the bots. bold: 0 waits for them, 1 runs at them. places: where it pays to be besides where the others are,
+## each {at, worth, why}. In training only kills count. Bomb will name the two sites here, and for the Terrorists the C4 on the ground, for the
+## Counter Terrorists the C4 that ticks.
+func orders(team: String) -> Dictionary:
+	var ours: int = 0
+	var theirs: int = 0
+	for p: Dictionary in scene.score.people:
+		if p["team"] == team:
+			ours += int(p["kills"])
+		else:
+			theirs += int(p["kills"])
+	return {"bold": boldness(ours - theirs, INF), "places": []}
+
+## Behind, they take more risks, and most of all when time runs out. Ahead near the end they let the others come. lead: kills more than the
+## others. left: seconds, INF when there is no end.
+static func boldness(lead: int, left: float) -> float:
+	var hurry: float = 1.0 - clampf(left / 150.0, 0.0, 1.0)
+	return clampf(0.60 - clampf(lead * 0.02, -0.15, 0.15) - clampf(lead * 0.10, -1.0, 1.0) * 0.35 * hurry, 0.1, 1.0)
 
 ## May the player leave his own body now? In training whenever he lives. A real mode says so itself, for whoever has gone down.
 func may_haunt() -> bool:

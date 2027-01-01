@@ -2,7 +2,7 @@
 
 Ditetapkan pemilik proyek, 1 Januari 2027. Prinsipnya: **perilaku dan tampilan bot sama dengan player.** Bot memakai tubuh, kecepatan, senjata, dan aturan yang sama. Yang berbeda hanya siapa yang memberi perintah.
 
-Status: PR 33 selesai dikerjakan, menunggu uji main dan merge.
+Status: PR 33 selesai, diuji, dan sudah di-merge (1 Januari 2027). PR 34 selesai dikerjakan dan menunggu uji main.
 
 ## PR 33: bug dan kesamaan dengan player
 
@@ -35,8 +35,10 @@ Status: PR 33 selesai dikerjakan, menunggu uji main dan merge.
    - Pola: sendiri, berurutan, serentak dari arah berbeda, atau kombinasi smoke, flash, lalu masuk bersama.
    - Rekan diberi tahu supaya tidak ikut buta, dan tidak ada lemparan ganda tanpa rencana.
    - Pangkat tinggi lebih sering memakai pola tim.
-8. Shotgun lebih jago strafing shot: keluar, tembak, bergeser atau sembunyi selama memompa, lalu keluar dari sisi lain.
-9. Kesulitan diukur ulang. Kesulitan PR 32 sudah pas, jadi tidak boleh jauh berubah: player yang bergerak 14 m di depan satu bot bertahan sekitar 6 detik melawan Normal dan 3 detik melawan Expert.
+8. Shotgun dimaksimalkan.
+   - Strafing shot: keluar, tembak, bergeser atau sembunyi selama memompa, lalu keluar dari sisi lain.
+   - Menyerbu dengan pembuka (permintaan setelah uji main PR 33): lempar flash lalu langsung terjang, lempar M67 lalu terjang, atau lempar smoke, masuk ke dalam asapnya, dan menunggu kesempatan menembak dari sana.
+9. Kesulitan dinaikkan. Setelah uji main PR 33 pemilik proyek menilai bot kurang menantang. Kenaikannya datang dari cara main: tempat, waktu, granat, dan kerja sama. Waktu reaksi dan kontrol recoil tetap (keputusan 233). Diukur dengan player buatan yang mainnya selalu sama, melawan versi lama dan baru.
 
 ## PR 35: tampilan dan suara
 
