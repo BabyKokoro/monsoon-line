@@ -219,6 +219,7 @@ func _put(t: PracticeTarget, at: Vector3, towards: Vector3) -> void:
 func _looks_at(t: PracticeTarget, at: Vector3, seconds: float = 4.0) -> void:
 	t.brain._face = at + Vector3.UP * 1.5
 	t.brain._face_until = t.brain._clock + seconds
+	t.brain._stopped_until = t.brain._clock + seconds   # also when somebody stands exactly there
 
 func _player(at: Vector3) -> void:
 	scene.respawn()

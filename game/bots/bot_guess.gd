@@ -150,7 +150,7 @@ func tick(delta: float) -> void:
 	if _sum_in <= 0.0:
 		_sum_in = 0.2
 		_add_up()
-	_weigh(3)
+	_weigh(2)
 
 func _walk(n: int, time: float) -> void:
 	if squad.clock - float(_last.get(n, -9.0)) < 0.35:

@@ -111,13 +111,13 @@ func _make_plan() -> void:
 			marks.append([h[0], minf(1.5, g.near(h[0], 8.0)), "them"])
 	for p: Dictionary in orders["places"]:
 		marks.append([ground.of(p["at"]), float(p["worth"]), "place"])
+	if rng.randf() < 0.45 and marks.all(func(m: Array) -> bool: return m[2] == "them") and _go_up(here, marks):
+		return
 	# A moment of patience instead: where he can see the ways they would come, and only few can see him.
 	if rng.randf() < (0.10 + 0.55 * float(temper["patience"])) * (1.25 - bold) and marks.all(func(m: Array) -> bool: return m[2] == "them") and _wait_near(here, marks):
 		return
 	if Items.weapon(main)["class"] in ["Rifle", "SMG"] and rng.randf() < 0.03 + 0.17 * float(temper["patience"]) * (1.2 - bold):
 		_guards = true       # for a while he does what a marksman does
-		return
-	if rng.randf() < 0.35 and marks.all(func(m: Array) -> bool: return m[2] == "them") and _go_up(here, marks):
 		return
 	var best: float = -1e9
 	var found: Dictionary = {}
@@ -185,11 +185,11 @@ func _taken(place: int) -> bool:
 				return true
 	return false
 
-## Up to the loft, when nobody of them is there: from its windows and ramps one sees them from above, and it is a way round as well.
+## Up to the loft, when none of them is there but perhaps the marksman: from its windows and ramps one sees them from above, and it is a way round as well.
 func _go_up(here: int, marks: Array[Array]) -> bool:
 	var ground: BotMap = squad.ground
 	for b: Bot in squad.bots:
-		if b != self and b.body.team == body.team and b.body.down < 0.0 and (squad.nav.is_up(b.body.global_position) or (not b.plan.is_empty() and b.plan["at"].y > 2.4)):
+		if b != self and b.body.team == body.team and b.body.down < 0.0 and not b._is("Sniper") and (squad.nav.is_up(b.body.global_position) or (not b.plan.is_empty() and b.plan["at"].y > 2.4)):
 			return false
 	var best: float = -1e9
 	var found: int = -1

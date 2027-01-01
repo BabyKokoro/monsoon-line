@@ -66,6 +66,7 @@ func begin() -> void:
 		plays.forget()
 
 ## Who of a team looks where, now: [place, eyes, which way]. Once in a picture.
+var _side_turn: bool = false
 var _lookouts: Dictionary = {}
 var _asked: float = -1.0
 func lookouts(team: String) -> Array:
@@ -129,8 +130,9 @@ func tick(delta: float) -> void:
 	if not awake:
 		return
 	_tell()
-	for team: String in guess:
-		guess[team].tick(delta)
+	# One side in one picture, the other in the next.
+	_side_turn = not _side_turn
+	guess["ember" if _side_turn else "reef"].tick(delta * 2.0)
 	plays.tick()
 	var tried: int = 0
 	while looks < LOOKS and tried < _pairs.size():
