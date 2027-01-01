@@ -45,7 +45,7 @@ Tembakan berikutnya tidak otomatis kena. Arah peluru ditentukan oleh dua hal ter
 | Senjata | Urutan | Peluru bertambah saat |
 |---|---|---|
 | AKM, MP5, Glock 17 | Lepas magazen, pasang yang baru, tarik kokang | Magazen baru terpasang, 60% dari waktu isi ulang |
-| Remington 700 | Lepas magazen, pasang yang baru, gerakkan bolt | Sama. Bolt juga bergerak setelah setiap tembakan |
+| Remington 700 | Lepas magazen, pasang yang baru, gerakkan bolt | Sama. Bolt juga bergerak setelah setiap tembakan: 0,10 detik setelah menembak mata keluar dari scope, tangan menarik bolt, dan pada 1,06 detik kembali ke scope dengan sendirinya. Batal bila scope dimatikan atau senjata diganti |
 | Remington 870 | Peluru dimasukkan satu per satu, lalu dipompa | Setiap peluru masuk. Boleh menembak sebelum penuh |
 
 Mengganti senjata membatalkan isi ulang. Magazen yang kosong diisi ulang sendiri setelah 0,3 detik, selama masih ada cadangan.

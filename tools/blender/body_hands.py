@@ -65,8 +65,7 @@ FLAT=dict(pad=True,thumb0=(0,0,8,8))
 THUMB=dict(
  ironhorn=[dict(thumb_to=(.0185,y,z),thumb_along=(-.1,-1,-.15),**FLAT) for y in(-.004,.010) for z in(-.012,-.022)],
  swiftlet=[dict(thumb_to=(.0185,y,z),thumb_along=(-.1,-1,-.15),**FLAT) for y in(-.004,.010) for z in(-.006,-.016)],
- heron=[dict(thumb_to=(x,y,z),thumb_along=(.8,-.5,-.1),**FLAT) for x in(.004,.014) for y in(.095,.110) for z in(.054,.062)]+[dict(thumb_to=(-.022,.050,.022),thumb_along=(0,-.95,.25),**FLAT)],
- bulkhead=[dict(thumb_to=(.016,.085,.046),thumb_along=(.75,-.2,-.65),**FLAT)],
+ **{k:[dict(thumb_to=(x,y,z),thumb_along=(.8,-.5,-.1),**FLAT) for x in(.004,.014) for y in(.095,.110) for z in(.054,.062)]+[dict(thumb_to=(-.022,.050,.022),thumb_along=(0,-.95,.25),**FLAT)] for k in('bulkhead','heron')},
  tern=[{}])
 MORE={('swiftlet','fore'):dict(thumb_to=(.0225,-.275,.052),thumb_along=(0,-1,.15),**FLAT)}      # below the charging handle
 BACK=dict(swiftlet=.004)      # metres that the left hand lies further back

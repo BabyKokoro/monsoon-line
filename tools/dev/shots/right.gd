@@ -27,7 +27,7 @@ func go() -> void:
 		t.hold(id); t.brain.data = Items.weapon(id)
 		var all: Array = [["level", -1.0], ["sights", -1.0]]
 		if id == "heron":
-			for b: float in [0.22, 0.35, 0.46, 0.53, 0.68, 0.84, 1.02, 1.15]: all.append(["bolt%.2f" % b, b])
+			for b: float in [0.12, 0.18, 0.24, 0.35, 0.46, 0.68, 0.84, 1.02, 1.15, 1.22]: all.append(["bolt%.2f" % b, b])
 		for pose: Array in all:
 			for i: int in 60:
 				t.brain.yaw = 0.0; t.brain.pitch = 0.0; t.brain.wish = Vector3.ZERO

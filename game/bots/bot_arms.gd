@@ -28,8 +28,9 @@ const STAB_TO: Array[Vector3] = [Vector3(-0.26, -0.04, 0.96), Vector3(0.02, 0.02
 const BLADE: float = 0.85        # radians that the blade leans ahead in the fist while it cuts: held upright it would only be shown
 const SWAP: float = 4.0          # a quarter of a second from one weapon to the grip of another
 const TURN: float = 9.0
-const HEAD_UP: float = 0.55     # how far the head comes up from the stock when the gun is level without the sights
+const HEAD_UP: float = 0.78     # how far the head comes up from the stock when the gun is level without the sights
 const PULL: float = 0.075        # metres that the bolt of the sniper rifle travels
+const ASIDE: Vector3 = Vector3(0.075, -0.035, -0.02)   # where the hand passes on its way to the knob and back: right, up, back
 const PUMP: float = 0.085        # and the pump of the shotgun
 const PALM: float = 1.45
 
@@ -171,7 +172,7 @@ func tick(delta: float) -> void:
 	_turn = lerpf(_turn, Shoulder.turned(id, seat * _stands), 1.0 - exp(-delta * TURN))
 	if bolting >= 0.0:
 		bolting += delta
-		if bolting > (1.28 if id == "heron" else 0.7) or loading >= 0.0:
+		if bolting > (1.36 if id == "heron" else 0.7) or loading >= 0.0:
 			bolting = -1.0
 			who.gun.transform = _lies
 			_shut()
@@ -388,7 +389,8 @@ func _shut() -> void:
 ## where it is, at the shoulder and in the left hand.
 func _work_bolt() -> void:
 	_on = ""
-	var there: float = smoothstep(0.10, 0.34, bolting) * (1.0 - smoothstep(1.03, 1.27, bolting))
+	var out: float = smoothstep(0.05, 0.24, bolting) * (1.0 - smoothstep(1.14, 1.34, bolting))
+	var there: float = smoothstep(0.17, 0.36, bolting) * (1.0 - smoothstep(1.02, 1.21, bolting))
 	var lift: float = smoothstep(0.36, 0.46, bolting) * (1.0 - smoothstep(0.92, 1.02, bolting))
 	var back: float = smoothstep(0.46, 0.60, bolting) * (1.0 - smoothstep(0.76, 0.92, bolting))
 	var hand: int = who.skeleton.find_bone("hand_r")
@@ -396,11 +398,12 @@ func _work_bolt() -> void:
 	var m: Dictionary = Hold.meta(id)
 	var knob: Vector3 = Weapons._vec(m["bolt"])
 	var up: Vector3 = Weapons.bolt_place(m, 1.0, 0.0) * knob - knob
-	_slide("r", _pose(id, _step(), {"r": ["bolt", Vector3.ZERO]}), there)
+	_slide("r", _pose(id, _step(), {"r": ["knob", ASIDE]}), out)   # round the knob, not through it
+	_slide("r", _pose(id, _step(), {"r": ["knob", Vector3.ZERO]}), there)
 	if lift > 0.0:
-		_slide("r", _pose(id, _step(), {"r": ["bolt", up]}), there * lift)
+		_slide("r", _pose(id, _step(), {"r": ["knob", up]}), there * lift)
 	if back > 0.0:
-		_slide("r", _pose(id, _step(), {"r": ["bolt", up + Vector3(0, 0, PULL)]}), there * back)
+		_slide("r", _pose(id, _step(), {"r": ["knob", up + Vector3(0, 0, PULL)]}), there * back)
 	who.gun.transform = who.skeleton.get_bone_global_pose(hand).affine_inverse() * was * _lies
 	_move_part(Weapons.bolt_place(m, lift, PULL * back))
 

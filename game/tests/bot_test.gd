@@ -84,6 +84,9 @@ func _like_the_player() -> void:
 			p.want_crouch = false
 			p.global_position = Vector3(0, -40, 0)
 			scene.away = 0.1
+			if b.weapon_id != id:
+				b.hold(id)   # while he waited for his turn he may have chosen his knife, which is lighter
+				b.brain.data = Items.weapon(id)
 			_put(b, at, at + Vector3(5, 0, 0))
 			var his: PackedFloat32Array = []
 			for i: int in 106:

@@ -235,3 +235,12 @@
 | 231 | Dinding memotong jarak dengar langkah, isi ulang, dan ganti senjata menjadi 60%, dan langkah pelan sering terlewat walau dalam 3,5 m | Melengkapi keputusan 226, supaya mendekat diam-diam ada gunanya. Pilihan AI pembuat kode |
 | 232 | Bot boleh melompat dengan shotgun saat menyerbu dalam 5 m, dengan tinggi, lama, dan sebaran yang sama dengan pemain | Permintaan pemilik proyek |
 | 233 | Kecerdasan naik bersama pangkat lewat peluang: jalan terlindung, mendekat diam-diam, trade kill, crossfire, dan quick shot. Reaksi dan bidikan tidak diubah | Kesulitan tetap datang dari cara main, bukan dari bidikan |
+| 234 | Peluru bot berangkat dari mata kanannya yang sebenarnya, dan bot melihat dari mata itu juga | Ditetapkan pemilik proyek. Dulu meleset sekitar 13 cm ke kiri dan 5 sampai 8 cm ke atas |
+| 235 | Player dan bot memakai satu rumus gerak (`Player.wanted`, `Player.driven`) | Ditetapkan pemilik proyek. Percepatan bot dulu 17, player 52 |
+| 236 | Pose santai dan siaga dihapus. Senjata bot selalu terangkat. Mengganti keputusan 196 | Ditetapkan pemilik proyek |
+| 237 | Sniper, player dan bot, tanpa Q-Q: keluar dari scope setelah menembak, menarik tuas, lalu otomatis kembali ke scope. Batal bila ganti senjata atau scope dimatikan. Jeda tembak tetap | Ditetapkan pemilik proyek |
+| 238 | Ghost mode terbuka di Training server utama juga. Mengubah keputusan 104 dan 230. Di mode sungguhan hanya POV rekan, tanpa catatan | Ditetapkan pemilik proyek |
+| 239 | POV bot memakai tangan dan senjata yang sama dengan player. Bagian ini pindah dari PR 35 ke PR 33 | Diminta pemilik proyek saat PR 33 dikerjakan. Suara di POV tetap di PR 35 |
+| 240 | Animasi isi ulang kelima senjata sudah disukai dan dijaga tes (`game/tests/reload_poses.json`). Mengubahnya hanya atas permintaan pemilik proyek | Saat PR 33, lintasan tangan sempat diganti untuk semua senjata padahal yang diminta hanya tuas sniper. Semuanya dikembalikan persis |
+| 241 | Saat menarik tuas setelah menembak, senapan menjauh dari mata dan miring sedikit, telunjuk dan jempol menjepit kenop, dan lengan datang dari kanan bawah | Pemilik proyek menilai posisi tangan yang lama tidak alami |
+| 242 | Model ringan karakter (terlihat mulai sekitar 10 m) dibuat tanpa kulit dan kain yang tertutup benda lain | Kulit menembus topeng dan tampak seperti bercak hitam di wajah |

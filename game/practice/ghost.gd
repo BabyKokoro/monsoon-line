@@ -32,12 +32,18 @@ func _dress() -> void:
 
 var fighters: Array[Bot] = []    # everybody whose eyes can be borrowed
 var who: int = 0
-var _hides: PracticeTarget = null   # his rifle is out of the way while he looks through its scope
+var hands: MimicView = null      # his hands and his gun, seen from his own eyes. Made when they are asked for the first time
+var effects: Effects
+var _hides: PracticeTarget = null   # nobody sees his own body from outside
 var _seen_way: Basis = Basis.IDENTITY
 
 ## Whose eyes these are, or null.
 func host() -> Bot:
 	return fighters[who] if state == EYES and who < fighters.size() else null
+
+## Is the picture drawn from his eyes now, with his hands in it?
+func is_in(t: PracticeTarget) -> bool:
+	return state == EYES and _hides == t
 
 func other(by: int) -> void:
 	_give_back()
@@ -47,11 +53,19 @@ func other(by: int) -> void:
 
 func _give_back() -> void:
 	if _hides:
-		if _hides.gun:
-			_hides.gun.visible = true
-		if _hides.helmet and _hides.has_helmet:
-			_hides.helmet.visible = true
+		_hides.body.visible = true
 	_hides = null
+	if hands:
+		hands.visible = false
+
+func _slip_into(t: PracticeTarget) -> void:
+	if hands == null:
+		hands = MimicView.new()
+		hands.setup(camera, effects, self)
+	hands.belong_to(t.brain)
+	hands.visible = true
+	_hides = t
+	t.body.visible = false
 
 func _way_of(b: Bot) -> Basis:
 	var aims: bool = b.body.arms.aim > 0.05 or b.doing == Bot.Doing.THROW
@@ -60,8 +74,7 @@ func _way_of(b: Bot) -> Basis:
 
 ## Is he at the scope of a long rifle now?
 func scoped() -> bool:
-	var b: Bot = host()
-	return b != null and b.has_scope() and b.body.arms.scope > 0.9 and b.body.arms.aim > 0.9 and b.body.down < 0.0
+	return _hides != null and hands.scoped()
 
 func _through_his_eyes(delta: float) -> void:
 	var b: Bot = host()
@@ -74,16 +87,10 @@ func _through_his_eyes(delta: float) -> void:
 		camera.global_transform = Transform3D(Basis(Vector3.UP, t.rotation.y + t.gun_turn() + PI) * Basis(Vector3.RIGHT, -1.2), above)
 		camera.fov = 60.0
 		return
+	if _hides != t:
+		_slip_into(t)
 	_seen_way = _seen_way.orthonormalized().slerp(_way_of(b).orthonormalized(), 1.0 - exp(-delta * 22.0))
-	var eye: Vector3 = (t.skeleton.global_transform * t.skeleton.get_bone_global_pose(t.skeleton.find_bone("eye_r"))).origin
-	var glass: bool = scoped()
-	# A little before the eye, out of the head and the helmet. At the scope in front of the rifle.
-	camera.global_transform = Transform3D(_seen_way, eye - _seen_way.z * (0.45 if glass else 0.05 + 0.07 * (1.0 - t.arms.scope)))
-	camera.fov = 60.0 if not glass else GLASS
-	_hides = t
-	t.gun.visible = not glass
-	if t.helmet and t.has_helmet:
-		t.helmet.visible = false   # from inside it would only be a dark edge
+	hands.follow(delta, _seen_way)
 
 func set_state(to: int) -> void:
 	state = to

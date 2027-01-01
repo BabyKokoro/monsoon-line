@@ -26,16 +26,16 @@ SIDE=lambda s,k:G(s,(.150*k,-.090,-.022),(-.10*k,.97,-.10),(-k,-.06,.16),('_case
 RING=lambda z:G('l',(.165,-.022,z-.026),(-1,.10,.06),(.05,1,.05),(),fixed=dict(index=(28,78,58),middle=(78,92,58),ring=(80,94,60),pinky=(78,92,58)),thumb0=(18,-10,25,30),through=(.030,0,z))
 # The thin ring round the M67 is left out: its edge looked like an inside, and the palm was pushed 6 cm away from the grenade.
 def body(names): return G('r',(-.050,.075,-.012),(.22,-.95,.10),(1,.15,.02),names)
-CURL=dict(index=(40,66,36),middle=(50,72,42),ring=(60,78,46),pinky=(64,78,46))   # a closed fist round a small knob: it lies in the bent index finger, and the thumb closes on it from behind
-PINCH=dict(fixed=CURL,hook=(('index',2),),pad=True,thumb0=(20,0,20,25))
+HALF=dict(index=(45,60,30),middle=(50,65,35),ring=(56,68,38),pinky=(60,70,40))   # a hand half closed: the knob of a bolt between the index finger and the thumb, the back of the hand up
 GRIPS=dict(
  ironhorn=dict(hold=pistol('ironhorn',-.030),fore=under(-.295,('_lowguard','_upguard','_ferrule')),mag=MAGG((.045,-.055,-.088),('_mag',),avoid=('_guard','_grip','_recv')),
-   handle=G('r',(-.0929,-.024,.043),(.35,-.93,.10),(.88,.35,.25),('_chg',),thumb_to=(-.0509,-.099,.070),thumb_along=(.5,-.8,.2),avoid=('_recv','_cover','_port'),**PINCH)),
+   handle=G('r',(-.082,.030,.044),(.22,-.95,.10),(.96,.22,-.08),('_chg',),fixed=dict(index=(12,82,48),middle=(14,84,50),ring=(26,88,54),pinky=(34,86,52)),hook=(('index',2),('middle',2)),thumb0=(35,0,25,35),avoid=('_recv','_cover','_port'))),
  swiftlet=dict(hold=pistol('swiftlet',-.022,firm=dict(pinky=(.02,(-6,34,32)))),fore=under(-.250,('_hguard','_ctube','_barrel')),mag=MAGG((.042,-.050,-.092),('_mag','_mb'),avoid=('_well','_guard','_lower')),
-   handle=G('l',(.0864,-.1934,.0809),(-.35,-.93,.10),(-.88,.35,.25),('_chg',),thumb_to=(.0444,-.2684,.1079),thumb_along=(-.5,-.8,.2),avoid=('_ctube','_hguard','_recv'),**PINCH)),
+   handle=G('l',(.078,-.140,.084),(-.22,-.95,.10),(-.96,.22,-.08),('_chg',),fixed=dict(index=(12,82,48),middle=(14,84,50),ring=(26,88,54),pinky=(34,86,52)),hook=(('index',2),('middle',2)),thumb0=(35,0,25,35),avoid=('_ctube','_hguard','_recv'))),
  bulkhead=dict(hold=stockgrip(.012,-.34),fore=under(-.295,('_pump','_rib','_tube','_barrel')),shell=G('l',(.052,.106,-.058),(-.25,-.95,.12),(-.55,0,.83),('Loose',),thumb_to=(.010,-.036,-.006),avoid=('_receiver','_guard_a','shell'),stay=True,rest={f:(8,20,12) if f in('index','middle') else (45,60,40) for f in FING})),
  heron=dict(hold=stockgrip(),fore=under(-.310,('_stock','_barrel'),f=(-.95,-.30,.06),firm=dict(index=(.01,(-6,34,30)))),mag=MAGG((.045,-.050,-.034),('_mag',),avoid=('_stock','_guard')),
-   bolt=G('r',(-.100,.150,.020),(.35,-.93,.10),(.88,.35,.25),('_boltk','_bolth'),thumb_to=(-.058,.074,.046),thumb_along=(.5,-.8,.2),avoid=('_stock','_receiver','_boltb','_scope','_eye'),**PINCH)),
+   bolt=G('r',(-.096,.195,.042),(.26,-.96,-.04),(.94,.28,-.20),('_boltk','_bolth'),fixed=dict(index=(12,82,48),middle=(14,84,50),ring=(26,88,54),pinky=(34,86,52)),hook=(('index',2),('middle',2)),thumb0=(35,0,25,35),avoid=('_stock','_receiver','_boltb','_scope','_eye')),   # while loading
+   knob=G('r',(-.1337,.1344,.0370),(.50,-.85,.10),(.70,.25,-.65),('_boltk','_bolth'),fixed=HALF,hook=(('index',2),),pad=True,thumb0=(20,0,20,25),thumb_to=(-.0555,.0764,.0359),thumb_along=(.66,-.50,-.25),avoid=('_stock','_receiver','_boltb','_scope','_eye'))),   # after a shot
  tern=dict(hold=G('r',(-.018,.110,-.037),(-.34,-.94,.30),(.94,-.34,0),('_grip','_guard_a','_frame'),avoid=('_slide',),trigger=True,thumb_to=(.014,-.018,.016),pad=True,thumb_along=(-.15,-1,-.14),thumb0=(0,0,8,8)),mag=G('l',(.052,.085,-.102),(-.25,-.95,.10),(-.97,.24,.05),('_clip',),avoid=('_grip',)),
    fore=G('l',(.066,.098,-.088),(-.62,-.78,.06),(-.30,.10,.95),('_clip',),avoid=('_grip','_guard_a'),over='hold',press=.0085,thumb_to=(.0165,-.004,-.020),pad=True,thumb_along=(-.1,-.8,.6),thumb0=(0,0,8,8),rest={f:(34,56,32) for f in FING}),slide=G('l',(.090,.030,.104),(-.97,-.22,-.02),(-.06,.05,-1),('_slide','_ser'),avoid=('_frame',))),
  charge=dict(hold=SIDE('r',1),fore=SIDE('l',-1),press=G('r',(.10,-.18,.13),(-.52,.82,-.24),(-.20,-.26,-.93),(),fixed=dict(index=(30,20,12),middle=(66,88,54),ring=(78,92,58),pinky=(80,90,58)),thumb0=(8,-6,30,44),through=(.058,-.024,.060))),

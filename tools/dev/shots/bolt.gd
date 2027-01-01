@@ -27,9 +27,13 @@ func go() -> void:
 	w.trigger = true
 	for i: int in 2: await physics_frame
 	w.trigger = false
+	s.hud.visible = OS.get_environment("ONLY") != "hands"   # "hands": nothing in front of them, and no ghost
 	for f: int in 90:
 		await physics_frame
-		if f in [14, 26, 40, 54, 80]: await snap("%d_%.2f" % [[14, 26, 40, 54, 80].find(f) + 1, w._since_shot])
+		if f in [14, 21, 27, 34, 41, 50, 58, 66, 80]: await snap("%d_%.2f" % [[14, 21, 27, 34, 41, 50, 58, 66, 80].find(f) + 1, w._since_shot])
+	if OS.get_environment("ONLY") == "hands":
+		quit()
+		return
 	# Through the eyes of a fighter.
 	s.respawn()
 	s.menu.enemies_shoot = true; s.menu.friends_shoot = true; s.menu.enemies_walk = true; s.menu.friends_walk = true; s._apply_settings(); s.squad.level = "normal"

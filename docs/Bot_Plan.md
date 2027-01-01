@@ -2,7 +2,7 @@
 
 Ditetapkan pemilik proyek, 1 Januari 2027. Prinsipnya: **perilaku dan tampilan bot sama dengan player.** Bot memakai tubuh, kecepatan, senjata, dan aturan yang sama. Yang berbeda hanya siapa yang memberi perintah.
 
-Status: PR 33 sedang dikerjakan.
+Status: PR 33 selesai dikerjakan, menunggu uji main dan merge.
 
 ## PR 33: bug dan kesamaan dengan player
 
@@ -15,6 +15,8 @@ Status: PR 33 sedang dikerjakan.
 | 5 | Bot yang sudah membidik musuh segera menembak, dan bot tidak menembak bergantian. Shotgun di atas 15,5 m dan sniper yang menunggu tenang tidak diam: menembak, ganti pistol, mendekat, atau berlindung | Waktu dari bidikan tepat sampai tembakan diukur untuk kelima senjata. Dua bot di depan musuh yang sama menembak bersamaan |
 | 6 | Sniper player dan bot tanpa Q-Q: setelah menembak keluar dari scope, menarik tuas, lalu otomatis kembali ke scope. Batal bila ganti senjata atau scope dimatikan. Jeda tembak tetap | Tes untuk player dan bot, termasuk kedua pembatalan |
 | 7 | Catatan, kotak, dan jalur di POV bot hanya untuk Training, di trial dan di server utama. Ghost mode juga terbuka di Training server utama. Di mode sungguhan, spectate hanya POV rekan tanpa semua itu. Nama yang terlihat di POV hanya rekan bot itu | Tes dengan `Trial` dimatikan, dan tes dengan aturan mode sungguhan |
+| 8 | Tambahan dari pemilik proyek saat PR 33: kaki tidak mengangkang dan badan tidak meliuk saat berlari dengan senjata terangkat, tangan di tuas sniper yang alami, dan wajah tanpa bercak dari jauh | Foto satu langkah penuh dari samping dan depan, tangan paling dalam 4 mm di senjata selama menarik tuas |
+| 9 | Tambahan: POV bot memakai tangan dan senjata yang sama dengan player (dipindah dari PR 35) | Tes: letak senjata dan kedua tangan sama dengan milik player saat diam, membidik, mengisi peluru, dan di tuas |
 
 ## PR 34: otak baru bot, tanpa patroli
 
@@ -38,7 +40,7 @@ Status: PR 33 sedang dikerjakan.
 
 ## PR 35: tampilan dan suara
 
-- POV bot memakai tangan, senjata, animasi, dan suara yang sama dengan player.
+- Suara di POV bot sama dengan suara yang didengar player dari tangannya sendiri. Tangan, senjata, dan animasinya sudah selesai di PR 33.
 - Animasi lempar lebih halus dan realistis.
 - Isi ulang kelima senjata terlihat oleh orang lain.
 - Kaki menapak di anak tangga.

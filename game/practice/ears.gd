@@ -28,10 +28,12 @@ func _walled(at: Vector3) -> bool:
 func bot_fired(who: PracticeTarget, muzzle: Vector3) -> void:
 	if who.team != scene.weapons.team:
 		who.seen = maxf(who.seen, Crowd.SPOTTED)   # a shot gives him away on the small map
-	who.show_shot(scene.effects)
+	var own: bool = scene.ghost.is_in(who)   # his own hands show the flash and the casing
+	if not own:
+		who.show_shot(scene.effects)
 	var far: float = muzzle.distance_to(scene.camera.global_position)
 	scene.sounds.at(("shot_" if far < 14.0 else "far_") + who.weapon_id, muzzle, (SoundBank.SHOT_NEAR if far < 14.0 else SoundBank.SHOT_FAR) - (6.0 if _walled(muzzle) else 0.0), 9.0 if far < 14.0 else 13.0, 120.0)
-	if far < 12.0:
+	if far < 12.0 and not own:
 		var b: Basis = who.global_basis
 		scene.effects.casing(muzzle - b.z * 0.45, -b.x * randf_range(1.5, 2.4) + b.y * randf_range(1.0, 1.9), who.weapon_id == "bulkhead")
 
