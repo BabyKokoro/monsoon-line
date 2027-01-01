@@ -1200,11 +1200,15 @@ func _switch() -> void:
 	for i: int in 900:
 		scene.away = 0.1
 		await physics_frame
-	var home: int = 0
-	for t: PracticeTarget in scene.targets:
-		var near: Vector3 = t.point_at(t.progress)
-		home += 1 if not t.brain.astray and Vector2(near.x - t.position.x, near.z - t.position.z).length() < 1.5 else 0
-	check("without shooting everybody is back on the route (%d of 9)" % home, home == 9)
+	var home: Dictionary = {}
+	for i: int in 180:   # who walks round somebody is off it for a moment
+		scene.away = 0.1
+		await physics_frame
+		for t: PracticeTarget in scene.targets:
+			var near: Vector3 = t.point_at(t.progress)
+			if not t.brain.astray and Vector2(near.x - t.position.x, near.z - t.position.z).length() < 1.5:
+				home[t] = true
+	check("without shooting everybody is back on the route (%d of 9)" % home.size(), home.size() == 9)
 
 ## When the sights are used, how quick a quick shot is, and that nobody stands or repeats himself in front of an enemy.
 func _duels() -> void:

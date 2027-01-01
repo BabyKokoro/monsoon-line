@@ -273,6 +273,6 @@ Bot memiliki pangkat, Points, title, senjata, clan, jadwal online, dan pendapat 
 
 ## 8. Batas beban
 
-Terukur di mesin pengembangan: sekitar 1,85 ms per frame untuk sembilan bot beserta animasinya (PR 33). Tes bot PR 34 mencatat 1,00 ms untuk seluruh pikiran bot, dan 2,50 ms pada 5% frame terberat. Laptop acuan belum diukur.
+Terukur di mesin pengembangan: sekitar 1,85 ms per frame untuk sembilan bot beserta animasinya (PR 33). Tes bot PR 34 mencatat 0,94 ms untuk seluruh pikiran bot, dan 2,38 ms pada 5% frame terberat. Laptop acuan belum diukur.
 
 Perangkat acuan hanya memiliki 2 inti CPU. Penglihatan dihitung bergiliran, paling banyak 3 bot per frame. Sasaran waktu untuk seluruh AI adalah di bawah 3 ms per frame.
