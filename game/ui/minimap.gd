@@ -70,13 +70,15 @@ func _draw() -> void:
 		fan.append(middle + Vector2.from_angle(ahead + lerpf(-half, half, i / 8.0)) * 46.0 * u)
 	draw_colored_polygon(fan, Color(1.0, 0.95, 0.8, 0.16))
 	for t: PracticeTarget in targets:
-		var mine: bool = t.team == weapons.team
+		if eyes_of and t == eyes_of.body:
+			continue
+		var mine: bool = t.team == (eyes_of.body.team if eyes_of else weapons.team)
 		if mine and t.down >= 0.0 and t.global_position.y > -5.0:
 			var fell: Vector2 = (Vector2(t.global_position.x, t.global_position.z) - here) * per
 			if maxf(absf(fell.x), absf(fell.y)) < middle.x - 5.0 * u:
 				_cross(fell + middle, 4.6 * u, u)
 			continue
-		if t.down >= 0.0 or t.global_position.y < -5.0 or (not mine and t.seen <= 0.0):
+		if t.down >= 0.0 or t.global_position.y < -5.0 or (not mine and not _is_shown(t)):
 			continue
 		var at: Vector2 = (Vector2(t.global_position.x, t.global_position.z) - here) * per
 		var inside: bool = maxf(absf(at.x), absf(at.y)) < middle.x - 6.0 * u
@@ -86,13 +88,13 @@ func _draw() -> void:
 			at *= (middle.x - 6.0 * u) / maxf(absf(at.x), absf(at.y))   # friends wait at the rim
 		at += middle
 		if mine:
-			var way: Vector2 = Vector2(t.global_basis.z.x, t.global_basis.z.z).normalized()
+			var way: Vector2 = Vector2(t.front().x, t.front().z)
 			if inside:
 				_arrow(at, way, 5.6 * u, FRIEND)
 			else:
 				_dot(at, 2.4 * u, Color(FRIEND, 0.75))
 		else:
-			var a: float = minf(1.0, t.seen * 2.5)
+			var a: float = minf(1.0, t.seen * 2.5) if t.seen > 0.0 else 1.0
 			_dot(at, 5.2 * u, Color(0.1, 0.0, 0.0, 0.55 * a))
 			_dot(at, 3.7 * u, Color(FOE, a))
 	if is_instance_valid(charge):
@@ -114,6 +116,12 @@ func _draw() -> void:
 		draw_line(c - Vector2(4, 0) * u, c + Vector2(4, 0) * u, Color(INK, 0.95 if on else 0.3), 1.8 * u)
 		if i == 1:
 			draw_line(c - Vector2(0, 4) * u, c + Vector2(0, 4) * u, Color(INK, 0.95 if on else 0.3), 1.8 * u)
+
+## An enemy whom this side sees now, or has just seen.
+func _is_shown(t: PracticeTarget) -> bool:
+	if eyes_of == null or eyes_of.body.team == weapons.team:
+		return t.seen > 0.0
+	return eyes_of.squad.bots.any(func(b: Bot) -> bool: return b.body.team == eyes_of.body.team and b.body.down < 0.0 and b.sees(t.number))
 
 func _cross(at: Vector2, r: float, u: float) -> void:
 	for pen: Array in [[Color(0.06, 0.0, 0.0, 0.85), 4.6, 1.25], [LOST, 2.4, 1.0]]:

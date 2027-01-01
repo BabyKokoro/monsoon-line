@@ -7,6 +7,10 @@ var scene: Practice
 ## When a choice from the inventory reaches the hands: "now" in training, "life" in Deathmatch and Team Deathmatch, "round" in Bomb.
 var swap_when: String = "now"
 
+## Training is open: ghost mode with all its views, through the eyes of both sides, with what a fighter means to do, what he knows and the way he
+## takes. A real mode sets this to false: then one only looks through the eyes of mates, without any of that.
+var training: bool = true
+
 func _init(practice: Practice) -> void:
 	scene = practice
 
@@ -49,9 +53,17 @@ func line_up() -> void:
 		t.fresh = Hud.BADGE_STAYS   # also for those who only stand or walk
 		if t.fights and not t.frozen and t.down < 0.0:
 			t.position = scene.squad.birthplace(t.team)
-			t.rotation.y = atan2(BotSquad.way_out(t.position).x, BotSquad.way_out(t.position).z)
+			t.face(atan2(BotSquad.way_out(t.position).x, BotSquad.way_out(t.position).z))
 			t.brain.reborn()
 			t.spare()
+
+## May the player leave his own body now? In training whenever he lives. A real mode says so itself, for whoever has gone down.
+func may_haunt() -> bool:
+	return training and scene.away < 0.0
+
+## Through whose eyes one may look.
+func hosts() -> Array[Bot]:
+	return scene.squad.bots.filter(func(b: Bot) -> bool: return training or b.body.team == scene.weapons.team)
 
 func tick(delta: float) -> void:
 	scene.score.seconds += delta

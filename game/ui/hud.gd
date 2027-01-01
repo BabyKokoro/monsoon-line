@@ -15,6 +15,7 @@ var fallen: Dictionary = {}     # after going down: by, with, head, and the list
 var fps: int = 0
 var through_glass: bool = false
 var host: Bot = null           # whose eyes the ghost borrows
+var minds: bool = true         # his plans, and the marks of what he knows, are shown as well: in training only
 var ghost: String = ""          # what the ghost camera does; empty while the player takes part
 var work: Vector2 = Vector2(0.0, -1.0)   # milliseconds of the processor and of the graphics card for one picture
 var _frames: int = 0
@@ -210,8 +211,10 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.55, 0.52, 0.51, 0.93 * fog))
 	if not ghost.is_empty():
 		var word: String = "%s     %s: next     %s" % [ghost, Controls.label("ghost"), "look only, no shooting" if host == null else "%s / %s: another fighter" % [Controls.label("fire"), Controls.label("aim")]]
-		if host:
+		if host and minds:
 			MindPlate.draw(self, host, u)
+		elif host:
+			MindPlate.draw_name(self, host, u)
 		var wide: float = _text.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * u)).x
 		draw_rect(Rect2(c.x - wide * 0.5 - 14 * u, 92 * u, wide + 28 * u, 30 * u), PLATE)
 		draw_string(_text, Vector2(c.x - wide * 0.5, 112 * u), word, HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * u), YELLOW)
@@ -273,11 +276,11 @@ func _directions(c: Vector2, u: float) -> void:
 		draw_polyline(rim, Color(0.12, 0.0, 0.0, 0.55 * a), 1.2 * u, true)
 
 ## Friends carry their name above the head, also behind walls and at any distance. Who has just come back shows for three seconds what kind of
-## weapon he has.
+## weapon he has. Through the eyes of somebody else it is his mates who have a name, and nobody else.
 func _names(u: float) -> void:
 	var cam: Camera3D = weapons.camera
 	for t: PracticeTarget in targets:
-		if t.team != weapons.team or t.down >= 0.0 or t.global_position.y < -5.0:
+		if not is_named(t) or t.down >= 0.0 or t.global_position.y < -5.0:
 			continue
 		var top: Vector3 = t.global_position + Vector3.UP * 2.02
 		if cam.is_position_behind(top):
@@ -294,6 +297,9 @@ func _names(u: float) -> void:
 		if not badge.is_empty():
 			var side: float = BADGE_SIZE * fs / 14.0
 			draw_texture_rect(_icons[badge], Rect2(at + Vector2(-side * 0.5, -fs - side - 2.0 * u), Vector2(side, side)), false, Color(1, 1, 1, minf(1.0, t.fresh * 2.5)))
+
+func is_named(t: PracticeTarget) -> bool:
+	return t.team == weapons.team if host == null else t.team == host.body.team and t != host.body
 
 ## The sign for a kind of main weapon, not for one weapon. Pistols and the rest have none.
 static func badge_of(id: String) -> String:

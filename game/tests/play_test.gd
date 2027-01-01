@@ -105,7 +105,7 @@ func _screen() -> void:
 		_open_line(foe, 25.0)
 		friend.position = foe.position - Vector3(8, 0, 0)
 		friend.stunned = 0.0
-		friend.rotation.y = PI / 2.0 if way != 1 else -PI / 2.0
+		friend.face(PI / 2.0 if way != 1 else -PI / 2.0)
 		p.heading = -90.0   # the player looks the other way: what he sees himself counts too
 		if way == 2:
 			foe.position = Vector3(foe.position.x, 0, foe.position.z - 60.0)
@@ -216,9 +216,63 @@ func _agreed() -> void:
 		scene.haunt(Ghost.OFF)
 		await frames(3)
 	check("in ghost mode the body holds what the player held: %s" % ", ".join(hands), hands == wanted)
+	await _bolt_and_scope()
 	await _down_on_one_knee()
 	await _arms_hang()
 	await _as_terrorist()
+
+## After a shot with the long rifle the eye leaves the scope, the hand works the bolt, and the scope comes back by itself for the next shot.
+func _bolt_and_scope() -> void:
+	var w: Weapons = scene.weapons
+	scene.respawn()
+	w.refill(Weapons.ALL)
+	var gap: float = 60.0 / float(Items.weapon("heron")["rpm"])
+	var seen: Dictionary = {}
+	for what: String in ["waits", "takes the scope down", "changes the weapon"]:
+		w.select("heron", true)
+		w.ammo["heron"] = 5
+		await frames(40)
+		w.aim_key(true)
+		await frames(40)
+		var up: bool = w.scoped()
+		w.trigger = true
+		await frames(2)
+		w.trigger = false
+		var low: float = 1.0
+		var bolt: float = 0.0
+		var hidden: bool = false
+		for i: int in 100:
+			if i == 30 and what == "takes the scope down":
+				w.aim_key(true)
+			elif i == 30 and what == "changes the weapon":
+				w.select("tern")
+			await physics_frame
+			if w.current == "heron":
+				low = minf(low, w.aim)
+				bolt = maxf(bolt, (w.parts_of("heron")["bolt"] as Node3D).position.length())
+				hidden = hidden or (w._chambering > 0.45 and w._chambering < 0.95 and w.scoped())
+			if w._since_shot < gap:
+				seen[what + " in time"] = w.scoped()
+		seen[what] = [up, low < 0.05, bolt > 0.05, not hidden, w.scoped()]
+	check("after a shot the sniper leaves the scope, works the bolt in view, and is back before the next shot %s" % [seen["waits"]], seen["waits"] == [true, true, true, true, true] and seen["waits in time"])
+	check("the scope stays down when it was taken down meanwhile, or the weapon changed", not seen["takes the scope down"][4] and not seen["changes the weapon"][4] and not w.want_aim)
+	# No quicker and no slower than before.
+	w.select("heron", true)
+	w.ammo["heron"] = 5
+	await frames(40)
+	w.aim_key(true)
+	await frames(40)
+	var shots: Array[int] = []
+	for i: int in 200:
+		var before: int = w.shots
+		w.trigger = i % 2 == 0
+		await physics_frame
+		if w.shots > before:
+			shots.append(i)
+	w.trigger = false
+	check("from shot to shot it still takes %.2f s" % ((shots[1] - shots[0]) / 60.0), absf((shots[1] - shots[0]) / 60.0 - gap) < 0.06)
+	w.ammo["heron"] = 5
+	w.select("ironhorn")
 
 ## The boots and the knee pads go along with a bent leg, and the foot behind stands on its toes.
 func _down_on_one_knee() -> void:
@@ -353,11 +407,7 @@ func _trial() -> void:
 	for t: PracticeTarget in scene.targets:
 		seen[t.character] = true
 	check("training shows all %d characters" % seen.size(), seen.size() == People.open().size() and seen.size() >= 4)
-	Trial.forced = 0
-	check("the real game has %d characters and no ghost key" % People.open().size(), People.open().size() == 4 and not Controls.shown().any(func(a: Array) -> bool: return a[0] == "ghost"))
-	scene.haunt(Ghost.REAR)
-	check("the real game has no ghost mode", g.state == Ghost.OFF)
-	Trial.forced = -1
+	await _ghost_rules()
 	# Somebody walks towards the player, who does not move.
 	var walker: PracticeTarget = scene.targets[2]
 	for t: PracticeTarget in scene.targets:
@@ -409,6 +459,74 @@ func _trial() -> void:
 	check("the frame limit is kept and used", Engine.max_fps == 30)
 	scene.menu.limit = 0
 	scene.menu._store()
+
+## In training ghost mode is open in the real game too. In a real mode one only looks through the eyes of mates, without plans and marks.
+func _ghost_rules() -> void:
+	var p: Player = scene.player
+	var g: Ghost = scene.ghost
+	Trial.forced = 0
+	var states: Array[int] = []
+	for to: int in [Ghost.REAR, Ghost.FREE, Ghost.EYES]:
+		scene.haunt(to)
+		await frames(3)
+		states.append(g.state)
+	check("training in the real game has ghost mode too, with the plans of both sides %s" % [states], People.open().size() == 4 and states == [Ghost.REAR, Ghost.FREE, Ghost.EYES] and g.fighters.size() == scene.targets.size() and scene.hud.minds)
+	# Whoever looks through the eyes of an enemy reads the names of that enemy's mates, and of nobody else.
+	for side: bool in [true, false]:
+		while (g.host().body.team == scene.weapons.team) != side:
+			g.other(1)
+		await frames(3)
+		var named: Array = scene.targets.filter(func(t: PracticeTarget) -> bool: return scene.hud.is_named(t))
+		check("through the eyes of %s only his %d mates have a name" % [g.host().body.nickname, named.size()], named.size() > 2 and named.all(func(t: PracticeTarget) -> bool: return t.team == g.host().body.team and t != g.host().body))
+	# And when he comes back to himself, his feet obey. With the real key, not with a command of the test.
+	for way: Array in [[Ghost.REAR], [Ghost.FREE], [Ghost.EYES], [Ghost.REAR, Ghost.FREE, Ghost.EYES]]:
+		for to: int in way:
+			scene.haunt(to)
+			await frames(5)
+		scene.haunt(Ghost.OFF)
+		_open_line(scene.targets[0], 20.0)
+		scene.targets[0].position = Vector3(0, -30, 0)
+		p.velocity = Vector3.ZERO
+		p.heading = 90.0
+		await frames(5)
+		var from: Vector3 = p.global_position
+		p.remote = false
+		scene._capture_wait = 99.0
+		_press(KEY_W, true)
+		await frames(30)
+		_press(KEY_W, false)
+		await frames(8)
+		p.remote = true
+		check("after ghost mode %s the player walks again (%.1f m in half a second)" % [way, p.global_position.distance_to(from)], g.state == Ghost.OFF and p.enabled and p.global_position.distance_to(from) > 1.5)
+	var real: RealMode = RealMode.new(scene)
+	var training: MatchRules = scene.rules
+	scene.rules = real
+	scene.haunt(Ghost.REAR)
+	check("in a real mode nobody leaves his body while he lives", g.state == Ghost.OFF)
+	real.down = true
+	scene.haunt(Ghost.REAR)
+	await frames(5)
+	check("and who is down only looks through the eyes of mates, without plans and marks", g.state == Ghost.EYES and not scene.hud.minds and g.fighters.size() > 2 and g.fighters.all(func(b: Bot) -> bool: return b.body.team == scene.weapons.team))
+	scene.haunt(Ghost.OFF)
+	scene.rules = training
+	await frames(3)
+	check("back in training everything shows again", scene.hud.minds)
+	Trial.forced = -1
+
+class RealMode extends MatchRules:
+	var down: bool = false
+	func _init(practice: Practice) -> void:
+		super(practice)
+		training = false
+	func may_haunt() -> bool:
+		return down
+
+func _press(key: Key, down: bool) -> void:
+	var e: InputEventKey = InputEventKey.new()
+	e.physical_keycode = key
+	e.pressed = down
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
 
 ## Names of friends, the sign of their weapon, the name in the crosshair, the small map, where a life begins, the key for the C4, and rounds
 ## that go on through a mate.

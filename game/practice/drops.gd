@@ -165,7 +165,7 @@ func take_aimed() -> bool:
 func bot_takes(who: PracticeTarget, p: Pickup, old: String, rounds: int, spare_rounds: int) -> void:
 	guns.erase(p)
 	if not old.is_empty() and rounds + spare_rounds > 0:
-		put_down(old, rounds, spare_rounds, Transform3D(who.global_basis, who.global_position + Vector3.UP * 0.9), who.global_basis.z * 1.2)
+		put_down(old, rounds, spare_rounds, Transform3D(who.global_basis, who.global_position + Vector3.UP * 0.9), who.front() * 1.2)
 	p.queue_free()
 	scene.ears.bot_draws(who)
 

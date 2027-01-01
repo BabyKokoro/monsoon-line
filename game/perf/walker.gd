@@ -184,8 +184,12 @@ func step(delta: float) -> void:
 		position += by
 	var dir: Vector3 = ahead - here + drift / maxf(speed, 0.1)
 	if dir.length_squared() > 0.001:
-		rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), minf(1.0, delta * 7.0))
+		rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z) - gun_turn(), minf(1.0, delta * 7.0))
 	stride((position - before).limit_length(speed * delta * 1.6), delta)
+
+## Radians that a gun at the shoulder points to the left of the body. Whoever has one walks turned to the right of it.
+func gun_turn() -> float:
+	return 0.0
 
 const GIRTH: float = 0.29
 ## Moves like a solid body: up to the first thing in the way, then along it. Where the route is wide nothing has to be asked.

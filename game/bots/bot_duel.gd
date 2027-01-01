@@ -159,8 +159,8 @@ func _find_nook(at: Vector3, far: float) -> bool:
 			if not squad.nav.free_way(body.global_position, to):
 				continue
 			var hidden: bool = true
-			for height: float in [1.60, 0.9]:
-				hidden = hidden and not space.intersect_ray(Ray.make(from, to + Vector3.UP * height)).is_empty()
+			for part: Vector3 in [to + Vector3.UP * 1.60, to + Vector3.UP * 0.9, to + eyes() - body.global_position]:   # the head reaches out over the gun
+				hidden = hidden and not space.intersect_ray(Ray.make(from, part)).is_empty()
 			if hidden:
 				_nook = to
 				_out = body.global_position
@@ -186,6 +186,8 @@ func _work_the_corner() -> bool:
 	if _inside:
 		if rounds < int(data["magazine"]) * 0.35 and spare > 0 and _loading <= 0.0:
 			_reload()   # in here nobody shoots at him meanwhile
+		if _loading > 0.0 and seen and _arrived():
+			return _leave_corner()   # in here he can be seen after all
 		if _loading > 0.0 or _clock < _phase_until:
 			return true
 		_peeks -= 1
@@ -200,9 +202,12 @@ func _work_the_corner() -> bool:
 		return true
 	if _clock < _phase_until or (seen and _burst > 0):
 		if _arrived():   # not a post to shoot at: he keeps shifting out there
-			var on: Vector3 = _out + (_out - _nook).normalized() * rng.randf_range(-0.35, 0.80)
-			if on.distance_to(body.global_position) > 0.3 and squad.nav.free_way(body.global_position, on):
-				_go_step(on)
+			var along: Vector3 = (_out - _nook).normalized()
+			var across: Vector3 = Vector3.UP.cross(along) * (1.0 if rng.randf() < 0.5 else -1.0)
+			for to: Vector3 in [along * rng.randf_range(-0.35, 0.80), along * 0.75, along * -0.35, across * 0.5, across * -0.5]:   # never on the spot
+				if (_out + to).distance_to(body.global_position) > 0.3 and squad.nav.free_way(body.global_position, _out + to):
+					_go_step(_out + to)
+					break
 		return true
 	if not seen and _clock - float(known[_target]["last"]) > 1.6:
 		return _leave_corner()   # they are gone

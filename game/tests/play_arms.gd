@@ -227,7 +227,7 @@ func _fists_and_grenades() -> void:
 	_open_line(foe, 25.0)
 	foe.has_helmet = false
 	foe.health = 100.0
-	foe.rotation.y = -PI / 2.0
+	foe.face(-PI / 2.0)
 	p.global_position = foe.position - Vector3(1.3, -0.05, 0)
 	p.heading = 90.0
 	p.elevation = -8.0
@@ -239,7 +239,7 @@ func _fists_and_grenades() -> void:
 	await frames(30)
 	check("a cut from the front takes 25 (%d left)" % int(foe.health), foe.health == 75.0)
 	foe.health = 100.0
-	foe.rotation.y = PI / 2.0
+	foe.face(PI / 2.0)
 	w.trigger = true
 	await frames(3)
 	w.trigger = false
@@ -257,7 +257,7 @@ func _fists_and_grenades() -> void:
 		await physics_frame
 	_open_line(foe, 25.0)
 	foe.has_helmet = false
-	foe.rotation.y = -PI / 2.0
+	foe.face(-PI / 2.0)
 	foe.health = 100000.0
 	p.global_position = foe.position - Vector3(1.3, -0.05, 0)
 	await frames(60)
@@ -284,7 +284,7 @@ func _fists_and_grenades() -> void:
 	for open: int in 2:
 		for n: int in 6:
 			_open_line(foe, 25.0)
-			foe.rotation.y = -PI / 2.0
+			foe.face(-PI / 2.0)
 			foe.health = 100.0
 			foe.has_helmet = open == 0
 			p.global_position = foe.position - Vector3(1.1, -0.05, 0)
@@ -318,7 +318,7 @@ func _fists_and_grenades() -> void:
 	p.heading = 90.0
 	# Two cuts on the same helmet: the first scratches it, the second takes it off, and health stays.
 	_open_line(foe, 25.0)
-	foe.rotation.y = -PI / 2.0
+	foe.face(-PI / 2.0)
 	foe.health = 100.0
 	foe.has_helmet = true
 	foe.dents = 0
@@ -384,7 +384,7 @@ func _in_a_row() -> void:
 	var start: Vector3 = row[0].position
 	for i: int in 3:
 		row[i].position = start - Vector3(4.0 - 1.6 * i, 0, 0)
-		row[i].rotation.y = 0.0
+		row[i].face(0.0)
 	p.global_position = start - Vector3(20.0, -0.05, 0)
 	p.velocity = Vector3.ZERO
 	w.select("heron")

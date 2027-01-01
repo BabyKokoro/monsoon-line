@@ -5,7 +5,7 @@ extends RefCounted
 
 enum Doing {PATROL, FIGHT, COVER, HUNT, HOLD, THROW, FLEE, TAKE, WATCH}
 
-const CROUCH: float = 0.44       # metres the knees give way
+const CROUCH: float = 0.44       # metres the knees give way: the eyes are then as high as those of the player
 const CHEST: float = 1.25
 const MAINS: Array[String] = ["ironhorn", "swiftlet", "bulkhead", "heron"]
 ## Metres at which each kind of gun is at its best.
@@ -99,7 +99,7 @@ func skill() -> Dictionary:
 	return Items.skill(squad.level)
 
 func eyes() -> Vector3:
-	return body.global_position + Vector3.UP * body.eye_height()
+	return body.eye_now()
 
 ## Straight ahead for him. With a gun at the shoulder the body itself stands turned to the right of that.
 func heading() -> float:
@@ -136,6 +136,10 @@ func _nearest_mate() -> Vector3:
 			close = t.position.distance_to(body.position)
 			best = t.position
 	return best
+
+## Can he see a man's chest at that place from where his eyes are now?
+func _eye_line(feet: Vector3) -> bool:
+	return body.get_world_3d().direct_space_state.intersect_ray(Ray.make(eyes(), feet + Vector3.UP * CHEST)).is_empty()
 
 func _free_line(height: float, feet: Vector3) -> bool:
 	return body.get_world_3d().direct_space_state.intersect_ray(Ray.make(body.global_position + Vector3.UP * height, feet + Vector3.UP * CHEST)).is_empty()

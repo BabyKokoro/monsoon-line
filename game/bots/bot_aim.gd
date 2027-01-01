@@ -131,6 +131,7 @@ func _shoot(delta: float) -> void:
 		_burst = 0
 		return
 	if body.arms.id != body.weapon_id:
+		waits_for = "hands"
 		return   # the pistol of a quick shot is in the hands
 	var gap: float = QUICK if _fast else 60.0 / float(data["rpm"])
 	var single: bool = not Items.is_automatic(data)
@@ -140,17 +141,10 @@ func _shoot(delta: float) -> void:
 	var just_gone: bool = not seen and _target >= 0 and known.has(_target) and _clock - float(known[_target]["last"]) < 0.35 + 0.35 * wits()
 	if blind > 0.0 or (seen and squad.is_safe(_target)):
 		seen = false   # nobody wastes a round on somebody who blinks
-	var scoped: bool = data["class"] == "Sniper"
-	if scoped and (body.velocity.length() > 0.6 or _on_target < (0.85 - 0.45 * wits()) * (0.45 if _since_seen_from_watch() else 1.0)) and far > 5.0:
-		return   # a rifle like this is only true from a still hand
-	if _is("Shotgun") and far > 15.5:
-		return   # it would only tell where one is
 	if _burst <= 0:
-		if not seen or _pause > 0.0 or body.arms.aim < (0.85 if far > (5.0 if not _is("Shotgun") else 9.0) else 0.35):
-			return
-		# One shell has to do it: whoever has a shotgun waits until the middle of the pattern is on the body.
-		var wide: float = 0.45 if not _is("Shotgun") else 0.30 - 0.14 * wits()
-		if _off_target() > maxf(atan(wide / maxf(far, 0.5)), deg_to_rad(float(skill()["error"]) * (1.2 if _run.length() < 1.0 else 1.8))) * (1.0 + maxf(0.0, _on_target - 1.2) if scoped else 1.0):
+		waits_for = _holds_fire(seen, far)
+		_eager = _eager + delta if waits_for == "aim" else 0.0
+		if not waits_for.is_empty():
 			return
 		if single:
 			_burst = 1
@@ -174,6 +168,33 @@ func _shoot(delta: float) -> void:
 	if _burst <= 0:
 		_pause = float(skill()["pause"]) * rng.randf_range(0.7, 1.5) * (0.6 if far < 7.0 else 1.0) * (0.5 if single else 1.0)
 
+## Why there is no shot yet with an enemy in front of him, or nothing. None of it may last: whoever has an enemy in his sights shoots.
+var waits_for: String = ""
+var _eager: float = 0.0          # seconds in which he only tries to get his aim on them: soon he shoots all the same, and misses
+func _holds_fire(seen: bool, far: float) -> String:
+	if not seen:
+		return "sight"
+	if body.arms.aim < (0.85 if far > (5.0 if not _is("Shotgun") else 9.0) else 0.35):
+		return "gun"
+	if _pause > 0.0:
+		return "pause"
+	if _is("Sniper") and far > 5.0:
+		if body.arms.scope < 0.95:
+			return "scope"
+		if _on_target < (0.85 - 0.45 * wits()) * (0.45 if _since_seen_from_watch() else 1.0):
+			return "calm"
+		if body.velocity.length() > 0.6:
+			return "feet"   # a rifle like this is only true from a still hand
+	if _is("Shotgun") and far > SHOT_REACH and _on_target < 0.5:
+		return "reach"   # time to take the pistol, to go nearer or to get behind something. Whoever still stands there then shoots all the same
+	# One shell has to do it: whoever has a shotgun waits until the middle of the pattern is on the body.
+	var wide: float = 0.45 if not _is("Shotgun") else 0.30 - 0.14 * wits()
+	if _off_target() > maxf(atan(wide / maxf(far, 0.5)), deg_to_rad(float(skill()["error"]) * (1.2 if _run.length() < 1.0 else 1.8))) * (1.0 + (maxf(0.0, _on_target - 1.2) if _is("Sniper") else (5.0 if Items.is_automatic(data) else 2.5) * maxf(0.0, _eager - 0.1))):
+		return "aim"
+	return ""
+
+const SHOT_REACH: float = 15.5   # metres from which on a shotgun hardly hurts
+
 ## Somebody stepped into the scope while it was already on the spot.
 func _since_seen_from_watch() -> bool:
 	return not _post.is_empty() and _far_to(_post["at"]) < 1.2
@@ -194,6 +215,6 @@ func _one_shot() -> void:
 	# Those who know how change to the pistol and back at once: that is quicker than the bolt or the pump.
 	_fast = rounds > 0 and rng.randf() < quick_share()
 	_swapped_at = _clock if _fast else -1.0
-	if data["class"] == "Sniper" and not _fast:
+	if data["class"] == "Sniper" and not _fast and rounds > 0:
 		body.arms.bolting = 0.0
 	body.arms.kick = minf(1.6, body.arms.kick + (1.0 if data["class"] != "Shotgun" else 1.6))

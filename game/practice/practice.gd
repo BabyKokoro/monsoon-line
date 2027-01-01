@@ -441,6 +441,7 @@ func _process(delta: float) -> void:
 	ghost.tick(delta)
 	hud.host = ghost.host()
 	hud.minimap.eyes_of = hud.host
+	hud.minds = rules.training
 	hud.through_glass = ghost.scoped()
 	_groan = maxf(0.0, _groan - delta)
 	if safe > 0.0:
@@ -481,7 +482,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not (event is InputEventKey or event is InputEventMouseButton) or event.is_echo():
 		return
-	if Controls.matches(event, "ghost") and Trial.on():
+	if Controls.matches(event, "ghost"):
 		if event.pressed:
 			haunt(ghost.state + 1)
 		return
@@ -523,12 +524,16 @@ func _unhandled_input(event: InputEvent) -> void:
 				if Controls.matches(event, "slot%d" % (i + 1)):
 					_swap(weapons.carried[i])
 
-## Off, behind the body, free flight, through the eyes of the others. Only in the trial version, and only while alive.
+## Off, behind the body, free flight, through the eyes of the others. All of it in training only; in a real mode the eyes of mates are all there is.
 func haunt(to: int) -> void:
-	if not Trial.on() or away >= 0.0 or inventory.visible:
+	if not rules.may_haunt() or inventory.visible:
 		return
 	to %= 4
-	ghost.fighters = squad.bots
+	if not rules.training and to != Ghost.OFF:
+		to = Ghost.EYES
+	ghost.fighters = rules.hosts()
+	if to == Ghost.EYES and ghost.fighters.is_empty():
+		to = Ghost.OFF
 	weapons.trigger = false
 	weapons.want_aim = false
 	weapons.aim = 0.0

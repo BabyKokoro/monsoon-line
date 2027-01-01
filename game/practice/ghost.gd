@@ -1,6 +1,6 @@
 class_name Ghost
 extends Node3D
-## Looking around without taking part, in the trial version only. First a camera behind the player's own body, then a free flight, then through the
+## Looking around without taking part, in training only. First a camera behind the player's own body, then a free flight, then through the
 ## eyes of one fighter after the other, with what he means to do and what he knows. A ghost cannot shoot, throw or be hurt.
 
 enum {OFF, REAR, FREE, EYES}
@@ -71,7 +71,7 @@ func _through_his_eyes(delta: float) -> void:
 	if t.down >= 0.0:
 		_give_back()
 		var above: Vector3 = t.skeleton.to_global(t.skeleton.get_bone_global_pose(t.skeleton.find_bone("spine_02")).origin) + Vector3.UP * 1.7
-		camera.global_transform = Transform3D(Basis(Vector3.UP, t.rotation.y + PI) * Basis(Vector3.RIGHT, -1.2), above)
+		camera.global_transform = Transform3D(Basis(Vector3.UP, t.rotation.y + t.gun_turn() + PI) * Basis(Vector3.RIGHT, -1.2), above)
 		camera.fov = 60.0
 		return
 	_seen_way = _seen_way.orthonormalized().slerp(_way_of(b).orthonormalized(), 1.0 - exp(-delta * 22.0))
@@ -100,7 +100,7 @@ func set_state(to: int) -> void:
 	elif state == FREE:
 		_at = camera.global_position
 		_speed = Vector3.ZERO
-	player.enabled = state == REAR and player.enabled
+	player.enabled = state in [OFF, REAR] and player.enabled   # the two states in which the keys move the player's own body
 
 ## The body has in its hands what the player had.
 func carry(id: String) -> void:
@@ -144,7 +144,7 @@ func _carry_body(delta: float) -> void:
 	if state == REAR:
 		_heading = player.heading
 	var ahead: Vector3 = Basis(Vector3.UP, -deg_to_rad(_heading)) * Vector3.FORWARD
-	body.rotation.y = lerp_angle(body.rotation.y, atan2(ahead.x, ahead.z), 1.0 - exp(-delta * 14.0))
+	body.rotation.y = lerp_angle(body.rotation.y, atan2(ahead.x, ahead.z) - body.gun_turn(), 1.0 - exp(-delta * 14.0))
 	body.sink = clampf((1.69 - player.eye) * 0.62, 0.0, 0.36)
 	body.stride((body.global_position - before).limit_length(delta * 7.0), delta)
 	body.look_at_point = Vector3.INF

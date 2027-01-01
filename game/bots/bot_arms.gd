@@ -1,9 +1,9 @@
 class_name BotArms
 extends RefCounted
-## What the arms, the chest and the head of a fighter do with a weapon: carry it, bring it to the shoulder, point it, take the kick,
-## load it, and throw a grenade. The grips are the ones of Hold. They are worked out once and then only copied onto the bones.
+## What the arms, the chest and the head of a fighter do with a weapon. The gun is always up, as the player's own: level at the shoulder, or
+## at the eye. From there he takes the kick, loads, works the bolt, changes the weapon, and throws a grenade. The grips are the ones of Hold. They are worked out once and then only copied onto the bones.
 
-const STEPS: int = 14            # poses from the carried weapon to the ready, and as many from there to the sights
+const STEPS: int = 14            # poses to each of the two stretches of Shoulder
 const SIDE: int = 18             # bones of one arm and its hand
 const RAISE: float = 6.5         # as quick as the sights of the player
 const PIN: float = Weapons.PIN   # the pin and the backswing
@@ -37,14 +37,13 @@ static var _grips: Dictionary = {}   # the same -> how the gun lies in the right
 var who: PracticeTarget
 var id: String = ""
 var want_aim: bool = false
-var aim: float = 0.0             # 0: carried, 1: the sights are up and he may shoot
+var aim: float = 0.0             # 1: he has made up his mind and may shoot
 var scoped: bool = true          # with the sights at the eye; otherwise the gun is up and level, and the head stays up
 var scope: float = 0.0           # how far the sights are there, as aim
-var level: float = 0.0           # how far the gun is level without them
-var wary: bool = false           # somebody may be near: the stock goes to the shoulder, the muzzle stays down
-var seat: float = 0.0            # where the gun is on its way, see Shoulder: 0 carried, 1 ready, 2 on the sights
-var _alert: float = 0.0
+var level: float = 1.0           # how far the gun is level without them
+var seat: float = 0.0            # where the gun is, see Shoulder: half_up() without the sights, 2 on them
 var _raised: float = 0.0
+var _stands: float = 1.0         # 1: he stands behind his gun, 0: free for the swing of a throw
 var _breath: float = randf() * 9.0
 var pitch: float = 0.0           # radians the weapon is lifted
 var kick: float = 0.0
@@ -84,8 +83,7 @@ func take(what: String) -> void:
 	if what != id:
 		_leave()
 	id = what
-	if not Shoulder.can_aim(id):
-		_drop()   # nothing to put to the shoulder
+	_lift()
 	slashing = -1.0
 	bolting = -1.0
 	_on = ""
@@ -100,11 +98,11 @@ func take(what: String) -> void:
 	who.gun.transform = _lies
 	who.gun.visible = true
 
-func _drop() -> void:
-	seat = 0.0
-	level = 0.0
-	_alert = 0.0
-	_raised = 0.0
+## The gun is up at once; what has no stock and no sights is only held.
+func _lift() -> void:
+	level = 1.0
+	_raised = Shoulder.half_up(id) if Shoulder.can_aim(id) else 0.0
+	seat = lerpf(Shoulder.READY, Shoulder.SIGHTS, smoothstep(0.0, 1.0, _raised)) if Shoulder.can_aim(id) else 0.0
 
 ## Remembers how he stands with this weapon, to go over from there to the next one.
 func _leave() -> void:
@@ -125,9 +123,9 @@ func reset() -> void:
 	scoped = true
 	aim = 0.0
 	scope = 0.0
-	wary = false
-	_drop()
-	_turn = 0.0
+	_lift()
+	_stands = 1.0
+	_turn = Shoulder.turned(id, seat)
 	_swapped = 1.0
 	who.pose_by("neck_01", Basis.IDENTITY)
 	pitch = 0.0
@@ -164,9 +162,9 @@ func tick(delta: float) -> void:
 	_age += 1
 	kick *= exp(-delta * 13.0)
 	aim = move_toward(aim, 1.0 if want_aim and loading < 0.0 and throwing < 0.0 else 0.0, delta * RAISE)
-	scope = move_toward(scope, 1.0 if scoped and want_aim and loading < 0.0 and throwing < 0.0 else 0.0, delta * RAISE)
+	scope = move_toward(scope, 1.0 if _to_sights() else 0.0, delta * RAISE)
 	_seat(delta)
-	_turn = lerpf(_turn, Shoulder.turned(id, seat), 1.0 - exp(-delta * TURN))
+	_turn = lerpf(_turn, Shoulder.turned(id, seat * _stands), 1.0 - exp(-delta * TURN))
 	if bolting >= 0.0:
 		bolting += delta
 		if bolting > 1.1 or loading >= 0.0:
@@ -215,16 +213,20 @@ func _step() -> int:
 
 ## The gun follows what the aim wants, each gun at its own pace, softly at both ends.
 func _seat(delta: float) -> void:
+	_stands = move_toward(_stands, 0.0 if throwing >= 0.0 else 1.0, delta * 5.0)
 	if not Shoulder.can_aim(id):
-		_drop()
+		_lift()
 		return
-	var busy: bool = loading >= 0.0 or throwing >= 0.0
+	var sights: bool = _to_sights()
 	var pace: float = Shoulder.PACE[id]
-	_alert = move_toward(_alert, 1.0 if (wary or want_aim) and not busy else 0.0, delta * (5.0 if busy else 3.4 if wary or want_aim else 1.5))
-	level = move_toward(level, 1.0 if want_aim and not scoped and not busy else 0.0, delta * pace)
-	_raised = move_toward(_raised, (1.0 if scoped else Shoulder.half_up(id)) if want_aim and not busy else 0.0, delta * (pace if want_aim else pace * 0.55))
+	level = move_toward(level, 0.0 if sights else 1.0, delta * pace)
+	_raised = move_toward(_raised, 1.0 if sights else Shoulder.half_up(id), delta * pace)
 	_breath += delta
-	seat = lerpf(smoothstep(0.0, 1.0, _alert), Shoulder.SIGHTS, smoothstep(0.0, 1.0, _raised))
+	seat = lerpf(Shoulder.READY, Shoulder.SIGHTS, smoothstep(0.0, 1.0, _raised))
+
+## The eye goes to the sights, or stays there. Whoever works a bolt takes it off the scope and comes back by himself, as the player does.
+func _to_sights() -> bool:
+	return want_aim and scoped and loading < 0.0 and throwing < 0.0 and not (bolting >= Weapons.OFF_SCOPE and bolting < Weapons.ON_SCOPE)
 
 ## The turns of all bones of both arms. other: see Hold.take().
 func _pose(what: String, step: int, other: Dictionary = {}) -> Array[Quaternion]:
@@ -282,15 +284,13 @@ func _work_out(what: String, step: int, other: Dictionary = {}) -> Array[Quatern
 
 ## The chest follows the weapon. Call it whenever the legs have been laid anew.
 func lean() -> void:
-	var k: float = seat
+	var k: float = seat * _stands
 	var chest: Basis = who.chest_now
 	var head: Basis = Basis.IDENTITY
 	if k > 0.0:
-		# The eye comes up from the scope while the hand works the bolt, and goes down again.
-		var off: float = 0.62 * smoothstep(0.12, 0.32, bolting) * (1.0 - smoothstep(0.80, 1.06, bolting)) if bolting >= 0.0 else 0.0
 		var calm: float = 0.0035 if id == "heron" else 0.0060
-		var both: Array[Basis] = Shoulder.brace(who, id, seat, pitch + kick * 0.030, chest, (1.0 - off) * (1.0 - level), Vector2(sin(_breath * 1.1), sin(_breath * 1.9)) * calm)
-		chest = Basis(Vector3.UP, _turn - Shoulder.turned(id, seat)) * Shoulder.levelled(who, id, seat, both[0], pitch + kick * 0.030, level)
+		var both: Array[Basis] = Shoulder.brace(who, id, k, pitch + kick * 0.030, chest, 1.0 - level, Vector2(sin(_breath * 1.1), sin(_breath * 1.9)) * calm)
+		chest = Basis(Vector3.UP, _turn - Shoulder.turned(id, k)) * Shoulder.levelled(who, id, k, both[0], pitch + kick * 0.030, level * _stands)
 		head = chest * both[1]
 	elif _nodded:
 		who.pose_by("neck_01", Basis.IDENTITY)
@@ -334,6 +334,7 @@ func _load() -> void:
 	# First to the magazine, or to the port of a shotgun, with the grip of the player's own hands.
 	_slide("l", _pose(id, _step(), {"l": ["shell" if shells > 0 else "mag", Vector3.ZERO]}), held)
 	_blend("_l", POUCH, POUCH, 0.0, there * held)
+	_loosen("l", there * held, 0.0)   # the hand goes to the belt in the line of the arm
 
 ## One arm and its hand go over to another pose.
 func _slide(side: String, to: Array[Quaternion], by: float) -> void:

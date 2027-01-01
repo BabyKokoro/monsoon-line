@@ -133,17 +133,23 @@ func tick(delta: float) -> void:
 			pose("spine_02", Vector3.RIGHT, 0.32 * minf(1.0, stunned))
 	else:
 		step(delta)
+	if not (brain and (fights or brain.astray)):
+		_stood = arms.turned()
 	if not _owed:
 		arms.lean()
 	_react(delta)
 	if _distant == null or not _distant.visible:
-		gaze.free_head = _jolt <= 0.01 and stunned <= 0.0 and sway <= 0.0 and arms.seat < 1.2   # on the stock only the eyes move
+		gaze.free_head = _jolt <= 0.01 and stunned <= 0.0 and sway <= 0.0 and arms.scope < 0.3   # on the sights only the eyes move
 		gaze.tick(delta, look_at_point, minf(1.0, stunned * 3.0))
+	if not _owed:
+		_find_eyes()
 
 ## Where the brain wants to go, on its own feet: no route, but the same body that never enters a thing.
-const QUICK: float = 17.0       # metres per second gained in a second
-const TURNS: float = 6.5       # radians per second the body turns at most while the gun is down
+const TURNS: float = 6.5       # radians per second the body turns at most while he aims at nothing
+const DUCKS: float = Player.DUCKS * Bot.CROUCH / (Player.TALL - Player.LOW)   # the eyes go down as quickly as those of the player
 var _stood: float = 0.0         # arms.turned() a frame ago
+var _ducked: float = 0.0        # metres the knees give way to crouch, and for the swing of a throw
+var _dipped: float = 0.0
 var air: float = 0.0            # metres the feet are above the floor in a jump, and how fast they rise
 var _rise: float = 0.0
 func leap() -> void:
@@ -160,9 +166,11 @@ func _go(delta: float) -> void:
 		if air <= 0.0:
 			_rise = 0.0
 			footstep.emit(global_position, 1.0)
-	velocity = velocity.move_toward(brain.wish * hold_back, QUICK * (1.0 if air <= 0.0 else 0.25) * delta)
+	velocity = Player.driven(velocity, brain.wish * hold_back, air <= 0.0, delta)
 	var throws: bool = arms.throwing >= 0.0 or arms.slashing >= 0.0
-	sink = move_toward(sink, maxf(brain.crouch_by(), 0.07 if throws else 0.0), delta * 1.9)
+	_ducked = move_toward(_ducked, brain.crouch_by(), delta * DUCKS)
+	_dipped = move_toward(_dipped, 0.07 if throws else 0.0, delta * 1.9)
+	sink = maxf(_ducked, _dipped)
 	# Whoever throws steps into it: the left foot goes ahead, the weight first back and then over it.
 	split = move_toward(split, 0.24 if throws else 0.17 * arms.aim + 0.32 * sink, delta * (0.8 if arms.slashing < 0.0 else 1.6))
 	lunge = arms.weight()
@@ -188,8 +196,48 @@ func _go(delta: float) -> void:
 			aim_bone("thigh" + s[0], "calf" + s[0], Vector3(s[1], -0.72, 0.68 if s[0] == "_l" else 0.45), k)
 			aim_bone("calf" + s[0], "foot" + s[0], Vector3(0.0, -0.80, -0.60), k)
 
-func eye_height() -> float:
-	return 1.62 - sink
+## Where the eyes and the middle of the head really are, as the model shows them. He looks and shoots from there, and there he can be hit.
+var _eye: Vector3 = EYE          # seen from the feet and the way the body stands
+var _skull: Vector3 = SKULL
+const EYE: Vector3 = Vector3(0.0, 1.69, 0.10)
+const SKULL: Vector3 = Vector3(0.0, 1.70, 0.02)
+
+func _find_eyes() -> void:
+	var into: Transform3D = global_transform.affine_inverse() * skeleton.global_transform
+	_eye = into * skeleton.get_bone_global_pose(_right_eye()).origin
+	_skull = into * (skeleton.get_bone_global_pose(_bones["head"][0]) * Vector3(0, 0.085, 0))
+	# Close to a wall the face may reach a little further than the body does. Nobody looks through a wall.
+	if nav_near and nav_near.room(global_position) < 1.0:
+		var middle: Vector3 = Vector3(0.0, _eye.y, 0.0)
+		var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(Ray.make(global_transform * middle, global_transform * (_eye + (_eye - middle) * 0.1)))
+		if not hit.is_empty():
+			_eye = middle.lerp(_eye, 0.9 * clampf(global_position.distance_to(Vector3(hit["position"].x, global_position.y, hit["position"].z)) / maxf(0.01, (_eye - middle).length()), 0.0, 1.0))
+
+var nav_near: BotNav = null      # the map of the floor, for whoever has a brain
+var _eye_bone: int = -1
+func _right_eye() -> int:
+	if _eye_bone < 0:
+		_eye_bone = skeleton.find_bone("eye_r")
+	return _eye_bone
+
+func eye_now() -> Vector3:
+	return global_transform * _eye
+
+func head_now() -> Vector3:
+	return global_transform * _skull
+
+## Turns him so that his gun and his face point there; the body itself stands turned to the right of that.
+func face(way: float) -> void:
+	_stood = arms.turned()
+	rotation.y = way - _stood
+
+## The way he faces, level with the ground.
+func front() -> Vector3:
+	var a: float = rotation.y + (arms.turned() if arms else 0.0)
+	return Vector3(sin(a), 0.0, cos(a))
+
+func gun_turn() -> float:
+	return arms.turned() if arms else 0.0
 
 func may_skip() -> bool:
 	if arms.aim > 0.0 or arms.loading >= 0.0 or arms.throwing >= 0.0 or arms.slashing >= 0.0:
@@ -230,7 +278,7 @@ func sees_person(who: PracticeTarget) -> bool:
 		return false
 	var eyes: Vector3 = global_position + Vector3.UP * 1.62
 	var to: Vector3 = who.global_position + Vector3.UP * 1.3 - eyes
-	if to.length() > brain.squad.EYES or Vector3(to.x, 0, to.z).normalized().dot(global_basis.z) < brain.squad.ANGLE:
+	if to.length() > brain.squad.EYES or Vector3(to.x, 0, to.z).normalized().dot(front()) < brain.squad.ANGLE:
 		return false
 	return get_world_3d().direct_space_state.intersect_ray(Ray.make(eyes, eyes + to)).is_empty()
 
@@ -238,7 +286,7 @@ func sees_person(who: PracticeTarget) -> bool:
 static var _ends: Dictionary = {}
 func muzzle() -> Array[Vector3]:
 	if gun == null or gun.mesh == null:
-		return [global_position + Vector3.UP * 1.3, global_basis.z]
+		return [global_position + Vector3.UP * 1.3, front()]
 	if not _ends.has(gun.mesh):
 		var points: PackedVector3Array = gun.mesh.get_faces()
 		var axis: int = gun.mesh.get_aabb().get_longest_axis_index()
@@ -418,6 +466,10 @@ func _stand_up() -> void:
 	arms.reset()
 	gun.visible = true
 	sink = 0.0
+	_ducked = 0.0
+	_dipped = 0.0
+	_eye = EYE
+	_skull = SKULL
 	split = 0.0
 	lunge = 0.0
 	velocity = Vector3.ZERO
@@ -440,7 +492,7 @@ func _stand_up() -> void:
 	if brain:
 		if fights:
 			position = brain.squad.birthplace(team)
-			rotation.y = atan2(BotSquad.way_out(position).x, BotSquad.way_out(position).z)
+			face(atan2(BotSquad.way_out(position).x, BotSquad.way_out(position).z))
 		brain.reborn()
 		fresh = Hud.BADGE_STAYS
 		if fights:

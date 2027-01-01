@@ -9,6 +9,9 @@ static var CROUCH: float = Items.pace("crouch")
 static var SIDEWAYS: float = Items.pace("sideways")
 static var AIMING: float = Items.pace("aiming")
 static var LOUD: float = Items.pace("loud_from")
+const TALL: float = 1.8          # metres, standing and crouched
+const LOW: float = 1.25
+const DUCKS: float = 5.0         # metres per second that the body goes down and up
 const JUMP: float = 5.1
 const GRAVITY: float = 15.5
 
@@ -40,6 +43,17 @@ var _slow: float = 0.0
 var _pace: float = RUN
 const TUCK: float = 0.35      # crouching in the air pulls the feet up this far
 
+## How feet answer to what somebody wants, for the player and for bots alike. move: to the right and back, 1 at most. turn: radians around the
+## up axis of the way he looks. pace: RUN, WALK or CROUCH. by: what the weapon in the hands leaves of it.
+static func wanted(move: Vector2, turn: Basis, pace: float, by: float, by_sights: bool) -> Vector3:
+	return turn * Vector3(move.x * SIDEWAYS, 0.0, move.y) * pace * by * (AIMING if by_sights and pace > CROUCH else 1.0)
+
+const GRIP: float = 52.0        # metres per second gained or lost in a second on the ground
+const GRIP_AIR: float = 9.0
+static func driven(now: Vector3, wish: Vector3, on_ground: bool, delta: float) -> Vector3:
+	var by: float = (GRIP if on_ground else GRIP_AIR) * delta
+	return Vector3(move_toward(now.x, wish.x, by), now.y, move_toward(now.z, wish.z, by))
+
 func _ready() -> void:
 	collision_layer = 4
 	collision_mask = 3 | Ray.EDGE   # the map, other people, and the edge of the map
@@ -66,18 +80,14 @@ func _physics_process(delta: float) -> void:
 	var crouched: bool = want_crouch or kneeling or (_capsule.height < 1.7 and _roof_above())
 	# Down on the knee and up again takes longer than a quick crouch.
 	_slow = 0.6 if kneeling else maxf(0.0, _slow - delta)
-	_capsule.height = move_toward(_capsule.height, 1.25 if crouched else 1.8, delta * (5.0 if _slow <= 0.0 else 1.5))
+	_capsule.height = move_toward(_capsule.height, LOW if crouched else TALL, delta * (DUCKS if _slow <= 0.0 else 1.5))
 	_shape.position.y = _capsule.height * 0.5
 	eye = _capsule.height - 0.11
 	# The pace is set on the ground: pulling the knees up in the air does not slow a running jump.
 	if is_on_floor():
 		_pace = CROUCH if crouched else (WALK if want_walk else RUN)
-	var top: float = _pace
-	top *= speed_factor * (AIMING if aiming and _pace > CROUCH else 1.0)
-	var wish: Vector3 = Basis(Vector3.UP, -deg_to_rad(heading)) * Vector3(move.x * SIDEWAYS, 0, move.y) * top
-	var grip: float = 52.0 if is_on_floor() else 9.0
-	velocity.x = move_toward(velocity.x, wish.x, grip * delta)
-	velocity.z = move_toward(velocity.z, wish.z, grip * delta)
+	var wish: Vector3 = wanted(move, Basis(Vector3.UP, -deg_to_rad(heading)), _pace, speed_factor, aiming)
+	velocity = driven(velocity, wish, is_on_floor(), delta)
 	velocity.y -= GRAVITY * delta
 	if is_on_floor() and want_jump:
 		velocity.y = JUMP

@@ -14,7 +14,7 @@ func _bodies(t: PracticeTarget) -> void:
 		while t.down >= 0.0:
 			await physics_frame
 		_open_line(t, 25.0)
-		t.rotation.y = i * PI / 4.0
+		t.face(i * PI / 4.0)
 		await frames(2)
 		t.hurt(500.0, false, Vector3(1, 0, 0.3).normalized())
 		await frames(130)
@@ -333,7 +333,7 @@ func _living_people() -> void:
 	foe.frozen = true
 	_open_line(foe, 6.0)
 	scene.player.heading = 90.0
-	foe.rotation.y = -PI * 0.5
+	foe.face(-PI * 0.5)
 	foe.show_for(5.0)
 	foe.look_at_point = Vector3.INF
 	var blinks: int = 0
@@ -346,7 +346,7 @@ func _living_people() -> void:
 	check("someone blinks %d times in fifteen seconds" % blinks, blinks >= 3 and blinks <= 16)
 	# The eyes reach a point at the side first, then the head comes after them.
 	scene.set_process(false)
-	var side: Vector3 = foe.global_position + foe.global_basis * Vector3(3.0, 1.6, 3.0)
+	var side: Vector3 = foe.global_position + Basis(Vector3.UP, foe.rotation.y + foe.gun_turn()) * Vector3(3.0, 1.6, 3.0)
 	foe.look_at_point = side
 	foe.gaze.head_turn = Vector2.ZERO
 	for i: int in 6:

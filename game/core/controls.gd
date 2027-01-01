@@ -9,17 +9,13 @@ const ACTIONS: Array[Array] = [
 	["fire", "Fire", "M1"], ["aim", "Aim", "M2"], ["reload", "Reload", "K82"], ["inspect", "Inspect weapon", "K4194328"], ["last", "Previous weapon", "K81"], ["drop", "Drop weapon", "K71"], ["take", "Pick up weapon", "K69"],
 	["slot1", "Main weapon", "K49"], ["slot2", "Secondary weapon", "K50"], ["slot3", "Knife", "K51"], ["slot4", "Grenade", "K52"], ["slot5", "Utility", "K53"], ["slot6", "C4", "K54"],
 	["inventory", "Inventory", "K84"], ["scores", "Score board", "K4194306"], ["zoom_in", "Minimap closer", "K61"], ["zoom_out", "Minimap wider", "K45"],
-	["ghost", "Ghost mode (trial version)", "K78"],
+	["ghost", "Ghost mode (training)", "K78"],
 ]
 
 ## A second key for the same thing, as long as nothing else has it. In a browser tab Ctrl is dangerous: Ctrl+W closes the tab.
 const ALSO: Dictionary = {"crouch": "K67"}
 
 static var _bound: Dictionary = {}
-
-## The keys that this version of the game uses.
-static func shown() -> Array[Array]:
-	return ACTIONS.filter(func(a: Array) -> bool: return a[0] != "ghost" or Trial.on())
 
 static func ready() -> void:
 	reset(false)
