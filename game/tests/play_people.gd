@@ -201,10 +201,12 @@ func _gait() -> void:
 	var who: PracticeTarget = scene.targets[0]
 	who.process_mode = Node.PROCESS_MODE_DISABLED
 	scene.targets.erase(who)   # moved by hand from here on
-	for way: Array in [["ahead", 0.0, 2.65], ["ahead, slowly", 0.0, 1.3], ["ahead, running", 0.0, 5.4], ["to the left", 90.0, 2.65], ["to the right", -90.0, 2.65], ["ahead and to the side", 45.0, 2.65], ["back", 180.0, 2.65], ["back and to the side", -135.0, 2.65], ["to the left with a rifle, running", 90.0, 4.0], ["to the right, running", -90.0, 4.32], ["ahead and to the side, running", 45.0, 4.5], ["back, running", 180.0, 4.8]]:
+	for way: Array in [["ahead", 0.0, 2.65, "tern"], ["ahead with a rifle", 0.0, 2.65], ["ahead, slowly", 0.0, 1.3], ["ahead, running", 0.0, 5.4], ["to the left", 90.0, 2.65], ["to the right", -90.0, 2.65], ["ahead and to the side", 45.0, 2.65], ["back", 180.0, 2.65], ["back and to the side", -135.0, 2.65], ["to the left with a rifle, running", 90.0, 4.0], ["to the right, running", -90.0, 4.32], ["ahead and to the side, running", 45.0, 4.5], ["back, running", 180.0, 4.8]]:
 		who.global_position = Vector3(0, 0, 60)
 		who.rotation.y = 0.0
 		who._phase = 0.0
+		who.hold(way[3] if way.size() > 3 else "ironhorn")   # a long gun turns the chest away from the feet, which is harder on the legs
+		who.arms._turn = Shoulder.turned(who.weapon_id, 1.0)
 		# Seen from where he points his gun.
 		var go: Vector3 = Basis(Vector3.UP, deg_to_rad(way[1]) + who.gun_turn()) * Vector3.BACK * float(way[2]) / 60.0
 		var at: Dictionary = {}

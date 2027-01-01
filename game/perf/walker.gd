@@ -322,6 +322,8 @@ func stride(by: Vector3, delta: float) -> void:
 	# Stepping aside it is highest there too, since both legs reach far out in between.
 	var side_step: float = smoothstep(0.35, 0.7, absf(seen.x))
 	var dip: float = go * (lerpf(0.042, 0.055, run) + 0.015 * sprint + 0.018 * absf(seen.x) + 0.030 * side_step + lerpf(-0.024, 0.024, run * (1.0 - side_step)) * (1.0 + 0.5 * side_step) * beat) + sink
+	# With the pelvis turned away from the feet the legs reach out further. Lower by that much, or they would pull at the hips in every step.
+	dip += 0.022 * go * absf(sin(frame.get_euler().y - pelvis.get_euler().y))
 	# Wide enough that the foot that trails never comes under the other one.
 	var wide: float = maxf(STANCE + ASIDE * absf(way.x), CLOSEST + 0.035 + absf(way.x) * maxf(travel - front, front))
 	for side: int in 2:
