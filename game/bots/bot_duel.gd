@@ -44,7 +44,9 @@ func _calm() -> void:
 ## Not every shot needs the sights. From close by the gun is only at the shoulder, and whoever is surprised shoots first and aims then.
 func _use_sights() -> bool:
 	if _is("Sniper"):
-		return sees(_target) or (_arrived() and doing in [Doing.HOLD, Doing.WATCH, Doing.COVER]) or (doing == Doing.FIGHT and _clock - float(known.get(_target, {}).get("last", -9.0)) < 1.5)
+		if sees(_target):
+			return eyes().distance_to(_aim_point()) > 4.0
+		return (doing == Doing.FIGHT and _gone_for() < 1.5) or _keeps_looking(3.0, 6.0)
 	if not has_gun() or not HIP.has(data["class"]):
 		return true
 	if not body.arms.want_aim:
@@ -57,13 +59,37 @@ func _use_sights() -> bool:
 		_judged = _target if seen else -2
 		_limit = float(HIP[data["class"]]) * rng.randf_range(0.7, 1.3)
 		_first = _clock + (rng.randf_range(0.35, 0.80) if seen and body.arms.aim < 0.4 and far < _limit else 0.0)
-	if _by_sights:
-		_by_sights = far > 2.5
-	elif seen:
-		_by_sights = _clock > _first and (far > _limit or (far > _limit * 0.6 and _on_target > 1.3))
-	else:
-		_by_sights = far > _limit * 1.2 and doing in [Doing.HOLD, Doing.WATCH, Doing.COVER, Doing.FIGHT]
+	if seen:
+		_by_sights = far > 2.5 if _by_sights else _clock > _first and (far > _limit or (far > _limit * 0.6 and _on_target > 1.3))
+	elif doing != Doing.FIGHT or _gone_for() > 1.4:   # for a moment more on the edge behind which he went
+		_by_sights = not _is("Shotgun") and far > _limit * 1.1 and (_clock - _news_at < 8.0 or _sure_there() > 0.3) and _keeps_looking(2.2, 4.5)
 	return _by_sights
+
+func _gone_for() -> float:
+	return _clock - float(known.get(_target, {}).get("last", -9.0))
+
+## Behind the sights one sees only a little of what is in front, so nobody stands like that for long with nobody there: on a corner from his post,
+## for some seconds, and then a look beside it. Whoever walks, or hears something beside him, has the whole picture.
+var _keeps_until: float = -9.0
+var _keeps: bool = false
+func _keeps_looking(least: float, most: float) -> bool:
+	if not _arrived() or body.velocity.length() > 1.0 or not doing in [Doing.HOLD, Doing.WATCH, Doing.COVER] or _beside_him():
+		_keeps = false
+		_keeps_until = -9.0
+		return false
+	if not _keeps and _clock < _caught_until:
+		return false      # something moves there: first he wants to know what it is
+	if _clock > _keeps_until:
+		_keeps = not _keeps
+		_keeps_until = _clock + (rng.randf_range(least, most) if _keeps else rng.randf_range(0.5, 1.0))
+	return _keeps
+
+## A noise close by that the sights would not show.
+func _beside_him() -> bool:
+	if _clock - _pricked > 1.2 or not _noise.is_finite():
+		return false
+	var to: Vector3 = (_noise - eyes()) * Vector3(1, 0, 1)
+	return to.normalized().dot(gaze_way()) < cos(deg_to_rad(Weapons.width_of_view(data["class"], 1.0) * 0.5))
 
 func _fight() -> void:
 	var m: Dictionary = known[_target]

@@ -52,6 +52,75 @@ func of(where: Vector3) -> int:
 func seen(from: int, to: int) -> float:
 	return _sees[from * _n + to] * 0.25
 
+const SHOWS: float = 0.5          # from here on somebody who stands there is seen
+const NOOK: int = 12             # so few hidden places together are only a dead end: nobody comes out of there
+const BESIDE: float = 0.30       # two ways out nearer together than this, in radians, are looked at as one
+var _opens: Dictionary = {}      # place -> the places in its view behind which something begins
+
+## All the ways out of a hiding place that show from here, the nearest to him first: [the last hidden place, the first that shows, metres he
+## has to walk to it]. Nothing, when he would stand in view already. most: metres that he may have gone meanwhile.
+func exits(from: int, here: int, most: float = 12.0) -> Array[Array]:
+	var found: Array[Array] = []
+	if seen(here, from) >= SHOWS or from == here:
+		return found
+	var gone: Dictionary = {from: 0.0}
+	var next: PackedInt32Array = [from]
+	while not next.is_empty():
+		var u: int = next[0]
+		next.remove_at(0)
+		for v: int in links[u]:
+			var way: float = float(gone[u]) + at[u].distance_to(at[v])
+			if way > most or gone.has(v):
+				continue
+			gone[v] = way
+			if seen(here, v) >= SHOWS or v == here:
+				found.append([u, v, way])
+			else:
+				next.append(v)
+	found.sort_custom(func(a: Array, b: Array) -> bool: return a[2] < b[2])
+	var out: Array[Array] = []
+	for e: Array in found:
+		var to: Vector3 = (at[e[1]] - at[here]) * Vector3(1, 0, 1)
+		if out.all(func(o: Array) -> bool: return to.angle_to((at[o[1]] - at[here]) * Vector3(1, 0, 1)) > BESIDE):
+			out.append(e)
+	return out
+
+## The places in view from here at which somebody can appear. What ends at a wall is not among them, and no corner that leads nowhere.
+func openings(here: int) -> PackedInt32Array:
+	if _opens.has(here):
+		return _opens[here]
+	var out: PackedInt32Array = []
+	var done: Dictionary = {}
+	for i: int in _n:
+		if done.has(i) or seen(here, i) >= SHOWS:
+			continue
+		var all: PackedInt32Array = [i]
+		var rim: Dictionary = {}
+		done[i] = true
+		var k: int = 0
+		while k < all.size():
+			for v: int in links[all[k]]:
+				if seen(here, v) >= SHOWS:
+					rim[v] = true
+				elif not done.has(v):
+					done[v] = true
+					all.append(v)
+			k += 1
+		if all.size() >= NOOK:
+			for v: int in rim:
+				if not out.has(v) and v != here:
+					out.append(v)
+	_opens[here] = out
+	return out
+
+## One place more in every picture, until all are known: nobody has to work it out in the middle of a fight.
+func learn() -> void:
+	if _opens.size() < _n:
+		openings(_learns)
+		_learns = (_learns + 1) % _n
+
+var _learns: int = 0
+
 ## Metres to walk from one place to another.
 func walk(from: int, to: int) -> float:
 	return _far[from * _n + to]

@@ -26,7 +26,7 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 func _init(skeleton: Skeleton3D) -> void:
 	_skeleton = skeleton
-	_rng.randomize()
+	_rng.seed = randi()
 	_next = _rng.randf_range(0.5, 4.0)
 	for n: String in ["head", "eye_l", "eye_r", "lid_l", "lid_r"]:
 		var i: int = skeleton.find_bone(n)

@@ -1,12 +1,12 @@
-extends "res://tests/bot_test.gd"
+extends "res://tests/eyes_test.gd"
 ## How bots choose where to go, where they look and how they use their grenades together: docs/Bot_Plan.md, PR 34.
 ## Run: godot --headless --fixed-fps 60 --path game -s res://tests/brain_test.gd
 
 func _run() -> void:
 	await open_scene()
 	squad = scene.squad
-	seed(5)
-	squad.rng.seed = 5
+	seed(luck)
+	squad.rng.seed = luck
 	scene.menu.enemies_walk = true
 	scene.menu.friends_walk = true
 	scene.menu.enemies_shoot = true
@@ -16,6 +16,7 @@ func _run() -> void:
 	spot = _open_line(15.0)
 	squad.level = "hard"
 	_ground()
+	await _look_checks()
 	await _belief()
 	await _gaze()
 	await _home()
@@ -230,7 +231,7 @@ func _together() -> void:
 	var in_: int = 0
 	var went: int = 0
 	var gaps: Array[float] = []
-	while (called < 20 or int(kinds.get("from two sides", 0)) < 3) and tries < 6000:
+	while (called < 20 or gaps.size() < 3 or kinds.size() < 4) and tries < 6000:
 		tries += 1
 		var place: int = squad.rng.randi() % g.size()
 		var near: Array[int] = []
@@ -364,7 +365,7 @@ func _pumping() -> void:
 	var shots: int = 0
 	var g: BotMap = squad.ground
 	var fights: int = 0
-	for k: int in 6000:
+	for k: int in 30000:
 		if shots >= 30 or fights >= 120:
 			break
 		var here: int = squad.rng.randi() % g.size()

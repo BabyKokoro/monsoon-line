@@ -80,12 +80,11 @@ func go_off(g: Thrown) -> void:
 		"Flashbang":
 			scene.effects.flash(at)
 			for t: PracticeTarget in scene.targets:
-				if t.down < 0.0 and at.distance_to(t.global_position) < w["radius"] and clear(at, t.global_position + Vector3.UP * 1.6):
-					t.stun(float(w["seconds"]) * 1.6 * _dazzled(t, at, float(w["radius"])))
+				if t.down < 0.0 and at.distance_to(t.global_position) < float(w["radius"]) * 2.2 and clear(at, t.global_position + Vector3.UP * 1.6):
+					t.stun(float(w["seconds"]) * _dazzled(t, at, float(w["radius"])))
 			var to: Vector3 = at - scene.camera.global_position
 			if scene.safe <= 0.0 and clear(at, scene.camera.global_position) and to.length() < float(w["radius"]) * 2.2:
-				var facing: float = smoothstep(-0.35, 0.6, to.normalized().dot(-scene.camera.global_basis.z))
-				var power: float = (1.0 - smoothstep(float(w["radius"]) * 0.7, float(w["radius"]) * 2.2, to.length())) * lerpf(0.30, 1.0, facing)
+				var power: float = dazzle(to, -scene.camera.global_basis.z, float(w["radius"]))
 				scene.hud.white = maxf(scene.hud.white, power * float(w["seconds"]))
 				scene.sounds.own("ringing", linear_to_db(clampf(power, 0.05, 1.0)) - 9.0, 0.0)
 		"Decoy":
@@ -94,12 +93,16 @@ func go_off(g: Thrown) -> void:
 	g.queue_free()
 
 ## How much of a flash reaches the eyes, 0 to 1. Whoever fights looks somewhere, and who looks away is spared most of it.
+## What a flash does to somebody's eyes, 0 to 1, for the player and for bots: full when it is near and he looks at it. to: from his eyes to the flash.
+static func dazzle(to: Vector3, looks: Vector3, radius: float) -> float:
+	return (1.0 - smoothstep(radius * 0.7, radius * 2.2, to.length())) * lerpf(0.30, 1.0, smoothstep(-0.35, 0.6, to.normalized().dot(looks)))
+
 func _dazzled(t: PracticeTarget, at: Vector3, radius: float) -> float:
-	if not t.fights:
-		return 1.0
 	var to: Vector3 = at - t.brain.eyes()
+	if not t.fights:
+		return dazzle(to, to.normalized(), radius)
 	var way: Vector3 = Vector3(sin(t.brain.heading()), 0, cos(t.brain.heading())) if t.brain._look_off > 0.0 else t.brain.gaze_way()
-	return lerpf(0.18, 1.0, smoothstep(-0.2, 0.6, Vector3(to.x, 0, to.z).normalized().dot(way))) * (1.0 - 0.5 * smoothstep(radius * 0.5, radius, to.length()))
+	return dazzle(to, way, radius)
 
 func clear(a: Vector3, b: Vector3) -> bool:
 	return scene.get_world_3d().direct_space_state.intersect_ray(Ray.make(a, b)).is_empty()

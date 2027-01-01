@@ -51,6 +51,9 @@ func reborn() -> void:
 	_awaits_asked = -9.0
 	_face_until = -9.0
 	_faced.clear()
+	_wound = 0.0
+	_swung_at = -9.0
+	_spray_until = -9.0
 	_hurt_at = -99.0
 	_news_at = -99.0
 	astray = false
@@ -131,7 +134,7 @@ func tick(delta: float) -> void:
 	_hurry = maxf(0.0, _hurry - delta)
 	_load(delta)
 	_think -= delta
-	if _think <= 0.0:
+	if _think <= 0.0 and squad.may_think():
 		_think = THINK * rng.randf_range(0.85, 1.15)
 		_decide()
 	_walk(delta)
@@ -176,7 +179,7 @@ func _decide() -> void:
 			# The feet go at once, behind something. The face turns away only for the moment of the flash itself.
 			if _fled != bright.get_instance_id():
 				_fled = bright.get_instance_id()
-				if not (_opened_at > _clock and not _eye_line(bright.global_position)):   # behind a corner from his own one he only waits
+				if bright.global_position.distance_to(eyes()) < 10.0 and not (_opened_at > _clock and not _eye_line(bright.global_position)):   # behind a corner from his own one he only waits
 					_away_from(bright.global_position)
 			var rest: float = bright.fuse - bright.life
 			if _look_off <= 0.0 and rest < TURN_AWAY and rng.randf() < 0.80 + 0.20 * wits():
@@ -194,6 +197,7 @@ func _decide() -> void:
 	_think_back()
 	if not seen:
 		_look_for_them()
+		_think_of_smoke()
 	if _obey():
 		return
 	if _lurk():

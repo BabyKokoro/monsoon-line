@@ -207,9 +207,9 @@ func _draw() -> void:
 	var u: float = _unit()
 	_names(u)
 	var here: Vector3 = weapons.camera.global_position
-	var fog: float = effects.smoke_between(here, here - weapons.camera.global_basis.z * 0.3)
+	var fog: float = effects.smoke_round(here)
 	if fog > 0.0:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.55, 0.52, 0.51, 0.93 * fog))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.55, 0.52, 0.51, Effects.VEIL * fog))
 	if not ghost.is_empty():
 		var word: String = "%s     %s: next     %s" % [ghost, Controls.label("ghost"), "look only, no shooting" if host == null else "%s / %s: another fighter" % [Controls.label("fire"), Controls.label("aim")]]
 		if host and minds:
@@ -332,7 +332,7 @@ func aimed_person() -> PracticeTarget:
 	if best == null:
 		return null
 	var there: Vector3 = from + dir * close
-	if not best.get_world_3d().direct_space_state.intersect_ray(Ray.make(from, there)).is_empty() or effects.smoke_between(from, there) > 0.5:
+	if not best.get_world_3d().direct_space_state.intersect_ray(Ray.make(from, there)).is_empty() or effects.smoke_between(from, there) > Effects.HIDES:
 		return null
 	return best
 

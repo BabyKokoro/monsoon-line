@@ -187,6 +187,10 @@ func _find_edges() -> void:
 		if on.length() > 2.5 and _way[i].y < 0.1 and squad.nav.openness(_way[i]) <= 3 and squad.nav.openness(_way[i] + on.normalized() * 3.0) >= 6 and rng.randf() < 0.15 + 0.65 * wits():
 			_edges.append(i)
 
+## How far beside the middle of his view he still sees somebody, as a cosine. With the sights at the eye the picture is narrow, as it is for the player.
+func view_edge() -> float:
+	return cos(deg_to_rad(Weapons.width_of_view(data["class"], body.arms.scope) * 0.5))
+
 func _arrived() -> bool:
 	return _step >= _way.size()
 

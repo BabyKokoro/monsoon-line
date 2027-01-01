@@ -4,8 +4,10 @@ extends RefCounted
 ## A bot only learns about others through saw(), heard() and told(). Nothing else may give away where the player is.
 
 const LOOKS: int = 3             # bots that may look at somebody in one frame
+const THINKERS: int = 2          # and that may decide anew in one step: nine of them ten times a second need one or two
+var thinkers: int = 0
+var _thought: int = -1
 var EYES: float = Items.rule("view_reach")                                  # metres
-var ANGLE: float = cos(deg_to_rad(Items.rule("view_width") * 0.5))          # as wide as the player sees
 const BESIDE: float = 1.7        # so near somebody behind the back may be felt
 
 var scene: Practice
@@ -26,6 +28,7 @@ var plays: BotPlays              # grenades that are thrown together
 
 func _init(practice: Practice) -> void:
 	scene = practice
+	rng.seed = randi()   # the luck of a match is one chain: a test that sets its beginning gets the same match again
 
 func add(body: PracticeTarget, kind: String) -> Bot:
 	var b: Bot = Bot.new(body, self, kind)
@@ -75,9 +78,9 @@ func lookouts(team: String) -> Array:
 		_lookouts = {"reef": [], "ember": []}
 		for b: Bot in bots:
 			if b.body.fights and b.body.down < 0.0 and b.blind <= 0.0:
-				_lookouts[b.body.team].append([ground.of(b.body.global_position), b.eyes(), b.gaze_way()])
+				_lookouts[b.body.team].append([ground.of(b.body.global_position), b.eyes(), b.gaze_way(), b.view_edge()])
 		if alive(scene.me):
-			_lookouts[scene.weapons.team].append([ground.of(scene.player.global_position), head_of(scene.me), faces(scene.me)])
+			_lookouts[scene.weapons.team].append([ground.of(scene.player.global_position), head_of(scene.me), faces(scene.me), cos(deg_to_rad(Weapons.width_of_view(scene.weapons.data["class"], scene.weapons.aim) * 0.5))])
 	return _lookouts[team]
 
 # ---------- people ----------
@@ -124,9 +127,19 @@ func speed_of(n: int) -> Vector3:
 	return scene.player.velocity if n == scene.me else body_of(n).velocity
 
 # ---------- every frame ----------
+## May one more bot decide now, or is it enough for this step of the physics? Then he follows in the next one.
+func may_think() -> bool:
+	if _thought != Engine.get_physics_frames():
+		_thought = Engine.get_physics_frames()
+		thinkers = 0
+	thinkers += 1
+	return thinkers <= THINKERS
+
 func tick(delta: float) -> void:
 	clock += delta
 	looks = 0
+	thinkers = 0
+	ground.learn()
 	if not awake:
 		return
 	_tell()
@@ -154,7 +167,7 @@ func _look(b: Bot, n: int) -> void:
 	# A blinded eye first gets back what is close.
 	# Chest to chest the other fills the view, also a little beside the eye that looks past him.
 	var close: bool = far < 1.5 and b.blind <= 0.0 and (feet(n) - b.body.global_position).normalized().dot(b.gaze_way()) > 0.3
-	if far > (EYES if b.blind <= 0.0 else 7.0) or (ahead < ANGLE and not close):
+	if far > (EYES if b.blind <= 0.0 else 7.0) or (ahead < b.view_edge() and not close):
 		if far < BESIDE and b.blind <= 0.0 and not b.felt(n):
 			looks += 1
 			if scene.get_world_3d().direct_space_state.intersect_ray(Ray.make(eyes, head)).is_empty():
@@ -167,10 +180,15 @@ func _look(b: Bot, n: int) -> void:
 	var space: PhysicsDirectSpaceState3D = scene.get_world_3d().direct_space_state
 	var head_free: bool = space.intersect_ray(Ray.make(eyes, head)).is_empty()
 	var chest_free: bool = space.intersect_ray(Ray.make(eyes, chest_of(n))).is_empty()
-	if not (head_free or chest_free) or scene.effects.smoke_between(eyes, head) > 0.5:
+	if not (head_free or chest_free):
 		b.not_seen(n)
 		return
-	b.saw(n, chest_free, far, ahead, 1.0 + 0.5 * smoothstep(5.0, 14.0, far) if in_the_dark(feet(n)) else 1.0)
+	var clear: float = scene.effects.clear_of(eyes, feet(n), head)   # what the smoke leaves of him
+	if clear < 1.0 - Effects.HIDES:
+		b.not_seen(n)
+		return
+	var murk: float = 1.0 + 0.5 * smoothstep(5.0, 14.0, far) if in_the_dark(feet(n)) else 1.0
+	b.saw(n, chest_free, far, ahead, murk * lerpf(2.5, 1.0, smoothstep(1.0 - Effects.HIDES, 0.85, clear)), clear)
 
 ## Under a roof and away from every lamp: there somebody is made out later, by the player as well.
 var _lamps: Array = JSON.parse_string(FileAccess.get_file_as_string("res://assets/bulbs.json"))
@@ -211,7 +229,7 @@ func fire_seen(at: Vector3, by: int, team: String) -> void:
 		if not b.body.fights or b.body.down >= 0.0 or b.body.team == team or b.blind > 0.0 or b.sees(by):
 			continue
 		var to: Vector3 = at - b.eyes()
-		if to.length() < EYES and Vector3(to.x, 0, to.z).normalized().dot(b.gaze_way()) > ANGLE and scene.get_world_3d().direct_space_state.intersect_ray(Ray.make(b.eyes(), at)).is_empty() and scene.effects.smoke_between(b.eyes(), at) < 0.5:
+		if to.length() < EYES and Vector3(to.x, 0, to.z).normalized().dot(b.gaze_way()) > b.view_edge() and scene.get_world_3d().direct_space_state.intersect_ray(Ray.make(b.eyes(), at)).is_empty() and scene.effects.smoke_between(b.eyes(), at) < Effects.HIDES:
 			b.saw_fire(at)
 
 # ---------- what mates say ----------
@@ -364,7 +382,7 @@ func danger(b: Bot) -> Thrown:
 func flash_near(b: Bot) -> Thrown:
 	for g: Thrown in scene.blasts.in_the_air():
 		var to: Vector3 = g.global_position - b.eyes()
-		if g.data["class"] == "Flashbang" and g.life > 0.3 and to.length() < 12.0 and (g.team == b.body.team or Vector3(to.x, 0, to.z).normalized().dot(b.gaze_way()) > ANGLE):
+		if g.data["class"] == "Flashbang" and g.life > 0.3 and to.length() < 18.0 and (g.team == b.body.team or Vector3(to.x, 0, to.z).normalized().dot(b.gaze_way()) > b.view_edge()):
 			return g
 	return null
 

@@ -1,6 +1,6 @@
 # AI Behavior: Monsoon Line
 
-Status: versi 0.5 (PR 34, otak tanpa patroli). Bagian 2, 3, 4a (semua benda lempar), 4b, dan 5 sudah berjalan di Training (`game/bots/`). Bagian 6 sudah berjalan, bagian 7 menyusul.
+Status: versi 0.6 (PR 35, mata dan bidikan). Bagian 2, 3, 4a (semua benda lempar), 4b, dan 5 sudah berjalan di Training (`game/bots/`). Bagian 6 sudah berjalan, bagian 7 menyusul.
 
 | File | Isi |
 |---|---|
@@ -16,7 +16,7 @@ Status: versi 0.5 (PR 34, otak tanpa patroli). Bagian 2, 3, 4a (semua benda lemp
 | `../core/shoulder.gd` | Letak setiap senjata di tubuh: terangkat dan di pembidik |
 | `../player/player.gd` | `wanted()` dan `driven()`: kecepatan dan percepatan, dipakai player dan bot |
 
-Batas yang diketahui: bot belum memasang, membawa, atau mengambil C4 (rencananya di [Bomb_Mission.md](Bomb_Mission.md) bagian 6), dan belum menembak ke dalam smoke dengan menebak.
+Batas yang diketahui: bot belum memasang, membawa, atau mengambil C4 (rencananya di [Bomb_Mission.md](Bomb_Mission.md) bagian 6).
 
 Jarak dengar, sama untuk pemain dan bot (`RULES` di `data/build_items.py`):
 
@@ -52,13 +52,24 @@ Keahlian naik bersama pangkat, tetapi tidak ada bot yang bodoh:
 
 | Indra | Aturan |
 |---|---|
-| Mata | Sudut 92 derajat, selebar layar 16:9, sejauh map, dengan garis pandang ke kepala dan dada. Musuh di tepi pandangan, di tempat jauh, atau di bawah atap tanpa lampu lebih lambat disadari |
+| Mata | Selebar layar player 16:9: 92 derajat tanpa pembidik, 71 derajat dengan pembidik, 23 derajat dengan scope sniper. Sejauh map, dengan garis pandang ke kepala dan dada. Musuh di tepi pandangan, di tempat jauh, atau di bawah atap tanpa lampu lebih lambat disadari |
 | Insting | Orang yang berdiri tepat di belakang tanpa suara (1,7 m) hanya terasa dengan peluang 5, 8, 12, 16, atau 20% menurut pangkat, dilempar sekali setiap kali ia mendekat. Hasilnya hanya curiga dan menoleh |
 | Mata, kilat laras | Kilat yang masuk ke sudut pandang dan tidak terhalang memberi tahu arah penembak, juga jika orangnya sendiri belum dikenali |
 | Telinga | Mendengar tembakan, langkah, dan isi ulang. Hanya memperoleh lokasi perkiraan |
 | Laporan rekan | Datang setelah jeda 0,3 sampai 0,8 detik. Musuh yang dilihat pemain diberitahukan ke rekan bot dengan cara yang sama |
 
-Smoke menutup mata, juga mata rekan. Orang di dalam atau di balik smoke tidak terlihat. Bot tetap boleh menembak ke dalam smoke dengan menebak dari lokasi terakhir, suara, atau arah tembakan yang datang, dengan sebaran lebar dan peluru terbatas. Flashbang mematikan mata sementara. Bot tidak pernah membaca posisi pemain langsung dari data game.
+Bot tidak pernah membaca posisi pemain langsung dari data game.
+
+### Smoke
+
+- Smoke menutup persis seperti yang digambar di layar (`FxFire.smoke_between`). Aturan yang sama dipakai untuk bot, rekan, tanda rekan, dan nama di crosshair player.
+- Seseorang terlihat bila lebih dari 15% tubuhnya tampak. Makin tertutup, makin lambat ia dikenali (sampai 2,5 kali) dan makin kurang tepat bidikannya (sampai 1,9 kali).
+- Yang tertutup penuh ditembak dengan menebak: 3 sampai 5 peluru, paling banyak dua kali, ke tempat ia terakhir terlihat atau terdengar dalam 2,5 detik terakhir, paling jauh 25 m (shotgun 9 m). Peluangnya 23% untuk Easy sampai 70% untuk Legend. Sniper tidak melakukannya.
+- Tanpa tanda, atau bila ada rekan di garisnya, bot tidak menembak.
+
+### Flash
+
+Satu rumus untuk player dan bot (`Blasts.dazzle`): penuh sampai sekitar 6 m, melemah sampai 20 m, tinggal 30% bila membelakanginya, dan paling lama 2,4 detik. Bot memalingkan muka hanya sejauh yang perlu, sekitar 120 derajat.
 
 ## 3. Ingatan
 
@@ -100,18 +111,21 @@ Tidak ada jalur patroli. Bot melihat peta dugaan timnya dan memilih yang paling 
 
 Pemain buatan yang selalu bermain sama melawan bot, 40 sampai 90 menit permainan per tingkat (`tools/dev/shots/match.gd`). Angkanya adalah kill pemain dibagi kematiannya.
 
-| Tingkat | PR 33 | PR 34 |
-|---|---|---|
-| Normal | 1,99 | 1,27 |
-| Hard | 1,14 | 0,73 |
-| Expert | 0,89 | 0,55 |
-| Legend | 0,63 | 0,40 |
+| Tingkat | PR 33 | PR 34 | PR 35 |
+|---|---|---|---|
+| Normal | 1,99 | 1,27 | 1,11 |
+| Hard | 1,14 | 0,73 | 0,58 |
+| Expert | 0,89 | 0,55 | 0,64 |
+| Legend | 0,63 | 0,40 | 0,45 |
 
 Angka ini naik turun sekitar 20% dari satu pengukuran ke pengukuran berikutnya, dan pemain buatan tidak menghindari granat.
 
 ### Arah mata dan laras
 
 - Laras selalu searah pandangan. Saat tidak ada musuh yang terlihat, bot membidik tepi tempat lawan akan muncul, setinggi kepala, bukan benda di depannya. Sesekali ia memeriksa tepi lain.
+- Bot tahu semua jalan keluar dari tempat musuh bersembunyi (`BotMap.exits`). Ia paling lama melihat jalan yang terdekat dengan musuh itu, dan melirik yang lain sebentar setelah musuh sempat sampai ke sana.
+- Jalan buntu tidak dilihat (`BotMap.openings`).
+- Bot tidak menoleh jauh dua kali dalam 3 detik, tidak berputar ke arah yang sama terus, dan kembali lewat sisi ia datang. Pengecualiannya: tertembak, atau suara baru dalam 5,5 m.
 - Mata tetap di tempat yang baru terdengar selama 3 detik, dan pada sesuatu yang bergerak di tepi pandangan sampai ia tahu siapa itu.
 - Bot yang kena tembak langsung menoleh ke arah datangnya peluru.
 - Mendengar langkah mendekat dalam 15 m, bot yang cerdik berhenti 1 sampai 2 detik dengan laras di tepi itu.
@@ -248,7 +262,8 @@ Senjata selalu terangkat, sama seperti player. Tidak ada pose santai atau siaga.
 | Terangkat | Berjalan, berlari, diam, dan menembak tanpa pembidik | Popor di bahu, laras lurus ke arah pandang, kepala dekat popor, punggung tegak |
 | Membidik | Menembak dari jauh atau menjaga sudut yang jauh | Pipi di popor, mata kanan tepat di garis pembidik |
 
-- Pembidik baru dipakai di atas batas ini: AKM 10 m, MP5 12 m, Glock 8 m, Remington 870 10 m. Batasnya berubah sampai 30% untuk setiap duel. Bot yang bertahan lebih dari 1,3 detik di depan musuh memakainya lebih awal, dan yang sudah membidik tidak menurunkannya. Remington 700 selalu dibidik. Tanpa pembidik, sebaran pelurunya sama dengan milik pemain.
+- Pembidik baru dipakai di atas batas ini: AKM 10 m, MP5 12 m, Glock 8 m, Remington 870 10 m. Batasnya berubah sampai 30% untuk setiap duel. Bot yang bertahan lebih dari 1,3 detik di depan musuh memakainya lebih awal, dan selama musuhnya terlihat ia tidak menurunkannya. Remington 700 dibidik di atas 4 m. Tanpa pembidik, sebaran pelurunya sama dengan milik pemain.
+- Tanpa musuh yang terlihat, pembidik hanya dipakai saat berdiri menjaga sudut yang jauh: 2,2 sampai 4,5 detik (sniper 3 sampai 6), lalu 0,5 sampai 1 detik melihat tanpa pembidik. Shotgun tidak melakukannya. Pembidik turun saat berjalan atau saat ada suara dekat di luar pandangannya.
 - Glock dan MP5 paling cepat sampai di pembidik, Remington 700 paling lambat.
 - Saat berlari, telapak kaki menghadap arah lari dan pinggul ikut separuhnya, jadi pinggang tidak terpuntir. Lari menyamping memakai langkah pendek dan cepat.
 - Saat membidik, badan bernapas, tembakan mendorong bahu, dan hanya mata yang bergerak. Sniper paling tenang.
@@ -275,4 +290,4 @@ Bot memiliki pangkat, Points, title, senjata, clan, jadwal online, dan pendapat 
 
 Terukur di mesin pengembangan: sekitar 1,85 ms per frame untuk sembilan bot beserta animasinya (PR 33). Tes bot PR 34 mencatat 0,94 ms untuk seluruh pikiran bot, dan 2,38 ms pada 5% frame terberat. Laptop acuan belum diukur.
 
-Perangkat acuan hanya memiliki 2 inti CPU. Penglihatan dihitung bergiliran, paling banyak 3 bot per frame. Sasaran waktu untuk seluruh AI adalah di bawah 3 ms per frame.
+Perangkat acuan hanya memiliki 2 inti CPU. Penglihatan dihitung bergiliran, paling banyak 3 bot per frame. Paling banyak 2 bot mengambil keputusan baru dalam satu langkah fisika (PR 35). Sasaran waktu untuk seluruh AI adalah di bawah 3 ms per frame.

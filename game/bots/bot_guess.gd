@@ -197,7 +197,7 @@ func _looked_at(eyes: Array, place: int) -> bool:
 			continue
 		var to: Vector3 = (map.at[place] - (e[1] as Vector3)) * Vector3(1, 0, 1)
 		var far: float = to.length()
-		if (far < 2.0 or to.dot(e[2]) > far * 0.72) and squad.rng.randf() < (0.75 if far < 20.0 else 0.35) and squad.scene.effects.smoke_between(e[1], map.at[place] + Vector3.UP * 1.5) < 0.5:
+		if (far < 2.0 or to.dot(e[2]) > far * float(e[3])) and squad.rng.randf() < (0.75 if far < 20.0 else 0.35) and squad.scene.effects.smoke_between(e[1], map.at[place] + Vector3.UP * 1.5) < Effects.HIDES:
 			return true
 	return false
 
