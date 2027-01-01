@@ -1,6 +1,6 @@
 class_name MindPlate
 extends RefCounted
-## For whoever looks through the eyes of a fighter (trial version): who he is, what he means to do, what he knows of the others, and where
+## For whoever looks through the eyes of a fighter in training: who he is, what he means to do, what he knows of the others, and where
 ## on the picture he believes they are. Red: he sees him. Yellow: he only remembers, was told, or has heard something.
 
 const SEES: Color = Color("ff5a4a")
@@ -33,6 +33,12 @@ static func draw(hud: Hud, b: Bot, u: float) -> void:
 		hud.draw_rect(Rect2(x + 14 * u, at - 9 * u, 34 * u, 8 * u), Color(ink, 0.5), false, 1.0)
 		hud.draw_string(hud._text, Vector2(x + 56 * u, at), facts[i][0], HORIZONTAL_ALIGNMENT_LEFT, wide - 62 * u, int(13 * u), Hud.INK)
 		at += 20 * u
+
+## In a real mode only his name and what he has, no plans and no marks.
+static func draw_name(hud: Hud, b: Bot, u: float) -> void:
+	var t: PracticeTarget = b.body
+	var line: String = "%s   %s   %.0f HP" % [t.nickname, Items.weapon(t.weapon_id)["name"], maxf(0.0, t.health)]
+	hud._outlined(line, Vector2(hud.size.x * 0.5, hud.size.y - 54.0 * u), int(17 * u), Color.WHITE)
 
 static func _marks(hud: Hud, camera: Camera3D, b: Bot, facts: Array[Array], u: float) -> void:
 	var last: Vector3 = b.body.global_position

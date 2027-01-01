@@ -74,6 +74,8 @@ Terakhir diperbarui: 1 Januari 2027
 
 - Kecerdasan bot (2D2h): mendengar dan melihat sejauh pemain, tidak lebih. Mengisi peluru di sudut yang aman dari semua musuh yang diketahui, memegang satu rencana, memilih jalan terlindung, mendekat diam-diam, membalas rekan yang tumbang, dan datang dari sisi lain. Bot shotgun memakai quick shot dan kadang melompat. Ghost mode bisa melihat lewat mata bot beserta rencananya. Suara langkah dibuat ulang supaya terdengar di speaker laptop.
 
+- Bot sama dengan player (PR 33): setelah ghost mode player bisa berjalan lagi, peluru bot berangkat dari matanya, gerak dan percepatannya satu rumus dengan player, senjata selalu terangkat, dan bot tidak menunggu saat bidikannya sudah tepat. Sniper keluar dari scope untuk menarik tuas lalu kembali sendiri. Ghost mode terbuka di Training server utama, dan POV bot menampilkan tangan, senjata, dan crosshair yang sama dengan player. Badan tidak lagi meliuk saat berlari dengan senjata terangkat, tangan di tuas sniper dibuat ulang, dan bercak di wajah karakter dari jauh hilang. Animasi isi ulang tidak berubah dan sekarang dijaga tes.
+
 ## Belum ada
 
 - Batas skor dan layar hasil. Pencatat skornya sudah ada.
@@ -81,9 +83,11 @@ Terakhir diperbarui: 1 Januari 2027
 
 ## Berikutnya
 
-1. Sesi menghaluskan gerakan (2D3): isi ulang, inspect untuk tiap senjata, dan ganti senjata.
-2. Team Deathmatch.
-3. Bomb Mission.
+Urutannya ada di [Roadmap](Roadmap.md), dan rincian PR 33 sampai 35 di [Bot_Plan](Bot_Plan.md).
+
+1. PR 33: bot sama dengan player (menunggu uji main dan merge).
+2. PR 34: otak baru bot, tanpa patroli.
+3. PR 35: tampilan dan suara.
 
 Graphics check di laptop acuan perlu diulang untuk melihat hasil Bagian A.
 

@@ -6,7 +6,6 @@ extends BotDuel
 const FADE: float = 11.0         # seconds until a sure memory is gone
 const TURN_AWAY: float = 0.55    # seconds before a flash goes off in which the face turns away
 
-var _wary_until: float = -9.0
 var _sneaks: bool = false        # this time he goes after them without a sound
 var _fled: int = 0               # the flash it is already running from
 
@@ -35,7 +34,7 @@ func reborn() -> void:
 	_rest = 0.0
 	crouched = false
 	wish = Vector3.ZERO
-	yaw = body.rotation.y
+	yaw = heading()
 	pitch = 0.0
 	_turning = Vector2.ZERO
 	_target = -1
@@ -43,7 +42,6 @@ func reborn() -> void:
 	_lane = ""
 	_hurt_at = -99.0
 	_news_at = -99.0
-	_wary_until = -9.0
 	astray = false
 	_post = {}
 	_watch_at = Vector3.INF
@@ -139,16 +137,9 @@ func tick(delta: float) -> void:
 	_flick()
 	body.arms.scoped = _use_sights()
 	body.arms.pitch = pitch
-	_be_ready()
 	body.look_at_point = _track + Vector3.UP * 0.2 if sees(_target) else Vector3.INF
 	if not body.look_at_point.is_finite() and body.fights and squad.awake and body.arms.aim < 0.3 and blind <= 0.0 and _look_off <= 0.0:
 		body.look_at_point = eyes() + gaze_way() * 7.0   # the head shows where he looks
-
-## With somebody near in mind the stock is in the shoulder and the muzzle down, unless he runs. It only looks different: the sights come up as fast as before.
-func _be_ready() -> void:
-	if doing in [Doing.FIGHT, Doing.HUNT, Doing.HOLD, Doing.COVER, Doing.WATCH] or _clock - _hurt_at < 4.0:
-		_wary_until = _clock + 3.0
-	body.arms.wary = _clock < _wary_until and body.velocity.length() < 3.8 and has_gun()
 
 func _decide() -> void:
 	if not body.fights:
@@ -249,7 +240,12 @@ func _stand_watch() -> void:
 	body.arms.want_aim = _loading <= 0.0 and has_gun()
 
 func _in_cover(seen: bool) -> void:
-	if _arrived():
+	if _arrived() and seen and _loading > 0.0 and not body.frozen:
+		body.arms.want_aim = true   # he can be seen here after all: nobody loads standing in front of an enemy
+		_pace = Player.RUN
+		if _clock - _covers_asked < 1.0 or not _go_behind(_spot, 0.0):
+			_dance(_spot, _far_to(_spot))
+	elif _arrived():
 		crouched = _low_cover
 		_back_to_main()
 		if has_gun() and _loading <= 0.0 and rounds < int(data["magazine"]) * 0.7 and spare > 0:
@@ -277,7 +273,7 @@ func _way_leads_off() -> bool:
 	if _way.is_empty() or _step >= _way.size():
 		return false
 	var there: Vector3 = (_way[_step] - body.global_position) * Vector3(1, 0, 1)
-	return there.length() > 0.5 and there.normalized().dot(((_spot - body.global_position) * Vector3(1, 0, 1)).normalized()) < -0.1 and not _free_line(1.62, _spot)
+	return there.length() > 0.5 and there.normalized().dot(((_spot - body.global_position) * Vector3(1, 0, 1)).normalized()) < -0.1 and not _eye_line(_spot)
 
 func _hunt() -> void:
 	var far: float = _far_to(_spot)
@@ -294,7 +290,7 @@ func _hunt() -> void:
 		_do(Doing.HUNT, 0.0)
 		_way = []
 	# The place can be seen, and nobody is there: that was wrong, or they have left.
-	if far < 3.0 or (far < 13.0 and _off_target() < 0.12 and _free_line(1.62, _spot)):
+	if far < 3.0 or (far < 13.0 and _off_target() < 0.12 and _eye_line(_spot)):
 		_doubt(0.45 if far < 3.0 else 0.10)
 		if far < 3.0:
 			_way = []

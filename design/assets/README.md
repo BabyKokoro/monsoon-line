@@ -8,6 +8,7 @@ Gambar setiap karakter, senjata, perlengkapan, dan tempat di Spice Depot, diambi
 | `characters/<id>/armed` | Karakter dengan senjatanya, 8 arah |
 | `weapons/<id>` | Senjata dan perlengkapan, 8 arah ditambah tampak atas dan bawah |
 | `classes` | Lambang jenis senjata utama: rifle, smg, shotgun, sniper |
+| `poses` | Pose badan dengan setiap senjata: terangkat, membidik, dan berlari. `heron_bolt` adalah tangan di tuas sniper dari mata pemain |
 | `map` | Empat pandangan di setiap jalur |
 
 `sheet.webp` di setiap folder memuat semua arah dalam satu lembar. Nama arah dilihat dari karakter atau penembaknya: `left` adalah sisi kirinya.

@@ -167,6 +167,7 @@ func _ready() -> void:
 	death.setup(People.model(People.mine), weapons.team, camera, People.ALL[People.mine]["folder"])
 	add_child(ghost)
 	ghost.setup(player, camera)
+	ghost.effects = effects
 	ears.listen_to(death.body)
 	death.body.gun_dropped.connect(func(place: Transform3D, speed: Vector3) -> void:
 		var id: String = weapons.current if weapons.is_gun() else _best_gun()
@@ -427,7 +428,7 @@ func _process(delta: float) -> void:
 	for i: int in targets.size():
 		var t: PracticeTarget = targets[i]
 		var passed: float = float(crowd._waited.get(t, 0.0)) + delta
-		if not crowd.every_frame and (crowd._turn + i) % 3 != 0 and not crowd.in_picture(t.global_position):
+		if not crowd.every_frame and (crowd._turn + i) % 3 != 0 and not ghost.is_in(t) and not crowd.in_picture(t.global_position):
 			crowd._waited[t] = passed
 			continue
 		crowd._waited[t] = 0.0
@@ -441,7 +442,9 @@ func _process(delta: float) -> void:
 	ghost.tick(delta)
 	hud.host = ghost.host()
 	hud.minimap.eyes_of = hud.host
+	hud.minds = rules.training
 	hud.through_glass = ghost.scoped()
+	hud.his = ghost.hands if hud.host and ghost.is_in(hud.host.body) else null
 	_groan = maxf(0.0, _groan - delta)
 	if safe > 0.0:
 		safe -= delta
@@ -481,7 +484,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not (event is InputEventKey or event is InputEventMouseButton) or event.is_echo():
 		return
-	if Controls.matches(event, "ghost") and Trial.on():
+	if Controls.matches(event, "ghost"):
 		if event.pressed:
 			haunt(ghost.state + 1)
 		return
@@ -523,12 +526,16 @@ func _unhandled_input(event: InputEvent) -> void:
 				if Controls.matches(event, "slot%d" % (i + 1)):
 					_swap(weapons.carried[i])
 
-## Off, behind the body, free flight, through the eyes of the others. Only in the trial version, and only while alive.
+## Off, behind the body, free flight, through the eyes of the others. All of it in training only; in a real mode the eyes of mates are all there is.
 func haunt(to: int) -> void:
-	if not Trial.on() or away >= 0.0 or inventory.visible:
+	if not rules.may_haunt() or inventory.visible:
 		return
 	to %= 4
-	ghost.fighters = squad.bots
+	if not rules.training and to != Ghost.OFF:
+		to = Ghost.EYES
+	ghost.fighters = rules.hosts()
+	if to == Ghost.EYES and ghost.fighters.is_empty():
+		to = Ghost.OFF
 	weapons.trigger = false
 	weapons.want_aim = false
 	weapons.aim = 0.0

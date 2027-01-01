@@ -1,5 +1,5 @@
 """Grips: closes a real hand around each weapon part until the glove touches it, and writes the result for the game.
-Usage: python3 hands.py [-p] [names]      -p: pictures of each grip in /tmp/h"""
+Usage: python3 hands.py [-p] [names] [+keys]      -p: pictures of each grip in /tmp/h      +bolt: only this grip, the others and those of the body stay"""
 from export_game import *
 from progress_art import *
 from mathutils.bvhtree import BVHTree
@@ -26,6 +26,7 @@ SIDE=lambda s,k:G(s,(.150*k,-.090,-.022),(-.10*k,.97,-.10),(-k,-.06,.16),('_case
 RING=lambda z:G('l',(.165,-.022,z-.026),(-1,.10,.06),(.05,1,.05),(),fixed=dict(index=(28,78,58),middle=(78,92,58),ring=(80,94,60),pinky=(78,92,58)),thumb0=(18,-10,25,30),through=(.030,0,z))
 # The thin ring round the M67 is left out: its edge looked like an inside, and the palm was pushed 6 cm away from the grenade.
 def body(names): return G('r',(-.050,.075,-.012),(.22,-.95,.10),(1,.15,.02),names)
+HALF=dict(index=(45,60,30),middle=(50,65,35),ring=(56,68,38),pinky=(60,70,40))   # a hand half closed: the knob of a bolt between the index finger and the thumb, the back of the hand up
 GRIPS=dict(
  ironhorn=dict(hold=pistol('ironhorn',-.030),fore=under(-.295,('_lowguard','_upguard','_ferrule')),mag=MAGG((.045,-.055,-.088),('_mag',),avoid=('_guard','_grip','_recv')),
    handle=G('r',(-.082,.030,.044),(.22,-.95,.10),(.96,.22,-.08),('_chg',),fixed=dict(index=(12,82,48),middle=(14,84,50),ring=(26,88,54),pinky=(34,86,52)),hook=(('index',2),('middle',2)),thumb0=(35,0,25,35),avoid=('_recv','_cover','_port'))),
@@ -33,7 +34,8 @@ GRIPS=dict(
    handle=G('l',(.078,-.140,.084),(-.22,-.95,.10),(-.96,.22,-.08),('_chg',),fixed=dict(index=(12,82,48),middle=(14,84,50),ring=(26,88,54),pinky=(34,86,52)),hook=(('index',2),('middle',2)),thumb0=(35,0,25,35),avoid=('_ctube','_hguard','_recv'))),
  bulkhead=dict(hold=stockgrip(.012,-.34),fore=under(-.295,('_pump','_rib','_tube','_barrel')),shell=G('l',(.052,.106,-.058),(-.25,-.95,.12),(-.55,0,.83),('Loose',),thumb_to=(.010,-.036,-.006),avoid=('_receiver','_guard_a','shell'),stay=True,rest={f:(8,20,12) if f in('index','middle') else (45,60,40) for f in FING})),
  heron=dict(hold=stockgrip(),fore=under(-.310,('_stock','_barrel'),f=(-.95,-.30,.06),firm=dict(index=(.01,(-6,34,30)))),mag=MAGG((.045,-.050,-.034),('_mag',),avoid=('_stock','_guard')),
-   bolt=G('r',(-.096,.195,.042),(.26,-.96,-.04),(.94,.28,-.20),('_boltk','_bolth'),fixed=dict(index=(12,82,48),middle=(14,84,50),ring=(26,88,54),pinky=(34,86,52)),hook=(('index',2),('middle',2)),thumb0=(35,0,25,35),avoid=('_stock','_receiver','_boltb','_scope','_eye'))),
+   bolt=G('r',(-.096,.195,.042),(.26,-.96,-.04),(.94,.28,-.20),('_boltk','_bolth'),fixed=dict(index=(12,82,48),middle=(14,84,50),ring=(26,88,54),pinky=(34,86,52)),hook=(('index',2),('middle',2)),thumb0=(35,0,25,35),avoid=('_stock','_receiver','_boltb','_scope','_eye')),   # while loading
+   knob=G('r',(-.1337,.1344,.0370),(.50,-.85,.10),(.70,.25,-.65),('_boltk','_bolth'),fixed=HALF,hook=(('index',2),),pad=True,thumb0=(20,0,20,25),thumb_to=(-.0555,.0764,.0359),thumb_along=(.66,-.50,-.25),avoid=('_stock','_receiver','_boltb','_scope','_eye'))),   # after a shot
  tern=dict(hold=G('r',(-.018,.110,-.037),(-.34,-.94,.30),(.94,-.34,0),('_grip','_guard_a','_frame'),avoid=('_slide',),trigger=True,thumb_to=(.014,-.018,.016),pad=True,thumb_along=(-.15,-1,-.14),thumb0=(0,0,8,8)),mag=G('l',(.052,.085,-.102),(-.25,-.95,.10),(-.97,.24,.05),('_clip',),avoid=('_grip',)),
    fore=G('l',(.066,.098,-.088),(-.62,-.78,.06),(-.30,.10,.95),('_clip',),avoid=('_grip','_guard_a'),over='hold',press=.0085,thumb_to=(.0165,-.004,-.020),pad=True,thumb_along=(-.1,-.8,.6),thumb0=(0,0,8,8),rest={f:(34,56,32) for f in FING}),slide=G('l',(.090,.030,.104),(-.97,-.22,-.02),(-.06,.05,-1),('_slide','_ser'),avoid=('_frame',))),
  charge=dict(hold=SIDE('r',1),fore=SIDE('l',-1),press=G('r',(.10,-.18,.13),(-.52,.82,-.24),(-.20,-.26,-.93),(),fixed=dict(index=(30,20,12),middle=(66,88,54),ring=(78,92,58),pinky=(80,90,58)),thumb0=(8,-6,30,44),through=(.058,-.024,.060))),
@@ -201,14 +203,14 @@ def export(H,out,side):
         for j in(1,2,3): m_=out[f'{f}_0{j}_{side}']; R['fingers'][f'{f}_0{j}']=quat((np.linalg.inv(prev)@m_)[:3,:3]); prev=m_
     return R
 if __name__=='__main__':
-    want=[a for a in sys.argv[1:] if not a.startswith('-')]; LOOK='-p' in sys.argv; only=want; p=GAME+'grips.json'; data=json.load(open(p)) if os.path.exists(p) else {}
+    want=[a for a in sys.argv[1:] if not a.startswith(('-','+'))]; keys=[a[1:] for a in sys.argv[1:] if a[0]=='+']; LOOK='-p' in sys.argv; only=want; p=GAME+'grips.json'; data=json.load(open(p)) if os.path.exists(p) else {}
     for name,gs in GRIPS.items():
         if want and name not in want: continue
-        rscene(); H=Hands(); X,objs=weapon(name); data[name]={}
-        sol={}
+        rscene(); H=Hands(); X,objs=weapon(name); data[name]=data.get(name,{}) if keys else {}
+        sol={}; gs={k:g for k,g in gs.items() if not keys or k in keys}
         for k,g in gs.items(): sol[k]=solve(H,X,g,objs,name+'.'+k,sol[g['over']] if 'over' in g else None); data[name][k]=dict(side=g['side'],**export(H,sol[k],g['side']))
         data={**(json.load(open(p)) if os.path.exists(p) else {}),name:data[name]}; json.dump(data,open(p,'w'),indent=0)
-        if name=='ironhorn':   # how the arms hang from the shoulders, for the game to bend them
+        if name=='ironhorn' and not keys:   # how the arms hang from the shoulders, for the game to bend them
             arms={}
             for side,k in(('r','hold'),('l','fore')):
                 g=gs[k]; A=H.flat(side,X@V(g['w']),X.to_3x3()@V(g['f']),X.to_3x3()@V(g['n'])); E=np.eye(4); E[:3,3]=-np.array(EYE); q={b:C@E@A[b+'_'+side] for b in('upperarm','lowerarm','hand')}; at=lambda b:[round(float(x),5) for x in q[b][:3,3]]

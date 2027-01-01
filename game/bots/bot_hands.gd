@@ -24,7 +24,7 @@ func _arm() -> void:
 	bag = {KNIFE: [0, 0]}
 	for id: String in [main, SECOND]:
 		bag[id] = [int(Items.weapon(id)["magazine"]), int(Items.weapon(id)["reserve"])]
-	if body.weapon_id != main:
+	if body.weapon_id != main or body.arms.id != main:   # whoever fell in the middle of a quick shot still has the pistol in his hands
 		body.hold(main)
 	data = Items.weapon(main)
 	rounds = bag[main][0]
@@ -95,6 +95,8 @@ func _load(delta: float) -> void:
 ## Q Q: the pistol comes up for a blink and the big gun is back, ready to fire. Only the hands do it, the gun stays the same.
 func _flick() -> void:
 	if _swapped_at < 0.0:
+		if body.arms.id != body.weapon_id:
+			body.arms.take(body.weapon_id)   # what he fires is always what he holds
 		return
 	var t: float = _clock - _swapped_at
 	if not has_gun() or body.weapon_id != main or _loading > 0.0:
@@ -144,8 +146,8 @@ func _choose_weapon(m: Dictionary, far: float) -> bool:
 		# An empty magazine and somebody near: the pistol is quicker than a new one.
 		if rounds <= 0 and far < 24.0 and second[0] > 0 and (_loading <= 0.0 or _loading > _load_time * 0.35):
 			_switch(SECOND)
-		elif _is("Sniper") and far < 9.0 and second[0] > 0 and _loading <= 0.0 and _since_shot < 1.3:
-			_switch(SECOND)      # the bolt is too slow for this
+		elif _is("Sniper") and far < 9.0 and second[0] > 0 and _loading <= 0.0 and (_since_shot < 1.3 or _on_target > 0.7):
+			_switch(SECOND)      # the bolt is too slow for this, and so is the scope with somebody who runs
 		elif _is("Sniper") and far < 5.0 and second[0] > 0 and _loading <= 0.0:
 			_switch(SECOND)
 		elif _is("Shotgun") and far > 14.5 and far < 34.0 and second[0] > 0 and _loading <= 0.0 and rng.randf() < 0.25 + 0.65 * wits():

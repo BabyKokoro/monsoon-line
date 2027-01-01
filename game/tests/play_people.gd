@@ -14,7 +14,7 @@ func _bodies(t: PracticeTarget) -> void:
 		while t.down >= 0.0:
 			await physics_frame
 		_open_line(t, 25.0)
-		t.rotation.y = i * PI / 4.0
+		t.face(i * PI / 4.0)
 		await frames(2)
 		t.hurt(500.0, false, Vector3(1, 0, 0.3).normalized())
 		await frames(130)
@@ -201,11 +201,14 @@ func _gait() -> void:
 	var who: PracticeTarget = scene.targets[0]
 	who.process_mode = Node.PROCESS_MODE_DISABLED
 	scene.targets.erase(who)   # moved by hand from here on
-	for way: Array in [["ahead", 0.0, 2.65], ["ahead, slowly", 0.0, 1.3], ["ahead, running", 0.0, 5.4], ["to the left", 90.0, 2.65], ["to the right", -90.0, 2.65], ["ahead and to the side", 45.0, 2.65], ["back", 180.0, 2.65], ["back and to the side", -135.0, 2.65], ["to the left with a rifle, running", 90.0, 4.0], ["to the right, running", -90.0, 4.32], ["ahead and to the side, running", 45.0, 4.5], ["back, running", 180.0, 4.8]]:
+	for way: Array in [["ahead", 0.0, 2.65, "tern"], ["ahead with a rifle", 0.0, 2.65], ["ahead, slowly", 0.0, 1.3], ["ahead, running", 0.0, 5.4], ["to the left", 90.0, 2.65], ["to the right", -90.0, 2.65], ["ahead and to the side", 45.0, 2.65], ["back", 180.0, 2.65], ["back and to the side", -135.0, 2.65], ["to the left with a rifle, running", 90.0, 4.0], ["to the right, running", -90.0, 4.32], ["ahead and to the side, running", 45.0, 4.5], ["back, running", 180.0, 4.8]]:
 		who.global_position = Vector3(0, 0, 60)
 		who.rotation.y = 0.0
 		who._phase = 0.0
-		var go: Vector3 = Basis(Vector3.UP, deg_to_rad(way[1])) * Vector3.BACK * float(way[2]) / 60.0
+		who.hold(way[3] if way.size() > 3 else "ironhorn")   # a long gun turns the chest away from the feet, which is harder on the legs
+		who.arms._turn = Shoulder.turned(who.weapon_id, 1.0)
+		# Seen from where he points his gun.
+		var go: Vector3 = Basis(Vector3.UP, deg_to_rad(way[1]) + who.gun_turn()) * Vector3.BACK * float(way[2]) / 60.0
 		var at: Dictionary = {}
 		var speed: Dictionary = {}
 		var closest: float = 9.0
@@ -243,7 +246,7 @@ func _gait() -> void:
 					if u > 0.08 and u < PerfWalker.planted(who._v) - 0.03:
 						slide = maxf(slide, Vector2(ball.x - at[s][1].x, ball.z - at[s][1].z).length() * 60.0)
 				at[s] = [ankle, ball]
-			closest = minf(closest, Vector2(foot["_l"].x - foot["_r"].x, foot["_l"].z - foot["_r"].z).length() if absf(way[1]) > 1.0 and absf(way[1]) < 179.0 else (foot["_l"] - foot["_r"]).x)
+			closest = minf(closest, Vector2(foot["_l"].x - foot["_r"].x, foot["_l"].z - foot["_r"].z).length() if absf(way[1]) > 1.0 and absf(way[1]) < 179.0 else (Basis(Vector3.UP, -who.gun_turn()) * (foot["_l"] - foot["_r"])).x)   # seen from the way he walks
 			var rises: float = who.body.position.y - hip
 			if signf(rises) != signf(hip_speed) and absf(rises) > 0.0002:
 				turns += 1
@@ -333,7 +336,7 @@ func _living_people() -> void:
 	foe.frozen = true
 	_open_line(foe, 6.0)
 	scene.player.heading = 90.0
-	foe.rotation.y = -PI * 0.5
+	foe.face(-PI * 0.5)
 	foe.show_for(5.0)
 	foe.look_at_point = Vector3.INF
 	var blinks: int = 0
@@ -346,7 +349,7 @@ func _living_people() -> void:
 	check("someone blinks %d times in fifteen seconds" % blinks, blinks >= 3 and blinks <= 16)
 	# The eyes reach a point at the side first, then the head comes after them.
 	scene.set_process(false)
-	var side: Vector3 = foe.global_position + foe.global_basis * Vector3(3.0, 1.6, 3.0)
+	var side: Vector3 = foe.global_position + Basis(Vector3.UP, foe.rotation.y + foe.gun_turn()) * Vector3(3.0, 1.6, 3.0)
 	foe.look_at_point = side
 	foe.gaze.head_turn = Vector2.ZERO
 	for i: int in 6:

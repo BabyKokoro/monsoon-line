@@ -31,6 +31,10 @@ Tes layar (`_readable`) memeriksa lambang dan nama, nama di crosshair yang tidak
 
 Tes yang berjalan lebih cepat dari waktu nyata tidak memutar suara di dalam map (`SoundBank.muted`). Tanpa itu, utas suara Godot di Linux kadang berhenti mendadak dan menghentikan tesnya.
 
-Tes pose membidik ada di tes bot dan tes pemain: mata paling jauh 1 cm dari garis pembidik, pergelangan paling banyak 30 derajat, laras turun saat siaga, dan tangan, kepala, serta arah badan tidak melompat saat senjata diangkat atau diganti.
+Tes pose membidik ada di tes bot dan tes pemain: mata paling jauh 1 cm dari garis pembidik, pergelangan paling banyak 30 derajat, laras selalu terangkat, dan tangan, kepala, serta arah badan tidak melompat saat senjata diangkat atau diganti.
+
+Tes kesamaan dengan player (`_like_the_player`, `_always_up`, `_no_waiting`, `_his_hands`, `_ghost_rules`): kecepatan di setiap langkah fisika, tinggi mata, asal peluru, laras yang selalu terangkat, menembak tanpa menunggu, letak tangan di POV bot, dan player yang bisa berjalan lagi setelah ghost mode.
+
+Tes isi ulang (`_loads_as_before`) membandingkan kedua tangan pada 120 saat dengan `game/tests/reload_poses.json`. Bila pemilik proyek meminta isi ulang diubah, jalankan play test sekali dengan `KEEP_RELOADS=1` dan sebutkan di pull request.
 
 Tes suara: `godot --headless --path game -s res://tests/sound_test.gd`. Tes ini mendengarkan hasil campuran suara: langkah di kiri harus lebih keras di telinga kiri, dan langkah yang jauh lebih pelan.

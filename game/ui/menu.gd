@@ -191,6 +191,10 @@ func _ready() -> void:
 		lines.add_child(note)
 	else:
 		look.free()
+		var tip: Label = _label("Press %s in the game for ghost mode: fly round, or look through the eyes of a fighter." % Controls.label("ghost"), text_font, 13)
+		tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tip.custom_minimum_size = Vector2(260, 0)
+		lines.add_child(tip)
 	add_child(side)
 	var keys: Button = _corner_button("Controls", -102)
 	var icon: KeyboardIcon = KeyboardIcon.new()

@@ -35,7 +35,7 @@ func _may_throw() -> bool:
 
 ## Smoke goes between him and where they are, so that they do not see him come, or go. Never in front of a mate who is shooting.
 func _where_to_hide(far: float) -> Vector3:
-	if far < 12.0 or not (_free_line(1.62, _spot) or squad.nav.openness(body.global_position.lerp(_spot, 0.4)) >= 5):
+	if far < 12.0 or not (_eye_line(_spot) or squad.nav.openness(body.global_position.lerp(_spot, 0.4)) >= 5):
 		return Vector3.INF   # nothing to hide from
 	var goal: Vector3 = body.global_position.lerp(_spot, clampf(minf(far * 0.6, 13.0) / far, 0.0, 1.0))
 	for b: Bot in squad.bots:

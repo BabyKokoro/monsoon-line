@@ -59,7 +59,7 @@ func _process(delta: float) -> void:
 	elif ammo[current] <= 0 and reserve[current] > 0 and _swap <= 0.0 and _since_shot > 0.32:
 		reload()   # an empty weapon reloads itself
 	_work_the_action()
-	aim = move_toward(aim, 1.0 if want_aim and reloading <= 0.0 and _swap <= 0.0 else 0.0, delta * (4.2 if data["class"] == "Sniper" else 6.5))
+	aim = move_toward(aim, 1.0 if want_aim and reloading <= 0.0 and _swap <= 0.0 and not _at_the_bolt() else 0.0, delta * (4.2 if data["class"] == "Sniper" else 6.5))
 	player.aiming = aim > 0.4
 	var gap: float = 60.0 / data["rpm"]
 	if trigger and not locked and _swap <= 0.0 and _may_fire() and _since_shot >= gap and (Items.is_automatic(data) or not _pulled):

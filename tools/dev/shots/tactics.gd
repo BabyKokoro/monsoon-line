@@ -13,11 +13,11 @@ func snap(n: String) -> void:
 	RenderingServer.render_loop_enabled = false
 func wait(t: PracticeTarget, at: Vector3, to: Vector3, low: bool) -> void:
 	t._stand_up(); t.fights = true; t.frozen = true
-	t.position = at; t.rotation.y = atan2(to.x - at.x, to.z - at.z)
+	t.position = at; t.face(atan2(to.x - at.x, to.z - at.z))
 	t.brain.reborn()
 	t.safe = 0.0
 	Fading.take_off(t)
-	t.brain.yaw = t.rotation.y
+	t.brain.yaw = t.brain.heading()
 	for i: int in 80:
 		t.brain.crouched = low
 		t.arms.want_aim = true

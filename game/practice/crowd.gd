@@ -38,8 +38,8 @@ func keep_apart(delta: float) -> void:
 			if far > 2.4 or absf(a.position.y - b.position.y) > 1.5:
 				continue
 			var way: Vector3 = gap / far if far > 0.01 else Vector3.RIGHT
-			var fa: Vector3 = a.global_basis.z
-			var fb: Vector3 = b.global_basis.z
+			var fa: Vector3 = a.front()
+			var fb: Vector3 = b.front()
 			if a.fights and b.fights:
 				pass   # they go round each other by themselves
 			elif fa.dot(fb) > 0.3:
@@ -89,7 +89,7 @@ func _choose_looks() -> void:
 
 func _ahead_of(who: PracticeTarget, at: Vector3) -> bool:
 	var to: Vector3 = at - who.global_position
-	return Vector3(to.x, 0.0, to.z).normalized().dot(who.global_basis.z) > 0.25
+	return Vector3(to.x, 0.0, to.z).normalized().dot(who.front()) > 0.25
 
 ## What the player sees himself, anywhere in the picture. One enemy is checked in each frame.
 func _own_eyes() -> void:
@@ -149,7 +149,7 @@ func gather() -> void:
 			var left: Array = t.brain.left_in(id)
 			var full: int = int(Items.weapon(id)["magazine"])
 			# The model of the character points its gun along the arm; on the ground only the place matters.
-			scene.drops.put_down(id, left[0] if t.fights else randi_range(full / 3, full), left[1] if t.fights else full, Transform3D(Basis.looking_at(t.global_basis.z, Vector3.UP), place * t.gun.get_aabb().get_center()), speed))
+			scene.drops.put_down(id, left[0] if t.fights else randi_range(full / 3, full), left[1] if t.fights else full, Transform3D(Basis.looking_at(t.front(), Vector3.UP), place * t.gun.get_aabb().get_center()), speed))
 		t.harmed.connect(func(who: PracticeTarget, amount: float) -> void:
 			scene.score.harm(who.last_by, who.number, amount)
 			if who.fights:

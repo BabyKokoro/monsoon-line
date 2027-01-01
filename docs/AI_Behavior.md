@@ -7,9 +7,10 @@ Status: versi 0.4. Bagian 2, 3, 4a (semua benda lempar), 4b, dan 5 sudah berjala
 | `bot_squad.gd` | Siapa terlihat oleh siapa, suara, laporan rekan, granat di dekatnya, jalannya peluru, tempat hidup kembali |
 | `bot.gd` | Ingatan, keputusan, langkah, bidikan, dan lemparan satu bot |
 | `bot_nav.gd` | Peta jalan setengah meter per kotak untuk lantai dasar dan loteng, rute, tempat berlindung, dan tempat berjaga |
-| `bot_arms.gd` | Lengan, dada, dan kepala: membawa, membidik, mengisi peluru, melempar |
+| `bot_arms.gd` | Lengan, dada, dan kepala: senjata terangkat, membidik, tuas dan pompa, mengisi peluru, melempar |
 | `bot_duel.gd` | Dengan musuh di depan mata: kapan memakai pembidik, langkah menyamping, kerja dari sudut, cara shotgun mendekat dan sniper keluar dari garis tembak |
-| `../core/shoulder.gd` | Letak setiap senjata di tubuh: dibawa, siaga, dan di pembidik |
+| `../core/shoulder.gd` | Letak setiap senjata di tubuh: terangkat dan di pembidik |
+| `../player/player.gd` | `wanted()` dan `driven()`: kecepatan dan percepatan, dipakai player dan bot |
 
 Batas yang diketahui: bot belum memasang, membawa, atau mengambil C4 (rencananya di [Bomb_Mission.md](Bomb_Mission.md) bagian 6), dan belum menembak ke dalam smoke dengan menebak.
 
@@ -90,14 +91,14 @@ Beberapa kali per detik bot menilai pilihan: menyerang, berlindung, memutar, men
 - Satu rencana pada satu waktu: tujuan lain harus jelas lebih baik (setara 14 m lebih dekat) sebelum bot meninggalkan yang sedang ia kerjakan.
 - Jalan terlindung: bot yang cerdik memilih jalan yang jarang terlihat bila tidak lebih dari 35% lebih panjang, dan melihat ke dua sisi sebelum melangkah ke tempat terbuka.
 - Bot shotgun yang ditembaki dari jauh mundur satu langkah ke balik benda dan mendekat dari sana, bila bendanya dalam 3,5 m.
-- Di jalurnya bot terus maju dan berbalik di ujungnya. Badan berputar paling cepat 6,5 radian per detik saat senjatanya turun.
-- Di tanjakan loteng, senjata diangkat dan langkah dipelankan.
+- Di jalurnya bot terus maju dan berbalik di ujungnya. Badan berputar paling cepat 6,5 radian per detik.
+- Gerak bot sama dengan player: lari, jalan pelan (Shift), jongkok, menyamping 90%, dan percepatan 52. Tidak ada langkah khusus di tanjakan loteng.
 
 ### Setiap senjata punya caranya
 
 | Senjata | Cara |
 |---|---|
-| Sniper | Memilih satu dari 30 tempat berjaga (4 di loteng), membidik lewat scope ke tempat orang biasa keluar dari balik benda, dan menembak siapa pun yang lewat. Setelah menembak ia bergeser ke balik benda selama tuas ditarik. Ia pindah setelah 12 sampai 24 detik, setelah kena tembak, atau setelah posisinya ketahuan |
+| Sniper | Memilih satu dari 30 tempat berjaga (4 di loteng), membidik lewat scope ke tempat orang biasa keluar dari balik benda, dan menembak siapa pun yang lewat. Setelah menembak ia keluar dari scope dan bergeser ke balik benda selama tuas ditarik. Ia pindah setelah 12 sampai 24 detik, setelah kena tembak, atau setelah posisinya ketahuan |
 | Shotgun | Menyusuri dinding dan gudang supaya tidak terlihat dari jauh, dan baru menembak setelah pola pelurunya tepat di badan. Ia menunggu di sudut hanya selama ada tanda musuh dalam 30 m, dan pergi setelah 3,5 sampai 6 detik yang sepi. Ia juga menyerbu lewat jalan sempit, lebih sering bila ada rekan dalam 9 m, dan melempar flash dulu bila punya. Makin cerdik botnya, makin tepat ia memilih waktunya. Di loteng ia menunggu di samping ujung tanjakan. Musuh yang lebih jauh dari 14 m dihadapi dengan Glock |
 | Rifle dan SMG | Bertarung di jaraknya, sambil bergerak |
 | Pistol | Saat magazen habis dan musuh dalam 24 m, saat sniper didekati, atau saat shotgun tidak menjangkau |
@@ -155,21 +156,33 @@ Bot tidak berdiri diam. Urutannya:
 - Bot menembak melewati rekan, karena pelurunya menembus rekan. Ia menahan tembakan bila rekan tepat di depan larasnya (1,4 m). Bot sniper selalu menunggu garisnya kosong.
 - Kesulitan tidak mengubah kesehatan atau kerusakan.
 
+### Kapan bot menembak
+
+- Peluru berangkat dari mata kanan bot yang sebenarnya, dan mata itu juga yang dipakai untuk melihat.
+- Bot yang bidikannya sudah tepat segera menembak. Ia tidak menunggu rekannya selesai.
+- Shotgun di atas 15,5 m dan sniper yang bidikannya belum tenang tidak diam: ganti pistol, mendekat, bergeser, atau berlindung.
+
 ### Cara bot memegang senjata
+
+Senjata selalu terangkat, sama seperti player. Tidak ada pose santai atau siaga.
 
 | Keadaan | Kapan | Wujudnya |
 |---|---|---|
-| Santai | Berpatroli atau berlari | Senjata di depan perut, badan tegak |
-| Siaga | Ada musuh di sekitar, menahan posisi, mencari, atau 4 detik setelah kena tembak, lalu bertahan 3 detik lagi | Popor di bahu, laras turun, kepala tegak dan bebas menoleh |
-| Terangkat | Menembak dari dekat, atau saat kaget | Popor di bahu, laras lurus ke musuh, kepala tegak |
-| Membidik | Menembak dari jauh atau menjaga sudut yang jauh | Pipi di popor, mata kanan tepat di garis pembidik, badan condong, kaki melangkah |
+| Terangkat | Berjalan, berlari, diam, dan menembak tanpa pembidik | Popor di bahu, laras lurus ke arah pandang, kepala dekat popor, punggung tegak |
+| Membidik | Menembak dari jauh atau menjaga sudut yang jauh | Pipi di popor, mata kanan tepat di garis pembidik |
 
 - Pembidik baru dipakai di atas batas ini: AKM 10 m, MP5 12 m, Glock 8 m, Remington 870 10 m. Batasnya berubah sampai 30% untuk setiap duel. Bot yang bertahan lebih dari 1,3 detik di depan musuh memakainya lebih awal, dan yang sudah membidik tidak menurunkannya. Remington 700 selalu dibidik. Tanpa pembidik, sebaran pelurunya sama dengan milik pemain.
-- Popor naik ke bahu lebih dulu, lalu kepala turun ke popor. Glock dan MP5 paling cepat, Remington 700 paling lambat.
-- Bahu berputar lebih dulu, kaki menyusul, jadi laras tidak pernah menyapu ke samping.
+- Glock dan MP5 paling cepat sampai di pembidik, Remington 700 paling lambat.
+- Saat berlari, telapak kaki menghadap arah lari dan pinggul ikut separuhnya, jadi pinggang tidak terpuntir. Lari menyamping memakai langkah pendek dan cepat.
 - Saat membidik, badan bernapas, tembakan mendorong bahu, dan hanya mata yang bergerak. Sniper paling tenang.
-- Sniper mengangkat mata dari scope saat menarik tuas, lalu membidik lagi.
-- Ini hanya wujud. Kapan bot boleh menembak dan seberapa tepat ia menembak tetap diatur bagian di atas.
+- Setelah menembak dengan Remington 700, bot keluar dari scope, menarik tuas, lalu kembali ke scope, dengan waktu yang sama seperti player. Tuas dan pompa di badan bot ikut bergerak bersama tangannya.
+- Saat kena flash, bot tetap menutup mata dengan lengannya.
+
+### Melihat lewat mata bot
+
+- Ghost mode terbuka di Training, di trial dan di server utama. Di mode sungguhan, yang sudah tumbang hanya bisa melihat lewat mata rekannya.
+- Di POV bot tampak tangan, senjata, kilat laras, crosshair, dan scope yang sama dengan milik player (`game/player/mimic_view.gd`).
+- Catatan rencana, kotak, dan jalur hanya tampil di Training. Nama yang terlihat hanya rekan bot itu.
 
 ## 6. Senjata di lantai
 
@@ -183,6 +196,6 @@ Bot memiliki pangkat, Points, title, senjata, clan, jadwal online, dan pendapat 
 
 ## 8. Batas beban
 
-Terukur di mesin pengembangan: sekitar 0,35 ms per frame untuk sembilan bot, 0,9 ms pada 5% frame terberat. Laptop acuan belum diukur.
+Terukur di mesin pengembangan: sekitar 1,85 ms per frame untuk sembilan bot beserta animasinya (sebelum PR 33 1,70 ms, diukur dengan cara yang sama). Laptop acuan belum diukur.
 
 Perangkat acuan hanya memiliki 2 inti CPU. Penglihatan dihitung bergiliran, paling banyak 3 bot per frame. Sasaran waktu untuk seluruh AI adalah di bawah 3 ms per frame.

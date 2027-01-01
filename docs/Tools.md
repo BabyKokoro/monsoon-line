@@ -62,6 +62,13 @@ Setelah itu impor proyek satu kali: `sh tools/dev/import.sh`. Ulangi setiap kali
 | `sh tools/dev/shoot.sh aim tern` | Senjata di tangan dari pinggul dan saat membidik |
 | `sh tools/dev/shoot.sh cover` | Berapa persen layar yang tertutup tangan dan senjata |
 | `sh tools/dev/shoot.sh reload tern` | Dua belas gambar isi ulang, dengan sudut tekuk pergelangan |
+| `sh tools/dev/shoot.sh work heron:shot` | 24 gambar tangan di tuas atau pompa setelah menembak, dengan sudut pergelangan dan seberapa dalam tangan masuk ke senjata. Tanpa `:shot`: akhir isi ulang |
+| `sh tools/dev/shoot.sh bolt` | Tuas sniper dari mata player, lalu POV bot. `bolt hands` hanya tangannya |
+| `sh tools/dev/shoot.sh right heron` | Tangan kanan di badan dari dekat, termasuk setiap tahap tuas |
+| `sh tools/dev/shoot.sh shoulder heron:run,level` | Karakter dengan senjata terangkat: diam, membidik, berlari, menyamping, jongkok, mengisi peluru |
+| `sh tools/dev/shoot.sh run heron` | Satu langkah lari penuh dari samping dan depan. `heron:aside` untuk lari menyamping |
+| `sh tools/dev/shoot.sh faces` | Kepala dan badan setiap karakter, model lengkap dan model ringan |
+| `sh tools/dev/measure.sh trigger survive` | Lama player bertahan, waktu sampai menembak, dan asal peluru. `SEED` dan `LEVEL` bisa diatur |
 | `sh tools/dev/shoot.sh effects` | Kilat laras, lubang peluru pada empat bahan, dan darah searah tembakan |
 | `sh tools/dev/shoot.sh spot "-6.5,1.65,16.5,130,-8"` | Tempat di map dilihat dari x, y, z, dengan arah dan kemiringan. Beberapa tempat dipisah titik koma |
 | `sh tools/dev/shoot.sh wrists` | Sudut tekuk pergelangan untuk semua senjata |
@@ -75,7 +82,7 @@ Gambar tersimpan di `$WORK/shots`. Tanpa kartu grafis, waktu yang tercatat hanya
 
 ## Tangan dan senjata orang pertama
 
-1. `python3 hands.py -p heron` di `tools/blender` menghitung pegangan dan menyimpan gambarnya di `/tmp/h`.
+1. `python3 hands.py -p heron` di `tools/blender` menghitung pegangan dan menyimpan gambarnya di `/tmp/h`. Dengan `+knob`, hanya pegangan itu yang dihitung ulang dan yang lain tidak berubah.
 2. `python3 body_hands.py heron` menghitung pegangan untuk tubuh yang dilihat orang lain. Jalankan setelah `hands.py`, lalu `pose_sights` dan `pose_ready`.
 3. Setelah `export_hands.py` atau `export_viewmodels.py`, jalankan `sh tools/meshes/light_view.sh`. File yang sudah ringan dilewati. Selalu mulai dari hasil ekspor, bukan dari file yang sudah diringankan.
 

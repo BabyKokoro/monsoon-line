@@ -30,6 +30,7 @@ func add(body: PracticeTarget, kind: String) -> Bot:
 	var b: Bot = Bot.new(body, self, kind)
 	bots.append(b)
 	body.brain = b
+	body.nav_near = nav
 	return b
 
 func ready() -> void:
@@ -88,7 +89,7 @@ func head_of(n: int) -> Vector3:
 	if n == scene.me:
 		return scene.player.global_position + Vector3.UP * scene.player.eye
 	var t: PracticeTarget = body_of(n)
-	return t.global_position + Vector3.UP * (t.eye_height() + 0.06)
+	return t.head_now()
 
 func chest_of(n: int) -> Vector3:
 	return feet(n) + Vector3.UP * (head_of(n).y - feet(n).y) * 0.74
@@ -265,8 +266,7 @@ func birthplace(team: String) -> Vector3:
 	return best
 
 func _faces(who: int, at: Vector3) -> bool:
-	var turn: float = PI - deg_to_rad(scene.player.heading) if who == scene.me else body_of(who).rotation.y
-	return ((at - feet(who)) * Vector3(1, 0, 1)).normalized().dot(Vector3(sin(turn), 0, cos(turn))) > 0.6
+	return ((at - feet(who)) * Vector3(1, 0, 1)).normalized().dot(faces(who) if who == scene.me else body_of(who).front()) > 0.6
 
 ## A mate is in trouble and says where. The two nearest who have nothing better to do run there. Returns who answers, or -1.
 func help(who: int, team: String, at: Vector3, by: int) -> int:

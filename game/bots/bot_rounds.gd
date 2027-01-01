@@ -20,7 +20,6 @@ var _guards: bool = false        # he keeps watch from a good place for a while,
 func _patrol() -> void:
 	body.arms.want_aim = false
 	crouched = false
-	_climb()
 	if body.frozen:
 		_way = []
 		return
@@ -165,18 +164,18 @@ func _watch_over() -> bool:
 		crouched = false
 		body.arms.want_aim = false
 		_pace = Player.RUN
-		_climb()
 		if _way.is_empty() or _way[_way.size() - 1].distance_to(_post["at"]) > 1.0:
 			_walk_to(_post["at"])
 			if _way.is_empty():
 				_post = {}
 		return true
-	_way = []
+	if _arrived():
+		_step_to_see()
 	if has_gun() and _loading <= 0.0 and rounds <= (1 if not short else 4) and spare > 0 and _load_safely(_spot if _spot.is_finite() else _watch_at):
 		return true
 	body.arms.want_aim = _loading <= 0.0
 	_watch_next -= THINK
-	if _spot.is_finite() and (short and _far_to(_spot) < 13.0 or _free_line(eyes().y - body.global_position.y, _spot)):
+	if _spot.is_finite() and (short and _far_to(_spot) < 13.0 or _eye_line(_spot)):
 		_watch_at = _spot + Vector3.UP * 1.35      # somebody must be there
 		_watch_next = 0.8
 	elif _watch_next <= 0.0 or not _watch_at.is_finite():
@@ -185,6 +184,21 @@ func _watch_over() -> bool:
 		_watch_next = rng.randf_range(1.8, 4.2) if not short else rng.randf_range(0.9, 2.0)
 		crouched = rng.randf() < 0.4 and body.global_position.y < 1.0 and _free_line(1.62 - CROUCH, _watch_at - Vector3.UP * CHEST)
 	return true
+
+## A window or a gap is narrow, and behind his gun his eye is not over the middle of his feet: half a step, until he sees the place he watches.
+var _shifted: float = -9.0
+func _step_to_see() -> void:
+	if not _watch_at.is_finite() or body.arms.aim < 0.95 or _clock - _shifted < 0.7 or _eye_line(_watch_at - Vector3.UP * CHEST):
+		return
+	_shifted = _clock
+	var eye: Vector3 = eyes() - body.global_position
+	var flat: Vector3 = eye * Vector3(1, 0, 1)
+	var space: PhysicsDirectSpaceState3D = body.get_world_3d().direct_space_state
+	for from: Vector3 in [_post["at"] - flat, _post["at"] - flat * 0.5, _post["at"], _post["at"] - flat * 1.5, _post["at"] + Vector3(0.3, 0, 0), _post["at"] - Vector3(0.3, 0, 0), _post["at"] + Vector3(0, 0, 0.3), _post["at"] - Vector3(0, 0, 0.3)]:
+		if from.distance_to(body.global_position) > 0.05 and squad.nav.can_stand(from) and space.intersect_ray(Ray.make(from + eye, _watch_at)).is_empty():
+			_take_way(PackedVector3Array([from]))
+			_pace = Player.WALK
+			return
 
 ## A corner is worth waiting in only while somebody may come: heard, seen, or told of by a mate. After a few quiet seconds he goes on.
 func _guards_quietly() -> bool:

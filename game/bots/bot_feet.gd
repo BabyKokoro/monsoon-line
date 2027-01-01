@@ -48,11 +48,13 @@ func _threats() -> Array[Vector3]:
 			all.append(r["at"])
 	return all
 
+const HEAD_OUT: float = 0.18      # metres
 func _in_view_of(threats: Array[Vector3], at: Vector3, height: float) -> int:
 	var n: int = 0
 	var space: PhysicsDirectSpaceState3D = body.get_world_3d().direct_space_state
 	for t: Vector3 in threats.slice(0, 4):
-		n += 1 if space.intersect_ray(Ray.make(t + Vector3.UP * 1.62, at + Vector3.UP * height)).is_empty() else 0
+		var out: Vector3 = ((t - at) * Vector3(1, 0, 1)).limit_length(1.0) * HEAD_OUT   # the head is ahead of the feet
+		n += 1 if space.intersect_ray(Ray.make(t + Vector3.UP * 1.62, at + Vector3.UP * height)).is_empty() or space.intersect_ray(Ray.make(t + Vector3.UP * 1.62, at + out + Vector3.UP * height)).is_empty() else 0
 	return n
 
 ## To a place near by where something stands between this one and the danger, and rather one that the others he knows of cannot see either.
@@ -159,16 +161,6 @@ func _doubt(by: float) -> void:
 		if (r["at"] as Vector3).distance_to(_spot) < 3.0:
 			r["sure"] = float(r["sure"]) - by
 
-## Nobody storms up a ramp without a thought: the gun comes up and the steps get short, for somebody may be waiting at the top.
-func _climb() -> void:
-	var ends: bool = not _way.is_empty() and _way[_way.size() - 1].y > 2.8
-	var here: Vector3 = body.global_position
-	if ends and here.y < 3.0 and absf(here.x) < 13.0 and here.z < -18.5 and has_gun() and _loading <= 0.0:
-		body.arms.want_aim = not _is("Sniper")
-		_pace = Player.WALK * 1.35
-	elif _pace > Player.WALK and _pace < Player.RUN:
-		_pace = Player.RUN
-
 ## With a short gun one keeps along the walls and through the buildings: out in the open everybody else reaches further.
 func _shy() -> bool:
 	return Items.weapon(main)["class"] == "Shotgun" and body.fights
@@ -194,6 +186,7 @@ func _arrived() -> bool:
 	return _step >= _way.size()
 
 func _walk(delta: float) -> void:
+	var was: Vector3 = wish
 	wish = Vector3.ZERO
 	if body.frozen and body.fights:
 		return
@@ -214,20 +207,13 @@ func _walk(delta: float) -> void:
 		if arrives and doing in [Doing.PATROL, Doing.HUNT, Doing.WATCH]:
 			_think = minf(_think, 0.02)
 		elif doing == Doing.FIGHT:
-			_think = 0.0   # the next step comes at once
+			_think = 0.0   # the next step comes at once, and nobody lets go of the keys in between
+			wish = was if arrives else Vector3.ZERO
 		return
 	if doing == Doing.THROW or _steady():
 		return
 	var to: Vector3 = (_way[_step] - here) * Vector3(1, 0, 1)
-	var aiming: bool = body.arms.aim > 0.4 and (body.arms.scoped or not sees(_target) or eyes().distance_to(_track) > 5.0)   # close by nobody holds back
-	var pace: float = Player.CROUCH if crouched else (_pace if doing != Doing.FIGHT else Player.RUN)
-	pace *= float(data["move_speed"]) * (Player.AIMING if aiming and pace > Player.CROUCH else 1.0)
-	if blind > 0.0:
-		pace = minf(pace, Player.WALK)
-	var dir: Vector3 = to.normalized()
-	# Sideways is a little slower for everybody.
-	pace *= lerpf(1.0, Player.SIDEWAYS, absf(dir.cross(Vector3(sin(heading()), 0, cos(heading()))).y) if aiming else 0.0)
-	wish = _around_others(dir) * pace
+	wish = pressed(_around_others(to.normalized()), _gait())
 	# Getting nowhere: another way, and in the end another plan.
 	_stuck += delta
 	if _stuck > 0.9:
@@ -236,6 +222,24 @@ func _walk(delta: float) -> void:
 		_mark = here
 		if got < 0.25 and body.hold_back > 0.5:
 			_give_up_way()
+
+## Running, quietly as with Shift, or crouched: nobody has any other pace. Without the sights a run scatters the rounds, so whoever shoots
+## from the hip at somebody further off goes quietly.
+func _gait() -> float:
+	if crouched:
+		return Player.CROUCH
+	if blind > 0.0:
+		return Player.WALK
+	if doing == Doing.FIGHT:
+		var from_hip: bool = body.arms.want_aim and not body.arms.scoped and sees(_target) and _loading <= 0.0 and eyes().distance_to(_track) > 5.0
+		return Player.WALK if from_hip else Player.RUN
+	return Player.WALK if _pace <= Player.WALK else Player.RUN
+
+## The same as the keys of the player: a way and a pace go in, and the same rules make a speed of them.
+func pressed(dir: Vector3, pace: float) -> Vector3:
+	var turn: Basis = Basis(Vector3.UP, heading() + PI)
+	var to: Vector3 = turn.inverse() * dir
+	return Player.wanted(Vector2(to.x / Player.SIDEWAYS, to.z).normalized(), turn, pace, float(data["move_speed"]), body.arms.scope > 0.4)
 
 func _give_up_way() -> void:
 	_lane = ""
@@ -282,7 +286,7 @@ func _steady() -> bool:
 		return false
 	var far: float = eyes().distance_to(_track)
 	if data["class"] == "Sniper":
-		return far > 9.0 and _since_shot > (0.30 if _fast else 1.15) and _on_target < 3.5 and not _hidden
+		return far > 5.0 and _since_shot > (0.30 if _fast else 1.15) and _on_target < 3.5 and not _hidden
 	# A step at the pace of somebody who aims hardly scatters, so only a long shot is worth a stop, and only for the burst itself.
 	return far > 17.0 and wits() > 0.35 and _burst > 0
 

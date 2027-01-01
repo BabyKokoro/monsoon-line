@@ -180,7 +180,7 @@ func _cut() -> void:
 				best.lose_helmet(dir)
 			hit.emit("helmet", false)
 			return
-		var behind: bool = best.global_basis.z.dot(Vector3(dir.x, 0, dir.z).normalized()) > 0.45
+		var behind: bool = best.front().dot(Vector3(dir.x, 0, dir.z).normalized()) > 0.45
 		var amount: float = data["stab_behind" if behind else "stab"] if _stab else data["from_behind" if behind else "damage"]
 		if head:
 			amount = maxf(amount, best.health)   # a bare head never survives

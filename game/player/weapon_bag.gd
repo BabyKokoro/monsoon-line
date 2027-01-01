@@ -21,6 +21,9 @@ const HANDLING: Dictionary = {
 	"c4": {"kind": "plant", "draw": "draw_shotgun"},
 }
 const DRAW: float = 0.46
+## Seconds after a shot with a bolt: the eye leaves the scope for the hand to work it, and goes back by itself in time for the next shot.
+const OFF_SCOPE: float = 0.10
+const ON_SCOPE: float = 1.06
 const INSPECT: float = 3.6      # seconds to look at both sides of what is in the hands
 
 var player: Player
@@ -181,6 +184,9 @@ func _look_over(delta: float) -> void:
 		inspecting = -1.0
 	elif before < 1.55 and inspecting >= 1.55:
 		sound.emit(draw_sound(), -19.0)   # the grip changes
+
+func _at_the_bolt() -> bool:
+	return HANDLING[current]["kind"] == "bolt" and int(ammo[current]) > 0 and _chambering >= OFF_SCOPE and _chambering < ON_SCOPE
 
 func draw_sound() -> String:
 	return HANDLING[current]["draw"]

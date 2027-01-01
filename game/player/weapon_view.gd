@@ -8,6 +8,9 @@ const PISTOL_TURN: Vector2 = Vector2(0.10, 0.15)           # and how far it is l
 ## How far the weapon turns while the magazine is changed: up, sideways, around its barrel.
 const RELOAD_TILT: Dictionary = {"ironhorn": Vector3(0.24, -0.26, 0.34), "swiftlet": Vector3(0.26, -0.30, 0.36), "heron": Vector3(0.24, -0.26, 0.38), "tern": Vector3(0.34, -0.16, 0.30)}
 const RELOAD_SHIFT: Dictionary = {"ironhorn": Vector3(-0.03, 0.075, -0.05), "swiftlet": Vector3(-0.03, 0.085, -0.05), "heron": Vector3(-0.03, 0.07, -0.05), "tern": Vector3(-0.03, 0.075, -0.02)}
+const BOLT_TILT: Vector3 = Vector3(0.02, 0.14, -0.14)      # the long rifle while its bolt is worked after a shot: muzzle to the left, its right side up
+const BOLT_SHIFT: Vector3 = Vector3(-0.06, 0.02, -0.10)
+const TO_KNOB: Vector3 = Vector3(0.060, -0.025, -0.025)     # the hand swings aside on its way there and back, round the bolt and not through it
 const HANDS_OF: Dictionary = {"kelp_knife": "knife", "squall": "grenade", "fogbank": "smoke", "whiteout": "flash", "parrot": "decoy", "c4": "charge"}
 const BELT: Vector3 = Vector3(-0.14, -0.34, 0.16)    # where the left hand fetches magazines and shells, seen from the gun
 const POUCH: Vector3 = Vector3(-0.15, -0.20, 0.09)   # shells come from higher up, so they can be seen
@@ -175,14 +178,15 @@ func _place_view(delta: float) -> void:
 			elif current == "heron":
 				lift = _there_and_back(_chambering, 0.36, 0.46, 0.92, 1.02)
 				bolt = travel * _there_and_back(_chambering, 0.46, 0.60, 0.76, 0.92)
-				right = [[0.0, "hold"], [0.12, "hold"], [0.35, "bolt", Vector3.ZERO, "bolt", Vector3(0.05, 0.03, 0.03)], [1.03, "bolt", Vector3.ZERO, "bolt"], [1.30, "hold", Vector3.ZERO, "", Vector3(0.05, 0.01, 0.03)]]
-				tilt = Vector3(0.02, 0.0, -0.08) * _there_and_back(_chambering, 0.20, 0.42, 0.95, 1.20)
+				right = [[0.0, "hold"], [0.05, "hold"], [0.35, "knob", Vector3.ZERO, "knob", TO_KNOB], [1.03, "knob", Vector3.ZERO, "knob"], [1.34, "hold", Vector3.ZERO, "", TO_KNOB]]
+				# The rifle comes off the eye: an arm's length away, its right side turned up, so that hand and bolt are seen working.
+				var off: float = _there_and_back(_chambering, 0.08, 0.36, 0.98, 1.28)
+				tilt = BOLT_TILT * off + Vector3(0.05, -0.02, 0.0) * _there_and_back(_chambering, 0.46, 0.58, 0.74, 0.90)
+				shift = BOLT_SHIFT * off
 		if current == "tern" and ammo[current] <= 0:
 			bolt = travel
 	# The bolt turns in its bed, so its handle swings up. Every part gets its whole place anew, so nothing is ever left behind in the air.
-	var axis: Vector3 = _vec(_meta[current]["axis"])
-	var swing: Basis = Basis(_back(), 0.96 * lift)
-	var bolt_at: Transform3D = Transform3D(swing, axis - swing * axis + _back() * bolt)
+	var bolt_at: Transform3D = bolt_place(_meta[current], lift, bolt)
 	if _parts[current].has("mag"):
 		_put_part("mag", mag)
 		(_parts[current]["mag"] as MeshInstance3D).visible = mag_seen
@@ -217,11 +221,14 @@ func _place_view(delta: float) -> void:
 	_burn()
 	# The turned bolt takes the hand along by its knob; the wrist only follows a little.
 	var hold_at: Transform3D = bolt_at
+	var pinch_at: Transform3D = bolt_at      # after a shot the hand stays upright, so the forearm keeps coming from below
 	if lift > 0.0:
 		var knob: Vector3 = _vec(_meta[current]["bolt"])
 		var some: Basis = Basis(_back(), 0.34 * lift)
 		hold_at = Transform3D(some, bolt_at * knob - some * knob)
-	var followed: Dictionary = {"": Transform3D.IDENTITY, "mag": mag, "bolt": hold_at}
+		some = Basis(_back(), -0.25 * lift)
+		pinch_at = Transform3D(some, bolt_at * knob - some * knob)
+	var followed: Dictionary = {"": Transform3D.IDENTITY, "mag": mag, "bolt": hold_at, "knob": pinch_at}
 	# The finger pulls the trigger, and lies still while the hand is busy elsewhere.
 	var pulling: float = 1.0 if is_gun() and ((trigger and reloading <= 0.0 and _swap <= 0.0 and not locked and Items.is_automatic(data)) or _since_shot < 0.07) else 0.0
 	_press = lerpf(_press, pulling, 1.0 - exp(-delta * (60.0 if pulling > 0.0 else 22.0)))
