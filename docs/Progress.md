@@ -81,9 +81,11 @@ Terakhir diperbarui: 1 Januari 2027
 
 ## Berikutnya
 
-1. Sesi menghaluskan gerakan (2D3): isi ulang, inspect untuk tiap senjata, dan ganti senjata.
-2. Team Deathmatch.
-3. Bomb Mission.
+Urutannya ada di [Roadmap](Roadmap.md), dan rincian PR 33 sampai 35 di [Bot_Plan](Bot_Plan.md).
+
+1. PR 33: bot sama dengan player (sedang dikerjakan).
+2. PR 34: otak baru bot, tanpa patroli.
+3. PR 35: tampilan dan suara.
 
 Graphics check di laptop acuan perlu diulang untuk melihat hasil Bagian A.
 
