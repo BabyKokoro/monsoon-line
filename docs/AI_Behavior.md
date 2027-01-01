@@ -98,16 +98,16 @@ Tidak ada jalur patroli. Bot melihat peta dugaan timnya dan memilih yang paling 
 
 ### Hasil pengukuran kesulitan
 
-Pemain buatan yang selalu bermain sama melawan bot, sekitar satu jam permainan per tingkat (`tools/dev/shots/match.gd`). Angkanya adalah kill pemain dibagi kematiannya.
+Pemain buatan yang selalu bermain sama melawan bot, 40 sampai 90 menit permainan per tingkat (`tools/dev/shots/match.gd`). Angkanya adalah kill pemain dibagi kematiannya.
 
 | Tingkat | PR 33 | PR 34 |
 |---|---|---|
-| Normal | 1,99 | 1,14 |
+| Normal | 1,99 | 1,27 |
 | Hard | 1,14 | 0,73 |
 | Expert | 0,89 | 0,55 |
-| Legend (42 menit untuk PR 33) | 0,63 | 0,38 |
+| Legend | 0,63 | 0,40 |
 
-Angka ini naik turun sekitar 15% dari satu pengukuran ke pengukuran berikutnya, dan pemain buatan tidak menghindari granat.
+Angka ini naik turun sekitar 20% dari satu pengukuran ke pengukuran berikutnya, dan pemain buatan tidak menghindari granat.
 
 ### Arah mata dan laras
 
@@ -221,7 +221,7 @@ Bot tidak berdiri diam. Urutannya:
 ## 5. Menembak seperti manusia
 
 - Waktu reaksi awal: mudah 420 ms, normal 300 ms, sulit 220 ms, expert 180 ms, legend 155 ms, dengan variasi.
-- Musuh yang memang diduga ada di sana dikenali lebih cepat, hanya bila bot sedang melihat ke arah itu: 40% mulai Normal, sekitar 5% untuk Easy.
+- Musuh yang memang diduga ada di sana dikenali lebih cepat, hanya bila bot sedang melihat ke arah itu: 40% mulai Normal, sekitar 15% untuk Easy.
 - Orang di tepi pandangan dikenali lebih lambat, dan begitu bot menatapnya lurus keterlambatan itu hilang.
 - Di atas 11 m, rifle dan SMG mengangkat pembidik dulu sebelum tembakan pertama, kecuali sedang ditembaki.
 - Bidikan bergerak ke sasaran, melewatinya sedikit, lalu dikoreksi.
@@ -273,6 +273,6 @@ Bot memiliki pangkat, Points, title, senjata, clan, jadwal online, dan pendapat 
 
 ## 8. Batas beban
 
-Terukur di mesin pengembangan: sekitar 1,85 ms per frame untuk sembilan bot beserta animasinya (PR 33). Tes bot PR 34 mencatat 1,03 ms untuk seluruh pikiran bot, dan 2,22 ms pada 5% frame terberat. Laptop acuan belum diukur.
+Terukur di mesin pengembangan: sekitar 1,85 ms per frame untuk sembilan bot beserta animasinya (PR 33). Tes bot PR 34 mencatat 1,00 ms untuk seluruh pikiran bot, dan 2,50 ms pada 5% frame terberat. Laptop acuan belum diukur.
 
 Perangkat acuan hanya memiliki 2 inti CPU. Penglihatan dihitung bergiliran, paling banyak 3 bot per frame. Sasaran waktu untuk seluruh AI adalah di bawah 3 ms per frame.
