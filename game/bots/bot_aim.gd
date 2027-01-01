@@ -370,7 +370,7 @@ func _since_seen_from_watch() -> bool:
 
 ## How many of his shots he cuts short like that. With the bolt it takes a good hand, with the pump even somebody ordinary does it now and then.
 func quick_share() -> float:
-	return smoothstep(0.77, 1.05, wits()) if data["class"] == "Sniper" else (0.97 * pow(wits(), 3.0) if data["class"] == "Shotgun" else 0.0)
+	return smoothstep(0.77, 1.03, wits()) if data["class"] == "Sniper" else (0.97 * pow(wits(), 3.0) if data["class"] == "Shotgun" else 0.0)
 
 func _one_shot() -> void:
 	var cone: float = Ballistics.spread(data, _stance(), body.arms.scope > 0.6, _heat)
