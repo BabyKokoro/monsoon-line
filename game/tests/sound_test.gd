@@ -81,9 +81,9 @@ func _balance() -> void:
 	check("mass kill and monsoon are the mightiest words", mass > firm + 0.5 and rare > firm + 0.5)
 
 ## The loudest tenth of a second, in dB, of both ears together. The loudest of three tries, since pieces are chosen at random.
-func _peak(play: Callable) -> float:
+func _peak(play: Callable, tries: int = 3) -> float:
 	var best: float = -99.0
-	for i: int in 3:
+	for i: int in tries:
 		await create_timer(0.25).timeout
 		capture.clear_buffer()
 		play.call()
@@ -106,7 +106,7 @@ func _small_speaker() -> void:
 	AudioServer.add_bus_effect(0, small, 0)
 	var loud: Dictionary = {}
 	for ground: String in ["stone", "wood"]:
-		loud[ground] = await _peak(func() -> void: bank.own("step_" + ground, Practice.OWN_STEP, 0.0))
+		loud[ground] = await _peak(func() -> void: bank.own("step_" + ground, Practice.OWN_STEP, 0.0), 7)   # five recordings of each, chosen at random, and not all are as loud
 	var quiet: float = await _peak(func() -> void: bank.own("step_stone", Practice.OWN_WALK + linear_to_db(0.22), 0.0))
 	var shot: float = await _peak(func() -> void: bank.own("shot_tern", SoundBank.SHOT["tern"], 0.0))
 	bank._streams["harbour"] = [load("res://assets/sounds/harbour.wav")]

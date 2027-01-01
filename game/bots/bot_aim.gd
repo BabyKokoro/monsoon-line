@@ -68,7 +68,9 @@ func _look_for_them() -> void:
 	var marks: Array[Array] = []
 	var fresh: bool = _spot.is_finite() and _clock - _news_at < 3.0 and _sure_there() > 0.4   # somebody is there: his eyes stay on it
 	if _spot.is_finite():
-		marks.append([ground.of(_spot), 0.5 + 0.9 * _sure_there(), _spot])
+		marks.append([ground.of(_spot), 0.5 + 0.9 * _sure_there() + (1.8 if fresh and _far_to(_spot) < 16.0 else 0.0), _spot])   # a fresh sign close by comes before every guess
+	if _clock - _pricked < 0.6 and _noise.is_finite():
+		marks.append([ground.of(_noise), 3.5, _noise])      # the newest noise draws the eyes first
 	# What he has heard or been told of elsewhere: somebody near beside him is worth a look, also when he is after another one.
 	for r: Dictionary in rumours + known.values():
 		if r["sure"] > 0.35 and not r.get("visible", false) and (r["at"] as Vector3).is_finite() and (not _spot.is_finite() or (r["at"] as Vector3).distance_to(_spot) > 4.0):
@@ -136,13 +138,15 @@ func _something_there(at: Vector3, done: float) -> void:
 		_stopped_until = _clock + 0.2
 		_face_until = maxf(_face_until, _clock + 0.2)
 
-func _prick_up() -> void:
-	if _clock - _pricked > 0.8:
+func _prick_up(at: Vector3) -> void:
+	_noise = at
+	if _clock - _pricked > 0.5:
 		_pricked = _clock
 		_face_until = minf(_face_until, _clock)
 
 var _stopped_until: float = -9.0
 var _pricked: float = -9.0
+var _noise: Vector3 = Vector3.INF # the last noise close by
 
 func _turn_to(to: Vector3) -> void:
 	_face = eyes() + Vector3(to.x, clampf(to.y, -0.3, 0.3), to.z).normalized() * 9.0

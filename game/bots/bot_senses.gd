@@ -86,7 +86,7 @@ func heard(at: Vector3, far: float, by: int, kind: String) -> void:
 	squad.guess[body.team].heard(squad.nav.settle(guess), sure)
 	_suspect(guess, sure)
 	if far < 14.0 and not sees(_target):
-		_prick_up()
+		_prick_up(guess)
 
 func saw_fire(at: Vector3) -> void:
 	# The direction is clear, the distance is a guess.
@@ -149,7 +149,7 @@ func _something_there(_at: Vector3, _done: float) -> void:
 	pass
 
 ## A noise close by: a new thought about where to look.
-func _prick_up() -> void:
+func _prick_up(_at: Vector3) -> void:
 	pass
 
 ## To where the shot came from: the line is free, it has just come along it.
