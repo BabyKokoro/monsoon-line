@@ -44,7 +44,7 @@
   "expert": {
    "reaction": 0.18,
    "control": 0.86,
-   "error": 0.66,
+   "error": 0.6,
    "turn": 15.0,
    "pause": 0.19,
    "throw": 1.2,
@@ -54,7 +54,7 @@
   "legend": {
    "reaction": 0.155,
    "control": 0.94,
-   "error": 0.5,
+   "error": 0.46,
    "turn": 16.0,
    "pause": 0.17,
    "throw": 0.7,

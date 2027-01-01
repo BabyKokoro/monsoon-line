@@ -233,6 +233,14 @@ func _wait_near(here: int, marks: Array[Array]) -> bool:
 	_stands = rng.randf_range(2.0, 4.0) + 4.0 * float(temper["patience"]) * rng.randf()
 	return true
 
+## Put somewhere else, or everything begins again: what he looked at and where he was going counts no more.
+func look_anew() -> void:
+	plan = {}
+	line = PackedInt32Array()
+	_face = Vector3.INF
+	_face_until = -9.0
+	_faced.clear()
+
 ## Shot down: he remembers from where, until that one is down himself or until he has looked and nobody is there. He does not know it when the
 ## other one has moved on.
 func remember(who: int, at: Vector3) -> void:

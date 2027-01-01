@@ -298,6 +298,7 @@ func _rush() -> void:
 		if t.team != b.team:
 			foe = t
 	var g: BotMap = squad.ground
+	scene.player.global_position = Vector3(0, -60, 0)
 	for what: String in ["whiteout", "squall", "fogbank"]:
 		var tried: int = 0
 		var done_: int = 0
@@ -326,6 +327,7 @@ func _rush() -> void:
 			b.brain._hurry = 3.0
 			for i: int in 20:
 				b.brain._storm_asked = minf(b.brain._storm_asked, b.brain._clock + 0.1)
+				scene.away = 0.1   # the player has no part in it
 				await physics_frame
 			tried += 1
 			if int(b.brain.openers.get(what, 0)) == was:
@@ -336,6 +338,7 @@ func _rush() -> void:
 			for i: int in 480:
 				if i % 30 == 0 and not b.brain.sees(foe.number):
 					b.brain._suspect(g.at[there], 0.9)
+				scene.away = 0.1   # the player has no part in it
 				await physics_frame
 				near = minf(near, b.position.distance_to(foe.position))
 				if not b.brain._cloud.is_empty() and b.position.distance_to(b.brain._cloud["at"]) < 5.2:
@@ -350,6 +353,7 @@ func _rush() -> void:
 		else:
 			check("into his own smoke he goes, and waits in it for one who comes near (%d of %d, %.1f s)" % [smoked, done_, waited], done_ >= 8 and smoked >= 6)
 	foe.fights = true
+	scene.respawn()
 
 ## While the pump works he is a step away behind something, and comes out on another side.
 func _pumping() -> void:

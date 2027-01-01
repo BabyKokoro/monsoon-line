@@ -60,6 +60,8 @@ func begin() -> void:
 			if not team_of(n).is_empty() and team_of(n) != team:
 				others.append(n)
 		guess[team].start(others)
+	for b: Bot in bots:
+		b.look_anew()
 	if plays:
 		plays.forget()
 

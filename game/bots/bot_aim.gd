@@ -54,7 +54,12 @@ func _look_for_them() -> void:
 	var moves: bool = not _way.is_empty() and _step < _way.size()
 	var ahead: Vector3 = ((_way[_step] - body.global_position) * Vector3(1, 0, 1)).normalized() if moves else Vector3.ZERO
 	if moves and _clock - _news_at > 2.0 and _clock - _hurt_at > 2.0 and rng.randf() < 0.22:
-		_face = _open_view(atan2(ahead.x, ahead.z) + rng.randf_range(0.7, 1.3) * (1.0 if rng.randf() < 0.5 else -1.0))   # a look to the side on his way
+		# A look to the side on his way, and near his own base to the side from which somebody can come.
+		var turn: float = rng.randf_range(0.7, 1.3) * (1.0 if rng.randf() < 0.5 else -1.0)
+		var end: float = -BotSquad.end_of(body.team)
+		if body.global_position.x * end > 12.0 and sin(atan2(ahead.x, ahead.z) + turn) * end > 0.2:
+			turn = -turn
+		_face = _open_view(atan2(ahead.x, ahead.z) + turn)
 		_face_until = _clock + rng.randf_range(0.35, 0.60)
 		return
 	var best: float = 0.10 if moves else 0.02
