@@ -54,6 +54,13 @@ func lying_code(text: String = code) -> ArrayMesh:
 func muzzle_place() -> Vector3:
 	return _views[current].global_transform * _vec(_meta[current]["muzzle"])
 
+## Where a bolt is, seen from the eyes. lift: 0 to 1, how far its handle is turned up. back: metres that it is drawn out.
+static func bolt_place(m: Dictionary, lift: float, back: float) -> Transform3D:
+	var behind: Vector3 = -_vec(m["forward"]).normalized()
+	var axis: Vector3 = _vec(m["axis"])
+	var swing: Basis = Basis(behind, 0.96 * lift)
+	return Transform3D(swing, axis - swing * axis + behind * back)
+
 static func _vec(a: Array) -> Vector3:
 	return Vector3(a[0], a[1], a[2])
 

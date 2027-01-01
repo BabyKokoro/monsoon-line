@@ -43,7 +43,7 @@ func go() -> void:
 			var ask: String = OS.get_environment("ONLY")
 			if ask and not String(pose[0]).contains(ask) and not (ask == "throw" and float(pose[1]) > 0.5) and not (ask == "new" and pose[0] in ["pistol", "cut_from", "cut_to", "stab_from", "stab_to", "bolt", "bolt_back", "safe", "load", "load_mag"]): continue
 			t._stand_up(); t.fights = true
-			t.position = at; t.rotation.y = 0.0
+			t.position = at; t.face(0.0)
 			var b: Bot = t.brain
 			b.reborn()
 			var n: int = 90

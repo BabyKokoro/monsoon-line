@@ -205,7 +205,8 @@ func _gait() -> void:
 		who.global_position = Vector3(0, 0, 60)
 		who.rotation.y = 0.0
 		who._phase = 0.0
-		var go: Vector3 = Basis(Vector3.UP, deg_to_rad(way[1])) * Vector3.BACK * float(way[2]) / 60.0
+		# Seen from where he points his gun.
+		var go: Vector3 = Basis(Vector3.UP, deg_to_rad(way[1]) + who.gun_turn()) * Vector3.BACK * float(way[2]) / 60.0
 		var at: Dictionary = {}
 		var speed: Dictionary = {}
 		var closest: float = 9.0
@@ -243,7 +244,7 @@ func _gait() -> void:
 					if u > 0.08 and u < PerfWalker.planted(who._v) - 0.03:
 						slide = maxf(slide, Vector2(ball.x - at[s][1].x, ball.z - at[s][1].z).length() * 60.0)
 				at[s] = [ankle, ball]
-			closest = minf(closest, Vector2(foot["_l"].x - foot["_r"].x, foot["_l"].z - foot["_r"].z).length() if absf(way[1]) > 1.0 and absf(way[1]) < 179.0 else (foot["_l"] - foot["_r"]).x)
+			closest = minf(closest, Vector2(foot["_l"].x - foot["_r"].x, foot["_l"].z - foot["_r"].z).length() if absf(way[1]) > 1.0 and absf(way[1]) < 179.0 else (Basis(Vector3.UP, -who.gun_turn()) * (foot["_l"] - foot["_r"])).x)   # seen from the way he walks
 			var rises: float = who.body.position.y - hip
 			if signf(rises) != signf(hip_speed) and absf(rises) > 0.0002:
 				turns += 1

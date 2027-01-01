@@ -186,6 +186,7 @@ func _arrived() -> bool:
 	return _step >= _way.size()
 
 func _walk(delta: float) -> void:
+	var was: Vector3 = wish
 	wish = Vector3.ZERO
 	if body.frozen and body.fights:
 		return
@@ -206,7 +207,8 @@ func _walk(delta: float) -> void:
 		if arrives and doing in [Doing.PATROL, Doing.HUNT, Doing.WATCH]:
 			_think = minf(_think, 0.02)
 		elif doing == Doing.FIGHT:
-			_think = 0.0   # the next step comes at once
+			_think = 0.0   # the next step comes at once, and nobody lets go of the keys in between
+			wish = was if arrives else Vector3.ZERO
 		return
 	if doing == Doing.THROW or _steady():
 		return

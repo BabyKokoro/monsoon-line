@@ -28,7 +28,9 @@ const STAB_TO: Array[Vector3] = [Vector3(-0.26, -0.04, 0.96), Vector3(0.02, 0.02
 const BLADE: float = 0.85        # radians that the blade leans ahead in the fist while it cuts: held upright it would only be shown
 const SWAP: float = 4.0          # a quarter of a second from one weapon to the grip of another
 const TURN: float = 9.0
+const HEAD_UP: float = 0.55     # how far the head comes up from the stock when the gun is level without the sights
 const PULL: float = 0.075        # metres that the bolt of the sniper rifle travels
+const PUMP: float = 0.085        # and the pump of the shotgun
 const PALM: float = 1.45
 
 static var _poses: Dictionary = {}   # character, weapon and step -> the turns of all bones of both arms and of the shoulder
@@ -60,7 +62,7 @@ var _swapped: float = 1.0        # how far they are on their way to the new one
 var _turn: float = 0.0           # what the feet have done so far of the turn that belongs to the gun
 var _lean_now: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY, Quaternion.IDENTITY]   # chest, head on it, neck
 var _lean_before: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY, Quaternion.IDENTITY]
-var bolting: float = -1.0        # seconds since the last shot of a rifle that is loaded by hand
+var bolting: float = -1.0        # seconds since the last shot of a gun whose next round is loaded by hand, with a bolt or a pump
 var _guns: Dictionary = {}
 var _items: Dictionary = {}
 var _bones: PackedInt32Array = []
@@ -80,6 +82,8 @@ func _init(body: PracticeTarget) -> void:
 	_neck = who.skeleton.find_bone("neck_01")
 
 func take(what: String) -> void:
+	if who.gun and bolting >= 0.0:
+		_shut()
 	if what != id:
 		_leave()
 	id = what
@@ -167,9 +171,10 @@ func tick(delta: float) -> void:
 	_turn = lerpf(_turn, Shoulder.turned(id, seat * _stands), 1.0 - exp(-delta * TURN))
 	if bolting >= 0.0:
 		bolting += delta
-		if bolting > 1.1 or loading >= 0.0:
+		if bolting > (1.28 if id == "heron" else 0.7) or loading >= 0.0:
 			bolting = -1.0
 			who.gun.transform = _lies
+			_shut()
 			_on = ""
 	if throwing >= 0.0:
 		throwing += delta
@@ -196,7 +201,10 @@ func tick(delta: float) -> void:
 		elif slashing >= 0.0:
 			_slash()
 		elif bolting >= 0.0:
-			_work_bolt()
+			if id == "heron":
+				_work_bolt()
+			else:
+				_work_pump()
 
 ## Nobody's arms jump from one weapon to the next.
 func _come_over(delta: float) -> void:
@@ -226,7 +234,7 @@ func _seat(delta: float) -> void:
 
 ## The eye goes to the sights, or stays there. Whoever works a bolt takes it off the scope and comes back by himself, as the player does.
 func _to_sights() -> bool:
-	return want_aim and scoped and loading < 0.0 and throwing < 0.0 and not (bolting >= Weapons.OFF_SCOPE and bolting < Weapons.ON_SCOPE)
+	return want_aim and scoped and loading < 0.0 and throwing < 0.0 and not (id == "heron" and bolting >= Weapons.OFF_SCOPE and bolting < Weapons.ON_SCOPE)
 
 ## The turns of all bones of both arms. other: see Hold.take().
 func _pose(what: String, step: int, other: Dictionary = {}) -> Array[Quaternion]:
@@ -289,7 +297,7 @@ func lean() -> void:
 	var head: Basis = Basis.IDENTITY
 	if k > 0.0:
 		var calm: float = 0.0035 if id == "heron" else 0.0060
-		var both: Array[Basis] = Shoulder.brace(who, id, k, pitch + kick * 0.030, chest, 1.0 - level, Vector2(sin(_breath * 1.1), sin(_breath * 1.9)) * calm)
+		var both: Array[Basis] = Shoulder.brace(who, id, k, pitch + kick * 0.030, chest, 1.0 - level * HEAD_UP, Vector2(sin(_breath * 1.1), sin(_breath * 1.9)) * calm)
 		chest = Basis(Vector3.UP, _turn - Shoulder.turned(id, k)) * Shoulder.levelled(who, id, k, both[0], pitch + kick * 0.030, level * _stands)
 		head = chest * both[1]
 	elif _nodded:
@@ -360,16 +368,41 @@ func _slash() -> void:
 	_blend("_l", TUCKED, TUCKED, 0.0, up * home)
 	_palm_in(up * home)
 
-## The right hand leaves the grip, draws the bolt back and pushes it home. The rifle stays where it is, at the shoulder and in the left hand.
+## The left hand draws the pump back and pushes it home, at the same moments as the player's own.
+func _work_pump() -> void:
+	_on = ""
+	var back: float = smoothstep(0.20, 0.33, bolting) * (1.0 - smoothstep(0.38, 0.54, bolting))
+	_slide("l", _pose(id, _step(), {"l": ["fore", Vector3(0, 0, PUMP)]}), back)
+	_move_part(Transform3D(Basis.IDENTITY, -Weapons._vec(Hold.meta(id)["forward"]).normalized() * PUMP * back))
+
+## The bolt or the pump, on its way out of the gun and back.
+func _move_part(at: Transform3D) -> void:
+	var part: Node3D = who.gun.get_node_or_null("moves")
+	if part:
+		part.transform = at
+
+func _shut() -> void:
+	_move_part(Transform3D.IDENTITY)
+
+## The right hand leaves the grip and closes round the knob: up, back, home and down, at the same moments as the player's own. The rifle stays
+## where it is, at the shoulder and in the left hand.
 func _work_bolt() -> void:
 	_on = ""
-	var there: float = smoothstep(0.16, 0.36, bolting) * (1.0 - smoothstep(0.82, 1.02, bolting))
-	var back: float = smoothstep(0.40, 0.54, bolting) * (1.0 - smoothstep(0.62, 0.78, bolting))
+	var there: float = smoothstep(0.10, 0.34, bolting) * (1.0 - smoothstep(1.03, 1.27, bolting))
+	var lift: float = smoothstep(0.36, 0.46, bolting) * (1.0 - smoothstep(0.92, 1.02, bolting))
+	var back: float = smoothstep(0.46, 0.60, bolting) * (1.0 - smoothstep(0.76, 0.92, bolting))
 	var hand: int = who.skeleton.find_bone("hand_r")
 	var was: Transform3D = who.skeleton.get_bone_global_pose(hand)
+	var m: Dictionary = Hold.meta(id)
+	var knob: Vector3 = Weapons._vec(m["bolt"])
+	var up: Vector3 = Weapons.bolt_place(m, 1.0, 0.0) * knob - knob
 	_slide("r", _pose(id, _step(), {"r": ["bolt", Vector3.ZERO]}), there)
-	_slide("r", _pose(id, _step(), {"r": ["bolt", Vector3(0, 0, PULL)]}), there * back)
+	if lift > 0.0:
+		_slide("r", _pose(id, _step(), {"r": ["bolt", up]}), there * lift)
+	if back > 0.0:
+		_slide("r", _pose(id, _step(), {"r": ["bolt", up + Vector3(0, 0, PULL)]}), there * back)
 	who.gun.transform = who.skeleton.get_bone_global_pose(hand).affine_inverse() * was * _lies
+	_move_part(Weapons.bolt_place(m, lift, PULL * back))
 
 func _throw() -> void:
 	_on = ""

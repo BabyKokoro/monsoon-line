@@ -39,8 +39,8 @@ func go() -> void:
 		b.reborn()
 		t.hold(id)
 		b.data = Items.weapon(id)
-		for pose: String in ["level", "sights", "low", "run", "strafe", "loads", "bolt"]:
-			if pose == "bolt" and id != "heron" or (ask.size() > 1 and not ask[1].split(",").has(pose)): continue
+		for pose: String in ["level", "sights", "low", "run", "strafe", "loads", "bolt", "pump"]:
+			if pose == "bolt" and id != "heron" or pose == "pump" and id != "bulkhead" or (ask.size() > 1 and not ask[1].split(",").has(pose)): continue
 			t.position = at; t.velocity = Vector3.ZERO
 			t.arms.reset(); t.arms._swapped = 1.0
 			t.face(PI * 0.5)
@@ -50,12 +50,13 @@ func go() -> void:
 				t.arms.want_aim = pose in ["sights", "low", "strafe", "bolt"]
 				t.arms.scoped = true
 				t.arms.loading = 0.34 if pose == "loads" else -1.0
-				t.arms.bolting = 0.55 if pose == "bolt" else -1.0
+				t.arms.bolting = 0.55 if pose == "bolt" else 0.34 if pose == "pump" else -1.0
 				b.wish = b.pressed(east * (Vector3(0, 0, 1) if pose == "run" else Vector3(1, 0, 0)), Player.RUN) if pose in ["run", "strafe"] else Vector3.ZERO
 				t.arms.tick(1.0 / 60.0)
 				t._go(1.0 / 60.0)
 				t.arms.lean()
 				t._find_eyes()
+				t.show_for(3.0)   # the full model, as anyone this near sees it
 				await process_frame
 			var here: Vector3 = t.position
 			var bones: Skeleton3D = t.skeleton

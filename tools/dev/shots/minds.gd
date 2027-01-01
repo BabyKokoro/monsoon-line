@@ -44,7 +44,7 @@ func go() -> void:
 	s.hud.visible = false; s.weapons.visible = false
 	var at: Vector3 = Vector3(-15, 0, -4.6)
 	if t.down >= 0.0: t._stand_up()
-	t.brain.fixed = "bulkhead"; t.fights = true; t.brain.reborn(); t.position = at; t.rotation.y = PI * 0.5; t.safe = 0.0; Fading.take_off(t)
+	t.brain.fixed = "bulkhead"; t.fights = true; t.brain.reborn(); t.position = at; t.face(PI * 0.5); t.safe = 0.0; Fading.take_off(t)
 	s.squad.awake = false
 	var side: Camera3D = Camera3D.new(); s.add_child(side); side.fov = 40.0
 	t.brain.fixed = "bulkhead"; t.velocity = Vector3(4, 0, 0); t.arms.want_aim = true

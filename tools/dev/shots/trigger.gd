@@ -52,6 +52,7 @@ func survive(turns: int) -> void:
 	s.player.move = Vector2.ZERO
 func hold(seconds: int) -> void:
 	s.squad.level = OS.get_environment("LEVEL") if OS.has_environment("LEVEL") else "expert"
+	var fights: int = 0; var rests: Dictionary = {}
 	var plain: Dictionary = {}; var missed: float = 0.0; var open: float = 0.0; var wrong: float = 0.0; var cases: Array[String] = []
 	clear_all(s.targets.duplicate())
 	s.rules.line_up()
@@ -62,6 +63,11 @@ func hold(seconds: int) -> void:
 		await physics_frame
 		for t: PracticeTarget in s.targets:
 			var b: Bot = t.brain
+			if t.down < 0.0 and b.doing == Bot.Doing.FIGHT and not b.has_scope():
+				fights += 1
+				if t.velocity.length() < 0.3:
+					var k2: String = "behind the corner" if b._inside and b._nook.is_finite() else ("at the corner" if b._nook.is_finite() else ("thinks" if b._clock < b._still_until else ("steady" if b._steady() else ("loads" if b._loading > 0.0 else ("arrived" if b._arrived() else "on the way")))))
+					rests[k2] = int(rests.get(k2, 0)) + 1
 			if t.down < 0.0 and b.has_gun() and b._swapped_at < 0.0 and t.arms.id != t.weapon_id: wrong += 1.0 / 60.0
 			if (f + t.number) % 6 == 0:   # somebody stands in plain view, and he does not know it
 				for o: PracticeTarget in s.targets:
@@ -100,6 +106,7 @@ func hold(seconds: int) -> void:
 		var w: Array = long.get(c, [0.0]); w.sort()
 		print("SHOT %-8s an enemy in the sights for %.0f s, of that %.0f%% longer without a shot than the gun needs; wait %.2f s in the middle, %.2f at 95%%" % [c, sum[c][0] / 60.0, 100.0 * sum[c][1] / sum[c][0], w[w.size() / 2], w[int(w.size() * 0.95)]])
 	for k: String in seen: print("SHOT %-8s saw somebody for %.0f s and stood there doing nothing for %.1f s" % [k, seen[k], float(idle.get(k, 0.0))])
+	print("SHOT stands still in a fight, of %.0f s, in percent: " % (fights / 60.0), rests.keys().map(func(k: String) -> String: return "%s %.1f" % [k, 100.0 * rests[k] / fights]))
 	print("SHOT enemies in plain view for %.0f s; of that %.1f s after 0.8 s still unnoticed %s; another gun in the hands than the one he fires: %.1f s" % [open, missed, cases, wrong])
 	print("SHOT seconds by reason: ", why.keys().map(func(k: String) -> String: return "%s%.1f" % [k, why[k] / 60.0]))
 	var kills: int = 0

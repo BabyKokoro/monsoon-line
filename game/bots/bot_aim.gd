@@ -215,6 +215,6 @@ func _one_shot() -> void:
 	# Those who know how change to the pistol and back at once: that is quicker than the bolt or the pump.
 	_fast = rounds > 0 and rng.randf() < quick_share()
 	_swapped_at = _clock if _fast else -1.0
-	if data["class"] == "Sniper" and not _fast and rounds > 0:
+	if data["class"] in ["Sniper", "Shotgun"] and not _fast and rounds > 0:
 		body.arms.bolting = 0.0
 	body.arms.kick = minf(1.6, body.arms.kick + (1.0 if data["class"] != "Shotgun" else 1.6))

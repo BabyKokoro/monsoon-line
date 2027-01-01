@@ -110,7 +110,7 @@ func _dance(at: Vector3, far: float) -> void:
 	crouched = false
 	var marksman: bool = _is("Sniper") and far > 9.0
 	if not loads and _arrived() and _clock - _still_until > 0.6 and rng.randf() < (0.35 if marksman else lerpf(0.55, 0.05, wits())):
-		_still_until = _clock + (rng.randf_range(0.4, 0.9) if marksman else rng.randf_range(0.20, 0.90) * lerpf(1.0, 0.45, wits()))
+		_still_until = _clock + (rng.randf_range(0.4, 0.9) if marksman else rng.randf_range(0.10, 0.72) * lerpf(1.0, 0.45, wits()))   # feet stop at once
 		_way = []
 		crouched = far > 9.0 and rng.randf() < 0.35 and _free_line(1.62 - CROUCH, at)
 		return

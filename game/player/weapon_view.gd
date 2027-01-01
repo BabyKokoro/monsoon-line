@@ -180,9 +180,7 @@ func _place_view(delta: float) -> void:
 		if current == "tern" and ammo[current] <= 0:
 			bolt = travel
 	# The bolt turns in its bed, so its handle swings up. Every part gets its whole place anew, so nothing is ever left behind in the air.
-	var axis: Vector3 = _vec(_meta[current]["axis"])
-	var swing: Basis = Basis(_back(), 0.96 * lift)
-	var bolt_at: Transform3D = Transform3D(swing, axis - swing * axis + _back() * bolt)
+	var bolt_at: Transform3D = bolt_place(_meta[current], lift, bolt)
 	if _parts[current].has("mag"):
 		_put_part("mag", mag)
 		(_parts[current]["mag"] as MeshInstance3D).visible = mag_seen

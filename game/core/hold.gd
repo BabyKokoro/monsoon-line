@@ -232,27 +232,37 @@ static func _above(skeleton: Skeleton3D, side: String) -> Basis:
 static func _turn_bone(skeleton: Skeleton3D, bone: int, parent: Basis, now: Basis) -> void:
 	skeleton.set_bone_pose_rotation(bone, (parent.orthonormalized().inverse() * now.orthonormalized()).get_rotation_quaternion())
 
-## One mesh of the whole weapon, seen from the eyes.
-static func mesh_of(id: String) -> ArrayMesh:
-	if not _meshes.has(id):
+## One mesh of the whole weapon, seen from the eyes. Or only some of its parts: "moves" for the bolt or the pump that a hand works, "rest" for all else.
+static func mesh_of(id: String, part: String = "") -> ArrayMesh:
+	var key: String = id + part
+	if not _meshes.has(key):
 		var model: Node = (load("res://assets/view_%s.glb" % Items.VIEW[id]) as PackedScene).instantiate()
 		var tool: SurfaceTool = SurfaceTool.new()
 		for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-			if not (String(m.name) == "mag" and Weapons.HANDLING[id]["kind"] == "shells"):
+			if String(m.name) == "mag" and Weapons.HANDLING[id]["kind"] == "shells":
+				continue
+			if part.is_empty() or (String(m.name) == "bolt") == (part == "moves"):
 				tool.append_from(m.mesh, 0, Transform3D(ViewHands.HALF, Vector3.ZERO))
-		_meshes[id] = tool.commit()
+		_meshes[key] = tool.commit()
 		model.free()
-	return _meshes[id]
+	return _meshes[key]
 
 ## The weapon itself, hanging on the right hand. Call it after take().
 static func give(skeleton: Skeleton3D, id: String) -> MeshInstance3D:
 	_load()
 	var thing: MeshInstance3D = MeshInstance3D.new()
 	thing.name = "held_" + id
-	thing.mesh = mesh_of(id)
+	var worked: bool = Weapons.HANDLING[id]["kind"] in ["shells", "bolt"]   # by hand after every shot
+	thing.mesh = mesh_of(id, "rest" if worked else "")
 	if not _looks.has(id):
 		_looks[id] = Weapons.look_of("view_" + str(Items.VIEW[id]), 0.12)
 	thing.material_override = _looks[id]
+	if worked:
+		var moves: MeshInstance3D = MeshInstance3D.new()
+		moves.name = "moves"
+		moves.mesh = mesh_of(id, "moves")
+		moves.material_override = _looks[id]
+		thing.add_child(moves)
 	var holder: BoneAttachment3D = BoneAttachment3D.new()
 	holder.bone_name = "hand_r"
 	skeleton.add_child(holder)

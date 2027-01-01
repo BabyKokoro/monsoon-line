@@ -22,13 +22,13 @@ func go() -> void:
 		b.safe = 0.0; Fading.take_off(b)
 		s.player.position = Vector3(0, -60, 0)
 		b.brain.fixed = "heron"; b.brain.reborn(); b.fights = true
-		b.position = Vector3(-6, 0, 2); b.rotation.y = 0.6; b.brain.yaw = 0.6
+		b.position = Vector3(-6, 0, 2); b.face(0.6); b.brain.yaw = 0.6
 		for i: int in 120:
 			b.brain.crouched = true; b.arms.want_aim = true
 			b.arms.tick(1.0 / 60.0); b._go(1.0 / 60.0); b.arms.lean()
 			await process_frame
 		for k: int in 4:
-			var a: float = b.rotation.y + [PI * 0.5, -PI * 0.5, 0.35, PI * 0.8][k]
+			var a: float = b.brain.heading() + [PI * 0.5, -PI * 0.5, 0.35, PI * 0.8][k]
 			cam.position = b.position + Vector3(sin(a) * 1.5, 0.55, cos(a) * 1.5); cam.look_at(b.position + Vector3.UP * 0.33); cam.make_current()
 			RenderingServer.render_loop_enabled = true
 			for i: int in 3: await process_frame

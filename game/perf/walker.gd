@@ -286,15 +286,21 @@ func stride(by: Vector3, delta: float) -> void:
 	var go: float = smoothstep(0.15, 1.1, _v)
 	var run: float = smoothstep(1.6, 2.6, _v)
 	var sprint: float = smoothstep(3.0, 5.4, _v)
-	# The hips turn half way towards a step to the side, and the chest does not. Backwards they turn the other way.
-	_backwards = _heading.z < (-0.1 if _backwards else -0.4)
-	var to_side: float = atan2(-_heading.x, -_heading.z) if _backwards else atan2(_heading.x, _heading.z)
-	_hip_turn = lerpf(_hip_turn, HIP_TURN * to_side * minf(1.0, _heading.length()), 1.0 - exp(-delta * 9.0))
-	var frame: Basis = Basis(Vector3.UP, _hip_turn * go)
+	var brisk: float = smoothstep(2.7, 3.8, _v)   # from here on a step aside is short and quick, with the hips turned towards it
+	# The hips turn part of the way towards a step to the side, and the chest does not. Backwards they turn the other way. Who has a gun at his
+	# shoulder stands turned to the right of it, but runs with his hips towards where he points it: otherwise every step would be one to the side.
+	var ahead: float = gun_turn()
+	var seen: Vector3 = Basis(Vector3.UP, -ahead) * _heading
+	_backwards = seen.z < (-0.1 if _backwards else -0.4)
+	var to_side: float = atan2(-seen.x, -seen.z) if _backwards else atan2(seen.x, seen.z)
+	_hip_turn = lerpf(_hip_turn, clampf(ahead + lerpf(HIP_TURN, HIP_RUN, brisk) * to_side, -FEET, FEET) * minf(1.0, _heading.length()), 1.0 - exp(-delta * 9.0))
+	var frame: Basis = Basis(Vector3.UP, _hip_turn * go)   # where the feet and the knees point
+	# The pelvis goes only half of that way with them. The joint of the hip gives the rest, and the back does not wring.
+	var pelvis: Basis = Basis(Vector3.UP, clampf(_hip_turn - ahead * PELVIS, -WRING, WRING) * go)
 	var way: Vector3 = frame.inverse() * _heading
 	# Steps back and to the side are shorter, and as far to one side of the hips as to the other.
-	var other: float = clampf(1.0 - _heading.z, 0.0, 1.0)
-	var length: float = cycle_length(_v) * lerpf(1.0, lerpf(0.73, 0.68, sprint * absf(_heading.x)), other)
+	var other: float = clampf(1.0 - seen.z, 0.0, 1.0)
+	var length: float = cycle_length(_v) * lerpf(1.0, lerpf(0.73, 0.54, brisk * absf(seen.x)), other)
 	var last: float = _phase
 	_phase = fposmod(_phase + moved / length, 1.0)
 	var stay: float = planted(_v)
@@ -306,7 +312,7 @@ func stride(by: Vector3, delta: float) -> void:
 	# The hips swing with the legs: forward with the leading leg, down on the side of the free leg, and over the foot that carries.
 	var carries: float = cos((_phase - stay * 0.5) * TAU) * go
 	var twist: float = -0.11 * cos(_phase * TAU) * go * way.z
-	var hips: Basis = frame * Basis(Vector3.UP, twist) * Basis(Vector3.BACK, 0.040 * carries)
+	var hips: Basis = pelvis * Basis(Vector3.UP, twist) * Basis(Vector3.BACK, 0.040 * carries)
 	var feet: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 	var tips: Array[float] = [0.0, 0.0]
 	var lifts: Array[float] = [0.0, 0.0]
@@ -314,8 +320,8 @@ func stride(by: Vector3, delta: float) -> void:
 	# Running, the body is lowest over the foot that carries. Walking, it is highest there.
 	var beat: float = cos((_phase - stay * 0.5) * TAU * 2.0)
 	# Stepping aside it is highest there too, since both legs reach far out in between.
-	var side_step: float = smoothstep(0.35, 0.7, absf(_heading.x))
-	var dip: float = go * (lerpf(0.042, 0.055, run) + 0.015 * sprint + 0.018 * absf(_heading.x) + 0.030 * side_step + lerpf(-0.024, 0.024, run * (1.0 - side_step)) * (1.0 + 0.5 * side_step) * beat) + sink
+	var side_step: float = smoothstep(0.35, 0.7, absf(seen.x))
+	var dip: float = go * (lerpf(0.042, 0.055, run) + 0.015 * sprint + 0.018 * absf(seen.x) + 0.030 * side_step + lerpf(-0.024, 0.024, run * (1.0 - side_step)) * (1.0 + 0.5 * side_step) * beat) + sink
 	# Wide enough that the foot that trails never comes under the other one.
 	var wide: float = maxf(STANCE + ASIDE * absf(way.x), CLOSEST + 0.035 + absf(way.x) * maxf(travel - front, front))
 	for side: int in 2:
@@ -338,7 +344,7 @@ func stride(by: Vector3, delta: float) -> void:
 			var kk: float = k * k
 			var kkk: float = kk * k
 			z = (2.0 * kkk - 3.0 * kk + 1.0) * (front - travel) + (kkk - 2.0 * kk + k) * -0.70 * air + (3.0 * kk - 2.0 * kkk) * front + (kkk - kk) * -0.55 * air
-			lift = (lerpf(0.07, 0.22, run) + 0.12 * sprint) * pow(sin(PI * pow(k, 0.85)), 1.25) * (1.0 - 0.25 * k)
+			lift = (lerpf(0.07, 0.22, run) + 0.12 * sprint) * pow(sin(PI * pow(k, 0.85)), 1.25) * (1.0 - 0.25 * k) * (1.0 - 0.4 * brisk * absf(seen.x))   # a short step stays low
 			tip = lerpf(leave, land, smoothstep(0.1, 0.9, k)) + 0.45 * run * sin(PI * minf(k / 0.65, 1.0))
 		tip *= go * (way.z if way.z > 0.0 else way.z * 0.35) * (1.0 - 0.55 * sprint * minf(1.0, other * 3.0))   # a fast step back or aside lands flatter
 		if side == 1:
@@ -388,6 +394,10 @@ func pose_chest(chest: Basis, head: Basis) -> void:
 const HEEL: float = 1.0         # radians the heel behind comes up when the body is down on one knee
 const BEHIND: float = 0.13      # and how far that foot goes back, so that the knee comes near the ground
 const HIP_TURN: float = 0.32     # share of the way to the side that the hips turn along: 29 degrees for a step straight to the side
+const HIP_RUN: float = 0.70      # and while running: nobody runs astride
+const FEET: float = 1.35        # radians that the feet may be turned from the chest
+const WRING: float = 0.66       # radians that the pelvis may be turned from the chest: 38 degrees
+const PELVIS: float = 0.5        # share of the turn towards the gun that the feet make without the pelvis
 const ASIDE: float = 0.12        # metres that the feet are further apart while stepping to the side
 const STANCE: float = 0.135      # metres from the middle of the body to each foot while moving
 const CLOSEST: float = 0.03     # and never less than this

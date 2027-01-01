@@ -26,7 +26,7 @@ func go() -> void:
 	var guns: Array[String] = ["ironhorn", "swiftlet", "bulkhead", "heron"]
 	var at: Array[Vector3] = [Vector3(-12.6, 0, -3.4), Vector3(-9.4, 0, -6.2), Vector3(-8.6, 0, -3.0), Vector3(10.0, 0, -9.0)]
 	for i: int in 4:
-		mates[i].brain.fixed = guns[i]; mates[i].brain.reborn(); mates[i].position = at[i]; mates[i].rotation.y = PI * 0.5
+		mates[i].brain.fixed = guns[i]; mates[i].brain.reborn(); mates[i].position = at[i]; mates[i].face(PI * 0.5)
 	s.player.position = Vector3(-17, 0.1, -4.6); s.player.heading = 92.0; s.player.elevation = -2.0
 	for t: PracticeTarget in mates: Fading.take_off(t)
 	for i: int in 60:
@@ -35,7 +35,7 @@ func go() -> void:
 	await snap("signs")
 	for t: PracticeTarget in mates: t.fresh = 0.0
 	for who: PracticeTarget in [mates[0], foes[0]]:
-		who.position = Vector3(-12.2, 0, -3.6); who.rotation.y = -PI * 0.5
+		who.position = Vector3(-12.2, 0, -3.6); who.face(-PI * 0.5)
 		if who != mates[0]: mates[0].position = Vector3(-7.0, 0, 6.0)
 		for i: int in 40: await physics_frame
 		var to: Vector3 = who.global_position + Vector3.UP * 1.25 - s.camera.global_position
