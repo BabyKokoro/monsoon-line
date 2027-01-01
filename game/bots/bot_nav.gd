@@ -230,6 +230,39 @@ static func length_of(line: PackedVector3Array, from: Vector3) -> float:
 		from = p
 	return sum
 
+## Places with as little open round them as possible: in a corner, against a wall. {at, open}, worked out once.
+var _dens: Array[Dictionary] = []
+func dens_near(at: Vector3, within: float) -> Array[Vector3]:
+	if _dens.is_empty():
+		_find_dens()
+	var found: Array = []
+	for d: Dictionary in _dens:
+		var far: float = (d["at"] as Vector3).distance_to(Vector3(at.x, 0, at.z))
+		if far < within:
+			found.append([far * 0.6 + float(d["open"]), d["at"]])
+	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var out: Array[Vector3] = []
+	for f: Array in found.slice(0, 7):
+		out.append(f[1])
+	return out
+
+func _find_dens() -> void:
+	var all: Array = []
+	for r: int in _deep:
+		for c: int in _wide:
+			var i: int = r * _wide + c
+			if not _ok(c, r) or _room[i] > 1:
+				continue
+			var walls: int = 0
+			for k: int in 8:
+				walls += 1 if _high[i] & (1 << k) != 0 else 0
+			if walls >= 3 and _open[i] <= 5:
+				all.append([0.8 * _open[i] + 0.8 * (8 - walls), place(Vector2i(c, r))])
+	all.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for a: Array in all:
+		if _dens.all(func(d: Dictionary) -> bool: return (d["at"] as Vector3).distance_to(a[1]) > 1.6):
+			_dens.append({"at": a[1], "open": a[0]})
+
 ## Places near by where something stands between a person and the danger, the nearest first: [place, crouched].
 ## Only the map's outline is asked here. Whoever goes there still has to check with a ray.
 func covers(at: Vector3, danger: Vector3, within: float) -> Array:

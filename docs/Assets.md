@@ -6,7 +6,7 @@
 | Bentuk wajah dan kelopak mata (`targets`) | MakeHuman, repositori makehumancommunity/makehuman | CC0 |
 | Semua karakter di `characters/`, termasuk Elias Marlow dan Luo Tieshan | Dibuat untuk proyek ini, di atas tubuh dasar MakeHuman | Milik proyek, tubuh dasar CC0 |
 | Pakaian, senjata, map, logo, lambang, UI | Dibuat untuk proyek ini | Milik proyek |
-| Suara benturan, langkah, kain, logam | Kenney: Impact Sounds dan RPG Audio, lewat repositori Boyquotes | CC0 |
+| Suara benturan, langkah (`tools/audio/build_steps.py`), kain, logam | Kenney: Impact Sounds dan RPG Audio, lewat repositori Boyquotes | CC0 |
 | Rekaman isi ulang | Kumpulan Freesound di repositori Deases/GunLib, hanya yang tercatat CC0 | CC0 |
 | Rekaman tembakan kelima senjata: AK-47, Carl Gustav M45, Benelli Nova, Tikka, Walther PPQ | The Free Firearm Sound Library, OpenGameArt | CC0 |
 | Suara kesakitan dan tumbang: `3grunt1` sampai `3grunt6` dari Male Grunt/Yelling sounds, HaelDB | https://opengameart.org/content/male-gruntyelling-sounds | CC0 |

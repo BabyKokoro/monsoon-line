@@ -57,11 +57,13 @@ func _exposed() -> bool:
 func _needs_load(share: float) -> bool:
 	return has_gun() and _loading <= 0.0 and rounds < int(data["magazine"]) * share and spare > 0
 
-## Nobody loads standing in the open: first behind something, seen from the place where they may be, and there the new magazine.
-## Returns true when he is on his way to such a place. Otherwise he loads now, and his feet go on.
+## Nobody loads standing in the open: first into a corner that few ways lead to, out of sight of everybody he knows of, or at least behind
+## something. Returns true when he is on his way to such a place. Otherwise he loads now, and his feet go on.
 func _load_safely(danger: Vector3) -> bool:
-	if danger.is_finite() and _far_to(danger) < 32.0 and _exposed() and _clock - _covers_asked > 1.0 and _go_behind(danger, 0.0):
-		return true
+	if _exposed() and _clock - _covers_asked > 1.0:
+		var near_by: bool = danger.is_finite() and _far_to(danger) < 32.0
+		if _go_to_den(13.0 if near_by else 8.0) or (near_by and _go_behind(danger, 0.0)):
+			return true
 	_reload()
 	return false
 
@@ -76,7 +78,7 @@ func _reload() -> void:
 		_load_time = (float(data["reload"]) + 0.6) / float(data["magazine"]) * 0.86 * body.arms.shells + 0.95
 	_loading = _load_time
 	squad.scene.ears.bot_loads(body)
-	squad.noise(body.global_position, 9.0, body.number, body.team, "reload")
+	squad.noise(body.global_position, Items.rule("hear_reload"), body.number, body.team, "reload")
 
 func _load(delta: float) -> void:
 	if _loading <= 0.0:

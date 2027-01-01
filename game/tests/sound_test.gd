@@ -33,6 +33,7 @@ func _run() -> void:
 	check("a step at 26 m is softer than at 8 m, but can be heard", far.x < ahead.x * 0.5 and far.x > 0.002)
 	check("a step at 40 m cannot be heard", out.x < 0.0005)
 	await _balance()
+	await _small_speaker()
 	done()
 
 func _hear(where: Vector3, db: float) -> Vector2:
@@ -95,3 +96,22 @@ func _peak(play: Callable) -> float:
 				sum += (got[j].x * got[j].x + got[j].y * got[j].y) * 0.5
 			best = maxf(best, 10.0 * log(sum / n + 1e-10) / log(10.0))
 	return best
+
+## The speakers of a laptop or a phone play next to nothing below 300 Hz. The player's own running feet have to be heard there as well: well
+## above the sea, and below his shots. Walking quietly stays quiet.
+func _small_speaker() -> void:
+	var small: AudioEffectHighPassFilter = AudioEffectHighPassFilter.new()
+	small.cutoff_hz = 300.0
+	small.db = AudioEffectFilter.FILTER_24DB
+	AudioServer.add_bus_effect(0, small, 0)
+	var loud: Dictionary = {}
+	for ground: String in ["stone", "wood"]:
+		loud[ground] = await _peak(func() -> void: bank.own("step_" + ground, Practice.OWN_STEP, 0.0))
+	var quiet: float = await _peak(func() -> void: bank.own("step_stone", Practice.OWN_WALK + linear_to_db(0.22), 0.0))
+	var shot: float = await _peak(func() -> void: bank.own("shot_tern", SoundBank.SHOT["tern"], 0.0))
+	bank._streams["harbour"] = [load("res://assets/sounds/harbour.wav")]
+	var sea: float = await _peak(func() -> void: bank.own("harbour", -24.0, 0.0))
+	print("  on a small speaker: sea %.1f, running on stone %.1f and on wood %.1f, walking quietly %.1f, a shot with the Glock %.1f" % [sea, loud["stone"], loud["wood"], quiet, shot])
+	check("running feet are heard on a small speaker, at least 9 dB above the sea and below a shot", loud.values().min() > sea + 9.0 and loud.values().max() < shot - 2.0)
+	check("walking quietly is at least 20 dB softer", quiet < loud["stone"] - 20.0)
+	AudioServer.remove_bus_effect(0, 0)

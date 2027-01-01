@@ -12,6 +12,10 @@ var storms: int = 0              # how often he has gone in like that
 var _storms_until: float = -9.0
 var _storm_asked: float = -9.0
 var _rush: float = 0.0
+var _ran_at: float = -9.0        # when he last ran at somebody
+var _leap_asked: float = -9.0
+var leaps: int = 0
+var _near_from: float = -99.0    # when he last got out of a duel that was too far for him
 var _back: Vector3 = Vector3.INF
 var _side: float = 1.0
 var _side_left: float = 0.0
@@ -72,6 +76,11 @@ func _fight() -> void:
 		if rng.randf() < 0.5:
 			_side = -_side
 	body.arms.want_aim = has_gun()   # while he loads the gun stays down, but he does not turn his back
+	if Items.weapon(main)["class"] == "Shotgun" and far > 13.0 and not body.frozen and _clock - _covers_asked > 1.5 and left_in(main)[0] > 0 and rng.randf() < 0.25 + 0.6 * wits() and _go_behind(m["at"], 0.0, 3.5):
+		_near_from = _clock   # across the yard he can only lose: one step out of their sight, and nearer from there. A longer way would only show his back
+		return
+	if Items.weapon(main)["class"] == "Shotgun" and far > 12.0 and _clock - _hurt_at < 1.5 and rng.randf() < 0.1 * wits() and _smoke_out(m["at"]):
+		return
 	if _swapped_at < 0.0 and _choose_weapon(m, far):
 		return
 	var hurt: bool = not (_is("Shotgun") and far < 10.0 and rounds > 0) and _clock - _hurt_at < 1.2 and body.health < 30.0 + 45.0 * float(temper["care"])
@@ -84,6 +93,7 @@ func _fight() -> void:
 		return
 	if _is("Shotgun") and _close_in(m["at"], far):
 		return
+	_maybe_leap(far)
 	if _is("Sniper") and far > 9.0 and not _fast and _duck_away(m["at"]):
 		return
 	if _find_nook(m["at"], far):
@@ -221,6 +231,7 @@ func _storm() -> bool:
 			return false
 		_hunt()
 		_pace = Player.RUN
+		_ran_at = _clock
 		return true
 	if _clock < _storm_asked or _loading > 0.0 or rounds < 3 or body.health < 45.0 or body.frozen or far < 4.0 or far > 21.0:
 		return false
@@ -273,8 +284,20 @@ func _close_in(at: Vector3, far: float) -> bool:
 		_way = PackedVector3Array([step]) if squad.nav.free_way(body.global_position, step) else squad.nav.way(body.global_position, at, true)
 		_step = 0
 	_pace = Player.RUN
+	_ran_at = _clock
 	crouched = false
 	return true
+
+## Who comes running with a shotgun sometimes jumps for the last steps and shoots in the air: hard to follow with the sights. The better he is,
+## the more often he tries. It costs him what it costs everybody: in the air the shot scatters, and the landing can be heard.
+func _maybe_leap(far: float) -> void:
+	if not _is("Shotgun") or far > 5.0 or far < 1.8 or _clock - maxf(_ran_at, minf(_storms_until, _clock)) > 1.2 or _clock < _leap_asked or rounds <= 0 or _loading > 0.0 or body.velocity.length() < 2.0:
+		return
+	_leap_asked = _clock + 2.5
+	var here: Vector3 = body.global_position
+	if rng.randf() < 0.5 * pow(wits(), 1.3) and here.y < 0.1 and not (absf(here.x) < 12.0 and here.z < -13.5) and body.get_world_3d().direct_space_state.intersect_ray(Ray.make(here + Vector3.UP * 1.5, here + Vector3.UP * 2.9)).is_empty():
+		leaps += 1
+		body.leap()
 
 ## While the bolt is worked nobody has to stand in the open: a step out of the line, and back when the next round is in.
 func _duck_away(at: Vector3) -> bool:

@@ -18,7 +18,7 @@ func _process(_delta: float) -> void:
 	if w == null or not is_visible_in_tree():
 		return
 	_wait -= 1
-	var now: Array = [w.current, w.ammo[w.current], w.reserve[w.current], w.carried.size(), ceili(hud.health), hud.helmet, hud.feed.size(), hud.offer, hud.fps, hud.fallen.is_empty(), ceili(hud.away), w.reloading > 0.0, w.plant_progress() > 0.0, int(hud.score.seconds), size]
+	var now: Array = [w.current, w.ammo[w.current], w.reserve[w.current], w.carried.size(), ceili(hud.health), hud.helmet, hud.feed.size(), hud.offer, hud.fps, hud.fallen.is_empty(), hud.host == null, ceili(hud.away), w.reloading > 0.0, w.plant_progress() > 0.0, int(hud.score.seconds), size]
 	var moving: bool = w.reloading > 0.0 or w.plant_progress() > 0.0 or not hud.fallen.is_empty() or (not hud.feed.is_empty() and float(hud.feed[-1]["left"]) < 0.7)
 	if now != _was or _wait <= 0 or (moving and _wait < 8):
 		_was = now
@@ -30,7 +30,9 @@ func _draw() -> void:
 		return
 	var c: Vector2 = size * 0.5
 	var u: float = hud._unit()
-	if hud.fallen.is_empty():
+	if hud.host:
+		pass   # the plate beside the picture says how he is
+	elif hud.fallen.is_empty():
 		_state(u)
 	else:
 		_farewell(u)

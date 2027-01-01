@@ -5,15 +5,18 @@ extends BotFeet
 var _open_until: float = -1.0    # until when somebody near is known to be loading
 var _hurry: float = 0.0          # seconds in which it runs, because somebody called
 var _duck: bool = false          # sinks down when blinded, once there
-var _glimpsed: float = -9.0
+const STAYS: float = 14.0        # metres by which another place has to be better before he drops what he is after
+var _after: Dictionary = {}      # the rumour he is after
+var _felt: Dictionary = {}       # who has come close behind him, and whether he has felt it has been decided
 
-func saw(n: int, chest: bool, far: float, ahead: float) -> void:
+## murk: more than 1 where there is little light.
+func saw(n: int, chest: bool, far: float, ahead: float, murk: float = 1.0) -> void:
 	var m: Dictionary = known.get_or_add(n, {"at": Vector3.INF, "sure": 0.0, "since": -1.0, "needs": 0.0, "visible": false, "chest": true, "last": -99.0, "told": -99.0})
 	m["chest"] = chest
 	if m["since"] < 0.0:
 		m["since"] = _clock
 		# At the edge of the eye, or far away, it takes longer to be sure. Whoever was expected there is known sooner.
-		var needs: float = float(skill()["reaction"]) * rng.randf_range(0.88, 1.18) * (1.0 + 0.8 * (1.0 - smoothstep(0.6, 0.95, ahead)) + far / 90.0)
+		var needs: float = float(skill()["reaction"]) * rng.randf_range(0.88, 1.18) * (1.0 + 0.8 * (1.0 - smoothstep(0.6, 0.95, ahead)) + far / 90.0) * murk
 		if m["sure"] > 0.3 and m["at"].distance_to(squad.feet(n)) < 6.0:
 			needs *= 0.6
 		if _is("Sniper") and body.arms.aim > 0.9:
@@ -21,6 +24,9 @@ func saw(n: int, chest: bool, far: float, ahead: float) -> void:
 		m["needs"] = needs
 	if not m["visible"] and _clock - float(m["since"]) >= float(m["needs"]):
 		m["visible"] = true
+	if not m["visible"]:
+		_caught = squad.feet(n)
+		_caught_until = _clock + 0.35
 	if m["visible"]:
 		m["at"] = squad.feet(n)
 		m["sure"] = 1.0
@@ -29,13 +35,19 @@ func saw(n: int, chest: bool, far: float, ahead: float) -> void:
 			m["told"] = _clock
 			squad.report(self, n, m["at"])
 
-func may_glimpse() -> bool:
-	return _clock - _glimpsed > 0.7
+## Somebody is right behind him, without a sound. Mostly nobody notices. One roll for each time somebody comes near, and it is only a feeling:
+## he turns round and looks.
+func felt(n: int) -> bool:
+	return _felt.has(n)
 
-func glimpse(at: Vector3) -> void:
-	_glimpsed = _clock
-	_news_at = _clock
-	_suspect(at + Vector3(rng.randfn(0.0, 0.7), 0.0, rng.randfn(0.0, 0.7)), 0.7)
+func feel(n: int, at: Vector3) -> void:
+	_felt[n] = true
+	if rng.randf() < float(skill()["hunch"]):
+		_news_at = _clock
+		_suspect(at + Vector3(rng.randfn(0.0, 0.4), 0.0, rng.randfn(0.0, 0.4)), 0.6)
+
+func left_alone(n: int) -> void:
+	_felt.erase(n)
 
 func not_seen(n: int) -> void:
 	if not known.has(n):
@@ -54,9 +66,9 @@ func heard(at: Vector3, far: float, by: int, kind: String) -> void:
 		_open_until = _clock + 2.2
 	if sees(by):
 		return
-	var wrong: float = 0.7 + far * 0.10
+	var wrong: float = 0.7 + far * (0.10 if kind != "shot" else 0.06)
 	var guess: Vector3 = at + Vector3(rng.randfn(0.0, wrong), 0.0, rng.randfn(0.0, wrong))
-	_suspect(guess, 0.75 if kind == "shot" else 0.55)
+	_suspect(guess, 0.75 * (1.0 - 0.5 * smoothstep(25.0, 60.0, far)) if kind == "shot" else 0.55)
 
 func saw_fire(at: Vector3) -> void:
 	# The direction is clear, the distance is a guess.
@@ -133,13 +145,14 @@ func _choose() -> void:
 	var best: float = 1e9
 	var here: Vector3 = body.global_position
 	var now: int = -1
+	var now_after: Dictionary = {}
 	_spot = Vector3.INF
 	for n: int in known:
 		var m: Dictionary = known[n]
 		if not squad.alive(n) or not (m["at"] as Vector3).is_finite():
 			continue
 		var far: float = here.distance_to(m["at"])
-		var score: float = far * (0.75 if n == _target else 1.0) if m["visible"] else 100.0 + far - 60.0 * float(m["sure"])
+		var score: float = far * (0.75 if n == _target else 1.0) if m["visible"] else 100.0 + far - 60.0 * float(m["sure"]) - (STAYS if n == _target else 0.0)
 		if not m["visible"] and m["sure"] < 0.12:
 			continue
 		if score < best:
@@ -148,11 +161,13 @@ func _choose() -> void:
 			_spot = m["at"]
 	for r: Dictionary in rumours:
 		var far: float = here.distance_to(r["at"])
-		var score: float = 108.0 + far - 60.0 * float(r["sure"])
+		var score: float = 108.0 + far - 60.0 * float(r["sure"]) - (STAYS if is_same(r, _after) else 0.0)
 		if score < best and r["sure"] > 0.15 and (far < 26.0 or temper["patience"] < 0.5):
 			best = score
 			now = -1
+			now_after = r
 			_spot = r["at"]
+	_after = now_after if now < 0 else {}
 	if now != _target:
 		_on_target = 0.0
 	_target = now

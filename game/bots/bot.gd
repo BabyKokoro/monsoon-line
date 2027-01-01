@@ -7,6 +7,7 @@ const FADE: float = 11.0         # seconds until a sure memory is gone
 const TURN_AWAY: float = 0.55    # seconds before a flash goes off in which the face turns away
 
 var _wary_until: float = -9.0
+var _sneaks: bool = false        # this time he goes after them without a sound
 var _fled: int = 0               # the flash it is already running from
 
 func _init(who: PracticeTarget, group: BotSquad, kind: String) -> void:
@@ -52,7 +53,14 @@ func reborn() -> void:
 	_roams = 0.0
 	_guards = false
 	_ground_until = 0.0
-	_glimpsed = -9.0
+	_felt.clear()
+	_after = {}
+	_edges.clear()
+	_peek_until = -9.0
+	_leap_asked = -9.0
+	_caught_until = -9.0
+	_guard_until = -9.0
+	_ran_at = -9.0
 	_look_way = 0.0
 	_glance = 0.0
 	_glance_left = 0.7
@@ -221,7 +229,7 @@ func _decide() -> void:
 	if doing == Doing.HOLD and _since < _for:
 		_stand_watch()
 		return
-	if _is("Shotgun") and doing == Doing.COVER and _far_to(_spot) < 22.0:
+	if _is("Shotgun") and doing == Doing.COVER and _far_to(_spot) < 22.0 and _clock - _near_from > 9.0:
 		_do(Doing.HOLD, rng.randf_range(2.5, 5.0))   # behind the corner, until they come
 		_stand_watch()
 		return
@@ -257,7 +265,7 @@ func _in_cover(seen: bool) -> void:
 func _load_moving() -> bool:
 	if _loading <= 0.0 or body.frozen or not _exposed():
 		return false
-	if _clock - _covers_asked > 1.0 and _go_behind(_spot, 0.0):
+	if _clock - _covers_asked > 1.0 and (_go_to_den(9.0) or _go_behind(_spot, 0.0)):
 		return true
 	body.arms.want_aim = true   # the gun stays down until it is loaded, only the body turns
 	_pace = Player.RUN
@@ -276,6 +284,10 @@ func _hunt() -> void:
 	crouched = false
 	body.arms.want_aim = far < (17.0 if not _is("Shotgun") else 9.0) and _loading <= 0.0 and has_gun() and not _way_leads_off()
 	_pace = Player.RUN if far > (15.0 if _hurry <= 0.0 else 8.0) or (_is("Shotgun") and far > 6.0) else Player.WALK
+	if doing != Doing.HUNT:
+		_sneaks = rng.randf() < 0.1 + 0.7 * wits()
+	if _sneaks and far < 24.0 and _hurry <= 0.0 and _clock > _storms_until and _clock > _open_until and _clock - _hurt_at > 3.0:
+		_pace = Player.WALK   # running is heard over 25 metres: whoever knows that comes quietly
 	if body.frozen:
 		return
 	if doing != Doing.HUNT:
@@ -292,7 +304,67 @@ func _hunt() -> void:
 		# One in front is enough. The others wait a moment and cover, or come from another side.
 		var mate: Vector3 = _nearest_mate()
 		var follows: bool = mate.is_finite() and mate.distance_to(body.global_position) < 5.0 and mate.distance_to(_spot) < far
-		if far > 10.0 and _hurry <= 0.0 and rng.randf() < (0.35 + 0.5 * wits() if follows else 0.5 * wits()):
+		var busy: bool = _mate_on(_spot).is_finite()   # a mate holds him there: from the other side then
+		if far > 8.0 and (_hurry <= 0.0 or busy) and rng.randf() < (0.35 + 0.55 * wits() if follows or busy else 0.5 * wits()):
 			_go_round()
 		elif follows and _clock > _storms_until and rng.randf() < 0.4:
 			_do(Doing.HOLD, rng.randf_range(0.6, 1.3))
+
+## What he is up to, in a few words, for whoever looks through his eyes in the trial version.
+func plan_words() -> String:
+	var who: String = squad.name_of(_target) if _target >= 0 else "a sound"
+	if body.down >= 0.0:
+		return "Down"
+	if not body.fights:
+		return "Walks his round and fights nobody"
+	if blind > 0.0:
+		return "Blinded: gets away from memory"
+	if _look_off > 0.0:
+		return "Turns his face away from a flash"
+	if body.air > 0.0:
+		return "Jumps in with the shotgun"
+	var loads: String = " and loads" if _loading > 0.0 else ""
+	if _clock < _peek_until:
+		return "Looks both ways before he steps into the open"
+	match doing:
+		Doing.FIGHT:
+			return ("Works from a corner against %s" if _nook.is_finite() else "Fights %s") % who + loads
+		Doing.COVER:
+			return ("In a safe corner" if _arrived() else "Runs for a safe corner") + loads
+		Doing.HUNT:
+			if _clock < _storms_until:
+				return "Rushes in on %s" % who
+			if _clock < _open_until:
+				return "Goes now: %s is loading" % who
+			if _hurry > 0.0:
+				return "Runs to help, after %s" % who
+			return ("Goes after %s without a sound" if _pace <= Player.WALK else "Goes after %s") % who + loads
+		Doing.HOLD:
+			return ("Waits for %s to come out" if _spot.is_finite() else "Stops and listens%.0s") % who + loads
+		Doing.WATCH:
+			return ("Watches from his place" if _way.is_empty() else "On the way to a place to watch from") + loads
+		Doing.THROW:
+			return "Throws: %s" % Items.weapon(body.arms.item)["name"]
+		Doing.FLEE:
+			return "Runs from a grenade"
+		Doing.TAKE:
+			return "Fetches a gun from the ground"
+	return "Patrols: %s" % {"yard": "the yard", "pier": "the pier", "warehouse": "the warehouses", "loft": "the loft"}.get(_lane, "the map") + loads
+
+## What he knows of the others: [words, how sure, place, whether he sees him now]. Best known first.
+func knowledge() -> Array[Array]:
+	var all: Array[Array] = []
+	for n: int in known:
+		var m: Dictionary = known[n]
+		if not squad.alive(n) or not (m["at"] as Vector3).is_finite() or (float(m["sure"]) < 0.05 and not m["visible"]):
+			continue
+		var far: float = body.global_position.distance_to(m["at"])
+		var ago: float = _clock - float(m["last"])
+		all.append(["%s: %s, %.0f m" % [squad.name_of(n), "sees him" if m["visible"] else ("seen %.0f s ago" % ago if ago < 60.0 else "told by a mate"), far], 1.0 if m["visible"] else float(m["sure"]), m["at"], m["visible"]])
+	for r: Dictionary in rumours:
+		all.append(["Somebody heard, about %.0f m" % body.global_position.distance_to(r["at"]), float(r["sure"]), r["at"], false])
+	all.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
+	return all
+
+func way_ahead() -> PackedVector3Array:
+	return _way.slice(_step) if _step < _way.size() else PackedVector3Array()

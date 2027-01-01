@@ -38,6 +38,7 @@ func _run() -> void:
 	await _switch()
 	await _duels()
 	await _sense()
+	await _minds()
 	await _battle()
 	await _numbers()
 	done()
@@ -839,8 +840,11 @@ func _tactics() -> void:
 		_player(open + Vector3(3.0, 0, 0))
 		var beside: Vector3 = Vector3(0, 0, 1) if _clear(r.position, r.position + Vector3(0, 0, 6), 1.8) else Vector3(0, 0, -1)
 		t = 0.0
-		while t < 5.0 and not r.brain.sees(scene.me):
-			t += 1.0 / 60.0
+		for f: int in 900:
+			if t >= 5.0 or r.brain.sees(scene.me):
+				break
+			if _clear(r.position, scene.player.global_position, 1.5):
+				t += 1.0 / 60.0   # the runner is carried along, now and then behind something: that time does not count
 			scene.safe = 1.0
 			# Beside him, also when he walks off the other way: who runs silently behind his back is not to be noticed.
 			var goes: Vector3 = (r.velocity * Vector3(1, 0, 1)).normalized()
@@ -848,6 +852,8 @@ func _tactics() -> void:
 				beside = Vector3.UP.cross(goes) * (1.0 if _clear(r.position, r.position + Vector3.UP.cross(goes) * 6.0, 1.8) else -1.0)
 			scene.player.global_position = r.position + beside * 6.0 + Vector3.UP * 0.05
 			scene.player.velocity = Vector3(Player.RUN, 0, 0)
+			if int(t * 60.0) % 22 == 0:
+				scene.player.stepped.emit(1.0)   # he is carried along here, and his feet would be heard
 			await physics_frame
 		scene.safe = 0.0
 		noticed.append(t)
@@ -1316,3 +1322,199 @@ func _numbers() -> void:
 		file.save(Menu.FILE)
 	else:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(Menu.FILE))
+
+## Hearing and sight are the same for the player and for bots, and what bots do with them: where they load, that they keep to a plan, the
+## quick shot and the jump with the shotgun, and that the death of a mate is answered.
+func _minds() -> void:
+	var b: PracticeTarget = scene.targets[0]
+	var side: String = scene.weapons.team
+	await frames(5)
+	_alone([b])
+	_player(Vector3(0, -40, 0))
+	scene.away = 0.1
+	# As far as the player: the same place is heard by both, or by neither.
+	var same: int = 0
+	var heard: int = 0
+	var asked: int = 0
+	for i: int in 160:
+		var at: Vector3 = Vector3(squad.rng.randf_range(-26, 26), 0, squad.rng.randf_range(-13, 20))
+		if not squad.nav.can_stand(at) or at.distance_to(spot) < 2.0:
+			continue
+		_put(b, spot, spot + Vector3(5, 0, 0))
+		b.brain.rumours.clear()
+		scene.camera.global_position = b.brain.eyes()
+		squad.noise(at, Items.rule("hear_run"), scene.me, side, "step")
+		var bot_hears: bool = not b.brain.rumours.is_empty()
+		asked += 1
+		heard += 1 if bot_hears else 0
+		same += 1 if bot_hears == scene.ears._hears(at + Vector3.UP * 0.9, Items.rule("hear_run")) else 0
+	check("a bot hears running feet where the player hears them, and nowhere else (%d of %d places, %d of them heard)" % [same, asked, heard], asked > 50 and same >= asked * 0.97 and heard > 5 and heard < asked * 0.85)
+	# As wide as the screen.
+	var seen: Array[bool] = []
+	for angle: float in [38.0, 52.0]:
+		_alone([b])
+		_player(spot + Vector3(9, 0, 0))
+		_put(b, spot, spot + Vector3(cos(deg_to_rad(angle)), 0, sin(deg_to_rad(angle))) * 5.0)
+		b.arms.reset()
+		b.frozen = true
+		b.brain._glance_left = 99.0
+		b.brain._glance = 0.0
+		b.brain._look_way = 0.0
+		for i: int in 90:
+			b.brain.yaw = b.rotation.y
+			squad._look(b.brain, scene.me)
+			b.brain._clock += 1.0 / 60.0
+		seen.append(b.brain.sees(scene.me))
+	check("a bot sees 46 degrees to each side, as the player does %s" % [seen], seen == [true, false])
+	# Somebody who stands right behind without a sound.
+	var felt: Array[int] = []
+	for level: String in ["easy", "legend"]:
+		squad.level = level
+		var n: int = 0
+		for i: int in 400:
+			b.brain.rumours.clear()
+			b.brain._felt.clear()
+			for k: int in 5:
+				if not b.brain.felt(scene.me):
+					b.brain.feel(scene.me, b.global_position)
+			n += 1 if not b.brain.rumours.is_empty() else 0
+		felt.append(n)
+	squad.level = "normal"
+	check("who stands behind a bot without a sound is felt by easy %d and by legend %d times of 400" % felt, felt[0] > 5 and felt[0] < 40 and felt[1] > 50 and felt[1] < 115)
+	b.brain.rumours.clear()
+	# What the player sees, his friends know a moment later.
+	var friend: PracticeTarget = null
+	for t: PracticeTarget in scene.targets:
+		friend = t if t.team == side else friend
+	_alone([friend, b])
+	_player(spot)
+	scene.safe = 9.0
+	_put(b, spot + Vector3(9, 0, 0), spot + Vector3(20, 0, 0))
+	friend.position = Vector3(0, 90, 0)
+	friend.brain.known.clear()
+	scene.crowd._told.clear()
+	scene.player.heading = 90.0
+	scene.player.elevation = 0.0
+	await frames(100)
+	check("a friend knows of an enemy whom only the player sees", friend.brain.known.has(b.number))
+	# Loading: out of sight of everybody he knows of, and with little open round him.
+	squad.level = "expert"
+	var tried: int = 0
+	var found: int = 0
+	var open: int = 0
+	var bare: float = 0.0
+	for i: int in 60:
+		var at: Vector3 = squad.nav.place(squad.nav.nearest(Vector3(squad.rng.randf_range(-20, 20), 0, squad.rng.randf_range(-8, 18))))
+		_alone([b])
+		_put(b, at, at + Vector3(5, 0, 0))
+		b.frozen = false
+		b.brain._asked_at = Vector3.INF
+		if not b.brain._exposed():
+			continue
+		tried += 1
+		var others: Array[Vector3] = []
+		for k: int in 2:
+			others.append(squad.nav.place(squad.nav.nearest(at + Vector3(squad.rng.randf_range(-16, 16), 0, squad.rng.randf_range(-16, 16)))))
+			b.brain._suspect(others[k], 0.8)
+		b.brain._spot = others[0]
+		b.brain.rounds = 3
+		if b.brain._load_safely(others[0]):
+			found += 1
+			var goal: Vector3 = b.brain._way[-1]
+			open += b.brain._in_view_of(b.brain._threats(), goal, 0.95)
+			bare += squad.nav.openness(goal)
+	check("to load they go where neither of two enemies sees them: %d ways of %d in the open, %d times still in view, openness %.1f of 9" % [found, tried, open, bare / maxi(found, 1)], tried > 25 and found > tried * 0.6 and open <= found * 0.15 and bare / maxi(found, 1) < 4.5)
+	# Behind a wall he does not stare at the wall, but where the other one would come round.
+	var ahead: Array[float] = []
+	for i: int in 80:
+		var at: Vector3 = squad.nav.place(squad.nav.nearest(Vector3(squad.rng.randf_range(-20, 20), 0, squad.rng.randf_range(-8, 18))))
+		_alone([b])
+		_put(b, at, at + Vector3(5, 0, 0))
+		b.brain._suspect(at + Vector3(squad.rng.randf_range(-14, 14), 0, squad.rng.randf_range(-14, 14)), 0.9)
+		b.brain._spot = b.brain.rumours[0]["at"]
+		b.brain._way = []
+		b.brain._do(Bot.Doing.COVER, 9.0)
+		b.brain._guard_until = -9.0
+		if _clear(at + Vector3.UP * 0.0, b.brain._spot, 1.62) or b.brain._way_in() == INF:
+			continue
+		if range(16).all(func(k: int) -> bool: return b.brain._ground_that_way(TAU * k / 16.0) < 3.0):
+			continue   # shut in on all sides
+		var way: Vector3 = Vector3(sin(b.brain._guard_way), 0, cos(b.brain._guard_way))
+		var hit: Dictionary = scene.get_world_3d().direct_space_state.intersect_ray(Ray.make(b.brain.eyes(), b.brain.eyes() + way * 30.0))
+		ahead.append(30.0 if hit.is_empty() else b.brain.eyes().distance_to(hit["position"]))
+	ahead.sort()
+	check("with a wall before him he watches the open way round it (%d cases, %.1f m free at least, %.1f in the middle)" % [ahead.size(), ahead[0], ahead[ahead.size() / 2]], ahead.size() > 6 and ahead[1] > 2.5 and ahead[ahead.size() / 2] > 5.0)
+	# One plan after the other: two places of the same worth, and he does not run to and fro.
+	_alone([b])
+	_player(Vector3(0, -40, 0))
+	scene.away = 0.1
+	_put(b, spot, spot + Vector3(5, 0, 0))
+	b.brain._suspect(spot + Vector3(9, 0, 0), 0.7)
+	b.brain._suspect(spot + Vector3(-9, 0, 0), 0.7)
+	var turns: int = 0
+	var last: Vector3 = Vector3.INF
+	for i: int in 200:
+		for r: Dictionary in b.brain.rumours:
+			r["sure"] = 0.7 + squad.rng.randf_range(-0.08, 0.08)
+		b.brain._choose()
+		turns += 1 if last.is_finite() and last.distance_to(b.brain._spot) > 5.0 else 0
+		last = b.brain._spot
+	check("between two places of the same worth he makes up his mind once (%d changes)" % turns, turns == 0)
+	b.brain.rumours.clear()
+	# The quick shot of the pump from Normal on, the one of the bolt only for a good hand.
+	var share: Dictionary = {}
+	for id: String in ["bulkhead", "heron"]:
+		b.brain.data = Items.weapon(id)
+		for level: String in ["easy", "normal", "hard", "expert", "legend"]:
+			squad.level = level
+			share.get_or_add(id, []).append(snappedf(b.brain.quick_share(), 0.01))
+	check("quick shots: shotgun %s, sniper %s" % [share["bulkhead"], share["heron"]], share["bulkhead"][0] < 0.05 and share["bulkhead"][1] > 0.12 and share["bulkhead"][2] > 0.45 and share["bulkhead"][4] > 0.9 and share["heron"][1] == 0.0 and share["heron"][4] > 0.9)
+	# The jump with the shotgun.
+	squad.level = "legend"
+	b.brain.fixed = "bulkhead"
+	_alone([b])
+	_put(b, spot, spot + Vector3(5, 0, 0))
+	b.velocity = Vector3(4, 0, 0)
+	var times: int = 0
+	for i: int in 60:
+		b.brain._leap_asked = -9.0
+		b.brain._ran_at = b.brain._clock
+		b._rise = 0.0
+		b.brain._maybe_leap(7.0)
+		times += 100 if b._rise > 0.0 else 0
+		b.brain._maybe_leap(3.5)
+		times += 1 if b._rise > 0.0 else 0
+	b._rise = 0.0
+	b.leap()
+	var high: float = 0.0
+	var length: int = 0
+	for i: int in 90:
+		await physics_frame
+		high = maxf(high, b.air)
+		length += 1 if b.air > 0.0 else 0
+	check("a legend with a shotgun jumps in the last metres (%d of 60), as high and as long as the player can (%.2f m, %.2f s)" % [times, high, length / 60.0], times > 15 and times < 50 and absf(high - 0.84) < 0.06 and absf(length / 60.0 - 0.66) < 0.06 and b.air == 0.0 and absf(b.position.y) < 0.02)
+	b.brain.fixed = ""
+	# The death of a mate is answered.
+	var foe: PracticeTarget = friend
+	var mates: Array[PracticeTarget] = []
+	for t: PracticeTarget in scene.targets:
+		if t.team == b.team:
+			mates.append(t)
+	_alone(mates)
+	_player(Vector3(0, -40, 0))
+	scene.away = 0.1
+	foe.position = spot + Vector3(14, 0, 0)
+	for i: int in mates.size():
+		_put(mates[i], spot + Vector3(-1.2 * i, 0, 0), spot + Vector3(-9, 0, 0))
+		mates[i].frozen = false
+		if mates[i].brain.main == "heron":
+			mates[i].brain.fixed = "ironhorn"
+			mates[i].brain._arm()
+			mates[i].brain.fixed = ""
+	var before: int = squad.trades
+	squad.gone(mates[0].number, foe.number, "ironhorn")
+	var after: int = mates.slice(1).filter(func(t: PracticeTarget) -> bool: return t.brain.known.has(foe.number) and t.brain.doing == Bot.Doing.HUNT).size()
+	check("when a mate falls the two nearest go for the one who did it (%d)" % after, squad.trades - before >= 1 and after >= 1 and after <= 2)
+	squad.level = "normal"
+	_alone([])
+	scene.respawn()

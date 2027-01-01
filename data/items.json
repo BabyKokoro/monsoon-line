@@ -18,7 +18,8 @@
    "turn": 8.0,
    "pause": 0.62,
    "throw": 6.0,
-   "wits": 0.05
+   "wits": 0.05,
+   "hunch": 0.05
   },
   "normal": {
    "reaction": 0.3,
@@ -27,7 +28,8 @@
    "turn": 10.5,
    "pause": 0.42,
    "throw": 3.5,
-   "wits": 0.35
+   "wits": 0.35,
+   "hunch": 0.08
   },
   "hard": {
    "reaction": 0.22,
@@ -36,7 +38,8 @@
    "turn": 13.0,
    "pause": 0.28,
    "throw": 1.8,
-   "wits": 0.7
+   "wits": 0.7,
+   "hunch": 0.12
   },
   "expert": {
    "reaction": 0.18,
@@ -45,7 +48,8 @@
    "turn": 14.5,
    "pause": 0.22,
    "throw": 1.2,
-   "wits": 0.86
+   "wits": 0.86,
+   "hunch": 0.16
   },
   "legend": {
    "reaction": 0.155,
@@ -54,7 +58,8 @@
    "turn": 16.0,
    "pause": 0.17,
    "throw": 0.7,
-   "wits": 1.0
+   "wits": 1.0,
+   "hunch": 0.2
   }
  },
  "tempers": {
@@ -103,7 +108,15 @@
   "respawn": 5.0,
   "safe": 1.5,
   "throw": 16.0,
-  "lob": 7.0
+  "lob": 7.0,
+  "hear_run": 25.0,
+  "hear_quiet": 3.5,
+  "hear_reload": 14.0,
+  "hear_hands": 12.0,
+  "hear_shot": 200.0,
+  "hear_walled": 0.6,
+  "view_width": 92.0,
+  "view_reach": 130.0
  },
  "helmet": {
   "damage_share": 0.5

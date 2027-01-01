@@ -4,8 +4,9 @@ extends RefCounted
 ## A bot only learns about others through saw(), heard() and told(). Nothing else may give away where the player is.
 
 const LOOKS: int = 3             # bots that may look at somebody in one frame
-const EYES: float = 60.0         # metres
-const ANGLE: float = 0.574       # cosine of half of 110 degrees
+var EYES: float = Items.rule("view_reach")                                  # metres
+var ANGLE: float = cos(deg_to_rad(Items.rule("view_width") * 0.5))          # as wide as the player sees
+const BESIDE: float = 1.7        # so near somebody behind the back may be felt
 
 var scene: Practice
 var nav: BotNav = BotNav.new()
@@ -40,6 +41,7 @@ func ready() -> void:
 			over.append(corners[i].lerp(corners[i + 1], float(k) / ceili(corners[i].distance_to(corners[i + 1]))))
 	over.append(corners[-1])
 	lanes["loft"] = over
+	nav.dens_near(Vector3.ZERO, 0.0)   # worked out now, not in the middle of a fight
 	_pairs.clear()
 	var teams: Dictionary = {scene.me: scene.weapons.team}
 	for t: PracticeTarget in scene.targets:
@@ -57,6 +59,9 @@ func body_of(n: int) -> PracticeTarget:
 		if t.number == n:
 			return t
 	return null
+
+func name_of(n: int) -> String:
+	return scene.score.people[n]["name"]
 
 func team_of(n: int) -> String:
 	return scene.weapons.team if n == scene.me else (body_of(n).team if body_of(n) else "")
@@ -115,14 +120,14 @@ func _look(b: Bot, n: int) -> void:
 	var to: Vector3 = head - eyes
 	var far: float = to.length()
 	var ahead: float = Vector3(to.x, 0, to.z).normalized().dot(b.gaze_way())
-	# Whoever stands right beside somebody is felt, also behind the back.
 	# A blinded eye first gets back what is close.
-	if far > (EYES if b.blind <= 0.0 else 7.0) or (ahead < ANGLE and far > 1.7):
-		# Something that moves beside him, not far away: the corner of the eye says where, but not who.
-		if far < 15.0 and ahead > -0.15 and b.blind <= 0.0 and not (b.body.arms.aim > 0.6 and b.has_scope()) and speed_of(n).length() > 2.0 and b.may_glimpse():
+	if far > (EYES if b.blind <= 0.0 else 7.0) or ahead < ANGLE:
+		if far < BESIDE and b.blind <= 0.0 and not b.felt(n):
 			looks += 1
-			if scene.get_world_3d().direct_space_state.intersect_ray(Ray.make(eyes, head)).is_empty() and scene.effects.smoke_between(eyes, head) < 0.5:
-				b.glimpse(feet(n))
+			if scene.get_world_3d().direct_space_state.intersect_ray(Ray.make(eyes, head)).is_empty():
+				b.feel(n, feet(n))
+		elif far > 4.0:
+			b.left_alone(n)
 		b.not_seen(n)
 		return
 	looks += 1
@@ -132,7 +137,19 @@ func _look(b: Bot, n: int) -> void:
 	if not (head_free or chest_free) or scene.effects.smoke_between(eyes, head) > 0.5:
 		b.not_seen(n)
 		return
-	b.saw(n, chest_free, far, ahead)
+	b.saw(n, chest_free, far, ahead, 1.0 + 0.5 * smoothstep(5.0, 14.0, far) if in_the_dark(feet(n)) else 1.0)
+
+## Under a roof and away from every lamp: there somebody is made out later, by the player as well.
+var _lamps: Array = JSON.parse_string(FileAccess.get_file_as_string("res://assets/bulbs.json"))
+var _dark: Dictionary = {}
+func in_the_dark(at: Vector3) -> bool:
+	var cell: Vector3i = Vector3i((at / 2.0).round())
+	if not _dark.has(cell):
+		var lit: bool = scene.get_world_3d().direct_space_state.intersect_ray(Ray.make(at + Vector3.UP * 2.0, at + Vector3.UP * 14.0)).is_empty()
+		for l: Array in _lamps:
+			lit = lit or (Vector3(l[0], l[1], l[2]).distance_to(at + Vector3.UP * 1.2) < 5.0 and l[1] > at.y)
+		_dark[cell] = not lit
+	return _dark[cell]
 
 # ---------- ears ----------
 ## at: where it was, reach: metres at which it can still be heard, by: who made it (-1: nobody can say), team: whose side makes it.
@@ -142,8 +159,15 @@ func noise(at: Vector3, reach: float, by: int, team: String, kind: String) -> vo
 	for b: Bot in bots:
 		if b.body.fights and b.body.down < 0.0 and b.body.team != team:
 			var far: float = b.body.global_position.distance_to(at)
-			if far < reach:
-				b.heard(at, far, by, kind)
+			if far >= reach:
+				continue
+			if kind in ["step", "reload", "hands"]:
+				if far > reach * Items.rule("hear_walled") and not scene.get_world_3d().direct_space_state.intersect_ray(Ray.make(b.eyes(), at + Vector3.UP * 0.9)).is_empty():
+					continue
+				# A quiet step is easily missed, by anybody.
+				if reach <= Items.rule("hear_quiet") and rng.randf() > (0.15 + 0.25 * b.wits()) * (1.3 - far / reach):
+					continue
+			b.heard(at, far, by, kind)
 
 ## The fire at a muzzle can be seen by whoever looks that way, also when the shooter himself is not recognised.
 func fire_seen(at: Vector3, by: int, team: String) -> void:
@@ -159,8 +183,12 @@ func fire_seen(at: Vector3, by: int, team: String) -> void:
 
 # ---------- what mates say ----------
 func report(from: Bot, n: int, at: Vector3) -> void:
+	share(from.body.team, n, at, from)
+
+## Somebody of a team has seen an enemy and says where. The player does it as well, without a key.
+func share(team: String, n: int, at: Vector3, from: Bot = null) -> void:
 	for b: Bot in bots:
-		if b != from and b.body.team == from.body.team and b.body.fights and b.body.down < 0.0:
+		if b != from and b.body.team == team and b.body.fights and b.body.down < 0.0:
 			_tales.append({"when": clock + rng.randf_range(0.3, 0.8), "to": b, "who": n, "at": at})
 
 func _tell() -> void:
@@ -255,6 +283,7 @@ func help(who: int, team: String, at: Vector3, by: int) -> int:
 
 ## Somebody has fallen: the list of kills tells everybody.
 func gone(n: int, by: int = -1, with: String = "") -> void:
+	_avenge(n, by)
 	for b: Bot in bots:
 		if b.body.number == n:
 			b.fell()
@@ -262,6 +291,23 @@ func gone(n: int, by: int = -1, with: String = "") -> void:
 			b.scored(with)
 	for b: Bot in bots:
 		b.forget(n)
+
+## Whoever has just shot a mate has given his place away and is still busy: the two nearest go for him at once, the clever ones more surely.
+func _avenge(n: int, by: int) -> void:
+	var team: String = team_of(n)
+	if by < 0 or team.is_empty() or team_of(by) == team or not alive(by):
+		return
+	var near: Array[Bot] = []
+	for b: Bot in bots:
+		if b.body.team == team and b.body.number != n and b.body.fights and not b.body.frozen and b.body.down < 0.0 and b.blind <= 0.0 and not b.sees(b._target) and not b.data["class"] == "Sniper" and b.body.global_position.distance_to(feet(n)) < 15.0 and rng.randf() < 0.2 + 0.75 * b.wits():
+			near.append(b)
+	near.sort_custom(func(a: Bot, b: Bot) -> bool: return a.body.global_position.distance_squared_to(feet(n)) < b.body.global_position.distance_squared_to(feet(n)))
+	for b: Bot in near.slice(0, 2):
+		trades += 1
+		b.told(by, feet(by) + Vector3(rng.randfn(0.0, 0.8), 0.0, rng.randfn(0.0, 0.8)))
+		b.called(feet(by) + Vector3(rng.randfn(0.0, 0.8), 0.0, rng.randfn(0.0, 0.8)))
+
+var trades: int = 0
 
 # ---------- grenades ----------
 func may_throw(team: String) -> bool:
@@ -353,7 +399,7 @@ func fire(b: Bot, yaw: float, pitch: float, cone: float) -> void:
 		for k: int in mini(most, struck.size()):
 			marks += _hit(b, from, dir, struck[k], pow(float(data.get("pierce", 1.0)), k), stopped, marks)
 	scene.ears.bot_fired(me, muzzle[0])
-	noise(from, 45.0, me.number, me.team, "shot")
+	noise(from, Items.rule("hear_shot"), me.number, me.team, "shot")
 	fire_seen(muzzle[0], me.number, me.team)
 
 ## What one round does to one person. share: how much of its power is left. Returns 1 if it left a mark.
