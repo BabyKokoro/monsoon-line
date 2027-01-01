@@ -156,12 +156,15 @@ func _open_view(way: float) -> Vector3:
 	var space: PhysicsDirectSpaceState3D = body.get_world_3d().direct_space_state
 	var best: float = -1e9
 	var found: Vector3 = Vector3.INF
+	var end: float = -BotSquad.end_of(body.team)
 	for i: int in 11:
 		var off: float = ceilf(i * 0.5) * (0.24 if i % 2 == 0 else -0.24)
 		var to: Vector3 = Vector3(sin(way + off), 0, cos(way + off))
 		var hit: Dictionary = space.intersect_ray(Ray.make(eyes(), eyes() + to * 14.0))
 		var far: float = 14.0 if hit.is_empty() else eyes().distance_to(hit["position"])
 		var value: float = minf(far, 9.0) / 9.0 - 0.45 * absf(off)
+		if body.global_position.x * end > 18.0 and to.x * end > 0.25:
+			value -= 0.8      # behind him is only his own base
 		if value > best:
 			best = value
 			found = eyes() + to * maxf(0.5, far - 0.3)

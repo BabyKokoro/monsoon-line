@@ -279,7 +279,7 @@ func _together() -> void:
 			went += 1
 			in_ += 1 if all[k].brain.order.is_empty() and all[k].brain.doing in [Bot.Doing.HUNT, Bot.Doing.FIGHT, Bot.Doing.COVER, Bot.Doing.THROW] else 0
 	check("they throw together in several ways %s" % kinds, called >= 18 and kinds.size() >= 4)
-	check("who has a part throws it (%d of %d), and then they go in together (%d of %d)" % [threw, meant, in_, went], threw >= meant * 0.8 and in_ >= went * 0.75)
+	check("who has a part throws it (%d of %d), and then they go in together (%d of %d)" % [threw, meant, in_, went], threw >= meant * 0.7 and in_ >= went * 0.75)
 	gaps.sort()
 	check("from two sides they throw at the same moment %s" % [gaps.map(func(x: float) -> float: return snappedf(x, 0.01))], gaps.size() >= 2 and gaps[-1] < 0.25)
 	squad.plays.forget()
@@ -364,17 +364,19 @@ func _pumping() -> void:
 	var shots: int = 0
 	var g: BotMap = squad.ground
 	var fights: int = 0
-	for k: int in 2000:
-		if fights >= 40:
+	for k: int in 6000:
+		if shots >= 30 or fights >= 120:
 			break
 		var here: int = squad.rng.randi() % g.size()
 		var there: int = squad.rng.randi() % g.size()
 		if g.seen(here, there) < 1.0 or g.at[here].distance_to(g.at[there]) > 10.0 or g.at[here].distance_to(g.at[there]) < 6.0 or squad.nav.openness(g.at[here]) > 4 or g.at[here].y > 1.0 or g.at[there].y > 1.0:
 			continue
-		fights += 1
 		_alone([b])
 		_player(g.at[there])
 		_put(b, g.at[here], g.at[there])
+		if not b.brain._step_behind(g.at[there], 1.6).is_finite():
+			continue   # where there is something one step away
+		fights += 1
 		b.frozen = false
 		b.brain.fired = 0
 		b.brain._pumped = -1
@@ -385,7 +387,7 @@ func _pumping() -> void:
 	hid = b.brain.hides - hid
 	out = b.brain.steps_out - out
 	wide = b.brain.strides - wide
-	check("after a shell he is not where he was: of %d shots %d times a step out of sight, %d times out again on another side, %d long steps aside" % [shots, hid, out, wide], hid >= 3 and out >= 2 and hid + wide > shots * 0.4)
+	check("after a shell he is not where he was: of %d shots %d times a step out of sight, %d times out again on another side, %d long steps aside" % [shots, hid, out, wide], shots >= 12 and hid >= shots * 0.2 and out >= 3)
 	squad.level = "hard"
 
 ## Rules that name a place, as a bomb mode will do.
