@@ -246,3 +246,9 @@
 | 242 | Model ringan karakter (terlihat mulai sekitar 10 m) dibuat tanpa kulit dan kain yang tertutup benda lain | Kulit menembus topeng dan tampak seperti bercak hitam di wajah |
 | 243 | Karakter di menu Fighters tetap memegang senjata di depan perut | Ditetapkan pemilik proyek setelah uji main PR 33 |
 | 244 | Bot dibuat lebih menantang lewat cara main, mulai PR 34 | Pemilik proyek menilai bot PR 33 kurang menantang. fps aman |
+| 245 | Patroli dihapus. Bot memilih rencana dari peta dugaan timnya, dan peta itu hanya diisi oleh yang dilihat, didengar, atau dilaporkan | Bot terasa berpikir dan tetap adil |
+| 246 | Tujuan tim datang dari `MatchRules.orders()` | Team Deathmatch dan Bomb Mission cukup mengisi satu fungsi |
+| 247 | Bekal granat bot sama dengan pemain: satu M67 dan satu benda lain. Jeda 5 detik per tim diganti rencana bersama | Lemparan bisa serentak atau berurutan tanpa ada yang mubazir |
+| 248 | Kecerdikan, ketelitian bidikan, dan kecepatan memutar bidikan dinaikkan di setiap tingkat. Waktu reaksi dan kontrol recoil tetap | Aturan pemilik proyek (233) tetap berlaku, dan bot perlu lebih menantang |
+| 249 | Musuh yang memang diduga ada di sana dikenali 40% lebih cepat, hanya bila bot sedang melihat ke arah itu | Orang yang siap lebih cepat daripada orang yang terkejut |
+| 250 | Rifle dan SMG mengangkat pembidik lebih dulu untuk tembakan pertama di atas 11 m, kecuali sedang ditembaki | Tanpa ini Legend menembak 0,05 detik setelah mengenali musuh |

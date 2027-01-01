@@ -230,7 +230,7 @@ func _together() -> void:
 	var in_: int = 0
 	var went: int = 0
 	var gaps: Array[float] = []
-	while called < 14 and tries < 900:
+	while called < 20 and tries < 2500:
 		tries += 1
 		var place: int = squad.rng.randi() % g.size()
 		var near: Array[int] = []
@@ -245,6 +245,8 @@ func _together() -> void:
 			all[k].frozen = false
 			_put(all[k], g.at[near[k * (near.size() - 1) / 2]], g.at[place])
 			all[k].brain.grenades = ["squall", ["fogbank", "whiteout", "whiteout"][k]] as Array[String]
+			if called >= 14:   # and the last ones with nothing but an M67
+				all[k].brain.grenades = ["squall"] as Array[String]
 			all[k].brain._suspect(g.at[place], 0.9)
 		await frames(3)
 		for k: int in 3:
@@ -272,12 +274,14 @@ func _together() -> void:
 		if kind == "from two sides" and out.size() >= 2:
 			gaps.append(absf(out[1] - out[0]))
 		for k: int in 3:
+			if all[k].brain.main == "heron":
+				continue   # the marksman stays back and covers them
 			went += 1
 			in_ += 1 if all[k].brain.order.is_empty() and all[k].brain.doing in [Bot.Doing.HUNT, Bot.Doing.FIGHT, Bot.Doing.COVER, Bot.Doing.THROW] else 0
-	check("they throw together in several ways %s" % kinds, called >= 12 and kinds.size() >= 3)
+	check("they throw together in several ways %s" % kinds, called >= 18 and kinds.size() >= 4)
 	check("who has a part throws it (%d of %d), and then they go in together (%d of %d)" % [threw, meant, in_, went], threw >= meant * 0.8 and in_ >= went * 0.75)
 	gaps.sort()
-	check("from two sides they throw at the same moment %s" % [gaps.map(func(x: float) -> float: return snappedf(x, 0.01))], gaps.is_empty() or gaps[-1] < 0.25)
+	check("from two sides they throw at the same moment %s" % [gaps.map(func(x: float) -> float: return snappedf(x, 0.01))], gaps.size() >= 2 and gaps[-1] < 0.25)
 	squad.plays.forget()
 	var at: Vector3 = spot
 	squad.plays.note("reef", "fogbank", at)

@@ -2,7 +2,7 @@
 
 Ditetapkan pemilik proyek, 1 Januari 2027. Prinsipnya: **perilaku dan tampilan bot sama dengan player.** Bot memakai tubuh, kecepatan, senjata, dan aturan yang sama. Yang berbeda hanya siapa yang memberi perintah.
 
-Status: PR 33 selesai, diuji, dan sudah di-merge (1 Januari 2027). PR 34 sedang dikerjakan.
+Status: PR 33 selesai, diuji, dan sudah di-merge (1 Januari 2027). PR 34 selesai dikerjakan dan menunggu uji main.
 
 ## PR 33: bug dan kesamaan dengan player
 

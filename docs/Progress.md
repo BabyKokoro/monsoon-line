@@ -76,6 +76,8 @@ Terakhir diperbarui: 1 Januari 2027
 
 - Bot sama dengan player (PR 33): setelah ghost mode player bisa berjalan lagi, peluru bot berangkat dari matanya, gerak dan percepatannya satu rumus dengan player, senjata selalu terangkat, dan bot tidak menunggu saat bidikannya sudah tepat. Sniper keluar dari scope untuk menarik tuas lalu kembali sendiri. Ghost mode terbuka di Training server utama, dan POV bot menampilkan tangan, senjata, dan crosshair yang sama dengan player. Badan tidak lagi meliuk saat berlari dengan senjata terangkat, tangan di tuas sniper dibuat ulang, dan bercak di wajah karakter dari jauh hilang. Animasi isi ulang tidak berubah dan sekarang dijaga tes.
 
+- Otak baru bot (PR 34): tidak ada lagi patroli. Setiap tim punya peta dugaan tentang posisi lawan, dan bot memilih menyerang, memutar, atau menunggu dari peta itu. Laras menunjuk ke tepi tempat musuh akan muncul. Bot ingat dari mana ia ditembak, melempar granat bersama dalam lima pola, dan shotgun menyerbu di balik flash, M67, atau smoke. Tujuan tim datang dari aturan mode, siap dipakai Team Deathmatch dan Bomb Mission. Pemain buatan yang selalu bermain sama turun dari 1,99 menjadi 1,14 kill per kematian di Normal, dan dari 0,63 menjadi 0,38 di Legend.
+
 ## Belum ada
 
 - Batas skor dan layar hasil. Pencatat skornya sudah ada.
@@ -85,9 +87,9 @@ Terakhir diperbarui: 1 Januari 2027
 
 Urutannya ada di [Roadmap](Roadmap.md), dan rincian PR 33 sampai 35 di [Bot_Plan](Bot_Plan.md).
 
-1. PR 33: bot sama dengan player (menunggu uji main dan merge).
-2. PR 34: otak baru bot, tanpa patroli.
-3. PR 35: tampilan dan suara.
+1. PR 34: otak baru bot, tanpa patroli (menunggu uji main dan merge).
+2. PR 35: tampilan dan suara.
+3. PR 36: penghalusan gerak, termasuk tangan di tuas sniper dan postur memegang pistol.
 
 Graphics check di laptop acuan perlu diulang untuk melihat hasil Bagian A.
 

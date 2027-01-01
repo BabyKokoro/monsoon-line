@@ -96,6 +96,19 @@ Tidak ada jalur patroli. Bot melihat peta dugaan timnya dan memilih yang paling 
 - Dua rekan ke tempat yang sama itu baik, tiga terlalu banyak. Yang lain memilih sasaran atau sisi lain.
 - Keberanian datang dari mode (`MatchRules.orders()`), sifat bot, HP, dan jumlah rekan di dekatnya dibanding dugaan lawan. Tim yang tertinggal lebih berani, tim yang unggul di akhir waktu lebih hati-hati.
 
+### Hasil pengukuran kesulitan
+
+Pemain buatan yang selalu bermain sama melawan bot, sekitar satu jam permainan per tingkat (`tools/dev/shots/match.gd`). Angkanya adalah kill pemain dibagi kematiannya.
+
+| Tingkat | PR 33 | PR 34 |
+|---|---|---|
+| Normal | 1,99 | 1,14 |
+| Hard | 1,14 | 0,73 |
+| Expert | 0,89 | 0,55 |
+| Legend (42 menit untuk PR 33) | 0,63 | 0,38 |
+
+Angka ini naik turun sekitar 15% dari satu pengukuran ke pengukuran berikutnya, dan pemain buatan tidak menghindari granat.
+
 ### Arah mata dan laras
 
 - Laras selalu searah pandangan. Saat tidak ada musuh yang terlihat, bot membidik tepi tempat lawan akan muncul, setinggi kepala, bukan benda di depannya. Sesekali ia memeriksa tepi lain.
@@ -116,7 +129,7 @@ Tidak ada jalur patroli. Bot melihat peta dugaan timnya dan memilih yang paling 
 - Bot menembak sambil melangkah: menyamping, mendekat, atau mundur. Satu langkah menyambung ke langkah berikutnya, panjangnya tidak sama, dan arahnya tidak selalu berganti. Yang berhenti hanya sniper dan orang yang menembak pendek dari jauh.
 - Makin tinggi kecerdikannya, makin jarang bot berhenti untuk berpikir: mudah sekitar separuh langkah, legend 1 dari 20.
 - Peek & shot: bila ada tempat satu langkah di samping yang tidak terlihat musuh, bot bekerja dari sana. Ia keluar, menembak, masuk lagi, dan mengisi peluru di dalam. Tempat keluarnya selalu sedikit berbeda. Bot yang cerdik kadang hanya memperlihatkan bahu untuk memancing tembakan.
-- Quick shot: bot berganti ke pistol lalu kembali, sehingga tembakan berikutnya datang setelah 0,60 detik. Itu secepat yang bisa dilakukan pemain, tidak pernah lebih cepat. Dengan Remington 870 dilakukan mulai Normal (20% tembakan, Hard 57%, Expert 77%, Legend 97%). Dengan Remington 700 hanya mulai Hard (9%, Expert 59%, Legend 96%).
+- Quick shot: bot berganti ke pistol lalu kembali, sehingga tembakan berikutnya datang setelah 0,60 detik. Itu secepat yang bisa dilakukan pemain, tidak pernah lebih cepat. Dengan Remington 870 dilakukan mulai Normal (21% tembakan, Hard 53%, Expert 81%, Legend 97%). Dengan Remington 700 hanya mulai Hard (8%, Expert 66%, Legend 92%).
 - Tembakan sambil melompat: bot shotgun yang sedang menyerbu kadang melompat di 5 m terakhir, makin sering makin tinggi pangkatnya. Tinggi, lama, dan sebaran tembakannya sama dengan pemain.
 - Trade kill: saat rekan tumbang dalam 15 m, dua rekan terdekat langsung mengejar penembaknya. Peluangnya 24% untuk Easy sampai 95% untuk Legend.
 - Crossfire: bila rekan sudah berhadapan dengan musuh di satu tempat, bot memilih jalan yang mendatanginya dari sisi lain.
@@ -208,6 +221,8 @@ Bot tidak berdiri diam. Urutannya:
 ## 5. Menembak seperti manusia
 
 - Waktu reaksi awal: mudah 420 ms, normal 300 ms, sulit 220 ms, expert 180 ms, legend 155 ms, dengan variasi.
+- Musuh yang memang diduga ada di sana dikenali 40% lebih cepat, hanya bila bot sedang melihat ke arah itu.
+- Di atas 11 m, rifle dan SMG mengangkat pembidik dulu sebelum tembakan pertama, kecuali sedang ditembaki.
 - Bidikan bergerak ke sasaran, melewatinya sedikit, lalu dikoreksi.
 - Bot memakai model recoil yang sama. Kontrol recoil: mudah 0,25, normal 0,50, sulit 0,75, expert 0,86, legend 0,94.
 - Pada jarak jauh bot menembak pendek. Saat panik, bot cenderung menahan pelatuk.
@@ -257,6 +272,6 @@ Bot memiliki pangkat, Points, title, senjata, clan, jadwal online, dan pendapat 
 
 ## 8. Batas beban
 
-Terukur di mesin pengembangan: sekitar 1,85 ms per frame untuk sembilan bot beserta animasinya (sebelum PR 33 1,70 ms, diukur dengan cara yang sama). Laptop acuan belum diukur.
+Terukur di mesin pengembangan: sekitar 1,85 ms per frame untuk sembilan bot beserta animasinya (PR 33). Tes bot PR 34 mencatat 1,03 ms untuk seluruh pikiran bot, dan 2,22 ms pada 5% frame terberat. Laptop acuan belum diukur.
 
 Perangkat acuan hanya memiliki 2 inti CPU. Penglihatan dihitung bergiliran, paling banyak 3 bot per frame. Sasaran waktu untuk seluruh AI adalah di bawah 3 ms per frame.

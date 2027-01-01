@@ -18,7 +18,7 @@ jobs:
       - run: sh data/run_tests.sh
   godot:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - name: Get Godot 4.8
@@ -29,4 +29,5 @@ jobs:
       - run: /tmp/godot --headless --path game -s res://tests/run_tests.gd
       - run: /tmp/godot --headless --fixed-fps 60 --path game -s res://tests/play_test.gd
       - run: /tmp/godot --headless --fixed-fps 60 --path game -s res://tests/bot_test.gd
+      - run: /tmp/godot --headless --fixed-fps 60 --path game -s res://tests/brain_test.gd
       - run: /tmp/godot --headless --path game -s res://tests/sound_test.gd

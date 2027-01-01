@@ -53,6 +53,10 @@ func _look_for_them() -> void:
 	var here: int = ground.of(body.global_position)
 	var moves: bool = not _way.is_empty() and _step < _way.size()
 	var ahead: Vector3 = ((_way[_step] - body.global_position) * Vector3(1, 0, 1)).normalized() if moves else Vector3.ZERO
+	if moves and _clock - _news_at > 2.0 and _clock - _hurt_at > 2.0 and rng.randf() < 0.22:
+		_face = _open_view(atan2(ahead.x, ahead.z) + rng.randf_range(0.7, 1.3) * (1.0 if rng.randf() < 0.5 else -1.0))   # a look to the side on his way
+		_face_until = _clock + rng.randf_range(0.35, 0.60)
+		return
 	var best: float = 0.10 if moves else 0.02
 	var found: Vector3 = Vector3.INF
 	var place: int = -1
@@ -354,7 +358,7 @@ func _since_seen_from_watch() -> bool:
 
 ## How many of his shots he cuts short like that. With the bolt it takes a good hand, with the pump even somebody ordinary does it now and then.
 func quick_share() -> float:
-	return smoothstep(0.62, 1.05, wits()) if data["class"] == "Sniper" else (0.97 * pow(wits(), 1.5) if data["class"] == "Shotgun" else 0.0)
+	return smoothstep(0.77, 1.05, wits()) if data["class"] == "Sniper" else (0.97 * pow(wits(), 3.0) if data["class"] == "Shotgun" else 0.0)
 
 func _one_shot() -> void:
 	var cone: float = Ballistics.spread(data, _stance(), body.arms.scope > 0.6, _heat)

@@ -117,7 +117,7 @@ func _make_plan() -> void:
 	if Items.weapon(main)["class"] in ["Rifle", "SMG"] and rng.randf() < 0.03 + 0.17 * float(temper["patience"]) * (1.2 - bold):
 		_guards = true       # for a while he does what a marksman does
 		return
-	if rng.randf() < 0.22 and marks.all(func(m: Array) -> bool: return m[2] == "them") and _go_up(here, marks):
+	if rng.randf() < 0.35 and marks.all(func(m: Array) -> bool: return m[2] == "them") and _go_up(here, marks):
 		return
 	var best: float = -1e9
 	var found: Dictionary = {}

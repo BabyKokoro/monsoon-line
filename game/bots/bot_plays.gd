@@ -54,19 +54,24 @@ func call_out(by: Bot, place: Vector3) -> bool:
 	var to: Dictionary = {}         # who -> where his goes
 	var smoke: Bot = _who(all, SMOKE, place, null, to)
 	var flash: Bot = _who(all, FLASH, place, smoke, to)
+	var drop: Dictionary = {}       # the same for an M67, which the one with the flash or the smoke may have as well
 	var bombs: Array[Bot] = []
 	for b: Bot in all:
-		if b.grenades.has(BOMB) and b != smoke and b != flash and bombs.size() < 3:
+		if b.grenades.has(BOMB) and bombs.size() < 3:
 			var goal: Vector3 = b.goal_for(BOMB, place)
 			if goal.is_finite():
-				to[b] = goal
+				drop[b] = goal
 				bombs.append(b)
+	var second: Bot = null          # with an M67 while another one throws the flash
+	for b: Bot in bombs:
+		if b != flash and second == null:
+			second = b
 	var ways: Array[String] = []
 	if smoke and flash:
 		ways.append_array(["smoke and flash", "smoke and flash"])
 	if bombs.size() >= 2 and _apart(bombs[0], bombs[1], place) > 0.5:
 		ways.append_array(["from two sides", "from two sides"])
-	if flash and not bombs.is_empty():
+	if flash and second:
 		ways.append_array(["flash and bomb", "flash and bomb"])
 	if bombs.size() >= 2:
 		ways.append("one after the other")
@@ -88,15 +93,15 @@ func call_out(by: Bot, place: Vector3) -> bool:
 			go = 1.5 + LEAVES + fuse
 		"from two sides":
 			for b: Bot in bombs.slice(0, 3):
-				parts[b] = [BOMB, to[b] + ((b.body.global_position - place) * Vector3(1, 0, 1)).normalized() * 0.8, 0.0]   # each on his own side
+				parts[b] = [BOMB, drop[b] + ((b.body.global_position - place) * Vector3(1, 0, 1)).normalized() * 0.8, 0.0]   # each on his own side
 			go = LEAVES + boom
 		"flash and bomb":
 			parts[flash] = [FLASH, to[flash], 0.0]
-			parts[bombs[0]] = [BOMB, to[bombs[0]], fuse * 0.55]
+			parts[second] = [BOMB, drop[second], fuse * 0.55]
 			go = fuse * 0.55 + LEAVES + boom
 		"one after the other":
 			for i: int in mini(3, bombs.size()):
-				parts[bombs[i]] = [BOMB, to[bombs[i]] + Vector3(by.rng.randf_range(-1.0, 1.0), 0, by.rng.randf_range(-1.0, 1.0)), 1.1 * i]
+				parts[bombs[i]] = [BOMB, drop[bombs[i]] + Vector3(by.rng.randf_range(-1.0, 1.0), 0, by.rng.randf_range(-1.0, 1.0)), 1.1 * i]
 				go = 1.1 * i + LEAVES + boom
 		"flash and in":
 			parts[flash] = [FLASH, to[flash], 0.0]

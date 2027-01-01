@@ -26,6 +26,7 @@ Setelah itu impor proyek satu kali: `sh tools/dev/import.sh`. Ulangi setiap kali
 | `$GODOT --headless --path game -s res://tests/run_tests.gd` | Tes dasar |
 | `$GODOT --headless --fixed-fps 60 --path game -s res://tests/play_test.gd` | Tes bermain, beberapa menit |
 | `$GODOT --headless --fixed-fps 60 --path game -s res://tests/bot_test.gd` | Bot: apa yang boleh diketahui, ketepatan, granat, saat buta, dan pertempuran 90 detik. Sekitar empat menit |
+| `$GODOT --headless --fixed-fps 60 --path game -s res://tests/brain_test.gd` | Otak bot: peta dugaan, arah mata, rencana, lemparan bersama, dan serbuan shotgun. Sekitar satu menit |
 | `$GODOT --headless --path game -s res://tests/sound_test.gd` | Suara |
 | `sh tools/dev/same.sh [versi lama] ["1 2 3"] [detik]` | Memainkan pertarungan yang sama di versi lama dan versi ini, lalu membandingkan semua angkanya. Untuk perubahan yang tidak boleh mengubah perilaku |
 
@@ -54,6 +55,8 @@ Setelah itu impor proyek satu kali: `sh tools/dev/import.sh`. Ulangi setiap kali
 | `sh tools/dev/shoot.sh grip tern` | Kedua tangan dari dekat dan dari tujuh sisi, saat santai dan membidik |
 | `sh tools/dev/shoot.sh stances elias_marlow:swiftlet,tern` | Tombol Aim di Fighters dari empat sisi |
 | `sh tools/dev/shoot.sh pose_sights`, lalu `pose_ready` | Mencari angka pose membidik dan siaga untuk `game/core/shoulder.gd`. Dipakai saat ada senjata baru |
+| `LEVEL=normal SEED=1 sh tools/dev/measure.sh match "" 10` | Mengukur kesulitan: pemain buatan yang selalu bermain sama melawan bot selama 10 menit. Mencatat kill, mati, kerusakan per menit, granat, dan arah laras |
+| `sh tools/dev/shoot.sh rush` | Tiga serbuan shotgun dari atas, dan peta dugaan pada detik 0, 4, 9, dan 14 |
 | `sh tools/dev/shoot.sh fight` | Pertarungan dari mata pemain |
 | `sh tools/dev/shoot.sh tactics` | Tempat yang dipilih bot: sniper di loteng, shotgun di sudut, dan tulisan komentator |
 | `sh tools/dev/shoot.sh fighters elias_marlow` | Karakter dari depan, samping, belakang, dan wajah. Tulis `menu` untuk seluruh layar Fighters |
@@ -112,5 +115,5 @@ Versi utama diperbarui otomatis oleh workflow `web` setelah pemilik proyek melak
 3. `python3 export_game.py map` memanggang cahaya dan mengekspor map (sekitar 13 menit dengan dua inti prosesor). Setelah itu `python3 export_game.py map -r -b` dan `python3 export_game.py map -r -l` untuk cahaya tanpa lampu dan cahaya setiap lampu. Ketiganya wajib, karena susunan gambar cahayanya ikut berubah.
 4. `python3 rmap.py -m` menyimpan `map_spice_depot.blend`, lalu `python3 minimap.py` menggambar minimap.
 5. Rute bot (`export_paths.py`) hanya dibuat ulang jika rute lama terhalang.
-6. Peta jalan bot selalu dibuat ulang jika ada benda yang pindah: `python3 tools/blender/export_nav.py`, lalu saring dengan benda padat di game: `cp tools/dev/nav_trim.gd game/_trim.gd; $GODOT --headless --path game -s res://_trim.gd; rm game/_trim.gd*`. Langkah kedua juga menambahkan loteng, tempat berjaga sniper, sudut untuk shotgun, dan seberapa terbuka setiap kotak. Tes bot gagal jika langkah ini terlewat.
+6. Peta jalan bot selalu dibuat ulang jika ada benda yang pindah: `python3 tools/blender/export_nav.py`, lalu saring dengan benda padat di game: `cp tools/dev/nav_trim.gd game/_trim.gd; $GODOT --headless --path game -s res://_trim.gd; rm game/_trim.gd*`. Langkah kedua juga menambahkan loteng, tempat berjaga sniper, sudut untuk shotgun, dan seberapa terbuka setiap kotak. Setelah itu buat ulang peta tempat untuk otak bot: `cp tools/dev/ground.gd game/_ground.gd; $GODOT --headless --path game -s res://_ground.gd; rm game/_ground.gd*`. Tes bot gagal jika langkah ini terlewat.
 7. Perbarui denah di `design/map` dan jalankan tes bermain.

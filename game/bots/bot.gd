@@ -176,7 +176,8 @@ func _decide() -> void:
 			# The feet go at once, behind something. The face turns away only for the moment of the flash itself.
 			if _fled != bright.get_instance_id():
 				_fled = bright.get_instance_id()
-				_away_from(bright.global_position)
+				if not (_opened_at > _clock and not _eye_line(bright.global_position)):   # behind a corner from his own one he only waits
+					_away_from(bright.global_position)
 			var rest: float = bright.fuse - bright.life
 			if _look_off <= 0.0 and rest < TURN_AWAY and rng.randf() < 0.80 + 0.20 * wits():
 				_look_off = maxf(0.05, rest + 0.06)
@@ -351,7 +352,7 @@ func _hunt() -> void:
 		var busy: bool = _mate_on(_spot).is_finite()   # a mate holds him there: from the other side then
 		if far > 8.0 and (_hurry <= 0.0 or busy) and rng.randf() < (0.35 + 0.55 * wits() if follows or busy else 0.5 * wits()):
 			_go_round()
-		elif follows and _clock > _storms_until and rng.randf() < 0.4:
+		elif follows and _clock > _storms_until and squad.clock > goes_in and rng.randf() < 0.4:
 			_do(Doing.HOLD, rng.randf_range(0.6, 1.3))
 
 ## What he is up to, in a few words, for whoever looks through his eyes in the trial version.
