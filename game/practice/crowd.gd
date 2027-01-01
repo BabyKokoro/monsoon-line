@@ -11,6 +11,8 @@ var scene: Practice
 var _gazer: int = 0
 var _look: int = 0              # which friend looks for which enemy in this frame
 var _turn: int = 0
+var _mine: int = 0              # and which enemy the player is asked about
+const SPOTTED: float = 1.6      # seconds an enemy stays on the small map after he was seen or has fired
 var _waited: Dictionary = {}    # time not yet given to someone out of sight
 var every_frame: bool = false   # tests measure feet in each frame
 
@@ -88,14 +90,28 @@ func _ahead_of(who: PracticeTarget, at: Vector3) -> bool:
 	var to: Vector3 = at - who.global_position
 	return Vector3(to.x, 0.0, to.z).normalized().dot(who.global_basis.z) > 0.25
 
+## What the player sees himself, anywhere in the picture. One enemy is checked in each frame.
+func _own_eyes() -> void:
+	_mine = (_mine + 1) % scene.targets.size()
+	var foe: PracticeTarget = scene.targets[_mine]
+	if foe.team == scene.weapons.team or foe.down >= 0.0 or scene.away >= 0.0 or scene.ghost.state != Ghost.OFF:
+		return
+	var from: Vector3 = scene.camera.global_position
+	for high: float in [1.3, 1.6]:
+		var at: Vector3 = foe.global_position + Vector3.UP * high
+		if scene.camera.is_position_in_frustum(at) and scene.get_world_3d().direct_space_state.intersect_ray(Ray.make(from, at)).is_empty() and scene.effects.smoke_between(from, at) < 0.5:
+			foe.seen = maxf(foe.seen, SPOTTED)
+			return
+
 ## Friends look around. One pair is checked in each frame, so each friend knows after a third of a second at most.
 func watch() -> void:
 	_choose_looks()
+	_own_eyes()
 	_look = (_look + 1) % (scene.targets.size() * scene.targets.size())
 	var who: PracticeTarget = scene.targets[_look / scene.targets.size()]
 	var foe: PracticeTarget = scene.targets[_look % scene.targets.size()]
 	if who.team == scene.weapons.team and foe.team != scene.weapons.team and who.sees_person(foe) and scene.effects.smoke_between(who.global_position + Vector3.UP * 1.6, foe.global_position + Vector3.UP * 1.3) < 0.5:
-		foe.seen = maxf(foe.seen, 1.6)
+		foe.seen = maxf(foe.seen, SPOTTED)
 
 func gather() -> void:
 	var lanes: Array = scene.map.paths.keys()

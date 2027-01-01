@@ -562,7 +562,7 @@ func _drop_and_take() -> void:
 	await frames(3)
 	_look_at(there)
 	await frames(3)
-	check("looking at it offers it (%s)" % scene.hud.offer, scene.drops.aimed != null and scene.hud.offer.begins_with("E ") and scene.hud.offer.contains("Take AKM"))
+	check("looking at it offers it (%s)" % scene.hud.offer, scene.drops.aimed != null and scene.hud.offer.begins_with("[E] ") and scene.hud.offer.contains("Pick up AKM"))
 	var key: InputEventKey = InputEventKey.new()
 	key.physical_keycode = KEY_E
 	key.keycode = KEY_E

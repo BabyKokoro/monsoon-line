@@ -7,8 +7,9 @@ Gambar setiap karakter, senjata, perlengkapan, dan tempat di Spice Depot, diambi
 | `characters/<id>/hands` | Karakter dengan tangan kosong, 8 arah |
 | `characters/<id>/armed` | Karakter dengan senjatanya, 8 arah |
 | `weapons/<id>` | Senjata dan perlengkapan, 8 arah ditambah tampak atas dan bawah |
+| `classes` | Lambang jenis senjata utama: rifle, smg, shotgun, sniper |
 | `map` | Empat pandangan di setiap jalur |
 
 `sheet.webp` di setiap folder memuat semua arah dalam satu lembar. Nama arah dilihat dari karakter atau penembaknya: `left` adalah sisi kirinya.
 
-Buat ulang setelah model berubah atau bertambah: `sh tools/dev/catalog.sh`, atau satu saja dengan `sh tools/dev/catalog.sh reid_hollis`.
+Buat ulang setelah model berubah atau bertambah: `sh tools/dev/catalog.sh`, atau satu saja dengan `sh tools/dev/catalog.sh reid_hollis`. Lambang jenis senjata: `python3 tools/textures/class_icons.py`.

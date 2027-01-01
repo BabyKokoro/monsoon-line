@@ -1,6 +1,6 @@
 # Progress: Monsoon Line
 
-Terakhir diperbarui: 31 Desember 2026
+Terakhir diperbarui: 1 Januari 2027
 
 ## Selesai
 
@@ -69,6 +69,8 @@ Terakhir diperbarui: 31 Desember 2026
 - Bot yang membaca keadaan (2D2f): bot mengisi peluru di balik benda atau sambil bergerak, melihat hanya ke arah yang bisa didatangi orang, dan tidak berbalik tanpa alasan. Bot shotgun menunggu hanya bila ada tanda musuh dan bisa menyerbu bersama rekan. Klik kanan sekali untuk membidik, sekali lagi untuk melepas. Shotgun lebih kuat sampai 12 m, lemparan lebih jauh, pemain bisa memilih CT atau T di menu Training, dan karakter di ghost mode memegang senjata terakhir. Saat jongkok, leher sepatu dan pelindung lutut mengikuti kaki, dan kaki belakang bertumpu pada jari. Lengan yang menggantung tampak lurus dan kedua bahu sama tinggi. Bug lama ikut diperbaiki: bot yang diam berpikir beberapa kali terlalu sering, sehingga sniper memindahkan bidikannya jauh lebih cepat dari rencana.
 
 - Katalog gambar di `design/assets`: karakter dan senjata dari 8 arah dengan latar transparan, serta pemandangan map.
+
+- Layar yang lebih mudah dibaca (2D2g): nama rekan menembus benda dari jarak berapa pun, lambang jenis senjata utama selama 3 detik setelah muncul, nama merah atau biru di crosshair, crosshair yang bisa diatur dari menu, dan musuh yang menembak atau terlihat tampil di radar. Pemain dan bot muncul di titik acak di dalam markas. Menahan E di lokasi bom memasang C4. Peluru selain Sniper menembus rekan. Shotgun lebih kuat di 8 sampai 18 m, langkah lari sendiri lebih terdengar, dan magazen Glock rapat dengan gagangnya.
 
 ## Belum ada
 

@@ -443,7 +443,30 @@ func _aim() -> void:
 	mate.position = spot + Vector3(5, 0, 0)
 	b.brain.fired = 0
 	await frames(180)
-	check("no shot while a friend stands in the line (%d)" % b.brain.fired, b.brain.fired == 0 and mate.health == 100.0)
+	# A round goes on through a friend, so a friend in the line does not hold back a rifle. Right in front of the muzzle he does, and a sniper
+	# always waits, because his round loses power in everybody.
+	check("a rifle shoots past a friend in the line, who is not hurt (%d shots)" % b.brain.fired, b.brain.fired > 0 and mate.health == 100.0)
+	_player(spot + Vector3(12, 0, 0))
+	_put(b, spot, spot + Vector3(5, 0, 0))
+	b.brain.fired = 0
+	for i: int in 120:
+		# He walks along in front, wherever the shooter steps.
+		mate.position = b.position + ((scene.player.global_position - b.position) * Vector3(1, 0, 1)).normalized()
+		await physics_frame
+	check("but not into a back right in front of him (%d shots)" % b.brain.fired, b.brain.fired == 0)
+	var gun: String = b.brain.fixed
+	b.brain.fixed = "heron"
+	b.brain._arm()
+	_player(spot + Vector3(12, 0, 0))
+	_put(b, spot, spot + Vector3(5, 0, 0))
+	b.brain.fired = 0
+	for i: int in 180:
+		mate.position = b.position + ((scene.player.global_position - b.position) * Vector3(1, 0, 1)).normalized() * 5.0
+		await physics_frame
+	check("and a sniper waits until the line is free (%d shots)" % b.brain.fired, b.brain.fired == 0 and b.brain._is("Sniper"))
+	b.brain.fixed = gun
+	b.brain._arm()
+	b.brain.fired = 0
 
 func _friends() -> void:
 	var friend: PracticeTarget = scene.targets[5]
@@ -1159,11 +1182,12 @@ func _battle() -> void:
 				up += 1
 				climbers[Items.weapon(t.brain.main)["class"]] = true
 			guns[t.brain.main] = true
-			close[1] += 1
-			for m: PracticeTarget in scene.targets:
-				if m != t and m.team == t.team and m.down < 0.0 and m.position.distance_to(t.position) < 3.0:
-					close[0] += 1
-					break
+			if absf(t.position.x) < 23.0:   # at home they all begin in one room
+				close[1] += 1
+				for m: PracticeTarget in scene.targets:
+					if m != t and m.team == t.team and m.down < 0.0 and m.position.distance_to(t.position) < 3.0:
+						close[0] += 1
+						break
 			if t.brain.doing == Bot.Doing.FIGHT and not t.brain._is("Sniper"):
 				stands[1] += 1
 				stands[0] += 1 if t.velocity.length() < 0.3 else 0

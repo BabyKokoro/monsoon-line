@@ -57,6 +57,7 @@ func _going_down() -> void:
 		scene.respawn()
 		scene.safe = 0.0   # the first second, in which nothing hurts, is tested in bot_test.gd
 		p.global_position = Vector3(-17.0, 0.05, -4.6)
+		p.heading = 88.0   # a life begins with any direction
 		await frames(20)
 		var start: Vector3 = p.global_position
 		scene.hurt_player(30.0, false, start + Vector3(5, 1, 5), scene.targets[2].number, "swiftlet")

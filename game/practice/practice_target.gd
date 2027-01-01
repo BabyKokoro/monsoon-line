@@ -46,6 +46,7 @@ var sway: float = 0.0           # how far a blast still rocks the body, 0 to 1
 var _sway_way: Vector3 = Vector3.FORWARD
 var _sway_age: float = 0.0
 var shaken: float = 0.0         # seconds until the aim is steady again after a blast
+var fresh: float = 0.0          # seconds the sign of his weapon still stays over his head
 var seen: float = 0.0           # seconds this one stays on the small map of the other side
 var safe: float = 0.0           # seconds in which this one cannot be hurt, after coming back
 var last_by: int = -1           # who hurt them last, and with what
@@ -99,6 +100,7 @@ func tick(delta: float) -> void:
 	_tumble(delta)
 	_quiet = maxf(0.0, _quiet - delta)
 	seen = maxf(0.0, seen - delta)
+	fresh = maxf(0.0, fresh - delta)
 	if safe > 0.0:
 		safe -= delta
 		if safe <= 0.0:
@@ -364,6 +366,7 @@ func shake(at: Vector3, strength: float) -> void:
 ## A new life begins with a moment in which nothing can hurt. Everybody sees it: the body is see-through and blinks.
 func spare() -> void:
 	safe = Items.rule("safe")
+	fresh = Hud.BADGE_STAYS
 	Fading.put_on(self)
 
 func stun(seconds: float) -> void:
@@ -415,8 +418,9 @@ func _stand_up() -> void:
 	if brain:
 		if fights:
 			position = brain.squad.birthplace(team)
-			rotation.y = PI * 0.5 * BotSquad.end_of(team)
+			rotation.y = atan2(BotSquad.way_out(position).x, BotSquad.way_out(position).z)
 		brain.reborn()
+		fresh = Hud.BADGE_STAYS
 		if fights:
 			spare()
 

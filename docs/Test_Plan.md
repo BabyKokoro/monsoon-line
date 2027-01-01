@@ -25,6 +25,8 @@ Tes jari memastikan telunjuk ada di pelatuk, tidak ada jari di dalam senjata, da
 
 Tes keadaan memastikan bot tidak menunggu sambil melihat ke laut, mengisi peluru di balik benda atau sambil bergerak, meninggalkan sudut yang sepi, dan lebih sering menyerbu bila cerdik dan ditemani rekan. Tes pemain memeriksa tombol bidik, jarak lemparan, senjata di ghost mode, sepatu dan lutut saat jongkok, serta bermain sebagai CT dan T.
 
+Tes layar (`_readable`) memeriksa lambang dan nama, nama di crosshair yang tidak menembus dinding dan smoke, radar, crosshair yang tersimpan, 24 titik muncul di dalam markas, peluru yang menembus rekan, dan tombol E untuk C4 atau senjata.
+
 Tes yang berjalan lebih cepat dari waktu nyata tidak memutar suara di dalam map (`SoundBank.muted`). Tanpa itu, utas suara Godot di Linux kadang berhenti mendadak dan menghentikan tesnya.
 
 Tes pose membidik ada di tes bot dan tes pemain: mata paling jauh 1 cm dari garis pembidik, pergelangan paling banyak 30 derajat, laras turun saat siaga, dan tangan, kepala, serta arah badan tidak melompat saat senjata diangkat atau diganti.
