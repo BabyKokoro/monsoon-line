@@ -12,6 +12,8 @@ var _glance: float = 0.0         # where the eyes go, from straight ahead
 var _glance_left: float = 0.0
 var _haunts: Array[Vector3] = [] # where enemies have fired from, the last ones
 var _hurt_at: float = -99.0
+var _ran_at: float = -9.0        # when he last ran at somebody
+var _by_sights: bool = false     # the sights are wanted
 var _news_at: float = -99.0      # when he last learned of a new place
 var _way: PackedVector3Array = []
 var _step: int = 0
@@ -21,7 +23,6 @@ var _spot: Vector3 = Vector3.INF      # the place of interest: where the enemy i
 var _low_cover: bool = false
 var _covered_at: float = -99.0
 var _covers_asked: float = -99.0
-var _lane: String = ""
 var _stuck: float = 0.0
 var _mark: Vector3 = Vector3.ZERO
 var _on_target: float = 0.0
@@ -177,6 +178,10 @@ func _walk_to(at: Vector3) -> void:
 		var hidden: PackedVector3Array = squad.nav.way(body.global_position, at, true)
 		if not hidden.is_empty() and BotNav.length_of(hidden, body.global_position) < far * 1.35 + 2.0:
 			_way = hidden
+	_find_edges()
+
+## Where he would step out into the open: there he stops for a look to both sides.
+func _find_edges() -> void:
 	for i: int in _way.size() - 1:
 		var on: Vector3 = _way[i + 1] - _way[i]
 		if on.length() > 2.5 and _way[i].y < 0.1 and squad.nav.openness(_way[i]) <= 3 and squad.nav.openness(_way[i] + on.normalized() * 3.0) >= 6 and rng.randf() < 0.15 + 0.65 * wits():
@@ -192,19 +197,19 @@ func _walk(delta: float) -> void:
 		return
 	var here: Vector3 = body.global_position
 	while _step < _way.size() and Vector2(_way[_step].x - here.x, _way[_step].z - here.z).length() < (0.45 if _step < _way.size() - 1 else 0.22):
-		if _edges.has(_step) and _clock - _peek_until > 4.0 and doing in [Doing.PATROL, Doing.HUNT, Doing.WATCH] and not sees(_target):
+		if _edges.has(_step) and _clock - _peek_until > 4.0 and doing in [Doing.MOVE, Doing.HUNT, Doing.WATCH] and not sees(_target):
 			_peek_long = rng.randf_range(0.45, 0.9)
 			_peek_until = _clock + _peek_long
 			_peek_side = 1.0 if rng.randf() < 0.5 else -1.0
 		_step += 1
-	if _clock < _peek_until and not sees(_target) and doing in [Doing.PATROL, Doing.HUNT, Doing.WATCH] and _clock - _hurt_at > 1.0:
+	if _clock < _peek_until and not sees(_target) and doing in [Doing.MOVE, Doing.HUNT, Doing.WATCH] and _clock - _hurt_at > 1.0:
 		return
 	if _step >= _way.size():
 		var arrives: bool = not _way.is_empty()   # only now, not for as long as he stands there
 		_way = []
 		_step = 0
 		_stuck = 0.0
-		if arrives and doing in [Doing.PATROL, Doing.HUNT, Doing.WATCH]:
+		if arrives and doing in [Doing.MOVE, Doing.HUNT, Doing.WATCH]:
 			_think = minf(_think, 0.02)
 		elif doing == Doing.FIGHT:
 			_think = 0.0   # the next step comes at once, and nobody lets go of the keys in between
@@ -242,7 +247,6 @@ func pressed(dir: Vector3, pace: float) -> Vector3:
 	return Player.wanted(Vector2(to.x / Player.SIDEWAYS, to.z).normalized(), turn, pace, float(data["move_speed"]), body.arms.scope > 0.4)
 
 func _give_up_way() -> void:
-	_lane = ""
 	var turn: float = rng.randf() * TAU
 	_walk_to(body.global_position + Vector3(cos(turn), 0, sin(turn)) * 2.5)
 	if doing == Doing.HUNT:

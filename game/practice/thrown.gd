@@ -21,11 +21,16 @@ var _spin: Vector3 = Vector3.ZERO
 var _model: Node3D = Node3D.new()
 const RADIUS: float = 0.05
 
+## Seconds from the hand until it goes off.
+static func fuse_of(item: String) -> float:
+	var w: Dictionary = Items.weapon(item)
+	return w.get("fuse", 1.5 if w["class"] == "Flashbang" else 1.7)
+
 ## The model is the one from the hand, centred and at its real size.
 func setup(item: String, look: MeshInstance3D, at: Vector3, velocity: Vector3) -> void:
 	id = item
 	data = Items.weapon(item)
-	fuse = data.get("fuse", 1.5 if data["class"] == "Flashbang" else 1.7)
+	fuse = fuse_of(item)
 	speed = velocity
 	global_position = at
 	var m: MeshInstance3D = MeshInstance3D.new()

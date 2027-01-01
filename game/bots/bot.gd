@@ -6,7 +6,6 @@ extends BotDuel
 const FADE: float = 11.0         # seconds until a sure memory is gone
 const TURN_AWAY: float = 0.55    # seconds before a flash goes off in which the face turns away
 
-var _sneaks: bool = false        # this time he goes after them without a sound
 var _fled: int = 0               # the flash it is already running from
 
 func _init(who: PracticeTarget, group: BotSquad, kind: String) -> void:
@@ -39,7 +38,19 @@ func reborn() -> void:
 	_turning = Vector2.ZERO
 	_target = -1
 	_way = []
-	_lane = ""
+	plan = {}
+	line = PackedInt32Array()
+	order = {}
+	goes_in = -9.0
+	_cloud = {}
+	_pump = {}
+	_opened_at = -9.0
+	_opens_until = -9.0
+	_face = Vector3.INF
+	_awaits_until = -9.0
+	_awaits_asked = -9.0
+	_face_until = -9.0
+	_faced.clear()
 	_hurt_at = -99.0
 	_news_at = -99.0
 	astray = false
@@ -50,7 +61,6 @@ func reborn() -> void:
 	_fast = false
 	_roams = 0.0
 	_guards = false
-	_ground_until = 0.0
 	_felt.clear()
 	_after = {}
 	_edges.clear()
@@ -68,7 +78,7 @@ func reborn() -> void:
 	_quiet = 0.0
 	_asked_at = Vector3.INF
 	_arm()
-	_do(Doing.PATROL, 0.0)
+	_do(Doing.MOVE, 0.0)
 
 ## The brain has been switched off away from the route.
 func dismiss() -> void:
@@ -88,7 +98,7 @@ func dismiss() -> void:
 	body.arms.loading = -1.0
 	_loading = 0.0
 	_burst = 0
-	_do(Doing.PATROL, 0.0)
+	_do(Doing.MOVE, 0.0)
 	_way = []
 	astray = Vector2(body.position.x - body.point_at(body.progress).x, body.position.z - body.point_at(body.progress).z).length() > 0.6 or body.sink > 0.0
 
@@ -126,6 +136,8 @@ func tick(delta: float) -> void:
 		_decide()
 	_walk(delta)
 	_throwing()
+	if has_gun() and body.fights and squad.awake and blind <= 0.0 and _look_off <= 0.0 and doing not in [Doing.FLEE, Doing.THROW, Doing.TAKE]:
+		body.arms.want_aim = true   # the gun is up and goes where the eyes go, whatever the feet do
 	var left: float = delta
 	while left > 0.0:
 		_point(minf(left, 1.0 / 60.0))
@@ -178,6 +190,15 @@ func _decide() -> void:
 		if _arrived():
 			crouched = _low_cover or _duck
 		return
+	_think_back()
+	if not seen:
+		_look_for_them()
+	if _obey():
+		return
+	if _lurk():
+		return
+	if _work_the_pump():
+		return
 	var in_reach: bool = seen and _is("Shotgun") and rounds > 0 and _loading <= 0.0 and _far_to(_spot) < 9.5   # nobody turns his back on somebody he can hit now
 	if doing == Doing.COVER and _arrived() and not seen and body.health < 45.0 and _spot.is_finite() and rng.randf() < 0.25 * wits() and _smoke_out(_spot):
 		return
@@ -202,7 +223,7 @@ func _decide() -> void:
 		if doing == Doing.HOLD and _since < _for:
 			_stand_watch()
 			return
-		_patrol()
+		_carry_on()
 		return
 	# Something is there, but not to be seen.
 	_back_to_main()
@@ -217,6 +238,8 @@ func _decide() -> void:
 		return
 	if _may_throw():
 		return
+	if _let_them_come():
+		return
 	if doing == Doing.HOLD and _since < _for:
 		_stand_watch()
 		return
@@ -228,11 +251,36 @@ func _decide() -> void:
 		_do(Doing.HOLD, rng.randf_range(1.5, 3.0))   # the long gun up, and let them come
 		_stand_watch()
 		return
-	if doing == Doing.FIGHT and rng.randf() < float(temper["patience"]) or doing == Doing.COVER and rng.randf() < 0.5:
-		_do(Doing.HOLD, rng.randf_range(0.8, 1.6) + 2.4 * float(temper["patience"]))
+	# After them, unless he is the one who would only lose by it.
+	var waits: float = 1.15 - _bold()
+	if doing == Doing.FIGHT and rng.randf() < float(temper["patience"]) * waits or doing == Doing.COVER and rng.randf() < 0.6 * waits:
+		_do(Doing.HOLD, rng.randf_range(0.6, 1.3) + 2.0 * float(temper["patience"]) * waits)
 		_stand_watch()
 		return
 	_hunt()
+
+## Steps close by, and they come nearer: whoever stands still with his gun on the edge shoots first. Returns true while he does that.
+var _awaits_until: float = -9.0
+var _awaits_asked: float = -9.0
+var waited: int = 0              # how often, for the tests
+func _let_them_come() -> bool:
+	if _clock < _awaits_until:
+		if _far_to(_spot) < 3.0:
+			_awaits_until = -9.0
+			return false
+		_stand_watch()
+		return true
+	if _clock - _news_at > 0.6 or _clock < _awaits_asked or _hurry > 0.0 or _clock < _storms_until or body.frozen or not has_gun() or _loading > 0.0 or not _face.is_finite():
+		return false
+	_awaits_asked = _clock + rng.randf_range(2.0, 4.0)
+	var far: float = squad.ground.walk(squad.ground.of(_spot), squad.ground.of(body.global_position))
+	if far > 15.0 or _eye_line(_spot) or eyes().distance_to(_face) < 3.0 or rng.randf() > 0.20 + 0.70 * wits():
+		return false
+	_awaits_until = _clock + rng.randf_range(1.0, 2.2)
+	waited += 1
+	_do(Doing.HOLD, _awaits_until - _clock)
+	_stand_watch()
+	return true
 
 func _stand_watch() -> void:
 	_way = []
@@ -320,6 +368,12 @@ func plan_words() -> String:
 	if body.air > 0.0:
 		return "Jumps in with the shotgun"
 	var loads: String = " and loads" if _loading > 0.0 else ""
+	if not order.is_empty():
+		return "Together: %s" % order["kind"]
+	if not _cloud.is_empty() and _clock > float(_cloud["from"]):
+		return "Waits in his smoke for one who comes near"
+	if not _pump.is_empty():
+		return "Pumps behind cover, comes out on the other side"
 	if _clock < _peek_until:
 		return "Looks both ways before he steps into the open"
 	match doing:
@@ -345,7 +399,10 @@ func plan_words() -> String:
 			return "Runs from a grenade"
 		Doing.TAKE:
 			return "Fetches a gun from the ground"
-	return "Patrols: %s" % {"yard": "the yard", "pier": "the pier", "warehouse": "the warehouses", "loft": "the loft"}.get(_lane, "the map") + loads
+	if plan.is_empty():
+		return "Thinks where to go" + loads
+	var where: String = SpiceDepot.zone_at(plan["after"] if plan["after"] is Vector3 else squad.ground.at[plan["after"]])
+	return {"attack": "Goes for them: %s", "round": "Goes round to them: %s", "wait": "To a corner, waits for them: %s", "place": "To a place that counts: %s"}[plan["what"]] % where + loads
 
 ## What he knows of the others: [words, how sure, place, whether he sees him now]. Best known first.
 func knowledge() -> Array[Array]:

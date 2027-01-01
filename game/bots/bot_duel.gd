@@ -1,5 +1,5 @@
 class_name BotDuel
-extends BotRounds
+extends BotPlan
 ## What a fighter does with an enemy in sight: when he takes the sights and when not, how he steps from side to side, when he works from a
 ## corner, how a shotgun gets near and a marksman out of the line. How well he does it follows his wits, and so his rank.
 
@@ -12,7 +12,6 @@ var storms: int = 0              # how often he has gone in like that
 var _storms_until: float = -9.0
 var _storm_asked: float = -9.0
 var _rush: float = 0.0
-var _ran_at: float = -9.0        # when he last ran at somebody
 var _leap_asked: float = -9.0
 var leaps: int = 0
 var _near_from: float = -99.0    # when he last got out of a duel that was too far for him
@@ -22,7 +21,6 @@ var _side_left: float = 0.0
 var _still_until: float = -9.0
 var _legs: int = 0               # steps to the same side in a row
 # the sights
-var _by_sights: bool = false
 var _judged: int = -1            # the enemy for whom it has been decided
 var _limit: float = 10.0
 var _first: float = 0.0          # until then the gun fires as it is: he was surprised
@@ -45,6 +43,8 @@ func _calm() -> void:
 
 ## Not every shot needs the sights. From close by the gun is only at the shoulder, and whoever is surprised shoots first and aims then.
 func _use_sights() -> bool:
+	if _is("Sniper"):
+		return sees(_target) or (_arrived() and doing in [Doing.HOLD, Doing.WATCH, Doing.COVER]) or (doing == Doing.FIGHT and _clock - float(known.get(_target, {}).get("last", -9.0)) < 1.5)
 	if not has_gun() or not HIP.has(data["class"]):
 		return true
 	if not body.arms.want_aim:
@@ -85,7 +85,8 @@ func _fight() -> void:
 		return
 	var hurt: bool = not (_is("Shotgun") and far < 10.0 and rounds > 0) and _clock - _hurt_at < 1.2 and body.health < 30.0 + 45.0 * float(temper["care"])
 	if (_loading > 0.0 or (has_gun() and rounds <= 0) or hurt) and _clock - _covers_asked > 1.0 and not body.frozen:
-		if _go_behind(m["at"], 0.0):
+		# With a round in the gun he shows nobody his back for a long way: a step or two, or he fights it out.
+		if _go_behind(m["at"], 0.0, 4.0 if rounds > 0 and _loading <= 0.0 else 9.0):
 			return
 	if has_gun() and rounds <= 0 and _loading <= 0.0:
 		_reload()
@@ -226,32 +227,38 @@ func _leave_corner() -> bool:
 	_side_left = 0.0
 	return false
 
-## The other thing to do with a shotgun: in through the narrow ways before they expect it. Rather with a mate at his side, best after a flash,
-## and not over open ground. How well he picks the moment follows his wits. Returns true while he storms.
+## The other thing to do with a shotgun: in through the narrow ways before they expect it. Mostly behind something that he throws: a flash or an
+## M67, and then at once in, or smoke, into the cloud himself, and out of it at whoever is near. Rather with a mate at his side, and not over open
+## ground without any of that. How well he picks the moment follows his wits. Returns true while he storms.
 func _storm() -> bool:
 	var far: float = _far_to(_spot)
 	if _clock < _storms_until:
-		if _loading > 0.0 or rounds <= 1 or body.health < 30.0:
+		if _loading > 0.0 or rounds <= 1 or body.health < 25.0:
 			_storms_until = -9.0
 			return false
+		if _opened_at > _clock and (_eye_line(_spot) or far < 7.0):
+			# It has not gone off yet: not a step further, behind the last corner.
+			_way = []
+			return true
 		_hunt()
 		_pace = Player.RUN
 		_ran_at = _clock
 		return true
-	if _clock < _storm_asked or _loading > 0.0 or rounds < 3 or body.health < 45.0 or body.frozen or far < 4.0 or far > 21.0:
+	if _clock < _storm_asked or _loading > 0.0 or rounds < 3 or body.health < 40.0 or body.frozen or far < 4.0 or far > 23.0 or not order.is_empty():
 		return false
-	_storm_asked = _clock + rng.randf_range(2.0, 4.0)
-	var line: PackedVector3Array = squad.nav.way(body.global_position, _spot, true)
-	if line.is_empty() or BotNav.length_of(line, body.global_position) > 30.0:
+	_storm_asked = _clock + rng.randf_range(1.5, 3.0)
+	var line_in: PackedVector3Array = squad.nav.way(body.global_position, _spot, true)
+	if line_in.is_empty() or BotNav.length_of(line_in, body.global_position) > 32.0:
 		return false
 	var open: float = 0.0
-	for p: Vector3 in line:
-		open += float(squad.nav.openness(p)) / line.size()
+	for p: Vector3 in line_in:
+		open += float(squad.nav.openness(p)) / line_in.size()
 	var mate: Bot = null
 	for b: Bot in squad.bots:
 		if b != self and b.body.team == body.team and b.body.fights and b.body.down < 0.0 and b.blind <= 0.0 and b._loading <= 0.0 and not b.sees(b._target) and not b._is("Sniper") and b.body.global_position.distance_to(body.global_position) < 9.0:
 			mate = b
-	var will: float = 0.08 + 0.34 * wits() + (0.30 if mate else 0.0) - 0.25 * float(temper["patience"]) - 0.12 * maxf(0.0, open - 3.0) * wits()
+	var opener: String = _opener(far)
+	var will: float = 0.10 + 0.42 * wits() + (0.25 if mate else 0.0) + (0.35 + 0.25 * wits() if opener != "" else 0.0) - 0.20 * float(temper["patience"]) - (0.12 * maxf(0.0, open - 3.0) * wits() if opener == "" else 0.0)
 	if rng.randf() > will:
 		return false
 	_storms_until = _clock + far / 4.0 + 1.5
@@ -259,12 +266,176 @@ func _storm() -> bool:
 	storms += 1
 	if mate:
 		mate.called(_spot)   # come with me
-	if grenades.has("whiteout") and far > 8.0 and far < 17.0 and squad.may_throw(body.team) and rng.randf() < wits() and _throw("whiteout", _spot):
-		_storms_until += 2.0
-		return true
+	if opener != "":
+		var goal: Vector3 = _opens_at[opener]
+		_opens_until = _clock + 1.0
+		if squad.plays.is_free(body.team, opener, goal) and _throw(opener, goal):
+			openers[opener] = int(openers.get(opener, 0)) + 1
+			var out: float = BotArms.RELEASE + Thrown.fuse_of(opener)
+			_opened_at = _clock + out if opener != "fogbank" else -9.0
+			_storms_until = _clock + out + far / 4.0 + 1.5
+			_hurry = _storms_until - _clock
+			if opener == "fogbank":
+				_cloud = {"at": goal, "from": _clock + out + 0.8, "until": _clock + out + rng.randf_range(6.0, 9.5), "step": 0.0, "out": false}
+			return true
+		_opens_until = -9.0
 	_hunt()
 	_pace = Player.RUN
 	return true
+
+var openers: Dictionary = {}     # what he has gone in behind -> how often, for the tests
+var _opened_at: float = -9.0     # when the thing goes off behind which he goes in
+var _cloud: Dictionary = {}      # his own smoke: {at, from, until, step, out}
+
+var _opens_at: Dictionary = {}
+func _opener(far: float) -> String:
+	_opens_at.clear()
+	if not _can_throw() or rng.randf() > 0.45 + 0.55 * wits():
+		return ""
+	for what: String in grenades:
+		var goal: Vector3 = Vector3.INF
+		if what in ["whiteout", "squall"]:
+			goal = goal_for(what, _spot)
+		elif what == "fogbank" and far > 10.0:   # a few steps in front of them: from its edge he reaches them
+			goal = goal_for(what, body.global_position.lerp(_spot, clampf((far - 6.0) / far, 0.35, 0.85)))
+		if goal.is_finite():
+			_opens_at[what] = goal
+	return _opens_at.keys()[rng.randi() % _opens_at.size()] if not _opens_at.is_empty() else ""
+
+func _rush_in(seconds: float) -> void:
+	if Items.weapon(main)["class"] == "Shotgun":
+		_storms_until = _clock + seconds
+		storms += 1
+
+## In his own smoke nobody sees him, and he sees nobody. So he stands a step behind its edge, comes out for a moment on the side where they are,
+## and goes at whoever is near then. Returns true while he does that.
+func _lurk() -> bool:
+	if _cloud.is_empty():
+		return false
+	var at: Vector3 = _cloud["at"]
+	if _clock > float(_cloud["until"]) or not _is("Shotgun") or rounds <= 0 and spare <= 0 or body.frozen or _far_to(at) > 26.0:
+		_cloud = {}
+		return false
+	if _clock < float(_cloud["from"]) - 0.6:
+		return false              # it has to grow first: until then the way in goes on
+	var seen: bool = sees(_target)
+	if seen and _far_to(_spot) < 10.0 and _loading <= 0.0 and rounds > 0:
+		return false              # now
+	if doing != Doing.HUNT:
+		_do(Doing.HUNT, 0.0)
+	crouched = false
+	_pace = Player.RUN
+	if _far_to(at) > 3.4:
+		if _way.is_empty() or _way[-1].distance_to(at) > 1.5:
+			_walk_to(at)
+			if _way.is_empty():
+				_cloud = {}
+				return false
+		return true
+	if rounds < 3 and spare > 0 and _loading <= 0.0:
+		_reload()                 # nobody sees it in here
+	var goal: Vector3 = _spot if _spot.is_finite() else squad.ground.at[squad.guess[body.team].hot[0][0]] if not squad.guess[body.team].hot.is_empty() else at + gaze_way() * 5.0
+	var to: Vector3 = ((goal - at) * Vector3(1, 0, 1)).normalized()
+	if _clock > float(_cloud["step"]) and (_arrived() or _clock > float(_cloud["step"]) + 0.5):
+		_cloud["out"] = not _cloud["out"] and _loading <= 0.0
+		_cloud["step"] = _clock + (rng.randf_range(0.5, 0.9) if _cloud["out"] else rng.randf_range(0.5, 1.3))
+		var side: Vector3 = Vector3.UP.cross(to) * rng.randf_range(-2.2, 2.2)   # never at the same place
+		var there: Vector3 = at + (to * 4.9 if _cloud["out"] else to * 2.2) + side
+		if not squad.nav.free_way(body.global_position, there):
+			there = at + to * (3.6 if _cloud["out"] else 1.0)
+		if squad.nav.can_stand(there):
+			_walk_to(there)
+	return true
+
+## The pump takes its time, and nobody has to stand in front of the enemy meanwhile: a step behind something near, or else away to the side, and
+## when the next shell is in, out again on the other side. Returns true while that decides about the feet.
+var _pump: Dictionary = {}       # {hide, came, until, out}
+var _pumped: int = -1            # the shot after which he did it last
+var strides: int = 0             # and how often he ran a long step aside instead
+var hides: int = 0               # how often he was out of sight while he pumped
+var steps_out: int = 0           # how often he came out on another side, for the tests
+func _work_the_pump() -> bool:
+	if not _is("Shotgun") or body.frozen or _target < 0 or not known.has(_target) or blind > 0.0 or rounds <= 0 or _loading > 0.0 or not _spot.is_finite():
+		_pump = {}
+		return false
+	var far: float = _far_to(_spot)
+	if _pump.is_empty():
+		if _clock - float(known[_target]["last"]) > 0.4 or _since_shot > 0.3 or _pumped == fired or far < 3.0 or far > SHOT_REACH:
+			return false
+		_pumped = fired
+		if rng.randf() > 0.25 + 0.70 * wits():
+			return false
+		var hide: Vector3 = _step_behind(known[_target]["at"], 1.6 if _fast else 3.0)
+		if not hide.is_finite():
+			return _step_wide(known[_target]["at"])   # nothing near, or no time for it: then out of the line of their sights
+		hides += 1
+		_pump = {"hide": hide, "came": body.global_position, "until": _clock + 2.2, "out": false}
+		_go_step(hide)
+	var ready: float = QUICK if _fast else 60.0 / float(data["rpm"])
+	if _clock > float(_pump["until"]) or (_pump["out"] and (_pumped != fired or _arrived() and _since_shot > ready + 0.5)):
+		_pump = {}
+		return false
+	if doing != Doing.FIGHT:
+		_do(Doing.FIGHT, 0.0)
+	_pace = Player.RUN
+	crouched = false
+	if not _pump["out"] and _since_shot > ready - 0.32:
+		_pump["out"] = true
+		_pump["until"] = _clock + 1.3
+		var there: Vector3 = _other_side(known[_target]["at"], _pump["came"])
+		steps_out += 1 if there.distance_to(_pump["came"]) > 1.2 else 0
+		_go_step(there)
+	return true
+
+## A long step to the side while the gun is not ready, the next one mostly to the other side.
+func _step_wide(at: Vector3) -> bool:
+	var to: Vector3 = ((at - body.global_position) * Vector3(1, 0, 1)).normalized()
+	var across: Vector3 = Vector3.UP.cross(to)
+	var long: float = (QUICK if _fast else 60.0 / float(data["rpm"])) * rng.randf_range(2.6, 3.4)
+	_side = -_side if rng.randf() < 0.75 else _side
+	for side: float in [_side, -_side]:
+		for share: float in [1.0, 0.6]:
+			var there: Vector3 = body.global_position + (across * side + to * rng.randf_range(-0.15, 0.25)) * long * share
+			if squad.nav.free_way(body.global_position, there):
+				_side = side
+				_side_left = long * share / Player.RUN + 0.05
+				strides += 1
+				if doing != Doing.FIGHT:
+					_do(Doing.FIGHT, 0.0)
+				_pace = Player.RUN
+				crouched = false
+				_go_step(there)
+				return true
+	return false
+
+## One or two steps from here to where that one cannot see him.
+func _step_behind(at: Vector3, most: float) -> Vector3:
+	var space: PhysicsDirectSpaceState3D = body.get_world_3d().direct_space_state
+	var from: Vector3 = at + Vector3.UP * 1.62
+	var start: int = rng.randi() % 12
+	for far_off: float in [0.9, 1.6, 2.3, 3.0]:
+		if far_off > most:
+			break
+		for i: int in 12:
+			var a: float = TAU * (i + start) / 12.0
+			var to: Vector3 = body.global_position + Vector3(cos(a), 0, sin(a)) * far_off
+			if squad.nav.free_way(body.global_position, to) and not space.intersect_ray(Ray.make(from, to + Vector3.UP * 1.6)).is_empty() and not space.intersect_ray(Ray.make(from, to + Vector3.UP * 0.9)).is_empty():
+				return to
+	return Vector3.INF
+
+## From behind his cover the place to shoot from that is furthest from the one he came from.
+func _other_side(at: Vector3, came: Vector3) -> Vector3:
+	var space: PhysicsDirectSpaceState3D = body.get_world_3d().direct_space_state
+	var best: Vector3 = came
+	var most: float = 0.8
+	for far_off: float in [1.2, 1.9, 2.6]:
+		for i: int in 12:
+			var to: Vector3 = body.global_position + Vector3(cos(TAU * i / 12.0), 0, sin(TAU * i / 12.0)) * far_off
+			var value: float = to.distance_to(came) - 0.35 * far_off
+			if value > most and squad.nav.free_way(body.global_position, to) and space.intersect_ray(Ray.make(to + Vector3.UP * 1.62, at + Vector3.UP * CHEST)).is_empty():
+				most = value
+				best = to
+	return best
 
 func _hunt() -> void:
 	pass

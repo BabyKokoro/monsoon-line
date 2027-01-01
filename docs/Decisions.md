@@ -244,3 +244,5 @@
 | 240 | Animasi isi ulang kelima senjata sudah disukai dan dijaga tes (`game/tests/reload_poses.json`). Mengubahnya hanya atas permintaan pemilik proyek | Saat PR 33, lintasan tangan sempat diganti untuk semua senjata padahal yang diminta hanya tuas sniper. Semuanya dikembalikan persis |
 | 241 | Saat menarik tuas setelah menembak, senapan menjauh dari mata dan miring sedikit, telunjuk dan jempol menjepit kenop, dan lengan datang dari kanan bawah | Pemilik proyek menilai posisi tangan yang lama tidak alami |
 | 242 | Model ringan karakter (terlihat mulai sekitar 10 m) dibuat tanpa kulit dan kain yang tertutup benda lain | Kulit menembus topeng dan tampak seperti bercak hitam di wajah |
+| 243 | Karakter di menu Fighters tetap memegang senjata di depan perut | Ditetapkan pemilik proyek setelah uji main PR 33 |
+| 244 | Bot dibuat lebih menantang lewat cara main, mulai PR 34 | Pemilik proyek menilai bot PR 33 kurang menantang. fps aman |

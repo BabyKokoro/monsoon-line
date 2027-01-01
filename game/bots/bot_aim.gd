@@ -39,6 +39,147 @@ func facing() -> float:
 	# His back to the wall and his face to where somebody would come from.
 	return _guard_way if _clock < _guard_until and _guard_way != INF else heading()
 
+var _face: Vector3 = Vector3.INF  # the place at which he expects somebody to appear, at the height of a head
+var _face_until: float = -9.0
+var _faced: Dictionary = {}       # places he has just looked at -> when
+
+## With nobody in sight the gun points where the next one will probably come from: to the edge behind which somebody went, or behind which most of
+## them are believed to be, and now and then to another one. Never at the wall that stands in front of them.
+func _look_for_them() -> void:
+	if squad.guess.is_empty() or (_clock < _face_until and _face.is_finite() and (_free_to(_face) or _clock < _stopped_until)):
+		return
+	var g: BotGuess = squad.guess[body.team]
+	var ground: BotMap = squad.ground
+	var here: int = ground.of(body.global_position)
+	var moves: bool = not _way.is_empty() and _step < _way.size()
+	var ahead: Vector3 = ((_way[_step] - body.global_position) * Vector3(1, 0, 1)).normalized() if moves else Vector3.ZERO
+	var best: float = 0.10 if moves else 0.02
+	var found: Vector3 = Vector3.INF
+	var place: int = -1
+	var marks: Array[Array] = []
+	var fresh: bool = _spot.is_finite() and _clock - _news_at < 3.0 and _sure_there() > 0.4   # somebody is there: his eyes stay on it
+	if _spot.is_finite():
+		marks.append([ground.of(_spot), 0.5 + 0.9 * _sure_there(), _spot])
+	# What he has heard or been told of elsewhere: somebody near beside him is worth a look, also when he is after another one.
+	for r: Dictionary in rumours + known.values():
+		if r["sure"] > 0.35 and not r.get("visible", false) and (r["at"] as Vector3).is_finite() and (not _spot.is_finite() or (r["at"] as Vector3).distance_to(_spot) > 4.0):
+			marks.append([ground.of(r["at"]), 0.3 + 0.9 * float(r["sure"]), r["at"]])
+	for h: Array in g.hot.slice(0, BotGuess.SHOWN):
+		marks.append([h[0], h[1] * 2.0, ground.at[h[0]]])
+	var tried: int = 0
+	for m: Array in marks:
+		var walk: float = ground.walk(m[0], here)
+		if walk > 48.0:
+			continue
+		var e: Array[int] = ground.edge(m[0], here)
+		var key: int = e[1] if e[1] >= 0 else int(m[0])
+		var worth: float = float(m[1]) / (1.0 + walk / 16.0) * rng.randf_range(0.75, 1.25)
+		if _clock - float(_faced.get(key, -99.0)) < 2.2 and not (fresh and m == marks[0]):
+			worth *= 0.3     # he has just looked there
+		var to: Vector3 = (ground.at[key] - body.global_position) * Vector3(1, 0, 1)
+		worth *= 1.0 - 0.45 * absf(angle_difference(yaw, atan2(to.x, to.z))) / PI   # rather beside it than behind him
+		if worth <= best or tried >= 4:
+			continue
+		if moves and to.normalized().dot(ahead) < -0.3 and not (_spot.is_finite() and m == marks[0]) and worth < 0.3:
+			continue         # nobody walks along with his face to his back for a mere guess
+		tried += 1
+		var at: Vector3 = _first_sight(e, m[2])
+		if at.is_finite():
+			best = worth
+			found = at
+			place = key
+	if place < 0:
+		# Nothing to look at: along the way, or to where they should be, but past what stands there.
+		var to: Vector3 = ahead
+		if moves and _step + 1 < _way.size() and _far_to(_way[_step]) < 2.5:
+			to = ((_way[_step + 1] - body.global_position) * Vector3(1, 0, 1)).normalized()
+		elif not moves and _spot.is_finite():
+			to = ((_spot - body.global_position) * Vector3(1, 0, 1)).normalized()
+		elif not moves and not g.hot.is_empty():
+			to = ((ground.at[ground.edge(g.hot[0][0], here)[1]] if ground.edge(g.hot[0][0], here)[1] >= 0 else ground.at[g.hot[0][0]]) - body.global_position) * Vector3(1, 0, 1)
+		found = _open_view(atan2(to.x, to.z) if to.length() > 0.1 else yaw)
+	_face = found
+	_face_until = _clock + rng.randf_range(0.45, 1.1) * (1.0 if moves else 1.7)
+	if place >= 0:
+		_faced[place] = _clock
+		if _faced.size() > 12:
+			_faced.clear()
+
+func _sure_there() -> float:
+	var sure: float = 0.0
+	for n: int in known:
+		if (known[n]["at"] as Vector3).distance_to(_spot) < 0.1:
+			sure = known[n]["sure"]
+	for r: Dictionary in rumours:
+		if (r["at"] as Vector3).distance_to(_spot) < 0.1:
+			sure = maxf(sure, r["sure"])
+	return sure
+
+## The eyes stay on what has moved, and then the gun begins to come round to it. Shooting has to wait until he knows who it is.
+func _something_there(at: Vector3, done: float) -> void:
+	if sees(_target) or _clock - _hurt_at < 0.5:
+		return
+	if done > 0.5:
+		_turn_to(at + Vector3.UP * HEAD_AT - eyes())
+	else:
+		if _clock > _stopped_until:
+			_face = eyes() + gaze_way() * 9.0   # the eyes stop where they are, whatever they were going to
+		_stopped_until = _clock + 0.2
+		_face_until = maxf(_face_until, _clock + 0.2)
+
+func _prick_up() -> void:
+	if _clock - _pricked > 0.8:
+		_pricked = _clock
+		_face_until = minf(_face_until, _clock)
+
+var _stopped_until: float = -9.0
+var _pricked: float = -9.0
+
+func _turn_to(to: Vector3) -> void:
+	_face = eyes() + Vector3(to.x, clampf(to.y, -0.3, 0.3), to.z).normalized() * 9.0
+	_face_until = _clock + 0.8
+
+func _free_to(at: Vector3) -> bool:
+	return body.get_world_3d().direct_space_state.intersect_ray(Ray.make(eyes(), at)).is_empty()
+
+## Into the open nearest to that direction, and not at the crate in front of his nose.
+func _open_view(way: float) -> Vector3:
+	var space: PhysicsDirectSpaceState3D = body.get_world_3d().direct_space_state
+	var best: float = -1e9
+	var found: Vector3 = Vector3.INF
+	for i: int in 11:
+		var off: float = ceilf(i * 0.5) * (0.24 if i % 2 == 0 else -0.24)
+		var to: Vector3 = Vector3(sin(way + off), 0, cos(way + off))
+		var hit: Dictionary = space.intersect_ray(Ray.make(eyes(), eyes() + to * 14.0))
+		var far: float = 14.0 if hit.is_empty() else eyes().distance_to(hit["position"])
+		var value: float = minf(far, 9.0) / 9.0 - 0.45 * absf(off)
+		if value > best:
+			best = value
+			found = eyes() + to * maxf(0.5, far - 0.3)
+	return found
+
+## The point at which somebody who comes round that edge is seen first. INF: nothing of it can be seen from here.
+func _first_sight(e: Array[int], at: Vector3) -> Vector3:
+	var space: PhysicsDirectSpaceState3D = body.get_world_3d().direct_space_state
+	var up: Vector3 = Vector3.UP * HEAD_AT
+	if e[1] < 0:
+		return at + up if space.intersect_ray(Ray.make(eyes(), at + up)).is_empty() else Vector3.INF
+	var near: Vector3 = squad.ground.at[e[1]] + up
+	if not space.intersect_ray(Ray.make(eyes(), near)).is_empty():
+		return Vector3.INF
+	if e[0] < 0:
+		return near
+	var far: Vector3 = squad.ground.at[e[0]] + up
+	for i: int in 4:
+		var middle: Vector3 = (near + far) * 0.5
+		if space.intersect_ray(Ray.make(eyes(), middle)).is_empty():
+			near = middle
+		else:
+			far = middle
+	return near
+
+const HEAD_AT: float = 1.5
+
 func _off_target() -> float:
 	var to: Vector3 = _aim_point() - eyes()
 	return Vector2(angle_difference(yaw, atan2(to.x, to.z)), asin(clampf(to.normalized().y, -1, 1)) - pitch).length()
@@ -48,9 +189,17 @@ func _aim_point() -> Vector3:
 		return _track
 	if doing == Doing.WATCH and _watch_at.is_finite() and _way.is_empty():
 		return _watch_at
+	if _clock < _peek_until and not _way.is_empty():
+		var on: Vector3 = (_way[mini(_step, _way.size() - 1)] - body.global_position) * Vector3(1, 0, 1)
+		var side: float = atan2(on.x, on.z) + 0.85 * _peek_side * (1.0 if _peek_until - _clock > _peek_long * 0.5 else -1.0)
+		return eyes() + Vector3(sin(side), 0, cos(side)) * 6.0
+	if _face.is_finite():
+		return _face
 	if _clock < _guard_until and _guard_way != INF:
 		return eyes() + Vector3(sin(_guard_way), -0.04, cos(_guard_way)) * 6.0
 	var ahead: float = _watch if doing == Doing.HOLD else (yaw if wish.length() < 0.5 else atan2(wish.x, wish.z))
+	if wish.length() > 0.5 and doing != Doing.FIGHT:
+		return eyes() + Vector3(sin(ahead + _glance * 0.8), 0, cos(ahead + _glance * 0.8)) * 6.0   # on his way: ahead, and a look to the side
 	if _spot.is_finite():
 		_watch = atan2(_spot.x - body.global_position.x, _spot.z - body.global_position.z)   # and there he goes on looking when it is forgotten
 	return _spot + Vector3.UP * CHEST if _spot.is_finite() else eyes() + Vector3(sin(ahead), 0, cos(ahead)) * 5.0
@@ -176,6 +325,8 @@ func _holds_fire(seen: bool, far: float) -> String:
 		return "sight"
 	if body.arms.aim < (0.85 if far > (5.0 if not _is("Shotgun") else 9.0) else 0.35):
 		return "gun"
+	if (_by_sights or _on_target < 0.16) and far > 11.0 and data["class"] in ["Rifle", "SMG", "LMG"] and body.arms.scope < 0.6 and _on_target < 0.40 and _clock - _hurt_at > 0.3:
+		return "gun"     # from afar the sights come first, if nobody is shooting at him yet
 	if _pause > 0.0:
 		return "pause"
 	if _is("Sniper") and far > 5.0:
@@ -187,6 +338,8 @@ func _holds_fire(seen: bool, far: float) -> String:
 			return "feet"   # a rifle like this is only true from a still hand
 	if _is("Shotgun") and far > SHOT_REACH and _on_target < 0.5:
 		return "reach"   # time to take the pistol, to go nearer or to get behind something. Whoever still stands there then shoots all the same
+	if _is("Shotgun") and far > 9.0 and _on_target < 0.5 and _clock - _ran_at < 0.4 and _clock - _hurt_at > 0.5:
+		return "reach"   # two steps more, he is running at him anyway
 	# One shell has to do it: whoever has a shotgun waits until the middle of the pattern is on the body.
 	var wide: float = 0.45 if not _is("Shotgun") else 0.30 - 0.14 * wits()
 	if _off_target() > maxf(atan(wide / maxf(far, 0.5)), deg_to_rad(float(skill()["error"]) * (1.2 if _run.length() < 1.0 else 1.8))) * (1.0 + (maxf(0.0, _on_target - 1.2) if _is("Sniper") else (5.0 if Items.is_automatic(data) else 2.5) * maxf(0.0, _eager - 0.1))):

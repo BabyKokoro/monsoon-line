@@ -12,7 +12,6 @@ var scene: Practice
 var nav: BotNav = BotNav.new()
 var bots: Array[Bot] = []
 var level: String = "normal"
-var lanes: Dictionary = {}       # the ways across the map, the one over the loft among them
 var awake: bool = true           # false: they walk about and notice nobody, as behind the menu
 var clock: float = 0.0
 var looks: int = 0               # rays used in the last frame, for the tests
@@ -21,7 +20,9 @@ var _pairs: Array[Array] = []    # bot, number of the other
 var _next: int = 0
 var _tales: Array[Dictionary] = []
 var _seen_fire: Dictionary = {}
-var _threw: Dictionary = {}      # team -> when somebody last threw
+var ground: BotMap               # the same map, as somebody thinks of it who knows it
+var guess: Dictionary = {}       # team -> where it believes the others to be
+var plays: BotPlays              # grenades that are thrown together
 
 func _init(practice: Practice) -> void:
 	scene = practice
@@ -34,25 +35,47 @@ func add(body: PracticeTarget, kind: String) -> Bot:
 	return b
 
 func ready() -> void:
-	lanes = scene.map.paths.duplicate()
-	var over: PackedVector3Array = []
-	var corners: PackedVector3Array = [Vector3(-13.5, 0, -20.7), Vector3(-10.7, 0, -20.7), Vector3(-5.0, 3.2, -20.7), Vector3(-4.0, 3.2, -17.0), Vector3(-2.0, 3.2, -15.2), Vector3(2.0, 3.2, -15.2), Vector3(4.0, 3.2, -17.0), Vector3(5.0, 3.2, -20.7), Vector3(10.7, 0, -20.7), Vector3(13.5, 0, -20.7)]
-	for i: int in corners.size() - 1:
-		for k: int in ceili(corners[i].distance_to(corners[i + 1])):
-			over.append(corners[i].lerp(corners[i + 1], float(k) / ceili(corners[i].distance_to(corners[i + 1]))))
-	over.append(corners[-1])
-	lanes["loft"] = over
 	nav.dens_near(Vector3.ZERO, 0.0)   # worked out now, not in the middle of a fight
 	_pairs.clear()
 	var teams: Dictionary = {scene.me: scene.weapons.team}
 	for t: PracticeTarget in scene.targets:
 		teams[t.number] = t.team
+	if ground == null:
+		ground = BotMap.new(nav)
+		plays = BotPlays.new(self)
+	guess = {"reef": BotGuess.new(self, "reef"), "ember": BotGuess.new(self, "ember")}
+	begin()
 	for b: Bot in bots:
 		for n: int in teams:
 			if teams[n] != b.body.team:
 				_pairs.append([b, n])
 	# One after the other, so that nobody is looked at by all in the same frame.
 	_pairs.sort_custom(func(a: Array, b: Array) -> bool: return (a[1] * 7 + (a[0] as Bot).body.number * 3) % 11 < (b[1] * 7 + (b[0] as Bot).body.number * 3) % 11)
+
+## Everybody at home: nobody has moved yet, and both sides know that much.
+func begin() -> void:
+	for team: String in guess:
+		var others: Array[int] = []
+		for n: int in scene.score.people.size():
+			if not team_of(n).is_empty() and team_of(n) != team:
+				others.append(n)
+		guess[team].start(others)
+	if plays:
+		plays.forget()
+
+## Who of a team looks where, now: [place, eyes, which way]. Once in a picture.
+var _lookouts: Dictionary = {}
+var _asked: float = -1.0
+func lookouts(team: String) -> Array:
+	if _asked != clock:
+		_asked = clock
+		_lookouts = {"reef": [], "ember": []}
+		for b: Bot in bots:
+			if b.body.fights and b.body.down < 0.0 and b.blind <= 0.0:
+				_lookouts[b.body.team].append([ground.of(b.body.global_position), b.eyes(), b.gaze_way()])
+		if alive(scene.me):
+			_lookouts[scene.weapons.team].append([ground.of(scene.player.global_position), head_of(scene.me), faces(scene.me)])
+	return _lookouts[team]
 
 # ---------- people ----------
 func body_of(n: int) -> PracticeTarget:
@@ -104,6 +127,9 @@ func tick(delta: float) -> void:
 	if not awake:
 		return
 	_tell()
+	for team: String in guess:
+		guess[team].tick(delta)
+	plays.tick()
 	var tried: int = 0
 	while looks < LOOKS and tried < _pairs.size():
 		_next = (_next + 1) % _pairs.size()
@@ -188,6 +214,8 @@ func report(from: Bot, n: int, at: Vector3) -> void:
 
 ## Somebody of a team has seen an enemy and says where. The player does it as well, without a key.
 func share(team: String, n: int, at: Vector3, from: Bot = null) -> void:
+	if from == null:
+		guess[team].saw(n, at)
 	for b: Bot in bots:
 		if b != from and b.body.team == team and b.body.fights and b.body.down < 0.0:
 			_tales.append({"when": clock + rng.randf_range(0.3, 0.8), "to": b, "who": n, "at": at})
@@ -202,6 +230,9 @@ func _tell() -> void:
 ## The player is back at his start, and nobody knows where he is.
 func forget_player() -> void:
 	gone(scene.me)
+	for team: String in guess:
+		if team != scene.weapons.team:
+			guess[team].home(scene.me)
 
 ## 1 for the team that starts in the west, the Counter Terrorists, and -1 for the one in the east.
 static func end_of(team: String) -> float:
@@ -284,8 +315,15 @@ func help(who: int, team: String, at: Vector3, by: int) -> int:
 ## Somebody has fallen: the list of kills tells everybody.
 func gone(n: int, by: int = -1, with: String = "") -> void:
 	_avenge(n, by)
+	for team: String in guess:
+		if team != team_of(n):
+			guess[team].gone(n)
 	for b: Bot in bots:
+		if b.grudge.get("who", -1) == n:
+			b.grudge = {}
 		if b.body.number == n:
+			if by >= 0 and by != n and team_of(by) != b.body.team and (Items.weapon(with) if not with.is_empty() else {}).has("rpm"):
+				b.remember(by, feet(by))
 			b.fell()
 		elif b.body.number == by:
 			b.scored(with)
@@ -310,12 +348,6 @@ func _avenge(n: int, by: int) -> void:
 var trades: int = 0
 
 # ---------- grenades ----------
-func may_throw(team: String) -> bool:
-	return clock - float(_threw.get(team, -99.0)) > 5.0
-
-func thrown(team: String) -> void:
-	_threw[team] = clock
-
 ## The nearest live grenade that this one can know about.
 func danger(b: Bot) -> Thrown:
 	for g: Thrown in scene.blasts.in_the_air():

@@ -17,9 +17,9 @@ func saw(n: int, chest: bool, far: float, ahead: float, murk: float = 1.0) -> vo
 		m["since"] = _clock
 		# At the edge of the eye, or far away, it takes longer to be sure. Whoever was expected there is known sooner.
 		var needs: float = float(skill()["reaction"]) * rng.randf_range(0.88, 1.18) * (1.0 + 0.8 * (1.0 - smoothstep(0.6, 0.95, ahead)) + far / 90.0) * murk
-		if m["sure"] > 0.3 and m["at"].distance_to(squad.feet(n)) < 6.0:
+		if (m["sure"] > 0.3 and m["at"].distance_to(squad.feet(n)) < 6.0) or (ahead > 0.9 and _expects(squad.feet(n))):
 			needs *= 0.6
-		if _is("Sniper") and body.arms.aim > 0.9:
+		if _is("Sniper") and body.arms.scope > 0.9:
 			needs *= 0.6 if ahead > 0.985 else (1.5 if ahead < 0.9 else 1.0)   # the scope shows little, but that at once
 		m["needs"] = needs
 	if not m["visible"] and _clock - float(m["since"]) >= float(m["needs"]):
@@ -27,13 +27,22 @@ func saw(n: int, chest: bool, far: float, ahead: float, murk: float = 1.0) -> vo
 	if not m["visible"]:
 		_caught = squad.feet(n)
 		_caught_until = _clock + 0.35
+		_something_there(_caught, (_clock - float(m["since"])) / maxf(0.01, float(m["needs"])))
 	if m["visible"]:
 		m["at"] = squad.feet(n)
 		m["sure"] = 1.0
+		squad.guess[body.team].saw(n, m["at"])
 		m["last"] = _clock
 		if _clock - float(m["told"]) > 1.6:
 			m["told"] = _clock
 			squad.report(self, n, m["at"])
+
+## His team believes that somebody is about there, or he has just heard one there, and he looks that way: then he is ready for him.
+func _expects(at: Vector3) -> bool:
+	for r: Dictionary in rumours:
+		if r["sure"] > 0.3 and (r["at"] as Vector3).distance_to(at) < 6.0:
+			return true
+	return squad.guess[body.team].near(squad.ground.of(at), 7.0) > 0.45
 
 ## Somebody is right behind him, without a sound. Mostly nobody notices. One roll for each time somebody comes near, and it is only a feeling:
 ## he turns round and looks.
@@ -68,12 +77,18 @@ func heard(at: Vector3, far: float, by: int, kind: String) -> void:
 		return
 	var wrong: float = 0.7 + far * (0.10 if kind != "shot" else 0.06)
 	var guess: Vector3 = at + Vector3(rng.randfn(0.0, wrong), 0.0, rng.randfn(0.0, wrong))
-	_suspect(guess, 0.75 * (1.0 - 0.5 * smoothstep(25.0, 60.0, far)) if kind == "shot" else 0.55)
+	var sure: float = 0.75 * (1.0 - 0.5 * smoothstep(25.0, 60.0, far)) if kind == "shot" else 0.55
+	squad.guess[body.team].heard(squad.nav.settle(guess), sure)
+	_suspect(guess, sure)
+	if far < 14.0 and not sees(_target):
+		_prick_up()
 
 func saw_fire(at: Vector3) -> void:
 	# The direction is clear, the distance is a guess.
 	var to: Vector3 = at - eyes()
-	_suspect(eyes() + to * rng.randf_range(0.85, 1.15), 0.8)
+	var guess: Vector3 = eyes() + to * rng.randf_range(0.85, 1.15)
+	squad.guess[body.team].heard(squad.nav.settle(guess), 0.8)
+	_suspect(guess, 0.8)
 	_haunts.append(squad.nav.settle(at))
 	if _haunts.size() > 5:
 		_haunts.pop_front()
@@ -102,7 +117,7 @@ func _suspect(at: Vector3, sure: float) -> void:
 ## A mate needs help: no more waiting and watching.
 func called(at: Vector3) -> void:
 	_suspect(at, 0.95)
-	if doing in [Doing.HOLD, Doing.PATROL, Doing.HUNT, Doing.WATCH]:
+	if doing in [Doing.HOLD, Doing.MOVE, Doing.HUNT, Doing.WATCH]:
 		_do(Doing.HUNT, 0.0)
 		_way = []
 		_think = 0.0
@@ -120,8 +135,21 @@ func forget(n: int) -> void:
 func struck(dir: Vector3, _amount: float) -> void:
 	_hurt_at = _clock
 	if _target < 0 or not sees(_target):
+		_turn_to(-dir)
 		_suspect(body.global_position - Vector3(dir.x, 0, dir.z).normalized() * rng.randf_range(7.0, 14.0), 0.85)
 		_think = 0.0
+
+## Something moves there, and he does not know yet what it is. done: 0 to 1, how near he is to knowing.
+func _something_there(_at: Vector3, _done: float) -> void:
+	pass
+
+## A noise close by: a new thought about where to look.
+func _prick_up() -> void:
+	pass
+
+## To where the shot came from: the line is free, it has just come along it.
+func _turn_to(_way_in: Vector3) -> void:
+	pass
 
 func blinded(seconds: float) -> void:
 	if blind <= 0.0:

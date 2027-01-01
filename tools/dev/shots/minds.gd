@@ -29,7 +29,7 @@ func go() -> void:
 			elif b.sees(b._target) and b._on_target > 0.25 and b.has_scope() and b.body.arms.scope > 0.95: what = "scope"
 			elif b.doing == Bot.Doing.HUNT and b.knowledge().size() > 1 and b.body.velocity.length() > 2.0: what = "hunt"
 			elif b.doing == Bot.Doing.COVER and b._loading > 0.0 and b._arrived(): what = "loads"
-			elif b.doing == Bot.Doing.PATROL and b.body.velocity.length() > 2.0: what = "patrol"
+			elif b.doing == Bot.Doing.MOVE and b.body.velocity.length() > 2.0: what = "patrol"
 			if what.is_empty() or got.has(what): continue
 			got[what] = true
 			s.ghost.who = i; s.ghost.other(0)

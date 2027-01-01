@@ -36,12 +36,14 @@ func _arm() -> void:
 	_took = false
 	_open_until = -1.0
 	grenades = []
-	if rng.randf() < 0.35 + float(temper["throws"]) * 0.6:
-		grenades.append("squall")
-	if rng.randf() < 0.45 + float(temper["throws"]) * 0.5:
-		# The bold ones like to dazzle, the careful ones like to hide.
-		var dice: float = rng.randf() + 0.35 * (0.5 - float(temper["care"]))
-		grenades.append("fogbank" if dice < 0.36 else ("parrot" if dice < 0.62 else "whiteout"))
+	# The same as the player has: one M67 and one other thing. The bold ones like to dazzle, the careful ones to hide. Whoever has a shotgun takes
+	# what gets him near.
+	grenades.append("squall")
+	var dice: float = rng.randf() + 0.35 * (0.5 - float(temper["care"]))
+	if Items.weapon(main)["class"] == "Shotgun":
+		grenades.append("whiteout" if dice < 0.52 else "fogbank")
+	else:
+		grenades.append("fogbank" if dice < 0.38 else ("parrot" if dice < 0.52 else "whiteout"))
 
 ## Can he be seen from many sides here? Asked anew only after a step or two.
 func _exposed() -> bool:
@@ -214,7 +216,7 @@ func _wants_gun() -> bool:
 	if doing == Doing.TAKE:
 		if not is_instance_valid(_gun) or not squad.scene.drops.guns_on_ground().has(_gun) or _since > 6.0:
 			_gun = null
-			_do(Doing.PATROL, 0.0)
+			_do(Doing.MOVE, 0.0)
 			return false
 		if Vector2(_gun.global_position.x - body.global_position.x, _gun.global_position.z - body.global_position.z).length() < 0.9:
 			_take_gun()
@@ -260,4 +262,4 @@ func _take_gun() -> void:
 		var kept: Dictionary = {main: bag[main], SECOND: left_in(SECOND)}
 		_switch(main)
 		bag = {KNIFE: [0, 0], SECOND: kept[SECOND], main: kept[main]}
-	_do(Doing.PATROL, 0.0)
+	_do(Doing.MOVE, 0.0)

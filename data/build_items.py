@@ -120,7 +120,7 @@ MOVE=dict(run=4.8,walk=2.4,crouch=2.0,sideways=.90,aiming=.62,loud_from=3.25)
 # wanders. turn: how quickly the aim follows. pause: seconds between bursts. throw: degrees a throw may miss by. Never their health or damage.
 # hunch: the chance to feel somebody right behind, once for each time he comes near.
 # wits: 0 to 1, how often they do the clever thing: stop to shoot, go round, rush whoever reloads, remember where somebody likes to be.
-BOTS=dict(easy=dict(reaction=.42,control=.25,error=2.3,turn=8.,pause=.62,throw=6.,wits=.05,hunch=.05),normal=dict(reaction=.30,control=.50,error=1.55,turn=10.5,pause=.42,throw=3.5,wits=.35,hunch=.08),hard=dict(reaction=.22,control=.75,error=.95,turn=13.,pause=.28,throw=1.8,wits=.7,hunch=.12),expert=dict(reaction=.18,control=.86,error=.74,turn=14.5,pause=.22,throw=1.2,wits=.86,hunch=.16),legend=dict(reaction=.155,control=.94,error=.56,turn=16.,pause=.17,throw=.7,wits=1.,hunch=.20))
+BOTS=dict(easy=dict(reaction=.42,control=.25,error=2.1,turn=8.,pause=.62,throw=6.,wits=.15,hunch=.05),normal=dict(reaction=.30,control=.50,error=1.20,turn=12.,pause=.32,throw=3.5,wits=.60,hunch=.08),hard=dict(reaction=.22,control=.75,error=.80,turn=14.,pause=.23,throw=1.8,wits=.82,hunch=.12),expert=dict(reaction=.18,control=.86,error=.66,turn=15.,pause=.19,throw=1.2,wits=.94,hunch=.16),legend=dict(reaction=.155,control=.94,error=.50,turn=16.,pause=.17,throw=.7,wits=1.,hunch=.20))
 # What kinds of people bots are. near: metres they like to fight at. care: how soon they look for cover. patience: how long they wait for someone.
 # throws: how gladly they throw. quiet: how often they walk softly.
 # likes: the gun they would rather have, and pick up when nobody is near.

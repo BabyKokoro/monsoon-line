@@ -1,9 +1,9 @@
 class_name BotBase
 extends RefCounted
-## The mind of a fighter is built in layers, one file for each task: BotBase, BotFeet, BotSenses, BotAim, BotHands, BotThrows, BotRounds, Bot.
+## The mind of a fighter is built in layers, one file for each task: BotBase, BotFeet, BotSenses, BotAim, BotHands, BotThrows, BotPlan, BotDuel, Bot.
 ## Each layer uses the ones below it and never one above. This one holds who he is, what he carries, and small questions about it.
 
-enum Doing {PATROL, FIGHT, COVER, HUNT, HOLD, THROW, FLEE, TAKE, WATCH}
+enum Doing {MOVE, FIGHT, COVER, HUNT, HOLD, THROW, FLEE, TAKE, WATCH}
 
 const CROUCH: float = 0.44       # metres the knees give way: the eyes are then as high as those of the player
 const CHEST: float = 1.25
@@ -21,7 +21,7 @@ var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var known: Dictionary = {}       # number -> {at, sure, since, needs, visible, chest, last, told}
 
 # what it does
-var doing: Doing = Doing.PATROL
+var doing: Doing = Doing.MOVE
 var crouched: bool = false
 var landed: int = 0
 var rounds: int = 0

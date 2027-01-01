@@ -102,8 +102,9 @@ func _like_the_player() -> void:
 				b.brain._pace = Player.WALK if what == "walks quietly" else Player.RUN
 				b.arms.want_aim = what in ["aims", "steps aside", "goes back"]   # who looks where he shoots does not turn to where he walks
 				b.arms.scoped = what == "aims"
+				b.brain.yaw = PI * 0.5   # his eyes ahead like those of the player, for who looks aside while he runs is slower, both of them
+				_looks_at(b, b.position + Vector3(4, 0, 0))
 				if b.arms.want_aim:
-					b.brain.yaw = PI * 0.5
 					b.arms.aim = 1.0
 				await physics_frame
 				his.append(Vector2(b.velocity.x, b.velocity.z).length())
@@ -119,6 +120,8 @@ func _like_the_player() -> void:
 			tops["%s %s" % [id, what]] = snappedf(fast, 0.01)
 	scene.weapons.want_aim = false
 	scene.crowd.every_frame = false
+	if worst.values().max() >= 0.05:
+		print(worst)
 	check("the same wishes give a bot the speed of the player in every step, also while starting and stopping (off by %.2f m/s at most; top speeds %s)" % [worst.values().max(), tops], worst.values().max() < 0.05)
 	# As low as the player when he crouches, and as quickly.
 	_alone([])
@@ -204,13 +207,18 @@ func _alone(who: Array) -> void:
 		g.queue_free()
 	scene.effects.clear()
 	squad._tales.clear()
-	squad._threw.clear()
+	squad.plays.forget()
 
 func _put(t: PracticeTarget, at: Vector3, towards: Vector3) -> void:
 	t.position = at
 	t.face(atan2(towards.x - at.x, towards.z - at.z))
 	t.velocity = Vector3.ZERO
 	t.brain.yaw = t.brain.heading()
+
+## His eyes go where he expects somebody, and that may be elsewhere. Where a test asks how soon he knows somebody in front of him, he looks there.
+func _looks_at(t: PracticeTarget, at: Vector3, seconds: float = 4.0) -> void:
+	t.brain._face = at + Vector3.UP * 1.5
+	t.brain._face_until = t.brain._clock + seconds
 
 func _player(at: Vector3) -> void:
 	scene.respawn()
@@ -512,6 +520,7 @@ func _eyes() -> void:
 			_alone([b])
 			_player(spot + Vector3(10, 0, 0))
 			_put(b, spot, spot + Vector3(5, 0, 0))
+			_looks_at(b, spot + Vector3(10, 0, 0))
 			var t: float = 0.0
 			while not b.brain.sees(scene.me) and t < 3.0:
 				t += 1.0 / 60.0
@@ -564,6 +573,8 @@ func _ears() -> void:
 	_put(b, spot, spot + Vector3(5, 0, 0))
 	_put(mate, spot, spot - Vector3(5, 0, 0))
 	mate.position = spot + Vector3(0, 0, 0.9)
+	_looks_at(b, spot + Vector3(10, 0, 0))
+	_looks_at(mate, spot - Vector3(1.5, 0, 0))
 	var saw: float = -1.0
 	var told: float = -1.0
 	for i: int in 180:
@@ -1001,9 +1012,10 @@ func _tactics() -> void:
 		_alone([r])
 		r.frozen = false
 		_put(r, open, open + Vector3(9, 0, 0))
-		r.brain._lane = "loft"
-		r.brain._ground_until = 1e9
-		r.brain._do(Bot.Doing.HOLD, 0.0)   # so that the way to the loft begins now
+		r.brain._do(Bot.Doing.MOVE, 0.0)   # the way to the loft begins now
+		var loft: int = scene.squad.ground.of(Vector3(0.0, 3.1, 0.0))
+		r.brain.plan = {"what": "place", "at": scene.squad.ground.at[loft], "node": loft, "after": loft, "much": 1.0, "until": 1e9}
+		r.brain._go_by(loft, scene.squad.ground.at[loft])
 		_player(open + Vector3(3.0, 0, 0))
 		var beside: Vector3 = Vector3(0, 0, 1) if _clear(r.position, r.position + Vector3(0, 0, 6), 1.8) else Vector3(0, 0, -1)
 		t = 0.0
