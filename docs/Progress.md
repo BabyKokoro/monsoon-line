@@ -72,6 +72,8 @@ Terakhir diperbarui: 1 Januari 2027
 
 - Layar yang lebih mudah dibaca (2D2g): nama rekan menembus benda dari jarak berapa pun, lambang jenis senjata utama selama 3 detik setelah muncul, nama merah atau biru di crosshair, crosshair yang bisa diatur dari menu, dan musuh yang menembak atau terlihat tampil di radar. Pemain dan bot muncul di titik acak di dalam markas. Menahan E di lokasi bom memasang C4. Peluru selain Sniper menembus rekan. Shotgun lebih kuat di 8 sampai 18 m, langkah lari sendiri lebih terdengar, dan magazen Glock rapat dengan gagangnya.
 
+- Kecerdasan bot (2D2h): mendengar dan melihat sejauh pemain, tidak lebih. Mengisi peluru di sudut yang aman dari semua musuh yang diketahui, memegang satu rencana, memilih jalan terlindung, mendekat diam-diam, membalas rekan yang tumbang, dan datang dari sisi lain. Bot shotgun memakai quick shot dan kadang melompat. Ghost mode bisa melihat lewat mata bot beserta rencananya. Suara langkah dibuat ulang supaya terdengar di speaker laptop.
+
 ## Belum ada
 
 - Batas skor dan layar hasil. Pencatat skornya sudah ada.

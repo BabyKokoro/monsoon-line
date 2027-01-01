@@ -12,6 +12,7 @@ var _gazer: int = 0
 var _look: int = 0              # which friend looks for which enemy in this frame
 var _turn: int = 0
 var _mine: int = 0              # and which enemy the player is asked about
+var _told: Dictionary = {}       # enemy -> when the player last gave him away to his friends
 const SPOTTED: float = 1.6      # seconds an enemy stays on the small map after he was seen or has fired
 var _waited: Dictionary = {}    # time not yet given to someone out of sight
 var every_frame: bool = false   # tests measure feet in each frame
@@ -101,6 +102,9 @@ func _own_eyes() -> void:
 		var at: Vector3 = foe.global_position + Vector3.UP * high
 		if scene.camera.is_position_in_frustum(at) and scene.get_world_3d().direct_space_state.intersect_ray(Ray.make(from, at)).is_empty() and scene.effects.smoke_between(from, at) < 0.5:
 			foe.seen = maxf(foe.seen, SPOTTED)
+			if scene.squad.clock - float(_told.get(foe.number, -9.0)) > SPOTTED:
+				_told[foe.number] = scene.squad.clock
+				scene.squad.share(scene.weapons.team, foe.number, foe.global_position)
 			return
 
 ## Friends look around. One pair is checked in each frame, so each friend knows after a third of a second at most.
@@ -110,7 +114,7 @@ func watch() -> void:
 	_look = (_look + 1) % (scene.targets.size() * scene.targets.size())
 	var who: PracticeTarget = scene.targets[_look / scene.targets.size()]
 	var foe: PracticeTarget = scene.targets[_look % scene.targets.size()]
-	if who.team == scene.weapons.team and foe.team != scene.weapons.team and who.sees_person(foe) and scene.effects.smoke_between(who.global_position + Vector3.UP * 1.6, foe.global_position + Vector3.UP * 1.3) < 0.5:
+	if who.team == scene.weapons.team and foe.team != scene.weapons.team and (who.brain.sees(foe.number) if who.fights and who.down < 0.0 else who.sees_person(foe)) and scene.effects.smoke_between(who.global_position + Vector3.UP * 1.6, foe.global_position + Vector3.UP * 1.3) < 0.5:
 		foe.seen = maxf(foe.seen, SPOTTED)
 
 func gather() -> void:

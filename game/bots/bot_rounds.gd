@@ -85,7 +85,7 @@ func _claim() -> void:
 		if name in ["warehouse", "loft"]:
 			value += {"Shotgun": 1.1, "SMG": 0.25}.get(kind, 0.0)
 		if name == "loft" and kind in ["Rifle", "SMG"]:
-			value += 0.35   # not only the marksmen know the way up
+			value += 0.50   # not only the marksmen know the way up
 		elif kind == "Shotgun" and not name in ["warehouse", "loft"]:
 			value -= 0.7   # out there everybody else reaches further
 		for b: Bot in squad.bots:

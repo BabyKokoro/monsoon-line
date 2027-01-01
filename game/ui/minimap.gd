@@ -35,13 +35,21 @@ func _process(delta: float) -> void:
 	if _turn:
 		queue_redraw()   # every second frame: it is small, and nobody aims at it
 
+## Of the player, or of the fighter whose eyes the ghost borrows.
+var eyes_of: Bot = null
+func _here() -> Vector3:
+	return eyes_of.body.global_position if eyes_of else player.global_position
+
+func _looks() -> float:
+	return 180.0 - rad_to_deg(atan2(eyes_of.gaze_way().x, eyes_of.gaze_way().z)) if eyes_of else player.heading
+
 func _draw() -> void:
 	if player == null:
 		return
 	var u: float = size.x / 168.0
 	var box: Rect2 = Rect2(Vector2.ZERO, Vector2(size.x, size.x))
 	draw_rect(box, Color(0.03, 0.06, 0.07, 0.62))
-	var here: Vector2 = Vector2(player.global_position.x, player.global_position.z)
+	var here: Vector2 = Vector2(_here().x, _here().z)
 	var per: float = box.size.x * 0.5 / _shown   # screen pixels for one metre
 	# Only the part of the picture that exists is drawn.
 	var want: Rect2 = Rect2((here - Vector2.ONE * _shown - CORNER) * PIXELS, Vector2.ONE * _shown * 2.0 * PIXELS)
@@ -55,7 +63,7 @@ func _draw() -> void:
 		if box.grow(-9.0 * u).has_point(site):
 			var fs: int = int(17 * u)
 			draw_string(_text, site + Vector2(-_text.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x * 0.5, 6 * u), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("f2a81d"))
-	var ahead: float = deg_to_rad(player.heading) - PI * 0.5
+	var ahead: float = deg_to_rad(_looks()) - PI * 0.5
 	var fan: PackedVector2Array = [middle]
 	var half: float = deg_to_rad(weapons.camera.fov * 0.5 * size_ratio())
 	for i: int in 9:
@@ -99,7 +107,7 @@ func _draw() -> void:
 	# Where this is, and the keys that zoom.
 	var strip: Rect2 = Rect2(0, box.size.y, size.x, 22.0 * u)
 	draw_rect(strip, Color(0.03, 0.06, 0.07, 0.78))
-	draw_string(_text, strip.position + Vector2(8, 16) * u, SpiceDepot.zone_at(player.global_position), HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * u), INK)
+	draw_string(_text, strip.position + Vector2(8, 16) * u, SpiceDepot.zone_at(_here()), HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * u), INK)
 	for i: int in 2:
 		var on: bool = zoom > 0 if i == 1 else zoom < REACH.size() - 1
 		var c: Vector2 = strip.position + Vector2(size.x - (34 - i * 20) * u, 11 * u)

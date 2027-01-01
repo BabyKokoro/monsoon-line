@@ -4,9 +4,8 @@ extends Node3D
 
 ## Sounds that tell everybody near that somebody is loading, and how far they carry.
 const LOADING: Array[String] = ["mag_out", "mag_in", "smg_mag_out", "smg_mag_in", "sniper_mag_out", "sniper_mag_in", "pistol_mag_out", "pistol_mag_in", "shell"]
-const RELOAD_REACH: float = 11.0
-const OWN_STEP: float = -13.0     # running: loud enough to remember that others hear it too
-const OWN_WALK: float = -19.0     # with the key for walking quietly
+const OWN_STEP: float = -5.5      # running: the enemy hears it too, and the player has to know
+const OWN_WALK: float = -21.0     # with the key for walking quietly
 
 var map: SpiceDepot
 var player: Player
@@ -152,8 +151,10 @@ func _ready() -> void:
 			effects.splash(from + dir * far, 0.5))
 	weapons.sound.connect(func(id: String, db: float) -> void:
 		sounds.own(id, db)
+		if id == "pin" or id.contains("draw"):
+			hands_heard()
 		if id in LOADING and away < 0.0 and ghost.state == Ghost.OFF:
-			squad.noise(camera.global_position, RELOAD_REACH, me, weapons.team, "reload")
+			squad.noise(camera.global_position, Items.rule("hear_reload"), me, weapons.team, "reload")
 			if not id.ends_with("mag_in"):
 				radio.say(me, "reload", "", 0.4))
 	weapons.dry.connect(func() -> void: sounds.own("dry", -8.0))
@@ -202,6 +203,12 @@ func _swap(id: String) -> void:
 		return
 	weapons.select(id)
 	sounds.own(weapons.draw_sound(), -7.0)
+	hands_heard()
+
+## Changing the weapon and pulling a pin can be heard by whoever is near.
+func hands_heard() -> void:
+	if away < 0.0 and ghost.state == Ghost.OFF:
+		squad.noise(camera.global_position, Items.rule("hear_hands"), me, weapons.team, "hands")
 
 ## A new life at the home side, with what was chosen in the inventory.
 func respawn() -> void:
@@ -230,6 +237,8 @@ func respawn() -> void:
 	weapons.locked = false
 	weapons.equip(rules.kit())
 	spare()
+	for t: PracticeTarget in targets:
+		t.fresh = Hud.BADGE_STAYS   # who carries what, for whoever has just come back himself
 
 ## Heard by the shooter alone, as loud from far away as from close by. The place where it lands has its own sound for everybody.
 func _landed_shot(part: String) -> void:
@@ -348,7 +357,7 @@ func start() -> void:
 	_capture_wait = 1.2
 	if not player.remote:
 		page.play(menu.full_screen)
-	player.enabled = away < 0.0 and ghost.state != Ghost.FREE
+	player.enabled = away < 0.0 and ghost.state in [Ghost.OFF, Ghost.REAR]
 	menu.visible = false
 	hud.visible = true
 	menu.paused()
@@ -430,6 +439,9 @@ func _process(delta: float) -> void:
 	crowd.watch()
 	death.tick(delta)
 	ghost.tick(delta)
+	hud.host = ghost.host()
+	hud.minimap.eyes_of = hud.host
+	hud.through_glass = ghost.scoped()
 	_groan = maxf(0.0, _groan - delta)
 	if safe > 0.0:
 		safe -= delta
@@ -473,6 +485,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.pressed:
 			haunt(ghost.state + 1)
 		return
+	if ghost.state == Ghost.EYES and event.pressed and (Controls.matches(event, "fire") or Controls.matches(event, "aim")):
+		ghost.other(1 if Controls.matches(event, "fire") else -1)
+		return
 	if ghost.state != Ghost.OFF and not (event is InputEventKey and (event as InputEventKey).physical_keycode == KEY_ESCAPE):
 		return   # a ghost only looks
 	if Controls.matches(event, "fire"):
@@ -497,6 +512,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif Controls.matches(event, "last"):
 			weapons.previous()
 			sounds.own(weapons.draw_sound(), -7.0)
+			hands_heard()
 		elif Controls.matches(event, "zoom_in") or Controls.matches(event, "zoom_out"):
 			hud.minimap.turn_zoom(-1 if Controls.matches(event, "zoom_in") else 1)
 		elif Controls.matches(event, "drop"):
@@ -507,11 +523,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				if Controls.matches(event, "slot%d" % (i + 1)):
 					_swap(weapons.carried[i])
 
-## Off, behind the body, free flight. Only in the trial version, and only while alive.
+## Off, behind the body, free flight, through the eyes of the others. Only in the trial version, and only while alive.
 func haunt(to: int) -> void:
 	if not Trial.on() or away >= 0.0 or inventory.visible:
 		return
-	to %= 3
+	to %= 4
+	ghost.fighters = squad.bots
 	weapons.trigger = false
 	weapons.want_aim = false
 	weapons.aim = 0.0

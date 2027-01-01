@@ -36,7 +36,8 @@ func facing() -> float:
 		return atan2(body.global_position.x - _look_off_from.x, body.global_position.z - _look_off_from.z)
 	if wish.length() > 0.3:
 		return atan2(wish.x, wish.z)
-	return heading()
+	# His back to the wall and his face to where somebody would come from.
+	return _guard_way if _clock < _guard_until and _guard_way != INF else heading()
 
 func _off_target() -> float:
 	var to: Vector3 = _aim_point() - eyes()
@@ -47,6 +48,8 @@ func _aim_point() -> Vector3:
 		return _track
 	if doing == Doing.WATCH and _watch_at.is_finite() and _way.is_empty():
 		return _watch_at
+	if _clock < _guard_until and _guard_way != INF:
+		return eyes() + Vector3(sin(_guard_way), -0.04, cos(_guard_way)) * 6.0
 	var ahead: float = _watch if doing == Doing.HOLD else (yaw if wish.length() < 0.5 else atan2(wish.x, wish.z))
 	if _spot.is_finite():
 		_watch = atan2(_spot.x - body.global_position.x, _spot.z - body.global_position.z)   # and there he goes on looking when it is forgotten
@@ -113,6 +116,8 @@ func _point(delta: float) -> void:
 
 func _stance() -> String:
 	var v: float = body.velocity.length()
+	if body.air > 0.0:
+		return "air"
 	return "crouch" if crouched and v < 0.6 else ("stand" if v < 0.6 else ("walk" if v < Player.LOUD else "run"))
 
 func _shoot(delta: float) -> void:
@@ -173,6 +178,10 @@ func _shoot(delta: float) -> void:
 func _since_seen_from_watch() -> bool:
 	return not _post.is_empty() and _far_to(_post["at"]) < 1.2
 
+## How many of his shots he cuts short like that. With the bolt it takes a good hand, with the pump even somebody ordinary does it now and then.
+func quick_share() -> float:
+	return smoothstep(0.62, 1.05, wits()) if data["class"] == "Sniper" else (0.97 * pow(wits(), 1.5) if data["class"] == "Shotgun" else 0.0)
+
 func _one_shot() -> void:
 	var cone: float = Ballistics.spread(data, _stance(), body.arms.scope > 0.6, _heat)
 	squad.fire(self, yaw - deg_to_rad(recoil.x), pitch + deg_to_rad(recoil.y), cone)
@@ -183,7 +192,7 @@ func _one_shot() -> void:
 	rounds -= 1
 	fired += 1
 	# Those who know how change to the pistol and back at once: that is quicker than the bolt or the pump.
-	_fast = data["class"] in ["Sniper", "Shotgun"] and rounds > 0 and rng.randf() < smoothstep(0.62, 1.05, wits())
+	_fast = rounds > 0 and rng.randf() < quick_share()
 	_swapped_at = _clock if _fast else -1.0
 	if data["class"] == "Sniper" and not _fast:
 		body.arms.bolting = 0.0

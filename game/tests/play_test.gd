@@ -98,7 +98,7 @@ func _screen() -> void:
 	for t: PracticeTarget in scene.targets:
 		t.frozen = true
 		if t != friend and t != foe:
-			t.position = Vector3(0, 60.0 + t.number * 4.0, 0)
+			t.position = Vector3(0, 400.0 + t.number * 4.0, 0)
 	foe._stand_up()
 	var found: Array[bool] = []
 	for way: int in 3:
@@ -340,7 +340,13 @@ func _trial() -> void:
 	g._speed = Vector3(0, 6, 0)
 	await frames(20)
 	check("the free camera leaves the body behind", scene.camera.global_position.distance_to(p.global_position) > 2.0 and g.body.global_position.distance_to(p.global_position) < 0.05)
-	scene.haunt(Ghost.FREE + 1)
+	scene.haunt(Ghost.EYES)
+	g.other(1)
+	await frames(30)
+	var host: PracticeTarget = g.host().body
+	var eye: Vector3 = host.skeleton.to_global(host.skeleton.get_bone_global_pose(host.skeleton.find_bone("eye_r")).origin)
+	check("the ghost looks through the eyes of %s (%.2f m from them), who says: %s" % [host.nickname, eye.distance_to(scene.camera.global_position), g.host().plan_words()], eye.distance_to(scene.camera.global_position) < 0.2 and (-scene.camera.global_basis.z).dot(host.brain.gaze_way()) > 0.9 and scene.hud.host == g.host() and not g.host().plan_words().is_empty())
+	scene.haunt(Ghost.EYES + 1)
 	await frames(3)
 	check("after that the player looks through their own eyes again", g.state == Ghost.OFF and scene.weapons.visible and not g.body.visible and scene.camera.global_position.distance_to(p.global_position + Vector3.UP * p.eye) < 0.1)
 	var seen: Dictionary = {}
@@ -413,7 +419,7 @@ func _readable() -> void:
 	for t: PracticeTarget in scene.targets:
 		t.frozen = true
 		t.fights = false
-		t.position = Vector3(0, 60.0 + t.number * 4.0, 0)
+		t.position = Vector3(0, 400.0 + t.number * 4.0, 0)
 		t.fresh = 0.0
 	scene.respawn()
 	w.refill(Weapons.ALL)
@@ -438,6 +444,8 @@ func _readable() -> void:
 	await frames(200)
 	check("the sign stays %.0f seconds after a friend has come back" % shown, shown == 3.0 and friend.fresh == 0.0)
 	friend.safe = 0.0
+	scene.respawn()
+	check("when the player comes back the signs of all friends show", scene.targets.all(func(t: PracticeTarget) -> bool: return t.fresh > 2.9))
 	# Whom the crosshair is on.
 	var names: Array[String] = []
 	hud.visible = true
@@ -447,7 +455,7 @@ func _readable() -> void:
 		names.append(hud._named.nickname if hud._named_left > 0.0 else "")
 		if who == foe:
 			check("an enemy the player sees himself is on the small map", foe.seen > 0.0)
-		who.position = Vector3(0, 60.0 + who.number * 4.0, 0)
+		who.position = Vector3(0, 400.0 + who.number * 4.0, 0)
 	check("the name of whoever is in the crosshair shows: %s" % str(names), names == [foe.nickname, friend.nickname])
 	_open_line(foe, 14.0)
 	await _aim_at(foe)

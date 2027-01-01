@@ -144,10 +144,23 @@ func tick(delta: float) -> void:
 const QUICK: float = 17.0       # metres per second gained in a second
 const TURNS: float = 6.5       # radians per second the body turns at most while the gun is down
 var _stood: float = 0.0         # arms.turned() a frame ago
+var air: float = 0.0            # metres the feet are above the floor in a jump, and how fast they rise
+var _rise: float = 0.0
+func leap() -> void:
+	if air <= 0.0:
+		_rise = Player.JUMP
+
 func _go(delta: float) -> void:
 	aside = Vector3.ZERO
 	drift = Vector3.ZERO
-	velocity = velocity.move_toward(brain.wish * hold_back, QUICK * delta)
+	position.y -= air
+	if air > 0.0 or _rise > 0.0:
+		air = maxf(0.0, air + _rise * delta - 0.5 * Player.GRAVITY * delta * delta)
+		_rise -= Player.GRAVITY * delta
+		if air <= 0.0:
+			_rise = 0.0
+			footstep.emit(global_position, 1.0)
+	velocity = velocity.move_toward(brain.wish * hold_back, QUICK * (1.0 if air <= 0.0 else 0.25) * delta)
 	var throws: bool = arms.throwing >= 0.0 or arms.slashing >= 0.0
 	sink = move_toward(sink, maxf(brain.crouch_by(), 0.07 if throws else 0.0), delta * 1.9)
 	# Whoever throws steps into it: the left foot goes ahead, the weight first back and then over it.
@@ -166,7 +179,14 @@ func _go(delta: float) -> void:
 	var want: float = brain.facing() - _stood
 	var swing: float = angle_difference(rotation.y, want) * (1.0 - exp(-delta * (11.0 if arms.aim > 0.3 else 8.0)))
 	rotation.y += clampf(swing, -TURNS * delta, TURNS * delta) if arms.aim <= 0.3 else swing   # nobody spins round on the spot
-	stride((position - before).limit_length(velocity.length() * delta * 1.6), delta)
+	stride((position - before).limit_length(velocity.length() * delta * 1.6) * (1.0 if air <= 0.0 else 0.15), delta)
+	position.y += air
+	if air > 0.0 and not _owed:
+		# The legs come up under the body.
+		var k: float = smoothstep(0.0, 0.35, air)
+		for s: Array in [["_l", 0.10], ["_r", -0.10]]:
+			aim_bone("thigh" + s[0], "calf" + s[0], Vector3(s[1], -0.72, 0.68 if s[0] == "_l" else 0.45), k)
+			aim_bone("calf" + s[0], "foot" + s[0], Vector3(0.0, -0.80, -0.60), k)
 
 func eye_height() -> float:
 	return 1.62 - sink
@@ -210,7 +230,7 @@ func sees_person(who: PracticeTarget) -> bool:
 		return false
 	var eyes: Vector3 = global_position + Vector3.UP * 1.62
 	var to: Vector3 = who.global_position + Vector3.UP * 1.3 - eyes
-	if to.length() > 50.0 or Vector3(to.x, 0, to.z).normalized().dot(global_basis.z) < 0.57:
+	if to.length() > brain.squad.EYES or Vector3(to.x, 0, to.z).normalized().dot(global_basis.z) < brain.squad.ANGLE:
 		return false
 	return get_world_3d().direct_space_state.intersect_ray(Ray.make(eyes, eyes + to)).is_empty()
 
@@ -384,6 +404,8 @@ func lose_helmet(dir: Vector3) -> void:
 	_throw_off(helmet, dir * randf_range(1.2, 2.2) + Vector3(randf_range(-0.7, 0.7), randf_range(2.2, 3.2), randf_range(-0.7, 0.7)), "helmet")
 
 func _stand_up() -> void:
+	air = 0.0
+	_rise = 0.0
 	down = -1.0
 	health = 100.0
 	body.transform = Transform3D.IDENTITY

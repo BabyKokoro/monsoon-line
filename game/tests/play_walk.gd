@@ -181,7 +181,7 @@ func _windows() -> void:
 	var foe: PracticeTarget = scene.targets[0]
 	for t: PracticeTarget in scene.targets:
 		t.frozen = true
-		t.position = Vector3(0, 60.0 + t.number * 4.0, 0)
+		t.position = Vector3(0, 400.0 + t.number * 4.0, 0)
 	if foe.down >= 0.0:
 		foe._stand_up()
 	# From the loft through a window of the warehouse to someone in the yard.
@@ -275,7 +275,7 @@ func _solid_world() -> void:
 	scene.away = -1.0
 	for t: PracticeTarget in scene.targets:
 		t.frozen = true
-		t.position = Vector3(0, 60.0 + t.number * 4.0, 0)
+		t.position = Vector3(0, 400.0 + t.number * 4.0, 0)
 	# A place on a seam of the pier where the floor itself held the feet, found on 30 December 2026.
 	p.want_crouch = true
 	p.global_position = Vector3(5.2, 0.05, 20.8)

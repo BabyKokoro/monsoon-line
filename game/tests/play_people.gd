@@ -104,7 +104,7 @@ func _friends_and_blasts() -> void:
 		t.stunned = 0.0
 		if t.down >= 0.0:
 			t._stand_up()
-		t.position = Vector3(0, 60.0 + t.number * 4.0, 0)
+		t.position = Vector3(0, 400.0 + t.number * 4.0, 0)
 	_open_line(foe, 12.0)
 	friend.position = foe.position + Vector3(-2.0, 0, 0)
 	friend.health = 100.0

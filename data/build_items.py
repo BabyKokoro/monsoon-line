@@ -118,8 +118,9 @@ POINTS=dict(finish=60,elimination=3,assist=1,win=40,rank_up_per_tier=200,skill_m
 MOVE=dict(run=4.8,walk=2.4,crouch=2.0,sideways=.90,aiming=.62,loud_from=3.25)
 # How good bots are. reaction: seconds until they know whom they see. control: share of the recoil they hold down. error: degrees the aim
 # wanders. turn: how quickly the aim follows. pause: seconds between bursts. throw: degrees a throw may miss by. Never their health or damage.
+# hunch: the chance to feel somebody right behind, once for each time he comes near.
 # wits: 0 to 1, how often they do the clever thing: stop to shoot, go round, rush whoever reloads, remember where somebody likes to be.
-BOTS=dict(easy=dict(reaction=.42,control=.25,error=2.3,turn=8.,pause=.62,throw=6.,wits=.05),normal=dict(reaction=.30,control=.50,error=1.55,turn=10.5,pause=.42,throw=3.5,wits=.35),hard=dict(reaction=.22,control=.75,error=.95,turn=13.,pause=.28,throw=1.8,wits=.7),expert=dict(reaction=.18,control=.86,error=.74,turn=14.5,pause=.22,throw=1.2,wits=.86),legend=dict(reaction=.155,control=.94,error=.56,turn=16.,pause=.17,throw=.7,wits=1.))
+BOTS=dict(easy=dict(reaction=.42,control=.25,error=2.3,turn=8.,pause=.62,throw=6.,wits=.05,hunch=.05),normal=dict(reaction=.30,control=.50,error=1.55,turn=10.5,pause=.42,throw=3.5,wits=.35,hunch=.08),hard=dict(reaction=.22,control=.75,error=.95,turn=13.,pause=.28,throw=1.8,wits=.7,hunch=.12),expert=dict(reaction=.18,control=.86,error=.74,turn=14.5,pause=.22,throw=1.2,wits=.86,hunch=.16),legend=dict(reaction=.155,control=.94,error=.56,turn=16.,pause=.17,throw=.7,wits=1.,hunch=.20))
 # What kinds of people bots are. near: metres they like to fight at. care: how soon they look for cover. patience: how long they wait for someone.
 # throws: how gladly they throw. quiet: how often they walk softly.
 # likes: the gun they would rather have, and pick up when nobody is near.
@@ -127,7 +128,8 @@ TEMPERS=dict(rusher=dict(near=6,care=.25,patience=.2,throws=.35,quiet=.1,likes='
   marksman=dict(near=26,care=.7,patience=1.,throws=.15,quiet=.45,likes='heron'))
 # respawn: seconds between going down and the next life. safe: seconds after it in which nobody can be hurt, also when they shoot.
 # throw, lob: metres per second of a throw with the left and with the right button, for player and bots alike.
-RULES=dict(respawn=5.,safe=1.5,throw=16.,lob=7.)
+# How far everybody is noticed, the player and bots alike. Metres; a wall in between leaves hear_walled of it. view_width: degrees, as wide as a 16:9 screen shows.
+RULES=dict(respawn=5.,safe=1.5,throw=16.,lob=7.,hear_run=25.,hear_quiet=3.5,hear_reload=14.,hear_hands=12.,hear_shot=200.,hear_walled=.6,view_width=92.,view_reach=130.)
 HAND_SPEED={'Knife':1.06,'Hatchet':1.03,'Grenade':1.02,'Smoke':1.02,'Decoy':1.02,'Flashbang':1.02,'Incendiary':1.02,'Mission charge':.95}
 for w in weapons: w.setdefault('move_speed',HAND_SPEED.get(w['class'],1.))
 data=dict(version='0.2',currency='Points',health=100,move=MOVE,bots=BOTS,tempers=TEMPERS,rules=RULES,helmet=dict(damage_share=.5),points=POINTS,shop_rank_by_tier=RANK,weapons=weapons,gear=gear)

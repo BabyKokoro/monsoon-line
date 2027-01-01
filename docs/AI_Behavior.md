@@ -13,7 +13,18 @@ Status: versi 0.4. Bagian 2, 3, 4a (semua benda lempar), 4b, dan 5 sudah berjala
 
 Batas yang diketahui: bot belum memasang, membawa, atau mengambil C4 (rencananya di [Bomb_Mission.md](Bomb_Mission.md) bagian 6), dan belum menembak ke dalam smoke dengan menebak.
 
-Jarak dengar: tembakan 45 m, langkah berlari 15 m, langkah pelan 3,5 m, isi ulang bot 9 m, isi ulang pemain 11 m, ledakan 30 m. Yang terdengar hanya lokasi perkiraan.
+Jarak dengar, sama untuk pemain dan bot (`RULES` di `data/build_items.py`):
+
+| Suara | Terdengar sampai |
+|---|---|
+| Tembakan | Seluruh map |
+| Langkah berlari | 25 m |
+| Isi ulang | 14 m |
+| Ganti senjata, mencabut pin granat | 12 m |
+| Langkah pelan (Shift atau jongkok) | 3,5 m, dan sering terlewat |
+| Ledakan | 30 m |
+
+Dinding di antaranya memotong jarak itu menjadi 60%, kecuali untuk tembakan dan ledakan. Yang terdengar hanya lokasi perkiraan.
 
 Jenis kelima selain empat kepribadian di bagian 4 adalah penembak runduk: sabar, hati-hati, dan paling suka sniper.
 
@@ -36,10 +47,11 @@ Keahlian naik bersama pangkat, tetapi tidak ada bot yang bodoh:
 
 | Indra | Aturan |
 |---|---|
-| Mata | Sudut 110 derajat, garis pandang ke kepala dan dada. Musuh di tepi pandangan lebih lambat disadari |
+| Mata | Sudut 92 derajat, selebar layar 16:9, sejauh map, dengan garis pandang ke kepala dan dada. Musuh di tepi pandangan, di tempat jauh, atau di bawah atap tanpa lampu lebih lambat disadari |
+| Insting | Orang yang berdiri tepat di belakang tanpa suara (1,7 m) hanya terasa dengan peluang 5, 8, 12, 16, atau 20% menurut pangkat, dilempar sekali setiap kali ia mendekat. Hasilnya hanya curiga dan menoleh |
 | Mata, kilat laras | Kilat yang masuk ke sudut pandang dan tidak terhalang memberi tahu arah penembak, juga jika orangnya sendiri belum dikenali |
 | Telinga | Mendengar tembakan, langkah, dan isi ulang. Hanya memperoleh lokasi perkiraan |
-| Laporan rekan | Datang setelah jeda 0,3 sampai 0,8 detik |
+| Laporan rekan | Datang setelah jeda 0,3 sampai 0,8 detik. Musuh yang dilihat pemain diberitahukan ke rekan bot dengan cara yang sama |
 
 Smoke menutup mata, juga mata rekan. Orang di dalam atau di balik smoke tidak terlihat. Bot tetap boleh menembak ke dalam smoke dengan menebak dari lokasi terakhir, suara, atau arah tembakan yang datang, dengan sebaran lebar dan peluru terbatas. Flashbang mematikan mata sementara. Bot tidak pernah membaca posisi pemain langsung dari data game.
 
@@ -63,12 +75,21 @@ Beberapa kali per detik bot menilai pilihan: menyerang, berlindung, memutar, men
 - Bot menembak sambil melangkah: menyamping, mendekat, atau mundur. Satu langkah menyambung ke langkah berikutnya, panjangnya tidak sama, dan arahnya tidak selalu berganti. Yang berhenti hanya sniper dan orang yang menembak pendek dari jauh.
 - Makin tinggi kecerdikannya, makin jarang bot berhenti untuk berpikir: mudah sekitar separuh langkah, legend 1 dari 20.
 - Peek & shot: bila ada tempat satu langkah di samping yang tidak terlihat musuh, bot bekerja dari sana. Ia keluar, menembak, masuk lagi, dan mengisi peluru di dalam. Tempat keluarnya selalu sedikit berbeda. Bot yang cerdik kadang hanya memperlihatkan bahu untuk memancing tembakan.
-- Quick shot: Expert dan Legend yang memakai Remington 700 atau 870 berganti ke pistol lalu kembali, sehingga tembakan berikutnya datang setelah 0,60 detik. Itu secepat yang bisa dilakukan pemain, tidak pernah lebih cepat.
+- Quick shot: bot berganti ke pistol lalu kembali, sehingga tembakan berikutnya datang setelah 0,60 detik. Itu secepat yang bisa dilakukan pemain, tidak pernah lebih cepat. Dengan Remington 870 dilakukan mulai Normal (20% tembakan, Hard 57%, Expert 77%, Legend 97%). Dengan Remington 700 hanya mulai Hard (9%, Expert 59%, Legend 96%).
+- Tembakan sambil melompat: bot shotgun yang sedang menyerbu kadang melompat di 5 m terakhir, makin sering makin tinggi pangkatnya. Tinggi, lama, dan sebaran tembakannya sama dengan pemain.
+- Trade kill: saat rekan tumbang dalam 15 m, dua rekan terdekat langsung mengejar penembaknya. Peluangnya 24% untuk Easy sampai 95% untuk Legend.
+- Crossfire: bila rekan sudah berhadapan dengan musuh di satu tempat, bot memilih jalan yang mendatanginya dari sisi lain.
+- Mendekat diam-diam: karena langkah lari terdengar 25 m, bot yang cerdik sering berjalan tanpa suara di 24 m terakhir.
 - Rekan yang berada dalam 4 m saling menjauh. Kalau ada yang sudah maju ke satu tempat, yang lain memutar atau menunggu sebentar.
 - Map dibagi menjadi empat wilayah: gudang, halaman, dermaga, dan loteng. Setiap bot memegang satu wilayah selama 18 sampai 34 detik, dan lebih suka wilayah yang belum dijaga rekan. Semua jenis senjata bisa naik ke loteng.
 - Tujuan tidak pernah lebih penting daripada musuh di dekatnya. Suara, laporan, atau gerakan dalam jarak sekitar 16 sampai 24 m (bergantung kesabarannya) membuat bot berhenti dan mengurusnya dulu. Kabar dari jauh diserahkan kepada rekan yang lebih dekat.
-- Sambil berjalan, mata melihat ke depan, ke satu sisi, lalu ke depan lagi, dan setiap pandangan ditahan sejenak. Bot hanya melihat ke arah yang ada lantainya, tidak ke laut, dan tidak menoleh ke belakang untuk suara yang sudah lama. Orang yang bergerak di samping, dalam 15 m, tertangkap sudut mata: bot tahu di mana kira-kira, belum tahu siapa.
-- Mengisi peluru: bot yang terlihat dari banyak arah pergi dulu ke balik benda, lalu mengisi di sana. Tanpa tempat berlindung ia mengisi sambil terus bergerak, dengan muka ke arah musuh.
+- Sambil berjalan, mata melihat ke depan, ke satu sisi, lalu ke depan lagi, dan setiap pandangan ditahan sejenak. Bot hanya melihat ke arah yang ada lantainya, tidak ke laut, dan tidak menoleh ke belakang untuk suara yang sudah lama. Orang yang berlari di sampingnya ia ketahui dari langkahnya.
+- Mengisi peluru: bot yang terlihat dari banyak arah pergi dulu ke sudut atau dinding yang hanya punya sedikit jalan masuk, tidak terlihat oleh semua musuh yang ia ketahui, dan tidak melewati mereka. Di sana ia membelakangi dinding dan menghadap jalan masuknya. Tanpa tempat seperti itu ia mengisi sambil terus bergerak, dengan muka ke arah musuh.
+- Yang menunggu di balik dinding tidak menatap dinding itu. Ia melihat ke jalan terbuka tempat musuh akan muncul.
+- Yang baru tertangkap mata ditatap terus sampai bot tahu siapa itu, juga sambil berjalan.
+- Satu rencana pada satu waktu: tujuan lain harus jelas lebih baik (setara 14 m lebih dekat) sebelum bot meninggalkan yang sedang ia kerjakan.
+- Jalan terlindung: bot yang cerdik memilih jalan yang jarang terlihat bila tidak lebih dari 35% lebih panjang, dan melihat ke dua sisi sebelum melangkah ke tempat terbuka.
+- Bot shotgun yang ditembaki dari jauh mundur satu langkah ke balik benda dan mendekat dari sana, bila bendanya dalam 3,5 m.
 - Di jalurnya bot terus maju dan berbalik di ujungnya. Badan berputar paling cepat 6,5 radian per detik saat senjatanya turun.
 - Di tanjakan loteng, senjata diangkat dan langkah dipelankan.
 

@@ -21,7 +21,7 @@ func shot(id: String) -> void:
 	scene.sounds.own("shot_" + id, SoundBank.SHOT[id], 0.02)
 	flash_at = scene.weapons.muzzle_place()
 	flash_power = 9.0 if id in ["bulkhead", "heron"] else 6.0
-	scene.squad.noise(scene.camera.global_position, 45.0, scene.me, scene.weapons.team, "shot")
+	scene.squad.noise(scene.camera.global_position, Items.rule("hear_shot"), scene.me, scene.weapons.team, "shot")
 	scene.squad.fire_seen(flash_at, scene.me, scene.weapons.team)
 	scene.map.set_flash(flash_at, flash_power)
 	flash_left = FLASH_TIME
