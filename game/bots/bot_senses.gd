@@ -11,17 +11,22 @@ var _felt: Dictionary = {}       # who has come close behind him, and whether he
 
 ## murk: more than 1 where there is little light.
 func saw(n: int, chest: bool, far: float, ahead: float, murk: float = 1.0) -> void:
-	var m: Dictionary = known.get_or_add(n, {"at": Vector3.INF, "sure": 0.0, "since": -1.0, "needs": 0.0, "visible": false, "chest": true, "last": -99.0, "told": -99.0})
+	var m: Dictionary = known.get_or_add(n, {"at": Vector3.INF, "sure": 0.0, "since": -1.0, "needs": 0.0, "pure": 0.0, "visible": false, "chest": true, "last": -99.0, "told": -99.0})
 	m["chest"] = chest
 	if m["since"] < 0.0:
 		m["since"] = _clock
 		# At the edge of the eye, or far away, it takes longer to be sure. Whoever was expected there is known sooner.
-		var needs: float = float(skill()["reaction"]) * rng.randf_range(0.88, 1.18) * (1.0 + 0.8 * (1.0 - smoothstep(0.6, 0.95, ahead)) + far / 90.0) * murk
-		if (m["sure"] > 0.3 and m["at"].distance_to(squad.feet(n)) < 6.0) or (ahead > 0.9 and _expects(squad.feet(n))):
+		var needs: float = float(skill()["reaction"]) * rng.randf_range(0.88, 1.18) * murk
+		if m["sure"] > 0.3 and m["at"].distance_to(squad.feet(n)) < 6.0:
 			needs *= 0.6
+		elif ahead > 0.9 and _expects(squad.feet(n)):
+			needs *= lerpf(0.9, 0.6, smoothstep(0.0, 0.6, wits()))   # a beginner is hardly ever ready
 		if _is("Sniper") and body.arms.scope > 0.9:
 			needs *= 0.6 if ahead > 0.985 else (1.5 if ahead < 0.9 else 1.0)   # the scope shows little, but that at once
-		m["needs"] = needs
+		m["pure"] = needs
+		m["needs"] = 9.0
+	if not m["visible"]:   # and once he looks straight at him the edge of the eye no longer counts
+		m["needs"] = minf(float(m["needs"]), float(m["pure"]) * (1.0 + 0.8 * (1.0 - smoothstep(0.6, 0.95, ahead)) + far / 90.0))
 	if not m["visible"] and _clock - float(m["since"]) >= float(m["needs"]):
 		m["visible"] = true
 	if not m["visible"]:
@@ -96,7 +101,7 @@ func saw_fire(at: Vector3) -> void:
 func told(n: int, at: Vector3) -> void:
 	if sees(n):
 		return
-	var m: Dictionary = known.get_or_add(n, {"at": at, "sure": 0.0, "since": -1.0, "needs": 0.0, "visible": false, "chest": true, "last": -99.0, "told": -99.0})
+	var m: Dictionary = known.get_or_add(n, {"at": at, "sure": 0.0, "since": -1.0, "needs": 0.0, "pure": 0.0, "visible": false, "chest": true, "last": -99.0, "told": -99.0})
 	if m["sure"] < 0.9:
 		m["at"] = at
 		m["sure"] = 0.7

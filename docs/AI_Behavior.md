@@ -221,7 +221,8 @@ Bot tidak berdiri diam. Urutannya:
 ## 5. Menembak seperti manusia
 
 - Waktu reaksi awal: mudah 420 ms, normal 300 ms, sulit 220 ms, expert 180 ms, legend 155 ms, dengan variasi.
-- Musuh yang memang diduga ada di sana dikenali 40% lebih cepat, hanya bila bot sedang melihat ke arah itu.
+- Musuh yang memang diduga ada di sana dikenali lebih cepat, hanya bila bot sedang melihat ke arah itu: 40% mulai Normal, sekitar 5% untuk Easy.
+- Orang di tepi pandangan dikenali lebih lambat, dan begitu bot menatapnya lurus keterlambatan itu hilang.
 - Di atas 11 m, rifle dan SMG mengangkat pembidik dulu sebelum tembakan pertama, kecuali sedang ditembaki.
 - Bidikan bergerak ke sasaran, melewatinya sedikit, lalu dikoreksi.
 - Bot memakai model recoil yang sama. Kontrol recoil: mudah 0,25, normal 0,50, sulit 0,75, expert 0,86, legend 0,94.

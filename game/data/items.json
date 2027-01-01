@@ -14,7 +14,7 @@
   "easy": {
    "reaction": 0.42,
    "control": 0.25,
-   "error": 2.1,
+   "error": 2.3,
    "turn": 8.0,
    "pause": 0.62,
    "throw": 6.0,

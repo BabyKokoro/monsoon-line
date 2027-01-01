@@ -148,7 +148,9 @@ func _look(b: Bot, n: int) -> void:
 	var far: float = to.length()
 	var ahead: float = Vector3(to.x, 0, to.z).normalized().dot(b.gaze_way())
 	# A blinded eye first gets back what is close.
-	if far > (EYES if b.blind <= 0.0 else 7.0) or ahead < ANGLE:
+	# Chest to chest the other fills the view, also a little beside the eye that looks past him.
+	var close: bool = far < 1.5 and b.blind <= 0.0 and (feet(n) - b.body.global_position).normalized().dot(b.gaze_way()) > 0.3
+	if far > (EYES if b.blind <= 0.0 else 7.0) or (ahead < ANGLE and not close):
 		if far < BESIDE and b.blind <= 0.0 and not b.felt(n):
 			looks += 1
 			if scene.get_world_3d().direct_space_state.intersect_ray(Ray.make(eyes, head)).is_empty():

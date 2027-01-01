@@ -207,7 +207,7 @@ func _alone(who: Array) -> void:
 		g.queue_free()
 	scene.effects.clear()
 	squad._tales.clear()
-	squad.plays.forget()
+	squad.begin()   # nobody believes anything yet, and no grenade is in the air
 
 func _put(t: PracticeTarget, at: Vector3, towards: Vector3) -> void:
 	t.position = at
@@ -939,21 +939,22 @@ func _tactics() -> void:
 		scene.player.global_position = Vector3(0, -40, 0)
 		await physics_frame
 	check("the marksman picks a place and waits there with the scope up (after %.1f s)" % t, t < 25.0)
+	# Twelve of his places, not one picked by luck: from a few of them one corner is hard to see.
 	var hits: int = 0
-	var spots: Array = m.brain._post["spots"]
-	for i: int in 4:
+	for i: int in 12:
+		var p: Dictionary = squad.nav.posts[i * squad.nav.posts.size() / 12]
 		_alone([m])
 		m.frozen = false
-		m.brain._post = {"at": m.brain._post["at"], "spots": spots, "kills": 99} if not m.brain._post.is_empty() else {"at": squad.nav.posts[0]["at"], "spots": squad.nav.posts[0]["spots"], "kills": 99}
-		_put(m, m.brain._post["at"], m.brain._post["spots"][0])
-		_player(m.brain._post["spots"][0])
+		m.brain._post = {"at": p["at"], "spots": p["spots"], "kills": 99}
+		_put(m, p["at"], p["spots"][0])
+		_player(p["spots"][0])
 		m.brain.fired = 0
 		t = 0.0
 		while t < 14.0 and m.brain.fired == 0 and scene.away < 0.0:
 			t += 1.0 / 60.0
 			await physics_frame
 		hits += 1 if m.brain.fired > 0 else 0
-	check("and shoots at whoever steps out where he watches (%d of 4)" % hits, hits >= 3)
+	check("and shoots at whoever steps out where he watches (%d of 12 places)" % hits, hits >= 10)
 	# The shotgun comes close before it speaks, and then one shell is enough most of the time.
 	var b: PracticeTarget = scene.targets[3]
 	var first: Array[float] = []
@@ -1089,6 +1090,7 @@ func _tactics() -> void:
 		_alone([a])
 		scene.away = 0.1   # held in the open: whoever can run is behind something before it goes off
 		_put(a, spot + Vector3(2, 0, 0), spot + Vector3(9, 0, 0))
+		_looks_at(a, spot + Vector3(8, 0, 0))
 		scene.blasts.let_fly("whiteout", spot + Vector3(8, 1.0, 0), Vector3.ZERO, spot + Vector3(8, 1.0, 0), scene.me, "reef")
 		var off: float = 0.0
 		for f: int in 180:

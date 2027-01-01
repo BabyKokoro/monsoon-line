@@ -230,7 +230,7 @@ func _together() -> void:
 	var in_: int = 0
 	var went: int = 0
 	var gaps: Array[float] = []
-	while called < 20 and tries < 2500:
+	while (called < 20 or int(kinds.get("from two sides", 0)) < 3) and tries < 6000:
 		tries += 1
 		var place: int = squad.rng.randi() % g.size()
 		var near: Array[int] = []
