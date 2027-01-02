@@ -6,6 +6,7 @@ extends RefCounted
 
 const SMOKE: String = "fogbank"
 const FLASH: String = "whiteout"
+const EYES_BACK: float = 0.4      # seconds: a flash also dazzles the one behind whom it goes off, a little. They go in when they see again
 const BOMB: String = "squall"
 const LEAVES: float = BotArms.RELEASE     # seconds from the decision until the grenade is out of the hand
 
@@ -90,7 +91,7 @@ func call_out(by: Bot, place: Vector3) -> bool:
 		"smoke and flash":
 			parts[smoke] = [SMOKE, to[smoke], 0.0]
 			parts[flash] = [FLASH, to[flash], 1.5]
-			go = 1.5 + LEAVES + fuse
+			go = 1.5 + LEAVES + fuse + EYES_BACK
 		"from two sides":
 			for b: Bot in bombs.slice(0, 3):
 				parts[b] = [BOMB, drop[b] + ((b.body.global_position - place) * Vector3(1, 0, 1)).normalized() * 0.8, 0.0]   # each on his own side
@@ -105,7 +106,7 @@ func call_out(by: Bot, place: Vector3) -> bool:
 				go = 1.1 * i + LEAVES + boom
 		"flash and in":
 			parts[flash] = [FLASH, to[flash], 0.0]
-			go = LEAVES + fuse
+			go = LEAVES + fuse + EYES_BACK
 	for b: Bot in all:
 		var part: Array = parts.get(b, ["", place, 0.0])
 		b.order = {"what": part[0], "at": part[1], "when": squad.clock + float(part[2]), "go": squad.clock + go + 0.05, "place": place, "play": _count, "kind": what}

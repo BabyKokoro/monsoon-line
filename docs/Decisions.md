@@ -252,3 +252,12 @@
 | 248 | Kecerdikan, ketelitian bidikan, dan kecepatan memutar bidikan dinaikkan di setiap tingkat. Waktu reaksi dan kontrol recoil tetap | Aturan pemilik proyek (233) tetap berlaku, dan bot perlu lebih menantang |
 | 249 | Musuh yang memang diduga ada di sana dikenali 40% lebih cepat (Easy sekitar 15%), hanya bila bot sedang melihat ke arah itu | Orang yang siap lebih cepat daripada orang yang terkejut |
 | 250 | Rifle dan SMG mengangkat pembidik lebih dulu untuk tembakan pertama di atas 11 m, kecuali sedang ditembaki | Tanpa ini Legend menembak 0,05 detik setelah mengenali musuh |
+| 251 | Pandangan bot menyempit saat membidik, sama dengan layar player: 92, 71, dan 23 derajat | Ditetapkan pemilik proyek setelah uji main PR 34 |
+| 252 | Smoke menutup menurut kepulan yang digambar. Seseorang terlihat bila lebih dari 15% tubuhnya tampak. Aturan itu sama untuk bot, rekan, nama di crosshair, dan tanda rekan | Ditetapkan pemilik proyek. Aturan lama memakai bola, jadi bot buta saat player masih melihat 20 sampai 31% |
+| 253 | Musuh yang tampak sebagian di smoke tetap ditembak, lebih lambat dan kurang tepat. Ke dalam smoke bot menembak pendek hanya di tempat tanda yang umurnya paling lama 2,5 detik | Ditetapkan pemilik proyek. Batas waktunya pilihan AI pembuat kode |
+| 254 | Flash memakai satu rumus untuk player dan bot (`Blasts.dazzle`) | Ditetapkan pemilik proyek. Dulu bot hanya buta dalam 9 m, tetapi lebih lama |
+| 255 | Setelah memakai flash bersama, bot masuk 0,4 detik lebih lambat | Flash sekarang juga menyilaukan pelemparnya sebentar |
+| 256 | Falling damage: sampai 4,5 m 0, 5 m 13, 6 m 37, 7 m 60, 8 m 81, mulai 9 m 100, sama untuk player dan bot | Disetujui pemilik proyek, dikerjakan di PR 37 |
+| 257 | Atap 39 dan 31 diberi pijakan. Atap 30 dan 32 tidak diberi pijakan dari tanah, tetapi boleh dicapai dengan melompat dari 31 | Ditetapkan pemilik proyek, dikerjakan di PR 37 |
+| 258 | Urutan PR diubah: 35 mata bot, 36 granat dan cara bertarung, 37 naik dan terjun, 38 tampilan dan suara, 39 pistol dan tangan, 40 Team Deathmatch | Disetujui pemilik proyek |
+| 259 | Tes memakai nasib yang ditetapkan di awal, jadi hasilnya sama setiap kali di komputer yang sama. `LUCK=angka` mencoba pertandingan lain | Beberapa tes gagal di CI hanya karena kebetulan |

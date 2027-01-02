@@ -163,21 +163,90 @@ func smoke_cloud(at: Vector3, radius: float, seconds: float) -> void:
 			way = (hit["position"] as Vector3) + (hit["normal"] as Vector3) * 0.35 - at
 		(c["spots"] as Array).append([way, randf() * TAU, randf_range(-0.18, 0.18), randf_range(0.85, 1.2)])
 
-## How much smoke is between two points, 0 to 1. The screen uses it, and bots will too.
+## How much of what is at the second point the smoke hides from the first, 0 to 1. It counts the very puffs that are drawn, so that the rule
+## is what the picture shows, for the player and for bots.
+const VEIL: float = 0.93         # the grey before the eye of somebody in the middle of it, as the screen draws it
+const HIDES: float = 0.85        # more than this, and nothing of a person can be made out
+const DENSE: PackedFloat32Array = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.83, 0.35, 0.05, 0.0]   # of one puff, from its middle to its rim: shaders/smoke.gdshader
+func _hangs(c: Dictionary) -> bool:
+	return c["age"] >= 0.1 and c["age"] <= float(c["seconds"]) + 0.5 and c.has("puffs")
+
 func smoke_between(from: Vector3, to: Vector3) -> float:
+	var clear: float = 1.0
+	var way: Vector3 = to - from
+	var far: float = way.length()
+	if far < 0.01:
+		return 0.0
+	way /= far
+	for c: Dictionary in _clouds:
+		if not _hangs(c):
+			continue
+		var middle: Vector3 = (c["at"] as Vector3) + Vector3.UP
+		if Geometry3D.get_closest_point_to_segment(middle, from, to).distance_to(middle) > float(c["radius"]) + 2.0:
+			continue
+		var strong: float = c["strong"]
+		var puffs: PackedVector3Array = c["puffs"]
+		var sizes: PackedFloat32Array = c["sizes"]
+		for i: int in puffs.size():
+			var puff: Vector3 = puffs[i] - from
+			var along: float = puff.dot(way)
+			if along < 0.0 or along > far + 0.3:
+				continue       # behind the eye, or behind the one who is looked at
+			var off: float = puff.length_squared() - along * along
+			var size: float = sizes[i]
+			if off >= size * size * 0.25:
+				continue
+			off = sqrt(maxf(off, 0.0)) / size * 20.0
+			var k: int = int(off)
+			clear *= 1.0 - lerpf(DENSE[k], DENSE[k + 1], off - k) * strong * smoothstep(0.35, 1.7, puff.length()) * (1.0 - smoothstep(far - 0.3, far + 0.3, along))
+		if clear < 0.01:
+			return 1.0
+	return 1.0 - clear * (1.0 - VEIL * smoke_round(from))
+
+## The same, asked for a whole person: how much of him can still be seen, 0 to 1. feet and head: where he is.
+func clear_of(from: Vector3, feet: Vector3, head: Vector3) -> float:
+	var any: bool = false
+	for c: Dictionary in _clouds:
+		if _hangs(c):
+			var middle: Vector3 = (c["at"] as Vector3) + Vector3.UP
+			any = any or Geometry3D.get_closest_point_to_segment(middle, from, head).distance_to(middle) < float(c["radius"]) + 2.0
+	if not any:
+		return 1.0
+	var beside: Vector3 = Vector3.UP.cross((head - from) * Vector3(1, 0, 1)).normalized() * 0.20
+	var chest: Vector3 = feet.lerp(head, 0.74)
+	var sum: float = 0.0
+	# A head that looks out is enough to be seen, so it counts more than its size.
+	for part: Array in [[head, 0.30], [chest + beside, 0.20], [chest - beside, 0.20], [feet.lerp(head, 0.45), 0.15], [feet.lerp(head, 0.20), 0.15]]:
+		var at: Vector3 = part[0]
+		sum += (1.0 - smoke_between(from, at + (from - at).limit_length(0.2))) * float(part[1])   # a body is thick: chest, arms and gun are nearer than its middle
+	return sum
+
+## Smoke right before the eye of somebody who stands in it: a grey veil over everything.
+func smoke_round(at: Vector3) -> float:
 	var total: float = 0.0
 	for c: Dictionary in _clouds:
 		if c["age"] < 0.6 or c["age"] > c["seconds"]:
 			continue
 		var centre: Vector3 = (c["at"] as Vector3) + Vector3.UP * 0.9
-		var near: Vector3 = Geometry3D.get_closest_point_to_segment(centre, from, to)
 		var full: float = smoothstep(0.6, 2.0, c["age"]) * (1.0 - smoothstep(c["seconds"] - 2.5, c["seconds"], c["age"]))
-		total = maxf(total, full * (1.0 - smoothstep(c["radius"] * 0.55, c["radius"] * 0.95, near.distance_to(centre))))
+		total = maxf(total, full * (1.0 - smoothstep(c["radius"] * 0.55, c["radius"] * 0.95, at.distance_to(centre))))
 	return total
 
 func _light_up(at: Vector3, power: float) -> void:
 	_glow_at = at
 	_glow = power
+
+func _grown(c: Dictionary) -> float:
+	return 1.0 - exp(-c["age"] * 1.7)
+
+func _fades(c: Dictionary) -> float:
+	return 1.0 - smoothstep(c["seconds"] - 3.0, c["seconds"] + 0.5, c["age"])
+
+func _puff_at(c: Dictionary, i: int, grow: float) -> Vector3:
+	return (c["at"] as Vector3) + (c["spots"][i][0] as Vector3) * grow + Vector3(sin(c["age"] * 0.3 + i), 0.4 * sin(c["age"] * 0.23 + i * 2.0), cos(c["age"] * 0.27 + i)) * 0.18
+
+func _puff_size(c: Dictionary, i: int, grow: float, fade: float) -> float:
+	return lerpf(0.4, 3.3, grow) * c["spots"][i][3] * (1.0 + 0.25 * (1.0 - fade))
 
 func _process_clouds(delta: float) -> void:
 	if _glow > 0.0:
@@ -190,13 +259,20 @@ func _process_clouds(delta: float) -> void:
 			continue
 		c["age"] += delta
 		var mm: MultiMesh = c["mesh"]
-		var grow: float = 1.0 - exp(-c["age"] * 1.7)
-		var fade: float = 1.0 - smoothstep(c["seconds"] - 3.0, c["seconds"] + 0.5, c["age"])
+		var grow: float = _grown(c)
+		var fade: float = _fades(c)
+		c["strong"] = 0.92 * fade * minf(1.0, c["age"] * 3.0)
+		var puffs: PackedVector3Array = []
+		var sizes: PackedFloat32Array = []
 		for i: int in PUFFS:
 			var s: Array = c["spots"][i]
-			var at: Vector3 = (c["at"] as Vector3) + (s[0] as Vector3) * grow + Vector3(sin(c["age"] * 0.3 + i), 0.4 * sin(c["age"] * 0.23 + i * 2.0), cos(c["age"] * 0.27 + i)) * 0.18
-			mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * lerpf(0.4, 3.3, grow) * s[3] * (1.0 + 0.25 * (1.0 - fade))), at))
-			mm.set_instance_custom_data(i, Color(s[1] + s[2] * c["age"], 0.92 * fade * minf(1.0, c["age"] * 3.0), fposmod(i * 0.37, 1.0), 0))
+			var at: Vector3 = _puff_at(c, i, grow)
+			puffs.append(at)
+			sizes.append(_puff_size(c, i, grow, fade))
+			mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * sizes[i]), at))
+			mm.set_instance_custom_data(i, Color(s[1] + s[2] * c["age"], c["strong"], fposmod(i * 0.37, 1.0), 0))
+		c["puffs"] = puffs       # what is drawn now: the rule of who sees whom goes by it, see smoke_between()
+		c["sizes"] = sizes
 		if c["age"] > c["seconds"] + 0.5:
 			c["age"] = -1.0
 			for i: int in PUFFS:

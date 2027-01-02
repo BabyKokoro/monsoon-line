@@ -278,7 +278,7 @@ func sees_person(who: PracticeTarget) -> bool:
 		return false
 	var eyes: Vector3 = global_position + Vector3.UP * 1.62
 	var to: Vector3 = who.global_position + Vector3.UP * 1.3 - eyes
-	if to.length() > brain.squad.EYES or Vector3(to.x, 0, to.z).normalized().dot(front()) < brain.squad.ANGLE:
+	if to.length() > brain.squad.EYES or Vector3(to.x, 0, to.z).normalized().dot(front()) < brain.view_edge():
 		return false
 	return get_world_3d().direct_space_state.intersect_ray(Ray.make(eyes, eyes + to)).is_empty()
 

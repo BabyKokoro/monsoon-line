@@ -33,11 +33,18 @@ func facing() -> float:
 	if body.arms.aim > 0.05 or body.arms.want_aim or doing == Doing.THROW or (not has_gun() and sees(_target)):
 		return yaw
 	if _look_off > 0.0:
-		return atan2(body.global_position.x - _look_off_from.x, body.global_position.z - _look_off_from.z)
+		return _off_the_flash()
 	if wish.length() > 0.3:
 		return atan2(wish.x, wish.z)
 	# His back to the wall and his face to where somebody would come from.
 	return _guard_way if _clock < _guard_until and _guard_way != INF else heading()
+
+## As far away from a flash as it takes, on the side to which he looks already, and no further.
+const AWAY: float = 2.1          # radians: from there on it does him the least harm, see Blasts.dazzle()
+func _off_the_flash() -> float:
+	var there: float = atan2(_look_off_from.x - body.global_position.x, _look_off_from.z - body.global_position.z)
+	var off: float = angle_difference(there, yaw)
+	return yaw if absf(off) > AWAY else there + (AWAY + 0.1) * (1.0 if off >= 0.0 else -1.0)
 
 var _face: Vector3 = Vector3.INF  # the place at which he expects somebody to appear, at the height of a head
 var _face_until: float = -9.0
@@ -65,40 +72,54 @@ func _look_for_them() -> void:
 	var best: float = 0.10 if moves else 0.02
 	var found: Vector3 = Vector3.INF
 	var place: int = -1
-	var marks: Array[Array] = []
+	var several: int = 1             # ways out that he may take; below 0: this is not the nearest of them
+	var marks: Array[Array] = []     # [place, worth, where exactly, how old the sign is]
 	var fresh: bool = _spot.is_finite() and _clock - _news_at < 3.0 and _sure_there() > 0.4   # somebody is there: his eyes stay on it
 	if _spot.is_finite():
-		marks.append([ground.of(_spot), 0.5 + 0.9 * _sure_there() + (1.8 if fresh and _far_to(_spot) < 16.0 else 0.0), _spot])   # a fresh sign close by comes before every guess
+		marks.append([ground.of(_spot), 0.5 + 0.9 * _sure_there() + (1.8 if fresh and _far_to(_spot) < 16.0 else 0.0), _spot, _age_of(_spot)])   # a fresh sign close by comes before every guess
 	if _clock - _pricked < 0.6 and _noise.is_finite():
-		marks.append([ground.of(_noise), 3.5, _noise])      # the newest noise draws the eyes first
+		marks.append([ground.of(_noise), 3.5, _noise, 0.0])      # the newest noise draws the eyes first
 	# What he has heard or been told of elsewhere: somebody near beside him is worth a look, also when he is after another one.
 	for r: Dictionary in rumours + known.values():
 		if r["sure"] > 0.35 and not r.get("visible", false) and (r["at"] as Vector3).is_finite() and (not _spot.is_finite() or (r["at"] as Vector3).distance_to(_spot) > 4.0):
-			marks.append([ground.of(r["at"]), 0.3 + 0.9 * float(r["sure"]), r["at"]])
+			marks.append([ground.of(r["at"]), 0.3 + 0.9 * float(r["sure"]), r["at"], _clock - maxf(float(r.get("when", -99.0)), float(r.get("last", -99.0)))])
 	for h: Array in g.hot.slice(0, BotGuess.SHOWN):
-		marks.append([h[0], h[1] * 2.0, ground.at[h[0]]])
+		marks.append([h[0], h[1] * 2.0, ground.at[h[0]], 99.0])
 	var tried: int = 0
 	for m: Array in marks:
 		var walk: float = ground.walk(m[0], here)
 		if walk > 48.0:
 			continue
-		var e: Array[int] = ground.edge(m[0], here)
-		var key: int = e[1] if e[1] >= 0 else int(m[0])
-		var worth: float = float(m[1]) / (1.0 + walk / 16.0) * rng.randf_range(0.75, 1.25)
-		if _clock - float(_faced.get(key, -99.0)) < 2.2 and not (fresh and m == marks[0]):
-			worth *= 0.3     # he has just looked there
-		var to: Vector3 = (ground.at[key] - body.global_position) * Vector3(1, 0, 1)
-		worth *= 1.0 - 0.45 * absf(angle_difference(yaw, atan2(to.x, to.z))) / PI   # rather beside it than behind him
-		if worth <= best or tried >= 4:
-			continue
-		if moves and to.normalized().dot(ahead) < -0.3 and not (_spot.is_finite() and m == marks[0]) and worth < 0.3:
-			continue         # nobody walks along with his face to his back for a mere guess
-		tried += 1
-		var at: Vector3 = _first_sight(e, m[2])
-		if at.is_finite():
-			best = worth
-			found = at
-			place = key
+		# He may come out on any side, and not only on the one that is nearest to me. Those he can have reached by now are looked at in turn.
+		var outs: Array[Array] = []
+		if float(m[3]) < 6.0:
+			outs = ground.exits(m[0], here, 12.0)
+		if outs.is_empty():
+			var e: Array[int] = ground.edge(m[0], here)
+			outs = [[e[0], e[1], 0.0]]
+		for e: Array in outs:
+			var key: int = e[1] if e[1] >= 0 else int(m[0])
+			var worth: float = float(m[1]) / (1.0 + walk / 16.0) * rng.randf_range(0.75, 1.25)
+			worth *= lerpf(1.0, 0.25, smoothstep(2.0, 6.0, float(e[2]) - float(m[3]) * 4.5)) if outs.size() > 1 else 1.0   # so far he cannot be yet
+			var at_once: bool = float(m[3]) < 1.0 and _far_to(m[2]) < 8.0   # steps right beside him
+			if _clock - float(_faced.get(key, -99.0)) < 2.2 and not (fresh and m == marks[0] and outs.size() < 2) and not (at_once and outs.size() < 2):
+				worth *= 0.3 if outs.size() < 2 else 0.2     # he has just looked there
+			var to: Vector3 = (ground.at[key] - body.global_position) * Vector3(1, 0, 1)
+			var turn: float = _turn_worth(atan2(to.x, to.z), at_once)
+			if absf(_wound + angle_difference(yaw, atan2(to.x, to.z))) > 3.4 and turn < 0.14:
+				continue         # once more about himself: not for that
+			worth *= turn
+			if worth <= best or tried >= 4:
+				continue
+			if moves and to.normalized().dot(ahead) < -0.3 and not (_spot.is_finite() and m == marks[0]) and worth < 0.3:
+				continue         # nobody walks along with his face to his back for a mere guess
+			tried += 1
+			var at: Vector3 = _first_sight([e[0], e[1]], m[2])
+			if at.is_finite():
+				best = worth
+				found = at
+				place = key
+				several = outs.size() if is_same(e, outs[0]) else -outs.size()
 	if place < 0:
 		# Nothing to look at: along the way, or to where they should be, but past what stands there.
 		var to: Vector3 = ahead
@@ -108,13 +129,43 @@ func _look_for_them() -> void:
 			to = ((_spot - body.global_position) * Vector3(1, 0, 1)).normalized()
 		elif not moves and not g.hot.is_empty():
 			to = ((ground.at[ground.edge(g.hot[0][0], here)[1]] if ground.edge(g.hot[0][0], here)[1] >= 0 else ground.at[g.hot[0][0]]) - body.global_position) * Vector3(1, 0, 1)
-		found = _open_view(atan2(to.x, to.z) if to.length() > 0.1 else yaw)
+		var there: float = atan2(to.x, to.z) if to.length() > 0.1 else yaw
+		found = _open_view(there if _turn_worth(there, false) > 0.12 else yaw)
 	_face = found
-	_face_until = _clock + rng.randf_range(0.45, 1.1) * (1.0 if moves else 1.7)
+	_face_until = _clock + (rng.randf_range(0.9, 1.7) if several > 1 else rng.randf_range(0.35, 0.65) if several < 0 else rng.randf_range(0.45, 1.1) * (1.0 if moves else 1.7))
+	if found.is_finite() and absf(angle_difference(yaw, atan2(found.x - eyes().x, found.z - eyes().z))) > WIDE_TURN:
+		_swung_at = _clock
 	if place >= 0:
 		_faced[place] = _clock
 		if _faced.size() > 12:
 			_faced.clear()
+
+## How gladly he turns to that side, 0 to 1. Rather to something beside it than behind him, not round and back and round again at every sound, and
+## not once more the same way round. Only what is very near and new turns him at once.
+const WIDE_TURN: float = 1.75    # radians
+var _wound: float = 0.0          # radians he has lately turned the same way round
+var _swung_at: float = -9.0      # when he last turned to something behind him
+func _turn_worth(way: float, at_once: bool) -> float:
+	var off: float = angle_difference(yaw, way)
+	if at_once:
+		return (1.0 - 0.45 * absf(off) / PI) * (0.15 if absf(off) > 0.5 and absf(_wound + off) > 4.5 else 1.0)
+	var worth: float = 1.0 - 0.65 * absf(off) / PI
+	if absf(off) > WIDE_TURN and _clock - _swung_at < 1.8:
+		worth *= 0.35
+	if absf(off) > 0.5 and absf(_wound + off) > 3.4:
+		worth *= 0.15
+	return worth
+
+## Seconds since somebody was seen or heard there.
+func _age_of(at: Vector3) -> float:
+	var when: float = -99.0
+	for n: int in known:
+		if (known[n]["at"] as Vector3).distance_to(at) < 0.1:
+			when = maxf(float(known[n]["last"]), float(known[n]["told"]))
+	for r: Dictionary in rumours:
+		if (r["at"] as Vector3).distance_to(at) < 0.1:
+			when = maxf(when, float(r.get("when", -99.0)))
+	return _clock - when
 
 func _sure_there() -> float:
 	var sure: float = 0.0
@@ -155,8 +206,27 @@ func _turn_to(to: Vector3) -> void:
 func _free_to(at: Vector3) -> bool:
 	return body.get_world_3d().direct_space_state.intersect_ray(Ray.make(eyes(), at)).is_empty()
 
-## Into the open nearest to that direction, and not at the crate in front of his nose.
+## To the place nearest to that direction at which somebody can appear. He knows the map: what ends at a wall is not worth a look.
 func _open_view(way: float) -> Vector3:
+	var space: PhysicsDirectSpaceState3D = body.get_world_3d().direct_space_state
+	var ground: BotMap = squad.ground
+	var g: BotGuess = squad.guess[body.team]
+	var list: Array[Array] = []
+	for v: int in ground.openings(ground.of(body.global_position)):
+		var there: Vector3 = (ground.at[v] - body.global_position) * Vector3(1, 0, 1)
+		var beside: float = absf(angle_difference(way, atan2(there.x, there.z)))
+		if there.length() < 1.8 or beside > 1.6:
+			continue
+		var home: bool = body.global_position.x * -BotSquad.end_of(body.team) > 18.0 and there.normalized().x * -BotSquad.end_of(body.team) > 0.25
+		list.append([0.15 * minf(there.length(), 12.0) / 12.0 - beside * 0.8 + 0.5 * minf(1.0, 2.0 * g.around[v]) - (0.8 if home else 0.0), ground.at[v] + Vector3.UP * HEAD_AT])
+	list.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	for l: Array in list.slice(0, 3):
+		if space.intersect_ray(Ray.make(eyes(), l[1])).is_empty():
+			return l[1]
+	return _free_view(way)
+
+## Into the open nearest to that direction, and not at the crate in front of his nose.
+func _free_view(way: float) -> Vector3:
 	var space: PhysicsDirectSpaceState3D = body.get_world_3d().direct_space_state
 	var best: float = -1e9
 	var found: Vector3 = Vector3.INF
@@ -203,6 +273,8 @@ func _off_target() -> float:
 func _aim_point() -> Vector3:
 	if sees(_target):
 		return _track
+	if _clock < _spray_until:
+		return _spray
 	if doing == Doing.WATCH and _watch_at.is_finite() and _way.is_empty():
 		return _watch_at
 	if _clock < _peek_until and not _way.is_empty():
@@ -250,13 +322,14 @@ func _point(delta: float) -> void:
 			wide *= 1.0 + 0.95 * minf(1.0, (squad.speed_of(_target) - to * squad.speed_of(_target).dot(to)).length() / Player.RUN)
 			if body.stunned > 0.0:
 				wide *= 2.0
+			wide *= lerpf(1.9, 1.0, smoothstep(1.0 - Effects.HIDES, 0.85, float(known[_target]["clear"])))   # a shape in the smoke
 		_off_to = Vector2(rng.randfn(0.0, wide), rng.randfn(0.0, wide * 0.7))
 	_off = _off.lerp(_off_to, 1.0 - exp(-delta * 7.0))
 	var want: Vector3 = _aim_point() - eyes()
 	var goal_yaw: float = atan2(want.x, want.z)
 	var goal_pitch: float = asin(clampf(want.normalized().y, -1.0, 1.0))
 	if _look_off > 0.0:
-		goal_yaw = atan2(body.global_position.x - _look_off_from.x, body.global_position.z - _look_off_from.z)
+		goal_yaw = _off_the_flash()
 		goal_pitch = 0.0
 	elif doing == Doing.THROW:
 		goal_yaw = atan2(_throw_speed.x, _throw_speed.z)
@@ -270,12 +343,15 @@ func _point(delta: float) -> void:
 	if calm:
 		w *= 0.55
 	var off: Vector2 = Vector2(angle_difference(yaw, goal_yaw + deg_to_rad(_off.x)), goal_pitch + deg_to_rad(_off.y) - pitch)
+	if absf(off.x) > 2.5 and off.x * _wound > 0.0 and absf(_wound) > 1.2:
+		off.x -= signf(off.x) * TAU      # back the way he has come round, and not once about himself
 	var along: Vector2 = Vector2.ZERO
 	if seen and _look_off <= 0.0:
 		var flat: Vector2 = Vector2(want.x, want.z)
 		along.x = (_run.x * flat.y - _run.z * flat.x) / maxf(flat.length_squared(), 1.0) * (0.55 + 0.5 * float(k["control"]))
 	_turning += (off * w * w - (_turning - along) * 2.0 * 0.74 * w) * delta
 	_turning = _turning.limit_length(9.0 if not calm else 3.6)
+	_wound = (_wound + _turning.x * delta) * exp(-delta / 2.5) if not seen else 0.0
 	yaw = wrapf(yaw + _turning.x * delta, -PI, PI)
 	pitch = clampf(pitch + _turning.y * delta, -1.2, 1.2)
 
@@ -306,12 +382,17 @@ func _shoot(delta: float) -> void:
 	var just_gone: bool = not seen and _target >= 0 and known.has(_target) and _clock - float(known[_target]["last"]) < 0.35 + 0.35 * wits()
 	if blind > 0.0 or (seen and squad.is_safe(_target)):
 		seen = false   # nobody wastes a round on somebody who blinks
+	var sprays_now: bool = not seen and _clock < _spray_until and blind <= 0.0
 	if _burst <= 0:
-		waits_for = _holds_fire(seen, far)
+		waits_for = _holds_fire(seen, far) if not sprays_now else _holds_spray()
 		_eager = _eager + delta if waits_for == "aim" else 0.0
 		if not waits_for.is_empty():
 			return
-		if single:
+		if sprays_now:
+			_bursts_left -= 1
+			_burst = 1 if single else rng.randi_range(3, 5)
+			sprays += 1
+		elif single:
 			_burst = 1
 		elif far < 7.0:
 			_burst = rng.randi_range(6, 12)
@@ -323,7 +404,7 @@ func _shoot(delta: float) -> void:
 	var n: int = 0
 	while _burst > 0 and _since_shot >= gap and rounds > 0 and n < 3:
 		var dir: Vector3 = way_of(yaw, pitch)
-		if not (seen or just_gone) or squad.mate_in_line(self, dir, far if _is("Sniper") else 1.4):
+		if not (seen or just_gone or sprays_now) or squad.mate_in_line(self, dir, far if _is("Sniper") else (far + 4.0 if sprays_now else 1.4)):
 			_burst = 0
 			_pause = 0.15
 			return
@@ -333,6 +414,49 @@ func _shoot(delta: float) -> void:
 	if _burst <= 0:
 		_pause = float(skill()["pause"]) * rng.randf_range(0.7, 1.5) * (0.6 if far < 7.0 else 1.0) * (0.5 if single else 1.0)
 
+## A few rounds into the smoke, at the place where somebody must be: where he was last seen, or where something was heard. Without such a sign no
+## shot, and where he really is nobody tells him. The better they are, the more often they think of it.
+var sprays: int = 0              # bursts like that, for the tests
+var _spray: Vector3 = Vector3.INF
+var _spray_until: float = -9.0
+var _spray_asked: float = -9.0
+var _bursts_left: int = 0
+const FRESH: float = 2.5         # seconds for which such a sign is good enough
+func _think_of_smoke() -> void:
+	if _clock < _spray_until or _clock < _spray_asked or _is("Sniper") or not has_gun() or _loading > 0.0 or rounds < 6 and not _is("Shotgun") or body.arms.throwing >= 0.0 or _clock < _stopped_until:
+		return
+	var best: float = 25.0 if not _is("Shotgun") else 9.0
+	var found: Vector3 = Vector3.INF
+	for n: int in known:
+		if not known[n]["visible"] and _clock - float(known[n]["last"]) < FRESH and squad.alive(n) and _far_to(known[n]["at"]) < best:
+			found = known[n]["at"]
+			best = _far_to(found)
+	for r: Dictionary in rumours:
+		if float(r["sure"]) >= 0.5 and _clock - float(r["when"]) < FRESH and _far_to(r["at"]) < best:
+			found = r["at"]
+			best = _far_to(found)
+	if not found.is_finite() or best < 2.0:
+		return
+	found += Vector3.UP * 1.15
+	if squad.scene.effects.smoke_between(eyes(), found) < Effects.HIDES or not _free_to(found):
+		return
+	_spray_asked = _clock + rng.randf_range(1.5, 3.0)
+	if rng.randf() > 0.15 + 0.55 * wits() or squad.mate_in_line(self, (found - eyes()).normalized(), best + 4.0):
+		return
+	_spray = found + Vector3(rng.randfn(0.0, 0.35), 0.0, rng.randfn(0.0, 0.35))
+	_spray_until = _clock + 1.6
+	_bursts_left = rng.randi_range(1, 2)
+
+func _holds_spray() -> String:
+	if _bursts_left <= 0:
+		_spray_until = -9.0
+		return "sight"
+	if body.arms.aim < 0.6:
+		return "gun"
+	if _pause > 0.0:
+		return "pause"
+	return "aim" if _off_target() > 0.09 else ""
+
 ## Why there is no shot yet with an enemy in front of him, or nothing. None of it may last: whoever has an enemy in his sights shoots.
 var waits_for: String = ""
 var _eager: float = 0.0          # seconds in which he only tries to get his aim on them: soon he shoots all the same, and misses
@@ -341,7 +465,7 @@ func _holds_fire(seen: bool, far: float) -> String:
 		return "sight"
 	if body.arms.aim < (0.85 if far > (5.0 if not _is("Shotgun") else 9.0) else 0.35):
 		return "gun"
-	if (_by_sights or _on_target < 0.16) and far > 11.0 and data["class"] in ["Rifle", "SMG", "LMG"] and body.arms.scope < 0.6 and _on_target < 0.40 and _clock - _hurt_at > 0.3:
+	if (_by_sights or _on_target < 0.16) and far > 11.0 and data["class"] in ["Rifle", "SMG", "LMG"] and body.arms.scope < 0.6 and _on_target < 0.26 and _clock - _hurt_at > 0.3:
 		return "gun"     # from afar the sights come first, if nobody is shooting at him yet
 	if _pause > 0.0:
 		return "pause"

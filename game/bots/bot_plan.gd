@@ -393,7 +393,7 @@ func _go_home() -> void:
 				_mile = i
 		_pace = Player.RUN
 		_walk_to(body.route[int(_mile)])
-	if _arrived() or body.global_position.distance_to(body.route[int(_mile)]) < 0.5:
+	if _arrived() or body.global_position.distance_to(body.route[int(_mile)]) < 0.7:   # his feet stop half a metre before the end of a way
 		if body.sink < 0.01:
 			body.progress = _mile
 			body.split = 0.0

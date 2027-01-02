@@ -62,7 +62,7 @@ func goal_for(what: String, at: Vector3) -> Vector3:
 func _obey() -> bool:
 	if order.is_empty():
 		return false
-	if squad.clock > float(order["go"]) + 0.5 or blind > 0.0 or (sees(_target) and _far_to(_spot) < 13.0 and _clock - _hurt_at < 1.5):
+	if squad.clock > float(order["go"]) + 1.2 or (sees(_target) and _far_to(_spot) < 13.0 and _clock - _hurt_at < 1.5):
 		order = {}           # something else has come up
 		return false
 	if squad.clock >= float(order["go"]):

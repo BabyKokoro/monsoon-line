@@ -128,8 +128,8 @@ TEMPERS=dict(rusher=dict(near=6,care=.25,patience=.2,throws=.35,quiet=.1,likes='
   marksman=dict(near=26,care=.7,patience=1.,throws=.15,quiet=.45,likes='heron'))
 # respawn: seconds between going down and the next life. safe: seconds after it in which nobody can be hurt, also when they shoot.
 # throw, lob: metres per second of a throw with the left and with the right button, for player and bots alike.
-# How far everybody is noticed, the player and bots alike. Metres; a wall in between leaves hear_walled of it. view_width: degrees, as wide as a 16:9 screen shows.
-RULES=dict(respawn=5.,safe=1.5,throw=16.,lob=7.,hear_run=25.,hear_quiet=3.5,hear_reload=14.,hear_hands=12.,hear_shot=200.,hear_walled=.6,view_width=92.,view_reach=130.)
+# How far everybody is noticed, the player and bots alike. Metres; a wall in between leaves hear_walled of it. How wide they see is the picture of the camera: Weapons.width_of_view().
+RULES=dict(respawn=5.,safe=1.5,throw=16.,lob=7.,hear_run=25.,hear_quiet=3.5,hear_reload=14.,hear_hands=12.,hear_shot=200.,hear_walled=.6,view_reach=130.)
 HAND_SPEED={'Knife':1.06,'Hatchet':1.03,'Grenade':1.02,'Smoke':1.02,'Decoy':1.02,'Flashbang':1.02,'Incendiary':1.02,'Mission charge':.95}
 for w in weapons: w.setdefault('move_speed',HAND_SPEED.get(w['class'],1.))
 data=dict(version='0.2',currency='Points',health=100,move=MOVE,bots=BOTS,tempers=TEMPERS,rules=RULES,helmet=dict(damage_share=.5),points=POINTS,shop_rank_by_tier=RANK,weapons=weapons,gear=gear)

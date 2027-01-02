@@ -16,6 +16,7 @@ var _clock: float = 0.0
 
 func _init(practice: Practice) -> void:
 	scene = practice
+	rng.seed = randi()
 
 func tick(delta: float) -> void:
 	_clock += delta

@@ -1,8 +1,8 @@
-# Rencana PR 33, 34, dan 35: bot seperti player
+# Rencana PR 33 sampai 39: bot seperti player
 
 Ditetapkan pemilik proyek, 1 Januari 2027. Prinsipnya: **perilaku dan tampilan bot sama dengan player.** Bot memakai tubuh, kecepatan, senjata, dan aturan yang sama. Yang berbeda hanya siapa yang memberi perintah.
 
-Status: PR 33 selesai, diuji, dan sudah di-merge (1 Januari 2027). PR 34 selesai dikerjakan dan menunggu uji main.
+Status: PR 33 selesai, diuji, dan sudah di-merge (1 Januari 2027). PR 34 selesai dan sudah di-merge (2 Januari 2027). PR 35 selesai dikerjakan dan menunggu uji main. Urutan PR 35 sampai 39 diubah setelah uji main PR 34.
 
 ## PR 33: bug dan kesamaan dengan player
 
@@ -40,10 +40,45 @@ Status: PR 33 selesai, diuji, dan sudah di-merge (1 Januari 2027). PR 34 selesai
    - Menyerbu dengan pembuka (permintaan setelah uji main PR 33): lempar flash lalu langsung terjang, lempar M67 lalu terjang, atau lempar smoke, masuk ke dalam asapnya, dan menunggu kesempatan menembak dari sana.
 9. Kesulitan dinaikkan. Setelah uji main PR 33 pemilik proyek menilai bot kurang menantang. Kenaikannya datang dari cara main: tempat, waktu, granat, dan kerja sama. Waktu reaksi dan kontrol recoil tetap (keputusan 233). Diukur dengan player buatan yang mainnya selalu sama, melawan versi lama dan baru.
 
-## PR 35: tampilan dan suara
+## PR 35: mata dan bidikan bot
+
+Dari uji main PR 34: bot berputar 360 derajat tanpa sebab, scope terus dipakai, dan smoke tidak sama untuk mata player dan bot.
+
+| No | Isi | Kriteria lulus |
+|---|---|---|
+| 1 | Pandangan bot menyempit saat scoping, sama dengan player: 92 derajat tanpa pembidik, 71 dengan pembidik, 23 dengan scope sniper. Suara tetap terdengar dari segala arah | Tes: orang 2 derajat di dalam tepi layar player terlihat bot, 2 derajat di luarnya tidak, untuk lima senjata |
+| 2 | Scope tidak ditahan terus. Turun saat berjalan atau saat ada suara di luar pandangan scope. Naik saat musuh jauh atau saat menjaga satu sudut, diselingi melihat tanpa scope | Tanpa musuh yang terlihat, rifle dan SMG di bawah 20% waktu (sebelumnya hampir 50%), shotgun di bawah 10% |
+| 3 | Smoke menutup persis seperti yang tampak di layar, untuk bot, rekan, dan nama di crosshair player | Aturan dibandingkan dengan gambar: rata-rata beda paling banyak 0,05 |
+| 4 | Musuh yang masih terlihat sebagian di smoke tetap ditembak. Makin tertutup, makin lambat dikenali dan makin kurang tepat | Tes: setengah tertutup terlihat tetapi lebih lambat, tertutup penuh tidak terlihat |
+| 5 | Menembak pendek ke dalam smoke di tempat dugaan: tempat terakhir terlihat atau suara yang baru. Tanpa tanda tidak menembak, tidak pernah memakai posisi asli, tidak saat rekan di garis tembak | Tes ketiganya |
+| 6 | Flash memakai satu aturan untuk player dan bot: sampai sekitar 20 m, melemah dengan jarak, paling lama 2,4 detik | Tes: lama buta player dan bot sama pada empat jarak, dari depan dan belakang |
+| 7 | Semua jalan keluar musuh yang bersembunyi dilihat bergantian, dan jalan buntu diabaikan | Tes di 60 tempat: paling sedikit 80% jalan keluar dilihat dalam lima detik |
+| 8 | Tidak berputar 360 derajat tanpa sebab | Tes: suara acak dari segala arah selama enam menit, paling banyak 16 putaran penuh (versi lama sekitar 24) |
+| 9 | Tes yang bergantung keberuntungan dirapikan | Dua kali dijalankan hasilnya sama. Tes juga dicoba dengan nasib lain (`LUCK=6`) |
+
+## PR 36: granat dan cara bertarung
+
+1. Lemparan: dipilih menurut tujuan, bukan acak. Ganti ke granat makan waktu sama dengan player, lalu ditahan, diarahkan, dan jalurnya diperiksa dari rekan, termasuk rekan yang sedang masuk ke jalur itu. Kalau terhalang: geser, lempar melambung, tunggu, atau batal. Tidak pernah ke badan rekan.
+2. Lemparan parabola tinggi, sambil mengintip, strafe, atau melompat. Kecepatan badan ikut terbawa, sama dengan player. Granat memantul di badan player juga.
+3. Strategi utility: M67 ke balik dinding lalu menyerbu dari sisi lain sebelum meledak, M67 untuk mengusir, flash yang dipantulkan, smoke untuk memotong bantuan, decoy lalu datang dari sisi lain. Jumlah granat mengikuti mode.
+4. Shotgun: menyerbu menjadi pilihan utama, jarang scoping, dan pistol hanya saat terdesak. Isi ulang satu peluru demi satu dan bisa dipotong untuk menembak, sama dengan player.
+5. Lawan lebih dari satu: dihadapi satu per satu dari sudut, dan mundur saat terkepung.
+6. Strafe dan peek shot diperbaiki untuk semua senjata.
+
+## PR 37: naik, terjun, dan kotak tambahan
+
+1. Bot naik ke benda dengan lompat sambil jongkok, dan turun dari loteng atau benda bila berguna. Sebelum turun ia menghitung kerusakannya.
+2. Falling damage, sama untuk player dan bot, dihitung dari titik tertinggi sampai mendarat: sampai 4,5 m 0, 5 m 13, 6 m 37, 7 m 60, 8 m 81, mulai 9 m 100. Helm tidak menolong, tidak ada yang mendapat kill, dan mendaratnya terdengar. Loteng aman, juga sambil melompat.
+3. Kotak tambahan sebagai pijakan ke atap 39 dan 31. Atap 30 dan 32 tidak mendapat pijakan dari tanah, tetapi tetap bisa dicapai dengan melompat dari 31.
+
+## PR 38: tampilan dan suara
 
 - Suara di POV bot sama dengan suara yang didengar player dari tangannya sendiri. Tangan, senjata, dan animasinya sudah selesai di PR 33.
 - Animasi lempar lebih halus dan realistis.
 - Isi ulang kelima senjata terlihat oleh orang lain.
 - Kaki menapak di anak tangga.
 - Contoh suara Remington 870, Remington 700, dan "Fire in the Hole!" yang lebih tegas untuk dipilih pemilik proyek.
+
+## PR 39: posisi pistol dan penghalusan tangan
+
+Pistol lebih ke kiri mendekati tengah, kedua siku terangkat dan sedikit keluar, sama di layar sendiri, POV bot, menu Fighters, dan karakter lain. Dua atau tiga gambar pose dikirim dulu. Gerak tangan di tuas sniper hanya dihaluskan.

@@ -28,6 +28,14 @@ var hands: ViewHands = ViewHands.new()
 var arms_drawn: bool = true
 var gun_drawn: bool = true
 
+## How high the picture is, in degrees, with the sights so far up: 0 to 1. The same for the player and for bots.
+static func height_of_view(kind: String, sights: float) -> float:
+	return lerpf(60.0, 13.0 if kind == "Sniper" else 44.0, smoothstep(0.0, 1.0, sights))
+
+## And how wide, on a screen of 16:9.
+static func width_of_view(kind: String, sights: float) -> float:
+	return rad_to_deg(2.0 * atan(tan(deg_to_rad(height_of_view(kind, sights)) * 0.5) * 16.0 / 9.0))
+
 func _place_camera(delta: float) -> void:
 	if apart:
 		return
@@ -40,8 +48,7 @@ func _place_camera(delta: float) -> void:
 	var look: float = lerpf(aim_elevation(), lerpf(-8.0, -41.0, sqrt(stoop)), 0.92 * smoothstep(0.0, 0.55, stoop))
 	camera.global_position = player.global_position + Vector3.UP * (player.eye - 0.20 * stoop) - about.z * 0.12 * stoop
 	camera.global_basis = about * Basis(Vector3.RIGHT, deg_to_rad(look)) * Basis.from_euler(shake)
-	var closest: float = 13.0 if data["class"] == "Sniper" else 44.0
-	camera.fov = lerpf(60.0, closest, smoothstep(0.0, 1.0, aim))
+	camera.fov = height_of_view(data["class"], aim)
 
 func _place_view(delta: float) -> void:
 	var heavy: bool = data["class"] in ["Sniper", "Shotgun"]

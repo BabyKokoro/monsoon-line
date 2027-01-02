@@ -100,7 +100,7 @@ func _own_eyes() -> void:
 	var from: Vector3 = scene.camera.global_position
 	for high: float in [1.3, 1.6]:
 		var at: Vector3 = foe.global_position + Vector3.UP * high
-		if scene.camera.is_position_in_frustum(at) and scene.get_world_3d().direct_space_state.intersect_ray(Ray.make(from, at)).is_empty() and scene.effects.smoke_between(from, at) < 0.5:
+		if scene.camera.is_position_in_frustum(at) and scene.get_world_3d().direct_space_state.intersect_ray(Ray.make(from, at)).is_empty() and scene.effects.smoke_between(from, at) < Effects.HIDES:
 			foe.seen = maxf(foe.seen, SPOTTED)
 			if scene.squad.clock - float(_told.get(foe.number, -9.0)) > SPOTTED:
 				_told[foe.number] = scene.squad.clock
@@ -114,7 +114,7 @@ func watch() -> void:
 	_look = (_look + 1) % (scene.targets.size() * scene.targets.size())
 	var who: PracticeTarget = scene.targets[_look / scene.targets.size()]
 	var foe: PracticeTarget = scene.targets[_look % scene.targets.size()]
-	if who.team == scene.weapons.team and foe.team != scene.weapons.team and (who.brain.sees(foe.number) if who.fights and who.down < 0.0 else who.sees_person(foe)) and scene.effects.smoke_between(who.global_position + Vector3.UP * 1.6, foe.global_position + Vector3.UP * 1.3) < 0.5:
+	if who.team == scene.weapons.team and foe.team != scene.weapons.team and (who.brain.sees(foe.number) if who.fights and who.down < 0.0 else who.sees_person(foe)) and scene.effects.smoke_between(who.global_position + Vector3.UP * 1.6, foe.global_position + Vector3.UP * 1.3) < Effects.HIDES:
 		foe.seen = maxf(foe.seen, SPOTTED)
 
 func gather() -> void:

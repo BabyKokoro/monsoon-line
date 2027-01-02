@@ -10,9 +10,11 @@ var _after: Dictionary = {}      # the rumour he is after
 var _felt: Dictionary = {}       # who has come close behind him, and whether he has felt it has been decided
 
 ## murk: more than 1 where there is little light.
-func saw(n: int, chest: bool, far: float, ahead: float, murk: float = 1.0) -> void:
-	var m: Dictionary = known.get_or_add(n, {"at": Vector3.INF, "sure": 0.0, "since": -1.0, "needs": 0.0, "pure": 0.0, "visible": false, "chest": true, "last": -99.0, "told": -99.0})
+## clear: how much of him the smoke leaves to be seen.
+func saw(n: int, chest: bool, far: float, ahead: float, murk: float = 1.0, clear: float = 1.0) -> void:
+	var m: Dictionary = known.get_or_add(n, {"at": Vector3.INF, "sure": 0.0, "since": -1.0, "needs": 0.0, "pure": 0.0, "visible": false, "chest": true, "clear": 1.0, "last": -99.0, "told": -99.0})
 	m["chest"] = chest
+	m["clear"] = clear
 	if m["since"] < 0.0:
 		m["since"] = _clock
 		# At the edge of the eye, or far away, it takes longer to be sure. Whoever was expected there is known sooner.
@@ -101,7 +103,7 @@ func saw_fire(at: Vector3) -> void:
 func told(n: int, at: Vector3) -> void:
 	if sees(n):
 		return
-	var m: Dictionary = known.get_or_add(n, {"at": at, "sure": 0.0, "since": -1.0, "needs": 0.0, "pure": 0.0, "visible": false, "chest": true, "last": -99.0, "told": -99.0})
+	var m: Dictionary = known.get_or_add(n, {"at": at, "sure": 0.0, "since": -1.0, "needs": 0.0, "pure": 0.0, "visible": false, "chest": true, "clear": 1.0, "last": -99.0, "told": -99.0})
 	if m["sure"] < 0.9:
 		m["at"] = at
 		m["sure"] = 0.7
@@ -112,9 +114,10 @@ func _suspect(at: Vector3, sure: float) -> void:
 		if (r["at"] as Vector3).distance_to(at) < 6.0:
 			r["at"] = (r["at"] as Vector3).lerp(at, 0.5)
 			r["sure"] = maxf(r["sure"], sure)
+			r["when"] = _clock
 			return
 	_news_at = _clock
-	rumours.append({"at": at, "sure": sure})
+	rumours.append({"at": at, "sure": sure, "when": _clock})
 	if rumours.size() > 3:
 		rumours.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["sure"] > b["sure"])
 		rumours.pop_back()

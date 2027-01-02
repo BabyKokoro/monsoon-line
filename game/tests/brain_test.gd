@@ -1,12 +1,12 @@
-extends "res://tests/bot_test.gd"
+extends "res://tests/eyes_test.gd"
 ## How bots choose where to go, where they look and how they use their grenades together: docs/Bot_Plan.md, PR 34.
 ## Run: godot --headless --fixed-fps 60 --path game -s res://tests/brain_test.gd
 
 func _run() -> void:
 	await open_scene()
 	squad = scene.squad
-	seed(5)
-	squad.rng.seed = 5
+	seed(luck)
+	squad.rng.seed = luck
 	scene.menu.enemies_walk = true
 	scene.menu.friends_walk = true
 	scene.menu.enemies_shoot = true
@@ -16,6 +16,7 @@ func _run() -> void:
 	spot = _open_line(15.0)
 	squad.level = "hard"
 	_ground()
+	await _look_checks()
 	await _belief()
 	await _gaze()
 	await _home()
@@ -230,7 +231,7 @@ func _together() -> void:
 	var in_: int = 0
 	var went: int = 0
 	var gaps: Array[float] = []
-	while (called < 20 or int(kinds.get("from two sides", 0)) < 3) and tries < 6000:
+	while (called < 40 or gaps.size() < 3 or kinds.size() < 4) and tries < 6000:
 		tries += 1
 		var place: int = squad.rng.randi() % g.size()
 		var near: Array[int] = []
@@ -245,7 +246,7 @@ func _together() -> void:
 			all[k].frozen = false
 			_put(all[k], g.at[near[k * (near.size() - 1) / 2]], g.at[place])
 			all[k].brain.grenades = ["squall", ["fogbank", "whiteout", "whiteout"][k]] as Array[String]
-			if called >= 14:   # and the last ones with nothing but an M67
+			if called >= 28:   # and the last ones with nothing but an M67
 				all[k].brain.grenades = ["squall"] as Array[String]
 			all[k].brain._suspect(g.at[place], 0.9)
 		await frames(3)
@@ -278,7 +279,7 @@ func _together() -> void:
 				continue   # the marksman stays back and covers them
 			went += 1
 			in_ += 1 if all[k].brain.order.is_empty() and all[k].brain.doing in [Bot.Doing.HUNT, Bot.Doing.FIGHT, Bot.Doing.COVER, Bot.Doing.THROW] else 0
-	check("they throw together in several ways %s" % kinds, called >= 18 and kinds.size() >= 4)
+	check("they throw together in several ways %s" % kinds, called >= 36 and kinds.size() >= 4)
 	check("who has a part throws it (%d of %d), and then they go in together (%d of %d)" % [threw, meant, in_, went], threw >= meant * 0.7 and in_ >= went * 0.75)
 	gaps.sort()
 	check("from two sides they throw at the same moment %s" % [gaps.map(func(x: float) -> float: return snappedf(x, 0.01))], gaps.size() >= 2 and gaps[-1] < 0.25)
@@ -364,7 +365,7 @@ func _pumping() -> void:
 	var shots: int = 0
 	var g: BotMap = squad.ground
 	var fights: int = 0
-	for k: int in 6000:
+	for k: int in 30000:
 		if shots >= 30 or fights >= 120:
 			break
 		var here: int = squad.rng.randi() % g.size()

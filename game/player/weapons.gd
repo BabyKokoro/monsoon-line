@@ -7,7 +7,7 @@ signal dry
 const ALL: Array[String] = ["ironhorn", "swiftlet", "bulkhead", "heron", "tern", "kelp_knife", "squall", "fogbank", "whiteout", "parrot", "c4"]
 
 func _ready() -> void:
-	rng.randomize()
+	rng.seed = randi()
 	_meta = JSON.parse_string(FileAccess.get_file_as_string("res://assets/viewmodels.json"))
 	for id: String in ALL:
 		var file: String = Items.VIEW[id]
