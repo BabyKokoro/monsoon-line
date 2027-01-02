@@ -384,13 +384,14 @@ func _point(delta: float) -> void:
 	_off_left -= delta
 	if _off_left <= 0.0:
 		_off_left = rng.randf_range(0.26, 0.50)
-		var wide: float = float(k["error"]) * lerpf(1.35, 0.62, smoothstep(0.0, 1.3, _on_target))
+		var used: float = smoothstep(0.3, 1.0, craft())   # to moving himself, and to somebody who runs across in front of him
+		var wide: float = float(k["error"]) * lerpf(1.35 - 0.25 * used, 0.62, smoothstep(0.0, 1.3, _on_target))
 		if data["class"] == "Sniper" and body.arms.aim > 0.9:
 			wide *= 0.42   # through the scope
-		wide *= 1.0 + 0.45 * minf(1.0, body.velocity.length() / Player.RUN) + minf(1.0, body.shaken)
+		wide *= 1.0 + 0.45 * (1.0 - 0.5 * used) * minf(1.0, body.velocity.length() / Player.RUN) + minf(1.0, body.shaken)
 		if seen:
 			var to: Vector3 = (_track - eyes()).normalized()
-			wide *= 1.0 + 0.95 * minf(1.0, (squad.speed_of(_target) - to * squad.speed_of(_target).dot(to)).length() / Player.RUN)
+			wide *= 1.0 + 0.95 * (1.0 - 0.55 * used) * minf(1.0, (squad.speed_of(_target) - to * squad.speed_of(_target).dot(to)).length() / Player.RUN)
 			if body.stunned > 0.0:
 				wide *= 2.0
 			wide *= lerpf(1.9, 1.0, smoothstep(1.0 - Effects.HIDES, 0.85, float(known[_target]["clear"])))   # a shape in the smoke
