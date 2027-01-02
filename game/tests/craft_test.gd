@@ -116,7 +116,9 @@ func _by_the_box() -> void:
 			print("  box %s door %s sides %s looked %s" % [at, g.at[door], g.sides(i, "ember").map(func(s: Dictionary) -> String: return "%d deg %.0f m" % [rad_to_deg(s["way"]), s["far"]]), said])
 		saw += 1 if shown < 1.5 else 0
 	b.brain.fixed = ""
-	check("with his sights on the warehouse he still sees who comes from the other base beside him: %d of %d, after %s s in view" % [saw, all, late], all == 10 and saw >= 8)
+	var sorted: Array[float] = late.duplicate()
+	sorted.sort()
+	check("with his sights on the warehouse he still sees who comes from the other base beside him: %d of %d, after %s s in view (before PR 36 1.4 s in the middle, 13 s at most)" % [saw, all, late], all == 10 and saw >= 8 and sorted[5] <= 0.6)
 
 ## Where they wait there are two open sides at most, if there is such a place near by.
 func _waiting_places() -> void:
@@ -177,7 +179,7 @@ func _new_corners() -> void:
 			b.brain._head = false        # one round to the head would end it
 			b.brain.spare = 60
 			b.brain.rounds = maxi(b.brain.rounds, 4)
-			if f % 50 == 0 and _clear(b.position, g.at[there], 1.5):
+			if b.brain._baited_at > b.brain._clock - 0.25 and b.brain._baited_at < b.brain._clock - 0.1 and b.brain._drew_at < b.brain._baited_at:   # the other one falls for a shoulder
 				squad.noise(g.at[there] + Vector3.UP * 1.5, 200.0, scene.me, scene.weapons.team, "shot")
 			await physics_frame
 	for k: String in n:

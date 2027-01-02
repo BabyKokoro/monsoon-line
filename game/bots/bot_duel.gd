@@ -105,7 +105,7 @@ func _fight() -> void:
 		if rng.randf() < 0.5:
 			_side = -_side
 	body.arms.want_aim = has_gun()   # while he loads the gun stays down, but he does not turn his back
-	if Items.weapon(main)["class"] == "Shotgun" and far > 13.0 and not body.frozen and _clock - _covers_asked > 1.5 and left_in(main)[0] > 0 and rng.randf() < 0.25 + 0.6 * wits() and _go_behind(m["at"], 0.0, 3.5):
+	if Items.weapon(main)["class"] == "Shotgun" and far > lerpf(13.0, 10.0, craft()) and not body.frozen and _clock > _storms_until and _clock - _covers_asked > lerpf(1.5, 0.8, craft()) and left_in(main)[0] > 0 and rng.randf() < 0.25 + 0.6 * wits() and (_go_behind(m["at"], 0.0, lerpf(3.5, 6.0, craft())) or (rng.randf() < craft() and _leap_into_cover(m["at"]))):
 		_near_from = _clock   # across the yard he can only lose: one step out of their sight, and nearer from there. A longer way would only show his back
 		return
 	if Items.weapon(main)["class"] == "Shotgun" and far > 12.0 and _clock - _hurt_at < 1.5 and rng.randf() < 0.1 * wits() and _smoke_out(m["at"]):
@@ -562,6 +562,28 @@ func _fresh_start() -> void:
 	keen = -1
 	_jump_asked = -9.0
 	_alone_asked = -9.0
+
+# ---------- hit, and nobody to be seen
+var _dodged: float = -99.0       # the hit that he has answered already
+## The head goes round to where it came from, and meanwhile the feet do not stay in that line: behind something that is a step or two away, or else to
+## the side, as fast as he can. Returns true while that decides about them.
+func _out_of_the_line() -> bool:
+	if _clock - _hurt_at > 0.7 or body.frozen or not _spot.is_finite():
+		return false
+	if _dodged != _hurt_at:
+		if _clock - _dodged < 0.7:
+			return doing == Doing.FIGHT and not _arrived()
+		_dodged = _hurt_at
+		if rng.randf() > craft():
+			return false
+		if body.health < 75.0 and _go_behind(_spot, 0.0, 5.0):
+			return true
+		_do(Doing.FIGHT, 0.0)
+		_pace = Player.RUN
+		_side_left = 0.0
+		_still_until = -9.0
+		return _step_wide(_spot)
+	return doing == Doing.FIGHT and not _arrived()
 
 # ---------- after a shot that told everybody where he is
 var _killed_at: float = -99.0

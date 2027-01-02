@@ -1,9 +1,20 @@
-# Alat ukur bot (dari sesi PR 34 dan 35)
+# Alat ukur bot
 
-Tempatkan di `tools/dev/measure/` dan ganti jalur `/tmp/...` di skrip.
+Setiap alat memainkan pertandingan tanpa gambar dengan pemain buatan yang selalu bermain sama.
 
-- `match.sh` + `sumup.py`: kesulitan, memakai `tools/dev/shots/match.gd` yang sudah ada di repo. Hasil: kill/mati pemain buatan.
-- `eyes_measure.gd` (`eyes.sh` + `eyesum.py`): putaran 360 derajat, waktu scoping, jalan buntu, granat yang mengenai rekan, duel lawan 1, 2, dan 3.
-- `why_measure.gd` (`why2.sh` + `why2.py`): keadaan bot saat pemain buatan mulai membidiknya (melihat, tahu, arah mata) dan saat ia mati.
+| Alat | Isi | Ringkasan |
+|---|---|---|
+| `match` (`../shots/match.gd`) | Kesulitan: kill dibagi mati pemain buatan | `matchsum.py` |
+| `eyes` | Putaran penuh, scoping tanpa musuh, jalan keluar yang dilihat, granat yang mengenai rekan, duel lawan 1, 2, dan 3 | `eyesum.py` |
+| `why` | Keadaan bot saat pemain buatan mulai membidiknya, dan saat ia mati | `whysum.py` |
+| `start` | Beban prosesor di detik-detik pertama | |
 
-Variabel: LEVEL, SEED, MUCH (menit). Skrip menyalin berkas .gd ke `game/` lalu menghapusnya lagi, jadi pakai salinan repo atau pastikan tidak ikut commit.
+```
+sh tools/dev/measure/run.sh match <salinan repo> /tmp/hasil.txt 10 legend unreal
+python3 tools/dev/measure/matchsum.py /tmp/hasil.txt
+```
+
+- `SEEDS="1 2 3"` memilih pertandingannya, `JOBS=2` banyaknya yang berjalan bersamaan.
+- Untuk membandingkan dua versi, siapkan dua salinan repo yang sudah diimpor, lalu pakai seed yang sama. Skrip menaruh satu berkas sementara di `game/` salinan itu dan menghapusnya lagi.
+- Hasil 30 menit naik turun sekitar 20%. Untuk menyimpulkan, pakai sekitar 90 menit per tingkat.
+- Pertandingan dibuat pendek (10 menit) dan banyak. Pemain buatan kadang tersangkut di atas benda. Sejak PR 36 ia dikembalikan ke markas setelah 8 detik.

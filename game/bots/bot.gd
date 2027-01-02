@@ -82,6 +82,8 @@ func reborn() -> void:
 	_kept.clear()
 	_killed_at = -99.0
 	_fresh_start()
+	_dodged = -99.0
+	waking = -1
 	_quiet = 0.0
 	_asked_at = Vector3.INF
 	_arm()
@@ -226,6 +228,8 @@ func _decide() -> void:
 		return
 	if seen:
 		_fight()
+		return
+	if _out_of_the_line():
 		return
 	if _move_on():
 		return
@@ -378,7 +382,8 @@ func _hunt() -> void:
 			_way = []
 			return
 	if _way.is_empty() or _way[_way.size() - 1].distance_to(_spot) > 3.0:
-		_walk_to(_spot)
+		if not (_is("Shotgun") and far > 7.0 and rng.randf() < craft() and _creep_to(_spot)):
+			_walk_to(_spot)
 		# One in front is enough. The others wait a moment and cover, or come from another side.
 		var mate: Vector3 = _nearest_mate()
 		var follows: bool = mate.is_finite() and mate.distance_to(body.global_position) < 5.0 and mate.distance_to(_spot) < far

@@ -20,6 +20,7 @@ var looks: int = 0               # rays used in the last frame, for the tests
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _pairs: Array[Array] = []    # bot, number of the other
 var _next: int = 0
+var _awake: int = 0
 var _tales: Array[Dictionary] = []
 var _seen_fire: Dictionary = {}
 var ground: BotMap               # the same map, as somebody thinks of it who knows it
@@ -161,6 +162,17 @@ func tick(delta: float) -> void:
 	for b: Bot in bots:
 		if b.keen >= 0 and looks < LOOKS - 1:
 			_look(b, b.keen)
+	_awake = (_awake + 1) % maxi(1, bots.size())
+	var wakes: Bot = null
+	for i: int in bots.size():
+		var b: Bot = bots[(_awake + i) % bots.size()]
+		if b.waking >= 0 and looks < LOOKS:
+			wakes = b
+			break
+	if wakes:
+		var who: int = wakes.waking
+		wakes.waking = -1            # and if he is still there, saw() says so again
+		_look(wakes, who)
 	var tried: int = 0
 	while looks < LOOKS and tried < _pairs.size():
 		_next = (_next + 1) % _pairs.size()

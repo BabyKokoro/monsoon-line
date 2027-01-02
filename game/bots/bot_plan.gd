@@ -120,9 +120,9 @@ func _costs() -> PackedFloat32Array:
 var line: PackedInt32Array = []  # the places he passes
 
 ## The way to a place, past as few eyes as possible.
-func _go_by(goal: int, exact: Vector3) -> bool:
+func _go_by(goal: int, exact: Vector3, weigh: PackedFloat32Array = []) -> bool:
 	var ground: BotMap = squad.ground
-	line = ground.route(ground.of(body.global_position), goal, _costs())
+	line = ground.route(ground.of(body.global_position), goal, _costs() if weigh.is_empty() else weigh)
 	if line.is_empty():
 		return false
 	var all: PackedVector3Array = []
@@ -140,6 +140,16 @@ func _go_by(goal: int, exact: Vector3) -> bool:
 	_take_way(all)
 	_find_edges()
 	return true
+
+## With a short gun to somebody who is known to be there: on a way on which he shows himself as little as he can until he is near enough.
+func _creep_to(at: Vector3) -> bool:
+	var ground: BotMap = squad.ground
+	var there: int = ground.of(at)
+	var weigh: PackedFloat32Array = []
+	weigh.resize(ground.size())
+	for i: int in ground.size():
+		weigh[i] = 1.0 + 5.0 * ground.seen(there, i) * smoothstep(5.0, 10.0, ground.at[i].distance_to(at))
+	return _go_by(there, at, weigh) and BotNav.length_of(_way, body.global_position) < 45.0
 
 func _make_plan() -> void:
 	var g: BotGuess = _guess()
@@ -356,8 +366,8 @@ func _watch_over() -> bool:
 		_watch_next = 0.8
 	elif _watch_next <= 0.0 or not _watch_at.is_finite():
 		var spots: Array = _post["spots"]
-		_watch_at = (_next_spot(spots) if short else spots[rng.randi() % spots.size()] as Vector3) + Vector3.UP * 1.35
-		_watch_next = rng.randf_range(1.8, 4.2) if not short else rng.randf_range(0.9, 2.0)
+		_watch_at = (_next_spot(spots) if short else _spot_in_turn(spots)) + Vector3.UP * 1.35
+		_watch_next = rng.randf_range(1.8, 4.2 if spots.size() < 4 else 3.0) if not short else rng.randf_range(0.9, 2.0)
 		crouched = rng.randf() < 0.4 and body.global_position.y < 1.0 and _free_line(1.62 - CROUCH, _watch_at - Vector3.UP * CHEST)
 	return true
 
@@ -419,6 +429,22 @@ func _new_post() -> void:
 	if _posts_left.size() > 3:
 		_posts_left.pop_front()
 	_watch_at = Vector3.INF
+
+## Every place that he watches from there gets its turn, the one he has left alone for the longest first: picked by luck alone, one of them could go
+## without a look for a quarter of a minute.
+var _last_look: Dictionary = {}
+func _spot_in_turn(spots: Array) -> Vector3:
+	var best: Vector3 = spots[0]
+	var oldest: float = 1e9
+	for s: Vector3 in spots:
+		var when: float = float(_last_look.get(s, -60.0)) + rng.randf_range(0.0, 3.0)
+		if when < oldest:
+			oldest = when
+			best = s
+	if _last_look.size() > 20:
+		_last_look.clear()
+	_last_look[best] = _clock
+	return best
 
 ## From one place to the next one beside it, and only now and then to one behind him.
 func _next_spot(spots: Array) -> Vector3:

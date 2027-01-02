@@ -32,10 +32,12 @@ func saw(n: int, chest: bool, far: float, ahead: float, murk: float = 1.0, clear
 	if not m["visible"] and _clock - float(m["since"]) >= float(m["needs"]):
 		m["visible"] = true
 	if not m["visible"]:
+		waking = n
 		_caught = squad.feet(n)
 		_caught_until = _clock + 0.35
 		_something_there(_caught, (_clock - float(m["since"])) / maxf(0.01, float(m["needs"])))
 	if m["visible"]:
+		waking = -1 if waking == n else waking
 		m["at"] = squad.feet(n)
 		m["sure"] = 1.0
 		squad.guess[body.team].saw(n, m["at"])
@@ -77,6 +79,7 @@ func not_seen(n: int) -> void:
 			m["at"] = m["at"] + (squad.speed_of(n) * Vector3(1, 0, 1)).limit_length(4.0) * 0.35
 
 var keen: int = -1               # whom his eyes are on in a moment that is too short to look about, see BotSquad.tick()
+var waking: int = -1             # whom he is just making out: eyes do not let go of somebody in the middle of that
 var _drew_at: float = -9.0       # when somebody near his enemy last fired
 func heard(at: Vector3, far: float, by: int, kind: String) -> void:
 	if kind == "shot" and _spot.is_finite() and at.distance_to(_spot) < 6.0 + far * 0.1:
@@ -180,6 +183,13 @@ func blinded(seconds: float) -> void:
 		if b != self and b.body.team == body.team and b.blind <= 0.0 and b.body.global_position.distance_to(body.global_position) < 14.0:
 			b._suspect(from, 0.6)
 
+## Somebody who looks at him, gun up, comes before somebody as near who has his back to him. The better he is, the more that counts.
+func _danger_of(n: int) -> float:
+	if craft() <= 0.0:
+		return 1.0
+	var to_me: Vector3 = ((body.global_position - squad.feet(n)) * Vector3(1, 0, 1)).normalized()
+	return lerpf(1.0, 0.55 if squad.faces(n).dot(to_me) > 0.94 else 1.15, craft())
+
 ## Who matters most: whoever is in sight and near, or else the memory that is most worth a look.
 func _choose() -> void:
 	var best: float = 1e9
@@ -192,7 +202,7 @@ func _choose() -> void:
 		if not squad.alive(n) or not (m["at"] as Vector3).is_finite():
 			continue
 		var far: float = here.distance_to(m["at"])
-		var score: float = far * (0.75 if n == _target else 1.0) if m["visible"] else 100.0 + far - 60.0 * float(m["sure"]) - (STAYS if n == _target else 0.0)
+		var score: float = far * (0.75 if n == _target else 1.0) * _danger_of(n) if m["visible"] else 100.0 + far - 60.0 * float(m["sure"]) - (STAYS if n == _target else 0.0)
 		if not m["visible"] and m["sure"] < 0.12:
 			continue
 		if score < best:
