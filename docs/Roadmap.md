@@ -31,7 +31,7 @@
 | PR 33 | Bot sama dengan player: bug setelah ghost mode, asal peluru, gerak, pose senjata, menembak tanpa menunggu, sniper keluar dari scope saat menarik tuas, ghost mode di Training server utama, dan POV bot dengan tangan player ([rencana](Bot_Plan.md)) | Selesai |
 | PR 34 | Otak baru bot, tanpa patroli: tujuan menurut mode, peta dugaan per tim, arah bidikan, ingatan setelah hidup lagi, granat bersama, shotgun yang menyerbu dengan flash, M67, atau smoke, dan bot yang lebih menantang ([rencana](Bot_Plan.md)) | Selesai |
 | PR 35 | Mata dan bidikan bot: pandangan menyempit saat scoping, smoke dan flash dengan aturan player, menembak ke dalam smoke, semua jalan keluar musuh, tanpa putaran 360 derajat, dan tes yang tidak bergantung keberuntungan ([rencana](Bot_Plan.md)) | Selesai |
-| PR 36 | Bot Unreal dan cara bertarung: FPS awal, tingkat Unreal, sisi terbuka dan spawn, bidikan, duel, jump shot, strafe dan peek, shotgun menyerbu, dan lawan lebih dari satu ([rencana](Bot_Plan.md)) | Sedang dikerjakan |
+| PR 36 | Bot Unreal dan cara bertarung: FPS awal, tingkat Unreal, sisi terbuka dan spawn, bidikan, duel, jump shot, strafe dan peek, shotgun menyerbu, dan lawan lebih dari satu ([rencana](Bot_Plan.md)) | Menunggu uji main |
 | PR 37 | Granat, strategi utility, dan kerja sama tim: lemparan yang aman untuk rekan dan dipilih menurut tujuan ([rencana](Bot_Plan.md)) | Setelah PR 36 |
 | PR 38 | Bot naik ke benda dan turun dari atas, falling damage, dan kotak tambahan ke atap 39 dan 31 ([rencana](Bot_Plan.md)) | Setelah PR 37 |
 | PR 39 | Tampilan dan suara: suara di POV bot, animasi lempar, isi ulang yang terlihat orang lain, kaki di anak tangga, dan contoh suara ([rencana](Bot_Plan.md)) | Setelah PR 38 |

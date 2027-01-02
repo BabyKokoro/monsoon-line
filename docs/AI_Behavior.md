@@ -127,6 +127,16 @@ Pemain buatan yang selalu bermain sama melawan bot, 40 sampai 90 menit permainan
 | Expert | 0,89 | 0,55 | 0,56 |
 | Legend | 0,63 | 0,40 | 0,47 |
 
+Sejak PR 36 pemain buatan yang tersangkut di atas benda dikembalikan ke markas, jadi angkanya sedikit berbeda dari tabel di atas. Kedua versi diukur ulang dengan alat dan seed yang sama, 90 menit per tingkat:
+
+| Tingkat | PR 35 | PR 36 |
+|---|---|---|
+| Normal | 1,46 | 1,36 |
+| Hard | 0,89 | 0,68 |
+| Expert | 0,58 | 0,44 |
+| Legend | 0,52 | 0,42 |
+| Unreal | | 0,20 |
+
 Angka ini naik turun sekitar 20% dari satu pengukuran ke pengukuran berikutnya, dan pemain buatan tidak menghindari granat.
 
 ### Arah mata dan laras

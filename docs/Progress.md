@@ -80,6 +80,8 @@ Terakhir diperbarui: 2 Januari 2027
 
 - Mata dan bidikan bot (PR 35): pandangan bot menyempit saat membidik, sama dengan layar player. Pembidik tidak ditahan terus (rifle dan SMG dari hampir 50% menjadi sekitar 12% waktu tanpa musuh yang terlihat). Smoke menutup seperti yang digambar di layar, flash memakai satu rumus untuk player dan bot, dan bot menembak pendek ke dalam smoke di tempat tanda terakhir. Semua jalan keluar musuh dilihat bergantian. Putaran penuh tanpa musuh terlihat turun dari 5,5 menjadi sekitar 1 per menit untuk sembilan bot. Kesulitannya setara PR 34. Sudah di-merge. Hasil uji main pemilik proyek: putaran, scoping, reaksi di tepi smoke, flash, jalan keluar, dan tembakan ke dalam smoke sudah bagus. Legend masih terlalu mudah.
 
+- Bot Unreal dan cara bertarung (PR 36): tingkat keenam di atas Legend. Bot tahu semua sisi tempat musuh bisa muncul dan detik tercepatnya, menunggu di tempat dengan paling banyak dua sisi terbuka, mengintip dari sudut yang berbeda, memancing tembakan, pindah setelah menang, melompat sambil menembak ke balik benda, melompat untuk mengintip, menghadapi dua lawan satu per satu, dan mundur dari tiga. Shotgun lebih sering menyerbu dan mengisi peluru satu per satu. Pemain buatan turun dari 0,52 menjadi 0,42 kill per kematian di Legend, dan 0,20 di Unreal. FPS awal diperbaiki: gambar mulai dari ketajaman yang terakhir sanggup dipakai laptop, dan 19 shader yang dulu dibuat di tengah permainan sekarang dibuat di layar loading. Belum diukur di laptop acuan.
+
 ## Belum ada
 
 - Batas skor dan layar hasil. Pencatat skornya sudah ada.
@@ -89,7 +91,7 @@ Terakhir diperbarui: 2 Januari 2027
 
 Urutannya ada di [Roadmap](Roadmap.md), dan rincian PR 33 sampai 40 di [Bot_Plan](Bot_Plan.md).
 
-1. PR 36: bot Unreal dan cara bertarung.
+1. PR 36: bot Unreal dan cara bertarung (menunggu uji main dan merge).
 2. PR 37: granat, strategi utility, dan kerja sama tim.
 3. PR 38: bot naik ke benda dan terjun, falling damage, dan kotak tambahan.
 4. PR 39: tampilan dan suara.
