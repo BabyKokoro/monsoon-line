@@ -5,6 +5,28 @@ extends "res://tests/play_arms.gd"
 func _initialize() -> void:
 	_run()
 
+## What used to cost pictures in the first seconds after START: the map in the heads of the bots is known already, and the picture begins as sharp as
+## this laptop managed last time, not at the top each time.
+func _quick_start() -> void:
+	check("the places of the map and their open sides are worked out while loading", scene.squad.ground._opens.size() == scene.squad.ground.size() and scene.squad.ground.sides(0, "reef").size() >= 0 and scene.squad.ground._sides["ember"].size() == scene.squad.ground.size())
+	var old: String = FileAccess.get_file_as_string(Smooth.FILE) if FileAccess.file_exists(Smooth.FILE) else ""
+	var view: Viewport = scene.get_viewport()
+	var was: float = view.scaling_3d_scale
+	var first: Smooth = Smooth.new(scene)
+	first.begin(2, 1.0)
+	first._now(0.7)
+	first._keep(9.0)
+	view.scaling_3d_scale = 1.0
+	Smooth.new(scene).begin(2, 1.0)
+	var again: float = view.scaling_3d_scale
+	Smooth.new(scene).begin(1, 1.0)
+	check("a new game begins with the sharpness of the last one (%.2f), each choice of graphics with its own (%.2f)" % [again, view.scaling_3d_scale], absf(again - 0.7) < 0.01 and (view.scaling_3d_scale > 0.99 or not old.is_empty()))
+	view.scaling_3d_scale = was
+	if old.is_empty():
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(Smooth.FILE))
+	else:
+		FileAccess.open(Smooth.FILE, FileAccess.WRITE).store_string(old)
+
 func _run() -> void:
 	await open_scene()
 	# These tests are about the player, the map and the bodies: the others stand or follow their route. How bots fight is in bot_test.gd.
@@ -15,6 +37,7 @@ func _run() -> void:
 	for t: PracticeTarget in scene.targets:
 		t.frozen = true
 		t.has_helmet = false   # helmets have their own test
+	_quick_start()
 	await frames(30)
 	check("player stands on the ground", scene.player.is_on_floor())
 	scene.player.want_crouch = true

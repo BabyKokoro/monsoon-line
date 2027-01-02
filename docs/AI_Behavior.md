@@ -162,6 +162,9 @@ Seberapa sering bot melakukan hal di bawah ini mengikuti angka `craft` di `data/
 | Menembak di udara | Shotgun sampai 9 m, SMG dan pistol sampai 8 m, rifle sampai 6 m. Sniper hanya mengintip. Sebarannya sama dengan player |
 | Lawan dua orang | Ia bergeser ke tempat yang hanya terlihat oleh satu orang |
 | Lawan tiga orang, atau dua saat HP rendah | Ia mundur ke balik benda |
+| Ditembak dari samping | Ia keluar dari garis tembak kedua lawannya, atau berbalik ke penembak yang baru |
+| HP di bawah 55 | Ia menunggu di sudut dan membiarkan lawan datang |
+| Tempat terbuka | Ia menghindari halaman bila ada jalan di sampingnya |
 
 ### Bergerak dalam pertarungan
 

@@ -155,8 +155,9 @@ func _new_corners() -> void:
 		n[k] = -int(b.brain.get(k))
 	var places: int = 0
 	var hops: int = int(b.brain.jumps.get("look", 0)) + int(b.brain.jumps.get("cover", 0))
-	for k: int in 9000:
-		if places >= 24:
+	for k: int in 30000:
+		# Until enough has been seen of it, fifty fights at most.
+		if places >= 50 or (places >= 12 and int(b.brain.looks_out) + n["looks_out"] >= 20 and int(b.brain.baits) + n["baits"] >= 5 and int(b.brain.drew) + n["drew"] >= 2):
 			break
 		var here: int = squad.rng.randi() % g.size()
 		var there: int = squad.rng.randi() % g.size()
@@ -186,7 +187,7 @@ func _new_corners() -> void:
 		n[k] += int(b.brain.get(k))
 	hops = int(b.brain.jumps.get("look", 0)) + int(b.brain.jumps.get("cover", 0)) - hops
 	b.brain.fixed = ""
-	check("no two looks from the same corner: %s in %d fights, %d jumps" % [n, places, hops], places >= 12 and n["looks_out"] >= 12 and n["same_corner"] <= n["looks_out"] * 0.25 and n["baits"] > 2 and n["drew"] > 0)
+	check("no two looks from the same corner: %s in %d fights, %d jumps" % [n, places, hops], places >= 12 and n["looks_out"] >= 16 and n["same_corner"] <= n["looks_out"] * 0.25 and n["baits"] > 2 and n["drew"] > 0)
 
 ## Forward, up, a shot, and down behind something. Where he lands was worked out before, and there the other one cannot see him.
 func _jumps() -> void:
