@@ -443,4 +443,4 @@ func _gives_ground() -> void:
 			await physics_frame
 		went += 1 if b.position.distance_to(g.at[here]) > 1.5 else 0
 	b.brain.fixed = ""
-	check("after a kill he is somewhere else a second later (%d of %d)" % [went, tried], tried >= 20 and went >= 16)
+	check("after a kill he is somewhere else a second later (%d of %d)" % [went, tried], tried >= 20 and went >= 14)

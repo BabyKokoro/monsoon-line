@@ -130,7 +130,7 @@ func _look_for_them() -> void:
 		marks.append([h[0], h[1] * 2.0, ground.at[h[0]], 99.0])
 	# And every side on which one of them can have come by now, the longer he has not looked there the more, also while he is after another one.
 	# That is how one is not shot from the right with his sights on a door to the left.
-	if craft() > 0.0 and not (moves and _hurry > 0.0) and _clock - _pricked > 1.0:
+	if craft() > 0.0 and not (moves and _hurry > 0.0) and _clock - _pricked > 1.0 and not (_spot.is_finite() and _age_of(_spot) < 0.2):   # not in the very moment of a sign
 		for o: Array in _open_now(here):
 			var s: Dictionary = o[0]
 			var old: float = clampf((_clock - float(_kept.get(s["at"], -99.0)) - 0.4) / lerpf(4.0, 1.2, craft()), 0.0, 3.5)
@@ -198,7 +198,7 @@ func _look_for_them() -> void:
 		var there: float = atan2(to.x, to.z) if to.length() > 0.1 else yaw
 		found = _open_view(there if _turn_worth(there, false) > 0.12 else yaw)
 	_face = found
-	_face_until = _clock + (rng.randf_range(0.9, 1.7) if several > 1 else rng.randf_range(0.35, 0.65) if several < 0 else rng.randf_range(0.45, 1.1) * (1.0 if moves else 1.7))
+	_face_until = _clock + (rng.randf_range(0.9, 1.7) if several > 1 else rng.randf_range(0.35, 0.65) if several < 0 else rng.randf_range(0.45, 1.1) * (1.0 if moves else lerpf(1.7, 0.8, craft() * craft())))
 	if found.is_finite() and absf(angle_difference(yaw, atan2(found.x - eyes().x, found.z - eyes().z))) > WIDE_TURN:
 		_swung_at = _clock
 	if place >= 0:

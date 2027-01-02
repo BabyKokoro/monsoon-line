@@ -691,7 +691,7 @@ func _jump_to_cover(at: Vector3, far: float) -> bool:
 		return false
 	_jump_asked = _clock + rng.randf_range(1.2, 2.4)
 	# To get away from a fight that lasts, or while the gun is busy. Short guns like it from near, the long ones hardly.
-	var likes: float = {"Shotgun": 0.55, "SMG": 0.50, "Pistol": 0.45, "Rifle": 0.30, "Sniper": 0.30}.get(data["class"], 0.3)
+	var likes: float = {"Shotgun": 0.85, "SMG": 0.85, "Pistol": 0.75, "Rifle": 0.50, "Sniper": 0.30}.get(data["class"], 0.3)
 	if rng.randf() > craft() * (likes + (0.25 if _clock - _hurt_at < 0.8 else 0.0)):
 		return false
 	return _leap_into_cover(at)
@@ -828,9 +828,9 @@ func _close_in(at: Vector3, far: float) -> bool:
 ## Who comes running with a shotgun sometimes jumps for the last steps and shoots in the air: hard to follow with the sights. The better he is,
 ## the more often he tries. It costs him what it costs everybody: in the air the shot scatters, and the landing can be heard.
 func _maybe_leap(far: float) -> void:
-	if data["class"] in ["SMG", "Pistol"] and far > 1.8 and far < 6.5 and _clock > _leap_asked and rounds > 0 and _loading <= 0.0 and body.velocity.length() > 1.8 and not body.frozen:
+	if data["class"] in ["SMG", "Pistol"] and far > 1.8 and far < 7.5 and _clock > _leap_asked and rounds > 0 and _loading <= 0.0 and body.velocity.length() > 1.8 and not body.frozen:
 		_leap_asked = _clock + rng.randf_range(2.0, 3.5)   # from near, on his way to the side: hard to follow
-		if rng.randf() < 0.45 * craft() and _may_leap(body.global_position):
+		if rng.randf() < 0.75 * craft() and _may_leap(body.global_position):
 			leaps += 1
 			_fly = body.velocity.normalized()
 			body.leap()
