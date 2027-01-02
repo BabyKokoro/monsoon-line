@@ -267,8 +267,8 @@ Bot tidak berdiri diam. Urutannya:
 - Orang di tepi pandangan dikenali lebih lambat, dan begitu bot menatapnya lurus keterlambatan itu hilang.
 - Di atas 11 m, rifle dan SMG mengangkat pembidik dulu sebelum tembakan pertama, kecuali sedang ditembaki.
 - Bidikan bergerak ke sasaran, melewatinya sedikit, lalu dikoreksi.
-- Bot memakai model recoil yang sama. Kontrol recoil: mudah 0,25, normal 0,50, sulit 0,75, expert 0,88, legend 0,94, unreal 0,97.
-- Bidikan ke kepala: mudah 12% pertarungan, normal 20%, sulit 33%, expert 42%, legend 50%, unreal 66%. Goyangan bidikan: normal 1,2 derajat, sulit 0,64, expert 0,46, legend 0,35, unreal 0,25.
+- Bot memakai model recoil yang sama. Kontrol recoil: mudah 0,25, normal 0,50, sulit 0,75, expert 0,88, legend 0,94, unreal 0,98.
+- Bidikan ke kepala: mudah 12% pertarungan, normal 20%, sulit 33%, expert 42%, legend 45%, unreal 66%. Goyangan bidikan: normal 1,2 derajat, sulit 0,64, expert 0,46, legend 0,39, unreal 0,25.
 - Pada jarak jauh bot menembak pendek. Saat panik, bot cenderung menahan pelatuk.
 - Tangan bot ikut arah lari sasaran, lalu tertipu sebentar setiap kali arah itu berganti. Itu sebabnya orang yang bergerak ke kiri dan kanan lebih sulit kena.
 - Kecerdikan (`wits`): mudah 0,15, normal 0,60, sulit 0,82, expert 0,94, legend 1, unreal 1,03 (dinaikkan di PR 34). Makin tinggi, makin sering bot berhenti dulu untuk menembak, memutar lewat jalur lain, menyerbu orang yang mengisi peluru, dan memeriksa tempat musuh biasa menembak.

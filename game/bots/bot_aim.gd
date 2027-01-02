@@ -119,7 +119,7 @@ func _look_for_them() -> void:
 	var marks: Array[Array] = []     # [place, worth, where exactly, how old the sign is]
 	var fresh: bool = _spot.is_finite() and _clock - _news_at < 3.0 and _sure_there() > 0.4   # somebody is there: his eyes stay on it
 	if _spot.is_finite():
-		marks.append([ground.of(_spot), 0.5 + 0.9 * _sure_there() + ((1.8 if _far_to(_spot) < 8.0 else lerpf(1.8, 0.6, craft())) if fresh and _far_to(_spot) < 16.0 else 0.0), _spot, _age_of(_spot)])   # a fresh sign close by comes before every guess
+		marks.append([ground.of(_spot), 0.5 + 0.9 * _sure_there() + ((1.8 if _far_to(_spot) < 8.0 else lerpf(1.8, 0.6, craft() * craft())) if fresh and _far_to(_spot) < 16.0 else 0.0), _spot, _age_of(_spot)])   # a fresh sign close by comes before every guess
 	if _clock - _pricked < 0.6 and _noise.is_finite():
 		marks.append([ground.of(_noise), 3.5, _noise, 0.0])      # the newest noise draws the eyes first
 	# What he has heard or been told of elsewhere: somebody near beside him is worth a look, also when he is after another one.
@@ -217,11 +217,11 @@ var _swung_at: float = -9.0      # when he last turned to something behind him
 func _turn_worth(way: float, at_once: bool) -> float:
 	var off: float = angle_difference(yaw, way)
 	if at_once:
-		return (1.0 - 0.45 * absf(off) / PI) * (0.15 if absf(off) > 0.5 and absf(_wound + off) > 4.5 else 1.0)
+		return (1.0 - 0.45 * absf(off) / PI) * (0.15 if absf(off) > 0.5 and absf(_wound + off) > lerpf(4.5, 3.8, craft()) else 1.0)
 	var worth: float = 1.0 - 0.65 * absf(off) / PI
 	if absf(off) > WIDE_TURN and _clock - _swung_at < 1.8:
 		worth *= 0.35
-	if absf(off) > 0.5 and absf(_wound + off) > 3.4:
+	if absf(off) > 0.5 and absf(_wound + off) > lerpf(3.4, 2.7, craft()):   # who looks about more often has to watch this more closely
 		worth *= 0.15
 	return worth
 
@@ -384,7 +384,7 @@ func _point(delta: float) -> void:
 	_off_left -= delta
 	if _off_left <= 0.0:
 		_off_left = rng.randf_range(0.26, 0.50)
-		var used: float = smoothstep(0.3, 1.0, craft())   # to moving himself, and to somebody who runs across in front of him
+		var used: float = smoothstep(0.6, 1.0, craft())   # to moving himself, and to somebody who runs across in front of him
 		var wide: float = float(k["error"]) * lerpf(1.35 - 0.25 * used, 0.62, smoothstep(0.0, 1.3, _on_target))
 		if data["class"] == "Sniper" and body.arms.aim > 0.9:
 			wide *= 0.42   # through the scope

@@ -124,7 +124,7 @@ MOVE=dict(run=4.8,walk=2.4,crouch=2.0,sideways=.90,aiming=.62,loud_from=3.25)
 # wits: 0 to about 1, how often they do the clever thing: stop to shoot, go round, rush whoever reloads, remember where somebody likes to be.
 BOTS=dict(easy=dict(reaction=.42,control=.25,error=2.3,turn=8.,pause=.62,throw=6.,wits=.15,hunch=.05,head=.12,craft=.0),normal=dict(reaction=.30,control=.50,error=1.20,turn=12.,pause=.32,throw=3.5,wits=.60,hunch=.08,head=.20,craft=.10),
   hard=dict(reaction=.22,control=.75,error=.64,turn=15.,pause=.18,throw=1.8,wits=.82,hunch=.12,head=.33,craft=.35),expert=dict(reaction=.18,control=.88,error=.46,turn=17.,pause=.14,throw=1.2,wits=.94,hunch=.16,head=.42,craft=.60),
-  legend=dict(reaction=.155,control=.94,error=.35,turn=19.,pause=.115,throw=.7,wits=1.,hunch=.20,head=.50,craft=.80),unreal=dict(reaction=.145,control=.97,error=.25,turn=21.,pause=.09,throw=.5,wits=1.03,hunch=.22,head=.66,craft=1.))
+  legend=dict(reaction=.155,control=.94,error=.39,turn=18.,pause=.13,throw=.7,wits=1.,hunch=.20,head=.45,craft=.80),unreal=dict(reaction=.145,control=.98,error=.25,turn=23.,pause=.075,throw=.5,wits=1.03,hunch=.22,head=.66,craft=1.))
 # What kinds of people bots are. near: metres they like to fight at. care: how soon they look for cover. patience: how long they wait for someone.
 # throws: how gladly they throw. quiet: how often they walk softly.
 # likes: the gun they would rather have, and pick up when nobody is near.
