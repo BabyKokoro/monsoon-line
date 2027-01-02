@@ -260,4 +260,4 @@
 | 256 | Falling damage: sampai 4,5 m 0, 5 m 13, 6 m 37, 7 m 60, 8 m 81, mulai 9 m 100, sama untuk player dan bot | Disetujui pemilik proyek, dikerjakan di PR 37 |
 | 257 | Atap 39 dan 31 diberi pijakan. Atap 30 dan 32 tidak diberi pijakan dari tanah, tetapi boleh dicapai dengan melompat dari 31 | Ditetapkan pemilik proyek, dikerjakan di PR 37 |
 | 258 | Urutan PR diubah: 35 mata bot, 36 granat dan cara bertarung, 37 naik dan terjun, 38 tampilan dan suara, 39 pistol dan tangan, 40 Team Deathmatch | Disetujui pemilik proyek |
-| 259 | Tes memakai nasib yang ditetapkan di awal, jadi hasilnya sama setiap kali. `LUCK=angka` mencoba pertandingan lain | Beberapa tes gagal di CI hanya karena kebetulan |
+| 259 | Tes memakai nasib yang ditetapkan di awal, jadi hasilnya sama setiap kali di komputer yang sama. `LUCK=angka` mencoba pertandingan lain | Beberapa tes gagal di CI hanya karena kebetulan |

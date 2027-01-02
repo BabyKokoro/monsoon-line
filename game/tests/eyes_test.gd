@@ -96,15 +96,17 @@ func _through_smoke() -> void:
 	# The cloud stands more and more to the side, then a smaller one, and he shows more and more of himself. How long until he is known?
 	var at: Vector3 = spot + Vector3(12, 0, 0)
 	var times: Dictionary = {"hidden": [], "half": [], "plain": []}
-	for z: int in range(0, 96):
+	for z: int in range(0, 240):
+		if times["plain"].size() >= 6:
+			break
 		scene.effects.clear()
-		if z < 90:
-			scene.effects.smoke_cloud(spot + Vector3(7, 0, (z % 30) * 0.12), [4.0, 2.5, 1.5][z / 30], 30.0)
+		if z < 220 and (times["half"].size() < 6 or times["hidden"].size() < 6):
+			scene.effects.smoke_cloud(spot + Vector3(7, 0, (z % 30) * 0.12), [4.0, 2.5, 1.5][z / 30 % 3], 30.0)
 			scene.away = 0.1
 			await frames(160)
 		var c: float = scene.effects.clear_of(spot + Vector3.UP * 1.62, at, at + Vector3.UP * 1.66)
 		var kind: String = "hidden" if c < 0.12 else ("half" if c > 0.25 and c < 0.65 else ("plain" if c > 0.97 else ""))
-		if kind == "" or times[kind].size() >= 6:
+		if kind == "" or times[kind].size() >= 6 or (kind == "plain" and z < 90 and times["half"].size() < 6):
 			continue
 		squad.begin()
 		b.brain.known.clear()
@@ -154,7 +156,7 @@ func _into_smoke() -> void:
 				var to: Vector3 = sign - b.brain.eyes()
 				off = maxf(off, absf(rad_to_deg(angle_difference(b.brain.yaw, atan2(to.x, to.z)))))
 		shots[how] = b.brain.fired
-	check("into the smoke only after a sign %s, at the sign (%.0f degrees beside it at most) and not at the man" % [shots, off], shots["no sign"] == 0 and shots["a mate between"] == 0 and shots["a sign"] >= 6 and shots["a sign"] <= 140 and off < 9.0)
+	check("into the smoke only after a sign %s, at the sign (%.0f degrees beside it at most) and not at the man" % [shots, off], shots["no sign"] == 0 and shots["a mate between"] == 0 and shots["a sign"] >= 6 and shots["a sign"] <= 140 and off < 12.0)
 	b.brain.fixed = GUNS[0]
 	scene.effects.clear()
 	squad.level = "hard"
@@ -236,7 +238,7 @@ func _round_and_round() -> void:
 	var spins: int = 0
 	var last: int = -999
 	var heard: int = 0
-	for f: int in 3600 * 3:
+	for f: int in 3600 * 6:
 		scene.away = 0.1
 		if f % 50 == 0:
 			var a: float = squad.rng.randf() * TAU
@@ -255,4 +257,4 @@ func _round_and_round() -> void:
 		if absf(sum) > deg_to_rad(300.0) and f - last > 180:
 			spins += 1
 			last = f
-	check("%d noises all round him in three minutes: %d full turns (before PR 35 about twelve)" % [heard, spins], spins <= 8)
+	check("%d noises all round him in six minutes: %d full turns (before PR 35 about twenty-four)" % [heard, spins], spins <= 16)

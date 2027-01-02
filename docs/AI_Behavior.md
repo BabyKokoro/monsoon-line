@@ -262,7 +262,7 @@ Senjata selalu terangkat, sama seperti player. Tidak ada pose santai atau siaga.
 | Terangkat | Berjalan, berlari, diam, dan menembak tanpa pembidik | Popor di bahu, laras lurus ke arah pandang, kepala dekat popor, punggung tegak |
 | Membidik | Menembak dari jauh atau menjaga sudut yang jauh | Pipi di popor, mata kanan tepat di garis pembidik |
 
-- Pembidik baru dipakai di atas batas ini: AKM 10 m, MP5 12 m, Glock 8 m, Remington 870 10 m. Batasnya berubah sampai 30% untuk setiap duel. Bot yang bertahan lebih dari 1,3 detik di depan musuh memakainya lebih awal, dan selama musuhnya terlihat ia tidak menurunkannya. Remington 700 dibidik di atas 4 m. Tanpa pembidik, sebaran pelurunya sama dengan milik pemain.
+- Pembidik baru dipakai di atas batas ini: AKM 10 m, MP5 12 m, Glock 8 m, Remington 870 10 m. Batasnya berubah sampai 30% untuk setiap duel. Bot yang bertahan lebih dari 1,3 detik di depan musuh memakainya lebih awal, dan selama musuhnya terlihat ia tidak menurunkannya. Remington 700 dibidik di atas 4 m, setelah larasnya mengarah ke musuh. Tanpa pembidik, sebaran pelurunya sama dengan milik pemain.
 - Tanpa musuh yang terlihat, pembidik hanya dipakai saat berdiri menjaga sudut yang jauh: 2,2 sampai 4,5 detik (sniper 3 sampai 6), lalu 0,5 sampai 1 detik melihat tanpa pembidik. Shotgun tidak melakukannya. Pembidik turun saat berjalan atau saat ada suara dekat di luar pandangannya.
 - Glock dan MP5 paling cepat sampai di pembidik, Remington 700 paling lambat.
 - Saat berlari, telapak kaki menghadap arah lari dan pinggul ikut separuhnya, jadi pinggang tidak terpuntir. Lari menyamping memakai langkah pendek dan cepat.

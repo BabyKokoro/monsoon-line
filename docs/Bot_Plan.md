@@ -53,7 +53,7 @@ Dari uji main PR 34: bot berputar 360 derajat tanpa sebab, scope terus dipakai, 
 | 5 | Menembak pendek ke dalam smoke di tempat dugaan: tempat terakhir terlihat atau suara yang baru. Tanpa tanda tidak menembak, tidak pernah memakai posisi asli, tidak saat rekan di garis tembak | Tes ketiganya |
 | 6 | Flash memakai satu aturan untuk player dan bot: sampai sekitar 20 m, melemah dengan jarak, paling lama 2,4 detik | Tes: lama buta player dan bot sama pada empat jarak, dari depan dan belakang |
 | 7 | Semua jalan keluar musuh yang bersembunyi dilihat bergantian, dan jalan buntu diabaikan | Tes di 60 tempat: paling sedikit 80% jalan keluar dilihat dalam lima detik |
-| 8 | Tidak berputar 360 derajat tanpa sebab | Tes: suara acak dari segala arah selama tiga menit, paling banyak 8 putaran penuh (versi lama 8 sampai 15) |
+| 8 | Tidak berputar 360 derajat tanpa sebab | Tes: suara acak dari segala arah selama enam menit, paling banyak 16 putaran penuh (versi lama sekitar 24) |
 | 9 | Tes yang bergantung keberuntungan dirapikan | Dua kali dijalankan hasilnya sama. Tes juga dicoba dengan nasib lain (`LUCK=6`) |
 
 ## PR 36: granat dan cara bertarung
