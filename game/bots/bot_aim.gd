@@ -170,6 +170,8 @@ func _look_for_them() -> void:
 			var at_once: bool = float(m[3]) < 1.0 and _far_to(m[2]) < 8.0   # steps right beside him
 			if _clock - float(_faced.get(key, -99.0)) < 2.2 and not (fresh and m == marks[0] and outs.size() < 2) and not (at_once and outs.size() < 2):
 				worth *= 0.3 if outs.size() < 2 else 0.2     # he has just looked there
+			elif outs.size() > 1:
+				worth *= 1.0 + 0.8 * craft()     # first every way out of somebody who is known to hide there, then the open sides
 			var to: Vector3 = (ground.at[key] - body.global_position) * Vector3(1, 0, 1)
 			var turn: float = _turn_worth(atan2(to.x, to.z), at_once)
 			if absf(_wound + angle_difference(yaw, atan2(to.x, to.z))) > 3.4 and turn < 0.14:

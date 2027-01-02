@@ -658,7 +658,7 @@ func _one_at_a_time(far: float) -> bool:
 			if far_off >= best or not squad.nav.free_way(body.global_position, to):
 				continue
 			var eye: Vector3 = to + Vector3.UP * 1.62
-			var seen_by: int = 1 if _free_from(eye, his) else 0
+			var seen_by: int = 0 if _out_of_sight(to, his) else (1 if _free_from(eye, his) else 2)   # 2: only the top of a head
 			for a: Vector3 in all:
 				seen_by += 1 if seen_by < 2 and not _out_of_sight(to, a) else 0
 			if seen_by == 1:
