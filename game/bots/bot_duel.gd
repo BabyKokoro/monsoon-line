@@ -46,7 +46,7 @@ func _use_sights() -> bool:
 	if _is("Sniper"):
 		if sees(_target):
 			return eyes().distance_to(_aim_point()) > 4.0
-		return (doing == Doing.FIGHT and _gone_for() < 1.5) or _keeps_looking(3.0, 6.0)
+		return (doing == Doing.FIGHT and _gone_for() < 1.5 and _far_to(known[_target]["at"]) > 14.0) or _keeps_looking(3.0, 6.0)
 	if not has_gun() or not HIP.has(data["class"]):
 		return true
 	if not body.arms.want_aim:

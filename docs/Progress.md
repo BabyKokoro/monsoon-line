@@ -78,7 +78,7 @@ Terakhir diperbarui: 2 Januari 2027
 
 - Otak baru bot (PR 34): tidak ada lagi patroli. Setiap tim punya peta dugaan tentang posisi lawan, dan bot memilih menyerang, memutar, atau menunggu dari peta itu. Laras menunjuk ke tepi tempat musuh akan muncul. Bot ingat dari mana ia ditembak, melempar granat bersama dalam lima pola, dan shotgun menyerbu di balik flash, M67, atau smoke. Tujuan tim datang dari aturan mode, siap dipakai Team Deathmatch dan Bomb Mission. Pemain buatan yang selalu bermain sama turun dari 1,99 menjadi 1,27 kill per kematian di Normal, dan dari 0,63 menjadi 0,40 di Legend.
 
-- Mata dan bidikan bot (PR 35): pandangan bot menyempit saat membidik, sama dengan layar player. Pembidik tidak ditahan terus (rifle dan SMG dari hampir 50% menjadi sekitar 12% waktu tanpa musuh yang terlihat). Smoke menutup seperti yang digambar di layar, flash memakai satu rumus untuk player dan bot, dan bot menembak pendek ke dalam smoke di tempat tanda terakhir. Semua jalan keluar musuh dilihat bergantian. Putaran penuh tanpa musuh terlihat turun dari 5,5 menjadi sekitar 1,6 per menit untuk sembilan bot. Kesulitannya setara PR 34.
+- Mata dan bidikan bot (PR 35): pandangan bot menyempit saat membidik, sama dengan layar player. Pembidik tidak ditahan terus (rifle dan SMG dari hampir 50% menjadi sekitar 12% waktu tanpa musuh yang terlihat). Smoke menutup seperti yang digambar di layar, flash memakai satu rumus untuk player dan bot, dan bot menembak pendek ke dalam smoke di tempat tanda terakhir. Semua jalan keluar musuh dilihat bergantian. Putaran penuh tanpa musuh terlihat turun dari 5,5 menjadi sekitar 1 per menit untuk sembilan bot. Kesulitannya setara PR 34.
 
 ## Belum ada
 

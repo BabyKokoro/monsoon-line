@@ -101,12 +101,13 @@ func _look_for_them() -> void:
 			var key: int = e[1] if e[1] >= 0 else int(m[0])
 			var worth: float = float(m[1]) / (1.0 + walk / 16.0) * rng.randf_range(0.75, 1.25)
 			worth *= lerpf(1.0, 0.25, smoothstep(2.0, 6.0, float(e[2]) - float(m[3]) * 4.5)) if outs.size() > 1 else 1.0   # so far he cannot be yet
-			if _clock - float(_faced.get(key, -99.0)) < 2.2 and not (fresh and m == marks[0] and outs.size() < 2):
+			var at_once: bool = float(m[3]) < 1.0 and _far_to(m[2]) < 8.0   # steps right beside him
+			if _clock - float(_faced.get(key, -99.0)) < 2.2 and not (fresh and m == marks[0] and outs.size() < 2) and not (at_once and outs.size() < 2):
 				worth *= 0.3 if outs.size() < 2 else 0.2     # he has just looked there
 			var to: Vector3 = (ground.at[key] - body.global_position) * Vector3(1, 0, 1)
-			var turn: float = _turn_worth(atan2(to.x, to.z), float(m[3]) < 1.0 and _far_to(m[2]) < 5.5)
-			if turn < 0.14:
-				continue         # once more about himself, and he has only just turned: not for that
+			var turn: float = _turn_worth(atan2(to.x, to.z), at_once)
+			if absf(_wound + angle_difference(yaw, atan2(to.x, to.z))) > 3.4 and turn < 0.14:
+				continue         # once more about himself: not for that
 			worth *= turn
 			if worth <= best or tried >= 4:
 				continue
@@ -147,11 +148,11 @@ var _swung_at: float = -9.0      # when he last turned to something behind him
 func _turn_worth(way: float, at_once: bool) -> float:
 	var off: float = angle_difference(yaw, way)
 	if at_once:
-		return 1.0 - 0.45 * absf(off) / PI
+		return (1.0 - 0.45 * absf(off) / PI) * (0.15 if absf(off) > 0.5 and absf(_wound + off) > 4.5 else 1.0)
 	var worth: float = 1.0 - 0.65 * absf(off) / PI
-	if absf(off) > WIDE_TURN and _clock - _swung_at < 3.0:
-		worth *= 0.15
-	if absf(off) > 0.5 and absf(_wound + off) > 4.0:
+	if absf(off) > WIDE_TURN and _clock - _swung_at < 1.8:
+		worth *= 0.35
+	if absf(off) > 0.5 and absf(_wound + off) > 3.4:
 		worth *= 0.15
 	return worth
 
@@ -464,7 +465,7 @@ func _holds_fire(seen: bool, far: float) -> String:
 		return "sight"
 	if body.arms.aim < (0.85 if far > (5.0 if not _is("Shotgun") else 9.0) else 0.35):
 		return "gun"
-	if (_by_sights or _on_target < 0.16) and far > 11.0 and data["class"] in ["Rifle", "SMG", "LMG"] and body.arms.scope < 0.6 and _on_target < 0.40 and _clock - _hurt_at > 0.3:
+	if (_by_sights or _on_target < 0.16) and far > 11.0 and data["class"] in ["Rifle", "SMG", "LMG"] and body.arms.scope < 0.6 and _on_target < 0.26 and _clock - _hurt_at > 0.3:
 		return "gun"     # from afar the sights come first, if nobody is shooting at him yet
 	if _pause > 0.0:
 		return "pause"

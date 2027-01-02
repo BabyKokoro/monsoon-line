@@ -113,10 +113,10 @@ Pemain buatan yang selalu bermain sama melawan bot, 40 sampai 90 menit permainan
 
 | Tingkat | PR 33 | PR 34 | PR 35 |
 |---|---|---|---|
-| Normal | 1,99 | 1,27 | 1,11 |
-| Hard | 1,14 | 0,73 | 0,58 |
-| Expert | 0,89 | 0,55 | 0,64 |
-| Legend | 0,63 | 0,40 | 0,45 |
+| Normal | 1,99 | 1,27 | 1,31 |
+| Hard | 1,14 | 0,73 | 0,80 |
+| Expert | 0,89 | 0,55 | 0,56 |
+| Legend | 0,63 | 0,40 | 0,47 |
 
 Angka ini naik turun sekitar 20% dari satu pengukuran ke pengukuran berikutnya, dan pemain buatan tidak menghindari granat.
 
@@ -125,7 +125,7 @@ Angka ini naik turun sekitar 20% dari satu pengukuran ke pengukuran berikutnya, 
 - Laras selalu searah pandangan. Saat tidak ada musuh yang terlihat, bot membidik tepi tempat lawan akan muncul, setinggi kepala, bukan benda di depannya. Sesekali ia memeriksa tepi lain.
 - Bot tahu semua jalan keluar dari tempat musuh bersembunyi (`BotMap.exits`). Ia paling lama melihat jalan yang terdekat dengan musuh itu, dan melirik yang lain sebentar setelah musuh sempat sampai ke sana.
 - Jalan buntu tidak dilihat (`BotMap.openings`).
-- Bot tidak menoleh jauh dua kali dalam 3 detik, tidak berputar ke arah yang sama terus, dan kembali lewat sisi ia datang. Pengecualiannya: tertembak, atau suara baru dalam 5,5 m.
+- Bot jarang menoleh jauh dua kali dalam 2 detik, tidak berputar ke arah yang sama terus, dan kembali lewat sisi ia datang. Pengecualiannya: tertembak, atau suara baru dalam 8 m.
 - Mata tetap di tempat yang baru terdengar selama 3 detik, dan pada sesuatu yang bergerak di tepi pandangan sampai ia tahu siapa itu.
 - Bot yang kena tembak langsung menoleh ke arah datangnya peluru.
 - Mendengar langkah mendekat dalam 15 m, bot yang cerdik berhenti 1 sampai 2 detik dengan laras di tepi itu.

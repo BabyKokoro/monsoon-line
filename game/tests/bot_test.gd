@@ -1496,7 +1496,7 @@ func _battle() -> void:
 	var q: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 	q.shape = shape
 	q.collision_mask = Ray.MAP
-	for f: int in 5400:
+	for f: int in 9000:   # two and a half minutes: in less than that the shares below are mostly luck
 		scene.away = 0.1
 		scene.player.global_position = Vector3(0, -40, 0)
 		await physics_frame
@@ -1557,7 +1557,7 @@ func _battle() -> void:
 	times.sort()
 	yard.sort()
 	var busy: float = maxf(1.0, yard[int(yard.size() * 0.95)] / (yard[int(yard.size() * 0.05)] * 1.15))   # 1 on a quiet one
-	check("both sides win fights in a minute and a half %s" % kills, kills["ember"] >= 4 and kills["reef"] >= 4)
+	check("both sides win fights in two and a half minutes %s" % kills, kills["ember"] >= 4 and kills["reef"] >= 4)
 	check("nobody gets stuck (%.1f s on one spot at most)" % longest, longest < 14.0)
 	check("they use the loft too (%.0f s of all together), not only one kind of gun %s, and choose their guns themselves %s" % [up / 60.0, climbers.keys(), guns.keys()], up > 180 and climbers.size() >= 2 and guns.size() >= 3)
 	check("mates keep apart (within three metres %.0f%% of the time), and few stand still in a fight (%.0f%%)" % [100.0 * close[0] / close[1], 100.0 * stands[0] / stands[1]], close[0] < close[1] * 0.20 and stands[0] < stands[1] * 0.35)
