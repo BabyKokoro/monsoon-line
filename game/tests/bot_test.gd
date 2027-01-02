@@ -579,11 +579,14 @@ func _ears() -> void:
 	var saw: float = -1.0
 	var told: float = -1.0
 	for i: int in 180:
+		scene.health = 9000.0        # he has to live until the news is there: one lucky round to the head, and there is nothing to tell
+		b.brain._head = false
 		await physics_frame
 		if saw < 0.0 and b.brain.sees(scene.me):
 			saw = i / 60.0
 		if told < 0.0 and mate.brain.known.has(scene.me):
 			told = i / 60.0
+	scene.health = 100.0
 	check("a mate hears of the enemy %.2f s later" % (told - saw), saw >= 0.0 and told - saw >= 0.27 and told - saw <= 0.9)
 
 ## One bot against a player who stands or runs from side to side.

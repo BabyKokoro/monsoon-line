@@ -1,6 +1,6 @@
 # AI Behavior: Monsoon Line
 
-Status: versi 0.6 (PR 35, mata dan bidikan). Bagian 2, 3, 4a (semua benda lempar), 4b, dan 5 sudah berjalan di Training (`game/bots/`). Bagian 6 sudah berjalan, bagian 7 menyusul.
+Status: versi 0.7 (PR 36, tingkat Unreal dan cara bertarung). Bagian 2, 3, 4a (semua benda lempar), 4b, dan 5 sudah berjalan di Training (`game/bots/`). Bagian 6 sudah berjalan, bagian 7 menyusul.
 
 | File | Isi |
 |---|---|
@@ -8,11 +8,11 @@ Status: versi 0.6 (PR 35, mata dan bidikan). Bagian 2, 3, 4a (semua benda lempar
 | `bot.gd` | Ingatan, keputusan, langkah, bidikan, dan lemparan satu bot |
 | `bot_plan.gd` | Apa yang dikerjakan saat tidak ada musuh di depan mata: rencana, jalan, menunggu, berjaga, dan ingatan tentang penembaknya |
 | `bot_guess.gd` | Peta dugaan satu tim: di mana lawan mungkin berada |
-| `bot_map.gd` | 238 tempat di map: jaraknya, mana yang saling terlihat, dan tepi tempat orang muncul. Datanya `assets/ground.json` |
+| `bot_map.gd` | 238 tempat di map: jaraknya, mana yang saling terlihat, tepi tempat orang muncul, dan sisi setiap tempat yang terbuka ke arah markas lawan. Datanya `assets/ground.json` |
 | `bot_throws.gd`, `bot_plays.gd` | Lemparan satu bot, dan lemparan satu tim yang direncanakan bersama |
 | `bot_nav.gd` | Peta jalan setengah meter per kotak untuk lantai dasar dan loteng, rute, tempat berlindung, dan tempat berjaga |
 | `bot_arms.gd` | Lengan, dada, dan kepala: senjata terangkat, membidik, tuas dan pompa, mengisi peluru, melempar |
-| `bot_duel.gd` | Dengan musuh di depan mata: kapan memakai pembidik, langkah menyamping, kerja dari sudut, cara shotgun mendekat dan sniper keluar dari garis tembak |
+| `bot_duel.gd` | Dengan musuh di depan mata: kapan memakai pembidik, langkah menyamping, kerja dari sudut, lompatan, lawan lebih dari satu, cara shotgun mendekat dan sniper keluar dari garis tembak |
 | `../core/shoulder.gd` | Letak setiap senjata di tubuh: terangkat dan di pembidik |
 | `../player/player.gd` | `wanted()` dan `driven()`: kecepatan dan percepatan, dipakai player dan bot |
 
@@ -33,7 +33,7 @@ Dinding di antaranya memotong jarak itu menjadi 60%, kecuali untuk tembakan dan 
 
 Jenis kelima selain empat kepribadian di bagian 4 adalah penembak runduk: sabar, hati-hati, dan paling suka sniper.
 
-Tingkat bot (Easy, Normal, Hard, Expert, Legend) hanya dipilih di training ground. Di dunia Monsoon, kemampuan bot mengikuti pangkatnya.
+Tingkat bot (Easy, Normal, Hard, Expert, Legend, Unreal) hanya dipilih di training ground. Di dunia Monsoon, kemampuan bot mengikuti pangkatnya.
 
 ## 1. Tujuan
 
@@ -53,7 +53,7 @@ Keahlian naik bersama pangkat, tetapi tidak ada bot yang bodoh:
 | Indra | Aturan |
 |---|---|
 | Mata | Selebar layar player 16:9: 92 derajat tanpa pembidik, 71 derajat dengan pembidik, 23 derajat dengan scope sniper. Sejauh map, dengan garis pandang ke kepala dan dada. Musuh di tepi pandangan, di tempat jauh, atau di bawah atap tanpa lampu lebih lambat disadari |
-| Insting | Orang yang berdiri tepat di belakang tanpa suara (1,7 m) hanya terasa dengan peluang 5, 8, 12, 16, atau 20% menurut pangkat, dilempar sekali setiap kali ia mendekat. Hasilnya hanya curiga dan menoleh |
+| Insting | Orang yang berdiri tepat di belakang tanpa suara (1,7 m) hanya terasa dengan peluang 5, 8, 12, 16, 20, atau 22% menurut pangkat, dilempar sekali setiap kali ia mendekat. Hasilnya hanya curiga dan menoleh |
 | Mata, kilat laras | Kilat yang masuk ke sudut pandang dan tidak terhalang memberi tahu arah penembak, juga jika orangnya sendiri belum dikenali |
 | Telinga | Mendengar tembakan, langkah, dan isi ulang. Hanya memperoleh lokasi perkiraan |
 | Laporan rekan | Datang setelah jeda 0,3 sampai 0,8 detik. Musuh yang dilihat pemain diberitahukan ke rekan bot dengan cara yang sama |
@@ -84,6 +84,15 @@ Setiap tim punya satu peta dugaan yang dipakai bersama.
 - Suara, tembakan, kilat laras, dan laporan rekan menaikkan dugaan di tempat itu.
 - Lawan yang tumbang tidak dicari. Setelah waktunya hidup lagi, ia dianggap mulai dari markasnya.
 - Posisi asli lawan tidak pernah masuk ke peta ini. Tes memindahkan lawan tanpa suara dan memastikan petanya tetap sama.
+
+### Sisi yang terbuka
+
+Setiap bot tahu dari sisi mana saja musuh bisa muncul di tempat ia berdiri (`BotMap.sides`). Sisi itu dihitung dari markas lawan lewat tempat yang tidak terlihat dari sana.
+
+- Ia menghitung detik tercepat musuh bisa sampai ke sisi itu (`BotGuess.soonest`), dari markasnya atau dari tempat musuh terakhir terlihat, dengan kecepatan orang berlari. Posisi asli musuh tidak dipakai.
+- Sisi yang sudah bisa didatangi dilirik bergantian. Makin lama tidak dilihat, makin dulu dilihat, juga saat ia sedang menjaga tempat lain.
+- Sisi yang sedang dijaga rekan di dekatnya dibiarkan.
+- Untuk menunggu, ia memilih tempat dengan paling banyak dua sisi terbuka. Kalau tempatnya terlalu terbuka, ia pindah dulu, paling jauh 9 m.
 
 ### Ingatan dari kehidupan sebelumnya
 
@@ -118,6 +127,16 @@ Pemain buatan yang selalu bermain sama melawan bot, 40 sampai 90 menit permainan
 | Expert | 0,89 | 0,55 | 0,56 |
 | Legend | 0,63 | 0,40 | 0,47 |
 
+Sejak PR 36 pemain buatan yang tersangkut di atas benda dikembalikan ke markas, jadi angkanya sedikit berbeda dari tabel di atas. Kedua versi diukur ulang dengan alat dan seed yang sama, 90 menit per tingkat:
+
+| Tingkat | PR 35 | PR 36 |
+|---|---|---|
+| Normal | 1,46 | 1,36 |
+| Hard | 0,89 | 0,68 |
+| Expert | 0,58 | 0,44 |
+| Legend | 0,52 | 0,42 |
+| Unreal | | 0,20 |
+
 Angka ini naik turun sekitar 20% dari satu pengukuran ke pengukuran berikutnya, dan pemain buatan tidak menghindari granat.
 
 ### Arah mata dan laras
@@ -137,6 +156,25 @@ Angka ini naik turun sekitar 20% dari satu pengukuran ke pengukuran berikutnya, 
 | Flanker | Memilih jalur sepi |
 | Anchor | Menahan titik penting, sabar |
 | Support | Dekat dengan rekan, sering memakai utilitas |
+
+### Cara pemain berpengalaman
+
+Seberapa sering bot melakukan hal di bawah ini mengikuti angka `craft` di `data/build_items.py`: Easy 0, Normal 0,10, Hard 0,35, Expert 0,60, Legend 0,80, Unreal 1.
+
+| Hal | Isi |
+|---|---|
+| Sudut yang berbeda | Setelah terlihat di satu sisi, ia keluar dari sisi lain, dari ketinggian lain, atau sambil melompat. Kalau tidak ada sisi lain, ia pergi dari sana |
+| Memancing tembakan | Hanya bahunya yang keluar sebentar. Begitu lawan menembak, ia langsung keluar |
+| Pindah setelah menang | Setelah menumbangkan orang, ia pindah beberapa meter ke balik benda dan mengisi peluru |
+| Langkah dan berhenti | Rifle mulai sekitar 10 m: bergeser, berhenti 0,2 sampai 0,4 detik untuk menembak, lalu bergeser lagi |
+| Lompat ke perlindungan | Berlari, melompat, menembak di udara, dan mendarat di balik benda. Titik mendaratnya dihitung sebelum melompat |
+| Lompat mengintip | Dari balik benda ia melompat sebentar untuk melihat atau memancing tembakan, lalu kembali ke tempat semula |
+| Menembak di udara | Shotgun sampai 9 m, SMG dan pistol sampai 8 m, rifle sampai 6 m. Sniper hanya mengintip. Sebarannya sama dengan player |
+| Lawan dua orang | Ia bergeser ke tempat yang hanya terlihat oleh satu orang |
+| Lawan tiga orang, atau dua saat HP rendah | Ia mundur ke balik benda |
+| Ditembak dari samping | Ia keluar dari garis tembak kedua lawannya, atau berbalik ke penembak yang baru |
+| HP di bawah 55 | Ia menunggu di sudut dan membiarkan lawan datang |
+| Tempat terbuka | Ia menghindari halaman bila ada jalan di sampingnya |
 
 ### Bergerak dalam pertarungan
 
@@ -166,7 +204,7 @@ Angka ini naik turun sekitar 20% dari satu pengukuran ke pengukuran berikutnya, 
 | Senjata | Cara |
 |---|---|
 | Sniper | Memilih satu dari 30 tempat berjaga (4 di loteng), membidik lewat scope ke tempat orang biasa keluar dari balik benda, dan menembak siapa pun yang lewat. Setelah menembak ia keluar dari scope dan bergeser ke balik benda selama tuas ditarik. Ia pindah setelah 12 sampai 24 detik, setelah kena tembak, atau setelah posisinya ketahuan |
-| Shotgun | Menyusuri dinding dan gudang supaya tidak terlihat dari jauh, dan baru menembak setelah pola pelurunya tepat di badan. Ia menunggu di sudut hanya selama ada tanda musuh dalam 30 m, dan pergi setelah 3,5 sampai 6 detik yang sepi. Ia lebih sering mendatangi daripada menunggu, dan menyerbu lewat jalan sempit di balik lemparannya sendiri (lihat di bawah). Setelah menembak ia melangkah ke balik benda terdekat selama pompa ditarik dan keluar lagi di sisi lain, atau melangkah jauh ke samping bila tidak ada benda. Di loteng ia menunggu di samping ujung tanjakan. Musuh yang lebih jauh dari 14 m dihadapi dengan Glock |
+| Shotgun | Menyusuri dinding dan gudang supaya tidak terlihat dari jauh, dan baru menembak setelah pola pelurunya tepat di badan. Ia menunggu di sudut hanya selama ada tanda musuh dalam 30 m, dan pergi setelah 3,5 sampai 6 detik yang sepi. Ia lebih sering mendatangi daripada menunggu, dan menyerbu lewat jalan sempit di balik lemparannya sendiri (lihat di bawah). Setelah menembak ia melangkah ke balik benda terdekat selama pompa ditarik dan keluar lagi di sisi lain, atau melangkah jauh ke samping bila tidak ada benda. Di loteng ia menunggu di samping ujung tanjakan. Peluru masuk satu per satu, dan pengisian dipotong begitu ada musuh yang bisa ditembak. Glock hanya dipakai saat ditembaki dari jauh dan tidak ada tempat berlindung |
 | Rifle dan SMG | Bertarung di jaraknya, sambil bergerak |
 | Pistol | Saat magazen habis dan musuh dalam 24 m, saat sniper didekati, atau saat shotgun tidak menjangkau |
 | Pisau | Saat musuh dekat dan membelakangi, atau saat semua peluru habis |
@@ -234,15 +272,16 @@ Bot tidak berdiri diam. Urutannya:
 
 ## 5. Menembak seperti manusia
 
-- Waktu reaksi awal: mudah 420 ms, normal 300 ms, sulit 220 ms, expert 180 ms, legend 155 ms, dengan variasi.
+- Waktu reaksi awal: mudah 420 ms, normal 300 ms, sulit 220 ms, expert 180 ms, legend 155 ms, unreal 145 ms, dengan variasi.
 - Musuh yang memang diduga ada di sana dikenali lebih cepat, hanya bila bot sedang melihat ke arah itu: 40% mulai Normal, sekitar 15% untuk Easy.
 - Orang di tepi pandangan dikenali lebih lambat, dan begitu bot menatapnya lurus keterlambatan itu hilang.
 - Di atas 11 m, rifle dan SMG mengangkat pembidik dulu sebelum tembakan pertama, kecuali sedang ditembaki.
 - Bidikan bergerak ke sasaran, melewatinya sedikit, lalu dikoreksi.
-- Bot memakai model recoil yang sama. Kontrol recoil: mudah 0,25, normal 0,50, sulit 0,75, expert 0,86, legend 0,94.
+- Bot memakai model recoil yang sama. Kontrol recoil: mudah 0,25, normal 0,50, sulit 0,75, expert 0,88, legend 0,94, unreal 0,98.
+- Bidikan ke kepala: mudah 12% pertarungan, normal 20%, sulit 33%, expert 42%, legend 45%, unreal 66%. Goyangan bidikan: normal 1,2 derajat, sulit 0,64, expert 0,46, legend 0,39, unreal 0,25.
 - Pada jarak jauh bot menembak pendek. Saat panik, bot cenderung menahan pelatuk.
 - Tangan bot ikut arah lari sasaran, lalu tertipu sebentar setiap kali arah itu berganti. Itu sebabnya orang yang bergerak ke kiri dan kanan lebih sulit kena.
-- Kecerdikan (`wits`): mudah 0,15, normal 0,60, sulit 0,82, expert 0,94, legend 1 (dinaikkan di PR 34). Makin tinggi, makin sering bot berhenti dulu untuk menembak, memutar lewat jalur lain, menyerbu orang yang mengisi peluru, dan memeriksa tempat musuh biasa menembak.
+- Kecerdikan (`wits`): mudah 0,15, normal 0,60, sulit 0,82, expert 0,94, legend 1, unreal 1,03 (dinaikkan di PR 34). Makin tinggi, makin sering bot berhenti dulu untuk menembak, memutar lewat jalur lain, menyerbu orang yang mengisi peluru, dan memeriksa tempat musuh biasa menembak.
 - Bot tidak berjaga dua kali berturut-turut di titik yang sama, dan tidak berjaga di dalam markasnya sendiri.
 - Bot menembak melewati rekan, karena pelurunya menembus rekan. Ia menahan tembakan bila rekan tepat di depan larasnya (1,4 m). Bot sniper selalu menunggu garisnya kosong.
 - Kesulitan tidak mengubah kesehatan atau kerusakan.
@@ -262,7 +301,7 @@ Senjata selalu terangkat, sama seperti player. Tidak ada pose santai atau siaga.
 | Terangkat | Berjalan, berlari, diam, dan menembak tanpa pembidik | Popor di bahu, laras lurus ke arah pandang, kepala dekat popor, punggung tegak |
 | Membidik | Menembak dari jauh atau menjaga sudut yang jauh | Pipi di popor, mata kanan tepat di garis pembidik |
 
-- Pembidik baru dipakai di atas batas ini: AKM 10 m, MP5 12 m, Glock 8 m, Remington 870 10 m. Batasnya berubah sampai 30% untuk setiap duel. Bot yang bertahan lebih dari 1,3 detik di depan musuh memakainya lebih awal, dan selama musuhnya terlihat ia tidak menurunkannya. Remington 700 dibidik di atas 4 m, setelah larasnya mengarah ke musuh. Tanpa pembidik, sebaran pelurunya sama dengan milik pemain.
+- Pembidik baru dipakai di atas batas ini: AKM 10 m, MP5 12 m, Glock 8 m, Remington 870 13 m. Batasnya berubah sampai 30% untuk setiap duel. Bot yang bertahan lebih dari 1,3 detik di depan musuh memakainya lebih awal, dan selama musuhnya terlihat ia tidak menurunkannya. Remington 700 dibidik di atas 4 m, setelah larasnya mengarah ke musuh. Tanpa pembidik, sebaran pelurunya sama dengan milik pemain.
 - Tanpa musuh yang terlihat, pembidik hanya dipakai saat berdiri menjaga sudut yang jauh: 2,2 sampai 4,5 detik (sniper 3 sampai 6), lalu 0,5 sampai 1 detik melihat tanpa pembidik. Shotgun tidak melakukannya. Pembidik turun saat berjalan atau saat ada suara dekat di luar pandangannya.
 - Glock dan MP5 paling cepat sampai di pembidik, Remington 700 paling lambat.
 - Saat berlari, telapak kaki menghadap arah lari dan pinggul ikut separuhnya, jadi pinggang tidak terpuntir. Lari menyamping memakai langkah pendek dan cepat.

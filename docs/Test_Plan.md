@@ -27,6 +27,10 @@ Tes otak bot: `godot --headless --fixed-fps 60 --path game -s res://tests/brain_
 
 Tes mata bot (`game/tests/eyes_test.gd`) ikut berjalan bersama tes otak: lebar pandangan dengan dan tanpa pembidik, kapan pembidik naik dan turun, smoke yang menutup sebagian atau penuh, tembakan ke dalam smoke, lama buta karena flash dibanding player, semua jalan keluar musuh, dan putaran penuh. Aturan smoke dibandingkan dengan gambarnya oleh `sh tools/dev/shoot.sh smoke_rule "" 480x360`.
 
+Tes cara bertarung (`game/tests/craft_test.gd`) juga berjalan bersama tes otak: semua sisi tempat musuh bisa muncul dan detik tercepatnya, kejadian CT di dekat box, tempat menunggu dengan paling banyak dua sisi terbuka, intipan dari sudut yang berbeda, lompatan yang berakhir di balik benda, tembakan di udara, isi ulang shotgun satu per satu, dua dan tiga musuh sekaligus, dan pindah setelah menumbangkan orang.
+
+Ukuran kesulitan dan kebiasaan bot ada di `tools/dev/measure` (lihat README di sana). Detik-detik pertama setelah START di Chrome diukur dengan `node tools/dev/browser/start.cjs`.
+
 Tes bot memakai nasib yang ditetapkan di awal, jadi hasilnya sama setiap kali dijalankan di komputer yang sama. Di GitHub pertandingannya berbeda sedikit. `LUCK=6` di depan perintah mencoba pertandingan lain. Tes yang hanya lulus dengan satu nasib dianggap belum benar.
 
 Tes keadaan memastikan bot tidak menunggu sambil melihat ke laut, mengisi peluru di balik benda atau sambil bergerak, meninggalkan sudut yang sepi, dan lebih sering menyerbu bila cerdik dan ditemani rekan. Tes pemain memeriksa tombol bidik, jarak lemparan, senjata di ghost mode, sepatu dan lutut saat jongkok, serta bermain sebagai CT dan T.

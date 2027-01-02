@@ -78,6 +78,13 @@ func reborn() -> void:
 	_hidden = false
 	_storms_until = -9.0
 	_storm_asked = -9.0
+	_corner = Vector3.INF
+	_kept.clear()
+	_killed_at = -99.0
+	_fresh_start()
+	_dodged = -99.0
+	_beside_at = -9.0
+	waking = -1
 	_quiet = 0.0
 	_asked_at = Vector3.INF
 	_arm()
@@ -138,6 +145,7 @@ func tick(delta: float) -> void:
 		_think = THINK * rng.randf_range(0.85, 1.15)
 		_decide()
 	_walk(delta)
+	_take_off()
 	_throwing()
 	if has_gun() and body.fights and squad.awake and blind <= 0.0 and _look_off <= 0.0 and doing not in [Doing.FLEE, Doing.THROW, Doing.TAKE]:
 		body.arms.want_aim = true   # the gun is up and goes where the eyes go, whatever the feet do
@@ -195,6 +203,11 @@ func _decide() -> void:
 			crouched = _low_cover or _duck
 		return
 	_think_back()
+	_keep_sides()
+	if _jumping():
+		return
+	if seen and _is("Shotgun") and _loading > 0.0 and _far_to(_spot) < SHOT_REACH:
+		_cut_short()
 	if not seen:
 		_look_for_them()
 		_think_of_smoke()
@@ -205,7 +218,11 @@ func _decide() -> void:
 	if _work_the_pump():
 		return
 	var in_reach: bool = seen and _is("Shotgun") and rounds > 0 and _loading <= 0.0 and _far_to(_spot) < 9.5   # nobody turns his back on somebody he can hit now
+	if seen and doing == Doing.COVER and not in_reach and not _arrived() and rounds > 0 and _loading <= 0.0 and has_gun() and rng.randf() < craft() and BotNav.length_of(_way.slice(_step), body.global_position) > 2.5:
+		in_reach = true       # too far to run with somebody in front of him: he turns and fights
 	if doing == Doing.COVER and _arrived() and not seen and body.health < 45.0 and _spot.is_finite() and rng.randf() < 0.25 * wits() and _smoke_out(_spot):
+		return
+	if not seen and doing in [Doing.COVER, Doing.HOLD] and not _nook.is_finite() and _wonders():
 		return
 	if doing == Doing.COVER and _since < _for and not (seen and _arrived() and _loading <= 0.0) and not in_reach:
 		_in_cover(seen)
@@ -214,6 +231,10 @@ func _decide() -> void:
 		return
 	if seen:
 		_fight()
+		return
+	if _out_of_the_line():
+		return
+	if _move_on():
 		return
 	if _wants_gun():
 		return
@@ -256,6 +277,10 @@ func _decide() -> void:
 		_do(Doing.HOLD, rng.randf_range(1.5, 3.0))   # the long gun up, and let them come
 		_stand_watch()
 		return
+	if _is_weak() and _hurry <= 0.0 and _clock > _storms_until and not _is("Shotgun") and _far_to(_spot) > 5.0 and doing != Doing.HUNT and rng.randf() < craft():
+		_do(Doing.HOLD, rng.randf_range(2.5, 5.0))   # with so little left he lets them come, see _better_corner()
+		_stand_watch()
+		return
 	# After them, unless he is the one who would only lose by it.
 	var waits: float = 1.15 - _bold()
 	if doing == Doing.FIGHT and rng.randf() < float(temper["patience"]) * waits or doing == Doing.COVER and rng.randf() < 0.6 * waits:
@@ -287,7 +312,22 @@ func _let_them_come() -> bool:
 	_stand_watch()
 	return true
 
+var _corner: Vector3 = Vector3.INF   # the better place to which he goes first
+var _asked_corner: float = -9.0
 func _stand_watch() -> void:
+	if _since < 0.15 and _clock - _asked_corner > 1.5:
+		_asked_corner = _clock
+		_corner = _better_corner()
+		if _corner.is_finite():
+			_walk_to(_corner)
+			_for += 2.0
+	if _corner.is_finite():
+		if not _way.is_empty() and _far_to(_corner) > 0.6 and _clock - _asked_corner < 3.5:
+			crouched = false
+			_pace = Player.RUN if _clock - _hurt_at < 3.0 or rng.randf() > wits() else Player.WALK
+			body.arms.want_aim = _loading <= 0.0 and has_gun()
+			return
+		_corner = Vector3.INF
 	_way = []
 	crouched = crouched or (_since < 0.2 and rng.randf() < 0.25)
 	body.arms.want_aim = _loading <= 0.0 and has_gun()
@@ -349,7 +389,8 @@ func _hunt() -> void:
 			_way = []
 			return
 	if _way.is_empty() or _way[_way.size() - 1].distance_to(_spot) > 3.0:
-		_walk_to(_spot)
+		if not (_is("Shotgun") and far > 7.0 and rng.randf() < craft() and _creep_to(_spot)):
+			_walk_to(_spot)
 		# One in front is enough. The others wait a moment and cover, or come from another side.
 		var mate: Vector3 = _nearest_mate()
 		var follows: bool = mate.is_finite() and mate.distance_to(body.global_position) < 5.0 and mate.distance_to(_spot) < far
@@ -371,7 +412,7 @@ func plan_words() -> String:
 	if _look_off > 0.0:
 		return "Turns his face away from a flash"
 	if body.air > 0.0:
-		return "Jumps in with the shotgun"
+		return {"cover": "Jumps across and shoots, into cover", "look": "Jumps for a look"}.get(_jump.get("kind", ""), "Jumps and shoots")
 	var loads: String = " and loads" if _loading > 0.0 else ""
 	if not order.is_empty():
 		return "Together: %s" % order["kind"]

@@ -113,13 +113,60 @@ func openings(here: int) -> PackedInt32Array:
 	_opens[here] = out
 	return out
 
-## One place more in every picture, until all are known: nobody has to work it out in the middle of a fight.
+## All of it behind the loading screen: nobody has to work it out in the middle of a fight.
 func learn() -> void:
-	if _opens.size() < _n:
-		openings(_learns)
-		_learns = (_learns + 1) % _n
+	for i: int in _n:
+		openings(i)
 
-var _learns: int = 0
+## The open sides of a place: where somebody who comes from that base shows first, who has kept out of sight until then. Each is
+## {way: radians, at: the first place in view, from: the last hidden one, far: metres he has to walk from his base to get there}, the nearest to
+## the base first. What is open only towards the own side is not among them.
+func sides(here: int, team: String) -> Array[Dictionary]:
+	return _sides[team][here]
+
+const ONE_SIDE: float = 0.55     # radians: what is nearer together than this can be watched with one look
+var _sides: Dictionary = {}      # team that comes -> for each place its open sides
+func learn_sides(team: String, base: PackedInt32Array) -> void:
+	var all: Array[Array] = []
+	for i: int in _n:
+		all.append(_find_sides(i, base))
+	_sides[team] = all
+
+func _find_sides(here: int, base: PackedInt32Array) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var gone: PackedFloat32Array = []
+	gone.resize(_n)
+	gone.fill(1e9)
+	var next: PackedInt32Array = []
+	var row: int = here * _n
+	var edges: Array = []
+	for b: int in base:
+		if b != here and _sees[row + b] >= 2:
+			edges.append([0.0, b, b])   # he can look into their base
+		elif b != here:
+			gone[b] = 0.0
+			next.append(b)
+	# Outwards from their base over the places that cannot be seen from here. Where the first one in view comes, there he shows.
+	var k: int = 0
+	while k < next.size():
+		var u: int = next[k]
+		k += 1
+		for v: int in links[u]:
+			var way: float = gone[u] + _far[u * _n + v]
+			if v == here or _sees[row + v] >= 2:
+				edges.append([way, v, u])
+			elif way < gone[v] - 0.1:
+				gone[v] = way
+				next.append(v)
+	edges.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for e: Array in edges:
+		var to: Vector3 = (at[e[1] if e[1] != here else e[2]] - at[here]) * Vector3(1, 0, 1)
+		if to.length() < 0.5:
+			continue
+		var a: float = atan2(to.x, to.z)
+		if out.all(func(s: Dictionary) -> bool: return absf(angle_difference(s["way"], a)) > ONE_SIDE):
+			out.append({"way": a, "at": e[1], "from": e[2], "far": e[0]})
+	return out
 
 ## Metres to walk from one place to another.
 func walk(from: int, to: int) -> float:

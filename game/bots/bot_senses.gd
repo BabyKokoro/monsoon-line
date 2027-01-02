@@ -28,14 +28,16 @@ func saw(n: int, chest: bool, far: float, ahead: float, murk: float = 1.0, clear
 		m["pure"] = needs
 		m["needs"] = 9.0
 	if not m["visible"]:   # and once he looks straight at him the edge of the eye no longer counts
-		m["needs"] = minf(float(m["needs"]), float(m["pure"]) * (1.0 + 0.8 * (1.0 - smoothstep(0.6, 0.95, ahead)) + far / 90.0))
+		m["needs"] = minf(float(m["needs"]), float(m["pure"]) * (1.0 + lerpf(0.8, 0.35, maxf(0.0, craft() - 0.5) * 2.0) * (1.0 - smoothstep(0.6, 0.95, ahead)) + far / 90.0))
 	if not m["visible"] and _clock - float(m["since"]) >= float(m["needs"]):
 		m["visible"] = true
 	if not m["visible"]:
+		waking = n
 		_caught = squad.feet(n)
 		_caught_until = _clock + 0.35
 		_something_there(_caught, (_clock - float(m["since"])) / maxf(0.01, float(m["needs"])))
 	if m["visible"]:
+		waking = -1 if waking == n else waking
 		m["at"] = squad.feet(n)
 		m["sure"] = 1.0
 		squad.guess[body.team].saw(n, m["at"])
@@ -76,7 +78,12 @@ func not_seen(n: int) -> void:
 		if squad.alive(n):
 			m["at"] = m["at"] + (squad.speed_of(n) * Vector3(1, 0, 1)).limit_length(4.0) * 0.35
 
+var keen: int = -1               # whom his eyes are on in a moment that is too short to look about, see BotSquad.tick()
+var waking: int = -1             # whom he is just making out: eyes do not let go of somebody in the middle of that
+var _drew_at: float = -9.0       # when somebody near his enemy last fired
 func heard(at: Vector3, far: float, by: int, kind: String) -> void:
+	if kind == "shot" and _spot.is_finite() and at.distance_to(_spot) < 6.0 + far * 0.1:
+		_drew_at = _clock
 	# Whoever is loading cannot shoot: the clever ones know what that is worth.
 	if kind == "reload" and rng.randf() < 0.25 + 0.75 * wits():
 		_open_until = _clock + 2.2
@@ -140,8 +147,14 @@ func forget(n: int) -> void:
 	if _target == n:
 		_target = -1
 
+var _beside_at: float = -9.0     # when somebody else has hit him from the side while he was busy with one
+var _beside: Vector3 = Vector3.INF
 func struck(dir: Vector3, _amount: float) -> void:
 	_hurt_at = _clock
+	if sees(_target) and ((squad.feet(_target) - body.global_position) * Vector3(1, 0, 1)).angle_to(-dir * Vector3(1, 0, 1)) > 0.6:
+		_beside_at = _clock
+		_beside = body.global_position - Vector3(dir.x, 0, dir.z).normalized() * rng.randf_range(8.0, 15.0)
+		_suspect(_beside, 0.85)
 	if _target < 0 or not sees(_target):
 		_turn_to(-dir)
 		_suspect(body.global_position - Vector3(dir.x, 0, dir.z).normalized() * rng.randf_range(7.0, 14.0), 0.85)
@@ -176,6 +189,13 @@ func blinded(seconds: float) -> void:
 		if b != self and b.body.team == body.team and b.blind <= 0.0 and b.body.global_position.distance_to(body.global_position) < 14.0:
 			b._suspect(from, 0.6)
 
+## Somebody who looks at him, gun up, comes before somebody as near who has his back to him. The better he is, the more that counts.
+func _danger_of(n: int) -> float:
+	if craft() <= 0.0:
+		return 1.0
+	var to_me: Vector3 = ((body.global_position - squad.feet(n)) * Vector3(1, 0, 1)).normalized()
+	return lerpf(1.0, 0.55 if squad.faces(n).dot(to_me) > 0.94 else 1.15, craft())
+
 ## Who matters most: whoever is in sight and near, or else the memory that is most worth a look.
 func _choose() -> void:
 	var best: float = 1e9
@@ -188,7 +208,7 @@ func _choose() -> void:
 		if not squad.alive(n) or not (m["at"] as Vector3).is_finite():
 			continue
 		var far: float = here.distance_to(m["at"])
-		var score: float = far * (0.75 if n == _target else 1.0) if m["visible"] else 100.0 + far - 60.0 * float(m["sure"]) - (STAYS if n == _target else 0.0)
+		var score: float = far * (0.75 if n == _target else 1.0) * _danger_of(n) if m["visible"] else 100.0 + far - 60.0 * float(m["sure"]) - (STAYS if n == _target else 0.0)
 		if not m["visible"] and m["sure"] < 0.12:
 			continue
 		if score < best:

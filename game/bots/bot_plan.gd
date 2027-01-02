@@ -53,6 +53,50 @@ func _carry_on() -> void:
 		return
 	_make_plan()
 
+## On how many sides one of them can come at somebody who stays there, without those that a mate looks after. Two can be watched in turn, more
+## cannot.
+const WATCHES: int = 2
+func bare_sides(place: int) -> int:
+	var many: int = 0
+	for o: Array in _open_now(place):
+		if float(o[1]) > 0.10 and not _kept_by_mate(o[0], place):
+			many += 1
+	return many
+
+## What it costs to stay there, the more the better he knows what it means.
+func _bareness(place: int) -> float:
+	return craft() * maxf(0.0, bare_sides(place) - 1.5) if craft() > 0.0 else 0.0
+
+## Before he stops somewhere: open on too many sides, he goes on to a place close by where there are two at most, and from where he still has an eye
+## on what he is waiting for. INF: here is good enough, or there is nothing better.
+var moved_in: int = 0            # how often, for the tests
+func _better_corner() -> Vector3:
+	var ground: BotMap = squad.ground
+	var here: int = ground.of(body.global_position)
+	var bare: int = bare_sides(here)
+	if body.frozen or bare <= WATCHES or rng.randf() > 0.15 + 0.85 * craft() or craft() <= 0.0:
+		return Vector3.INF
+	var goal: int = ground.of(_spot) if _spot.is_finite() else -1
+	var best: float = 1e9
+	var found: int = -1
+	for v: int in ground.size():
+		var walk: float = ground.walk(here, v)
+		if v == here or walk > 9.0 or _taken(v) or (_spot.is_finite() and ground.at[v].distance_to(_spot) < 5.0):
+			continue
+		var many: int = bare_sides(v)
+		if many > WATCHES and many >= bare:
+			continue
+		var value: float = walk * 0.35 + 3.0 * maxf(0.0, many - 1.0) + 0.15 * squad.nav.openness(ground.at[v])
+		if goal >= 0 and ground.seen(v, goal) < 0.5 and ground.edge(goal, v)[1] < 0:
+			value += 2.0
+		if value < best:
+			best = value
+			found = v
+	if found < 0:
+		return Vector3.INF
+	moved_in += 1
+	return ground.at[found]
+
 ## The ways that they probably watch cost more, for the clever ones most of all. Short guns keep off open ground. What mates have taken is left
 ## to them, so that they come from several sides.
 func _costs() -> PackedFloat32Array:
@@ -61,7 +105,7 @@ func _costs() -> PackedFloat32Array:
 	var out: PackedFloat32Array = []
 	out.resize(ground.size())
 	var fear: float = (0.25 + 1.6 * wits()) * (0.6 + 0.8 * float(temper["care"]))
-	var hides: float = 0.16 if _shy() else 0.03 * wits()
+	var hides: float = 0.16 if _shy() else 0.03 * wits() + 0.10 * craft()   # nobody good crosses the yard when there is a way beside it
 	for i: int in ground.size():
 		out[i] = 1.0 + fear * g.risk[i] + hides * squad.nav.openness(ground.at[i])
 	for b: Bot in squad.bots:
@@ -76,9 +120,9 @@ func _costs() -> PackedFloat32Array:
 var line: PackedInt32Array = []  # the places he passes
 
 ## The way to a place, past as few eyes as possible.
-func _go_by(goal: int, exact: Vector3) -> bool:
+func _go_by(goal: int, exact: Vector3, weigh: PackedFloat32Array = []) -> bool:
 	var ground: BotMap = squad.ground
-	line = ground.route(ground.of(body.global_position), goal, _costs())
+	line = ground.route(ground.of(body.global_position), goal, _costs() if weigh.is_empty() else weigh)
 	if line.is_empty():
 		return false
 	var all: PackedVector3Array = []
@@ -97,6 +141,16 @@ func _go_by(goal: int, exact: Vector3) -> bool:
 	_find_edges()
 	return true
 
+## With a short gun to somebody who is known to be there: on a way on which he shows himself as little as he can until he is near enough.
+func _creep_to(at: Vector3) -> bool:
+	var ground: BotMap = squad.ground
+	var there: int = ground.of(at)
+	var weigh: PackedFloat32Array = []
+	weigh.resize(ground.size())
+	for i: int in ground.size():
+		weigh[i] = 1.0 + 5.0 * ground.seen(there, i) * smoothstep(5.0, 10.0, ground.at[i].distance_to(at))
+	return _go_by(there, at, weigh) and BotNav.length_of(_way, body.global_position) < 45.0
+
 func _make_plan() -> void:
 	var g: BotGuess = _guess()
 	var ground: BotMap = squad.ground
@@ -112,6 +166,9 @@ func _make_plan() -> void:
 	for p: Dictionary in orders["places"]:
 		marks.append([ground.of(p["at"]), float(p["worth"]), "place"])
 	if rng.randf() < 0.45 and marks.all(func(m: Array) -> bool: return m[2] == "them") and _go_up(here, marks):
+		return
+	# Badly hurt, nobody good goes looking for more: a corner with few ways to it, and whoever comes round it meets a gun that is up already.
+	if _is_weak() and rng.randf() < craft() and _wait_near(here, marks):
 		return
 	# A moment of patience instead: where he can see the ways they would come, and only few can see him.
 	if rng.randf() < (0.10 + 0.55 * float(temper["patience"])) * (1.25 - bold) and marks.all(func(m: Array) -> bool: return m[2] == "them") and _wait_near(here, marks):
@@ -147,7 +204,7 @@ func _make_plan() -> void:
 			var far: float = ground.at[v].distance_to(ground.at[mark])
 			if ground.seen(v, mark) < 0.5 and k >= 4 or far > reach * 1.7 + 3.0 or _taken(v):
 				continue
-			var value: float = worth - 0.10 * absf(far - reach) - 0.9 * g.risk[v] * wits() - 0.05 * squad.nav.openness(ground.at[v]) - 0.02 * ground.walk(here, v) + rng.randf() * (1.3 - wits()) + (ABOVE if ground.at[v].y > 2.0 else 0.0)
+			var value: float = worth - 0.10 * absf(far - reach) - 0.9 * g.risk[v] * wits() - (0.05 + 0.10 * craft()) * squad.nav.openness(ground.at[v]) - 0.02 * ground.walk(here, v) + rng.randf() * (1.3 - wits()) - 0.5 * _bareness(v) + (ABOVE if ground.at[v].y > 2.0 else 0.0)
 			if value > best:
 				best = value
 				found = {"what": "attack", "at": ground.at[v], "node": v, "after": mark, "much": m[1]}
@@ -162,7 +219,11 @@ func _make_plan() -> void:
 	found["until"] = _clock + BotNav.length_of(_way, body.global_position) / 3.2 + 4.0
 	plan = found
 	_sneaks = rng.randf() < 0.05 + 0.55 * float(temper["quiet"]) + 0.25 * wits() * (1.0 - bold)
-	_stands = rng.randf_range(0.2, 0.6) + 1.2 * float(temper["patience"]) * rng.randf() * (1.3 - bold)
+	_stands = (rng.randf_range(0.2, 0.6) + 1.2 * float(temper["patience"]) * rng.randf() * (1.3 - bold)) * (0.5 if bare_sides(found["node"]) > WATCHES else 1.0)
+
+const WEAK: float = 55.0         # health below which the good ones let the others come
+func _is_weak() -> bool:
+	return body.health < WEAK and craft() > 0.0
 
 ## How much he dares now: what the match asks for, what he is like, how he feels, and whether they are more here than the others.
 func _bold() -> float:
@@ -174,7 +235,7 @@ func _bold() -> float:
 	if squad.scene.weapons.team == body.team and squad.scene.away < 0.0 and squad.scene.player.global_position.distance_to(body.global_position) < 12.0:
 		mates += 1
 	var theirs: float = g.near(squad.ground.of(_spot if _spot.is_finite() else body.global_position), 10.0)
-	return clampf(float(squad.scene.rules.orders(body.team)["bold"]) + 0.35 * (0.5 - float(temper["care"])) + 0.12 * (1.0 + mates - maxf(1.0, theirs)) - (0.30 * wits() if body.health < 45.0 else 0.0), 0.05, 1.0)
+	return clampf(float(squad.scene.rules.orders(body.team)["bold"]) + 0.35 * (0.5 - float(temper["care"])) + 0.12 * (1.0 + mates - maxf(1.0, theirs)) - (0.30 * wits() if body.health < 45.0 else 0.0) - (0.25 * craft() if _is_weak() else 0.0), 0.05, 1.0)
 
 ## Is a mate there, or on his way to it?
 func _taken(place: int) -> bool:
@@ -224,7 +285,7 @@ func _wait_near(here: int, marks: Array[Array]) -> bool:
 			var e: Array[int] = ground.edge(m[0], v)
 			if e[1] >= 0 and ground.at[e[1]].distance_to(ground.at[v]) > 5.0:
 				value += float(m[1]) * 0.9     # they would step out in front of him
-		if value > best:
+		if value > best and (craft() <= 0.0 or bare_sides(v) <= WATCHES or rng.randf() > craft()):
 			best = value
 			found = v
 	if found < 0 or not _go_by(found, ground.at[found]):
@@ -274,7 +335,7 @@ func _watch_over() -> bool:
 		return false   # somebody is near, or needs help, or is loading: that comes first
 	if short and doing != Doing.WATCH and ((_spot.is_finite() and _far_to(_spot) < 7.0) or _clock < _roams):
 		return false   # already after somebody, or on the way through the warehouses
-	if short and doing != Doing.WATCH and rng.randf() > float(temper["patience"]) * 0.45 + 0.20:
+	if short and doing != Doing.WATCH and rng.randf() > (float(temper["patience"]) * 0.45 + 0.20) * lerpf(1.0, 0.4, craft()):
 		_roams = _clock + rng.randf_range(8.0, 16.0)   # a shotgun goes to them more often than it waits for them
 		return false
 	if short and not _guards_quietly():
@@ -312,8 +373,8 @@ func _watch_over() -> bool:
 		_watch_next = 0.8
 	elif _watch_next <= 0.0 or not _watch_at.is_finite():
 		var spots: Array = _post["spots"]
-		_watch_at = (_next_spot(spots) if short else spots[rng.randi() % spots.size()] as Vector3) + Vector3.UP * 1.35
-		_watch_next = rng.randf_range(1.8, 4.2) if not short else rng.randf_range(0.9, 2.0)
+		_watch_at = (_next_spot(spots) if short else _spot_in_turn(spots)) + Vector3.UP * 1.35
+		_watch_next = rng.randf_range(1.8, 4.2 if spots.size() < 4 else 3.0) if not short else rng.randf_range(0.9, 2.0)
 		crouched = rng.randf() < 0.4 and body.global_position.y < 1.0 and _free_line(1.62 - CROUCH, _watch_at - Vector3.UP * CHEST)
 	return true
 
@@ -367,12 +428,30 @@ func _new_post() -> void:
 		for s: Vector3 in p["spots"]:   # and where they probably come by
 			value += (2.0 + 5.0 * wits()) * _guess().near(squad.ground.of(s), 9.0) / (p["spots"] as Array).size()
 		if value > best:
+			value -= 2.5 * _bareness(squad.ground.of(at))   # asked last, for it takes the longest
+		if value > best:
 			best = value
 			_post = {"at": at, "spots": p["spots"], "kills": row_kills}
 	_posts_left.append(_post["at"])
 	if _posts_left.size() > 3:
 		_posts_left.pop_front()
 	_watch_at = Vector3.INF
+
+## Every place that he watches from there gets its turn, the one he has left alone for the longest first: picked by luck alone, one of them could go
+## without a look for a quarter of a minute.
+var _last_look: Dictionary = {}
+func _spot_in_turn(spots: Array) -> Vector3:
+	var best: Vector3 = spots[0]
+	var oldest: float = 1e9
+	for s: Vector3 in spots:
+		var when: float = float(_last_look.get(s, -60.0)) + rng.randf_range(0.0, 3.0)
+		if when < oldest:
+			oldest = when
+			best = s
+	if _last_look.size() > 20:
+		_last_look.clear()
+	_last_look[best] = _clock
+	return best
 
 ## From one place to the next one beside it, and only now and then to one behind him.
 func _next_spot(spots: Array) -> Vector3:

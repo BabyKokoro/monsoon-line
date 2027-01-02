@@ -19,7 +19,9 @@
    "pause": 0.62,
    "throw": 6.0,
    "wits": 0.15,
-   "hunch": 0.05
+   "hunch": 0.05,
+   "head": 0.12,
+   "craft": 0.0
   },
   "normal": {
    "reaction": 0.3,
@@ -29,37 +31,57 @@
    "pause": 0.32,
    "throw": 3.5,
    "wits": 0.6,
-   "hunch": 0.08
+   "hunch": 0.08,
+   "head": 0.2,
+   "craft": 0.1
   },
   "hard": {
    "reaction": 0.22,
    "control": 0.75,
-   "error": 0.8,
-   "turn": 14.0,
-   "pause": 0.23,
+   "error": 0.64,
+   "turn": 15.0,
+   "pause": 0.18,
    "throw": 1.8,
    "wits": 0.82,
-   "hunch": 0.12
+   "hunch": 0.12,
+   "head": 0.33,
+   "craft": 0.35
   },
   "expert": {
    "reaction": 0.18,
-   "control": 0.86,
-   "error": 0.6,
-   "turn": 15.0,
-   "pause": 0.19,
+   "control": 0.88,
+   "error": 0.46,
+   "turn": 17.0,
+   "pause": 0.14,
    "throw": 1.2,
    "wits": 0.94,
-   "hunch": 0.16
+   "hunch": 0.16,
+   "head": 0.42,
+   "craft": 0.6
   },
   "legend": {
    "reaction": 0.155,
    "control": 0.94,
-   "error": 0.46,
-   "turn": 16.0,
-   "pause": 0.17,
+   "error": 0.39,
+   "turn": 18.0,
+   "pause": 0.13,
    "throw": 0.7,
    "wits": 1.0,
-   "hunch": 0.2
+   "hunch": 0.2,
+   "head": 0.45,
+   "craft": 0.8
+  },
+  "unreal": {
+   "reaction": 0.145,
+   "control": 0.98,
+   "error": 0.25,
+   "turn": 23.0,
+   "pause": 0.075,
+   "throw": 0.5,
+   "wits": 1.03,
+   "hunch": 0.22,
+   "head": 0.66,
+   "craft": 1.0
   }
  },
  "tempers": {

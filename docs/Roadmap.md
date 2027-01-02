@@ -30,20 +30,21 @@
 | 2D2h | Kecerdasan bot: ghost mode dari mata bot beserta rencananya, jarak deteksi yang sama untuk pemain dan bot (keputusan 226), insting yang dikurangi, isi ulang yang aman dari segala arah, rencana yang tidak berubah tanpa alasan, Q-Q dan tembakan sambil melompat untuk shotgun, trade kill, dan crossfire | Selesai |
 | PR 33 | Bot sama dengan player: bug setelah ghost mode, asal peluru, gerak, pose senjata, menembak tanpa menunggu, sniper keluar dari scope saat menarik tuas, ghost mode di Training server utama, dan POV bot dengan tangan player ([rencana](Bot_Plan.md)) | Selesai |
 | PR 34 | Otak baru bot, tanpa patroli: tujuan menurut mode, peta dugaan per tim, arah bidikan, ingatan setelah hidup lagi, granat bersama, shotgun yang menyerbu dengan flash, M67, atau smoke, dan bot yang lebih menantang ([rencana](Bot_Plan.md)) | Selesai |
-| PR 35 | Mata dan bidikan bot: pandangan menyempit saat scoping, smoke dan flash dengan aturan player, menembak ke dalam smoke, semua jalan keluar musuh, tanpa putaran 360 derajat, dan tes yang tidak bergantung keberuntungan ([rencana](Bot_Plan.md)) | Menunggu uji main |
-| PR 36 | Granat dan cara bertarung: lemparan yang aman untuk rekan dan dipilih menurut tujuan, strategi utility, shotgun yang menyerbu, lawan lebih dari satu, strafe dan peek shot ([rencana](Bot_Plan.md)) | Setelah PR 35 |
-| PR 37 | Bot naik ke benda dan turun dari atas, falling damage, dan kotak tambahan ke atap 39 dan 31 ([rencana](Bot_Plan.md)) | Setelah PR 36 |
-| PR 38 | Tampilan dan suara: suara di POV bot, animasi lempar, isi ulang yang terlihat orang lain, kaki di anak tangga, dan contoh suara ([rencana](Bot_Plan.md)) | Setelah PR 37 |
-| PR 39 | Posisi memegang pistol dan sisa penghalusan gerakan (2D3): isi ulang, ganti senjata, dan inspect yang berbeda untuk tiap senjata, gerak tangan di tuas sniper, dan beberapa pose Holds (keputusan 193 dan 198) | Setelah PR 38 |
-| PR 40 | Team Deathmatch: skor, waktu 8 atau 15 menit, target 60, 120, atau 240 eliminasi, muncul di markas, dan layar hasil | Rencana dijelaskan dan disetujui dulu |
-| PR 41 | Bomb Mission 1: ronde, tukar sisi, overtime, ledakan, penjinakan, Defuse Kit, dan komentator ([aturannya](Bomb_Mission.md)) | Rencana dijelaskan dan disetujui dulu |
-| PR 42 | Bomb Mission 2: bot bermain misi dengan Kapten dan peran, serta spectate POV rekan tanpa catatan, kotak, dan jalur | Setelah PR 41 |
+| PR 35 | Mata dan bidikan bot: pandangan menyempit saat scoping, smoke dan flash dengan aturan player, menembak ke dalam smoke, semua jalan keluar musuh, tanpa putaran 360 derajat, dan tes yang tidak bergantung keberuntungan ([rencana](Bot_Plan.md)) | Selesai |
+| PR 36 | Bot Unreal dan cara bertarung: FPS awal, tingkat Unreal, sisi terbuka dan spawn, bidikan, duel, jump shot, strafe dan peek, shotgun menyerbu, dan lawan lebih dari satu ([rencana](Bot_Plan.md)) | Menunggu uji main |
+| PR 37 | Granat, strategi utility, dan kerja sama tim: lemparan yang aman untuk rekan dan dipilih menurut tujuan ([rencana](Bot_Plan.md)) | Setelah PR 36 |
+| PR 38 | Bot naik ke benda dan turun dari atas, falling damage, dan kotak tambahan ke atap 39 dan 31 ([rencana](Bot_Plan.md)) | Setelah PR 37 |
+| PR 39 | Tampilan dan suara: suara di POV bot, animasi lempar, isi ulang yang terlihat orang lain, kaki di anak tangga, dan contoh suara ([rencana](Bot_Plan.md)) | Setelah PR 38 |
+| PR 40 | Posisi memegang pistol dan sisa penghalusan gerakan (2D3): isi ulang, ganti senjata, dan inspect yang berbeda untuk tiap senjata, gerak tangan di tuas sniper, dan beberapa pose Holds (keputusan 193 dan 198) | Setelah PR 39 |
+| PR 41 | Team Deathmatch: skor, waktu 8 atau 15 menit, target 60, 120, atau 240 eliminasi, muncul di markas, dan layar hasil | Rencana dijelaskan dan disetujui dulu |
+| PR 42 | Bomb Mission 1: ronde, tukar sisi, overtime, ledakan, penjinakan, Defuse Kit, dan komentator ([aturannya](Bomb_Mission.md)) | Rencana dijelaskan dan disetujui dulu |
+| PR 43 | Bomb Mission 2: bot bermain misi dengan Kapten dan peran, serta spectate POV rekan tanpa catatan, kotak, dan jalur | Setelah PR 42 |
 | R1 | **Rilis Match** | |
-| PR 43 | Lobby 1: nickname, lobby, pilih mode, dan pembahasan nama bot yang mirip pemain sungguhan (keputusan 227) | Rencana dijelaskan dan disetujui dulu |
-| PR 44 | Lobby 2: Points, pangkat, dan title 1 sampai 3 | Setelah PR 43 |
-| PR 45 | Lobby 3: Shop, Inventory, peluru shotgun buckshot atau slug (keputusan 211), dan model senjata baru | Setelah PR 44 |
+| PR 44 | Lobby 1: nickname, lobby, pilih mode, dan pembahasan nama bot yang mirip pemain sungguhan (keputusan 227) | Rencana dijelaskan dan disetujui dulu |
+| PR 45 | Lobby 2: Points, pangkat, dan title 1 sampai 3 | Setelah PR 44 |
+| PR 46 | Lobby 3: Shop, Inventory, peluru shotgun buckshot atau slug (keputusan 211), dan model senjata baru | Setelah PR 45 |
 | R2 | **Rilis Lobby** | |
-| PR 46 dan seterusnya | Dunia bot, clan, clan war, title 4 dan 5, dan baret | Rencana dijelaskan dan disetujui dulu |
+| PR 47 dan seterusnya | Dunia bot, clan, clan war, title 4 dan 5, dan baret | Rencana dijelaskan dan disetujui dulu |
 | R3 | **Rilis Living World** | |
 | Terakhir | Aset akhir, karakter yang lebih beragam, suara, dan penyeimbangan | |
 
