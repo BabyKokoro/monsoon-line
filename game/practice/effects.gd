@@ -87,6 +87,7 @@ func warm(at: Vector3, normal: Vector3) -> void:
 	casing(at, Vector3.UP, false)
 	casing(at, Vector3.UP, true)
 	tracer(at, at + normal * 5.0)
+	muzzle(at, normal.cross(Vector3.UP).normalized(), "Rifle")   # from the side, so that the jet shows as well
 	_shards.set_instance_transform(0, Transform3D(Basis.from_scale(Vector3.ONE * 0.05), at))
 	for i: int in PUFFS:
 		(_clouds[0]["mesh"] as MultiMesh).set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.1), at))

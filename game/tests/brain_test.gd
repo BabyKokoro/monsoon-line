@@ -1,4 +1,4 @@
-extends "res://tests/eyes_test.gd"
+extends "res://tests/craft_test.gd"
 ## How bots choose where to go, where they look and how they use their grenades together: docs/Bot_Plan.md, PR 34.
 ## Run: godot --headless --fixed-fps 60 --path game -s res://tests/brain_test.gd
 
@@ -16,6 +16,7 @@ func _run() -> void:
 	spot = _open_line(15.0)
 	squad.level = "hard"
 	_ground()
+	await _craft_checks()
 	await _look_checks()
 	await _belief()
 	await _gaze()

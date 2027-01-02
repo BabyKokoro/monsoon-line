@@ -15,6 +15,9 @@ var side: float = 1.0
 var side_left: float = 0.0
 var glance: float = 0.0
 var glance_left: float = 0.0
+var still: float = 0.0
+var was_at: Vector3 = Vector3.ZERO
+var stuck: int = 0
 func _initialize() -> void: go()
 
 func play(delta: float) -> void:
@@ -23,7 +26,14 @@ func play(delta: float) -> void:
 	w.trigger = false
 	p.move = Vector2.ZERO
 	if s.away >= 0.0:
-		way = []; foe = -1
+		way = []; foe = -1; still = 0.0
+		return
+	# Pushed onto something from which his simple feet find no way, he would stand there for the rest of the match and spoil the count.
+	still = still + delta if p.global_position.distance_to(was_at) < 1.0 else 0.0
+	if still <= 0.0: was_at = p.global_position
+	if still > 8.0:
+		still = 0.0; way = []; stuck += 1
+		s.respawn()
 		return
 	var eye: Vector3 = p.global_position + Vector3.UP * p.eye
 	var ahead: Vector3 = Basis(Vector3.UP, -deg_to_rad(p.heading)) * Vector3.FORWARD
@@ -154,5 +164,12 @@ func go() -> void:
 			storms += b.storms; out += b.get("steps_out"); hid += b.get("hides")
 			for k: String in b.get("openers"): openers[k] = int(openers.get(k, 0)) + int(b.get("openers")[k])
 		print("SHOT    thrown together %s | rushes with a shotgun %d, behind %s | pumped out of sight %d, and out on another side %d" % [s.squad.get("plays").made, storms, openers, hid, out])
+	if s.squad.bots[0].get("looks_out") != null:
+		var n: Dictionary = {}
+		for b: Bot in s.squad.bots:
+			for k: String in ["looks_out", "same_corner", "baits", "drew", "moves_on", "singled", "backed", "landed_safe", "leaps", "moved_in", "side_looks", "cuts"]: n[k] = int(n.get(k, 0)) + int(b.get(k))
+			for k: String in b.jumps: n["jump " + k] = int(n.get("jump " + k, 0)) + int(b.jumps[k])
+		print("SHOT    with craft ", n)
+	print("SHOT    stuck and put back %d times" % stuck)
 	print("SHOT    shot by the player while %s, %d of them without seeing him, %d standing" % [fell_while, unseen, stood])
 	quit()

@@ -181,18 +181,22 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--play"):
 		start()
 
-## Draws everything once behind the loading screen, so the first shot does not stutter.
+## Draws everything once behind the loading screen, so the first shot does not stutter. Twice, in fact: a picture at full size and a smaller one
+## need programs of their own on the graphics card, and the first time the picture got smaller all of them were made in the middle of the game.
 func _warm_up() -> void:
 	weapons.show_all(true)
 	var before: Transform3D = camera.global_transform
 	inventory.visible = true
 	for id: String in Weapons.ALL.slice(0, 5):
 		weapons.lying_shape(id)
-	for i: int in 3:
+	var sharp: float = get_viewport().scaling_3d_scale
+	for i: int in 5:
+		get_viewport().scaling_3d_scale = 1.0 if i < 3 else 0.9
 		var ahead: Vector3 = camera.global_position - camera.global_basis.z * 1.5
 		effects.warm(ahead, camera.global_basis.z)
 		map.set_flash(ahead, 0.01)
 		await get_tree().process_frame
+	get_viewport().scaling_3d_scale = sharp
 	map.set_flash(Vector3.ZERO, 0.0)
 	weapons.show_all(false)
 	inventory.visible = false
@@ -386,10 +390,8 @@ func _apply_settings() -> void:
 	voices.commentator = menu.commentator
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, menu.volume)))
 	var view: Viewport = get_viewport()
-	view.scaling_3d_scale = [0.75, 1.0, 1.0, 1.0][menu.quality]
 	view.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][menu.quality]
-	smooth.top = view.scaling_3d_scale
-	smooth.easy = 0
+	smooth.begin(menu.quality, [0.75, 1.0, 1.0, 1.0][menu.quality])
 	map.set_shine(0.0 if menu.quality == 0 else 1.0)
 
 ## All kills of one moment together, so that one round through two people is one thing.

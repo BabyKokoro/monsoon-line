@@ -191,6 +191,9 @@ func _find_edges() -> void:
 func view_edge() -> float:
 	return cos(deg_to_rad(Weapons.width_of_view(data["class"], body.arms.scope) * 0.5))
 
+## In the air the keys still count a little: this is the way that is held down meanwhile. ZERO: no jump of that kind.
+var _fly: Vector3 = Vector3.ZERO
+
 func _arrived() -> bool:
 	return _step >= _way.size()
 
@@ -198,6 +201,9 @@ func _walk(delta: float) -> void:
 	var was: Vector3 = wish
 	wish = Vector3.ZERO
 	if body.frozen and body.fights:
+		return
+	if body.air > 0.0 and _fly != Vector3.ZERO:
+		wish = pressed(_fly, Player.RUN)
 		return
 	var here: Vector3 = body.global_position
 	while _step < _way.size() and Vector2(_way[_step].x - here.x, _way[_step].z - here.z).length() < (0.45 if _step < _way.size() - 1 else 0.22):
@@ -296,7 +302,18 @@ func _steady() -> bool:
 	if data["class"] == "Sniper":
 		return far > 5.0 and _since_shot > (0.30 if _fast else 1.15) and _on_target < 3.5 and not _hidden
 	# A step at the pace of somebody who aims hardly scatters, so only a long shot is worth a stop, and only for the burst itself.
-	return far > 17.0 and wits() > 0.35 and _burst > 0
+	if craft() < 0.3:
+		return far > 17.0 and wits() > 0.35 and _burst > 0
+	# The better ones know it of the rifle from nearer on, and never stand for a whole burst: a step, a blink on the spot, a step.
+	if far < (lerpf(17.0, 10.5, craft()) if _is("Rifle") else 17.0) or _burst <= 0:
+		return false
+	if _clock > _stands_until and _clock > _steps_until:
+		_stands_until = _clock + rng.randf_range(0.20, 0.42)
+		_steps_until = _stands_until + rng.randf_range(0.30, 0.70)
+	return _clock < _stands_until
+
+var _stands_until: float = -9.0
+var _steps_until: float = -9.0
 
 ## Behind something, away from a bright light. With nothing near, a few steps to the side.
 func _away_from(at: Vector3) -> void:

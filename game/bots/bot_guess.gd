@@ -18,6 +18,7 @@ var hot: Array[Array] = []            # [place, how many], the likeliest first
 var _clouds: Dictionary = {}          # enemy -> [places, goals, metres to the next place, seconds he stays]
 var _back: Dictionary = {}            # enemy -> when he comes back to his base
 var _last: Dictionary = {}            # enemy -> when he was last seen
+var _from: Dictionary = {}            # enemy -> [place, when]: where he was for certain the last time. Place -1: at his base
 var _noises: Array[Dictionary] = []
 var _turn: int = 0
 var _waited: Dictionary = {}
@@ -44,12 +45,21 @@ func _init(group: BotSquad, side: String) -> void:
 ## Everybody begins anew, at home.
 func start(enemies: Array) -> void:
 	_clouds.clear()
+	_from.clear()
 	_back.clear()
 	_last.clear()
 	_noises.clear()
 	for n: int in enemies:
 		_scatter(n, _home)
+		_from[n] = [-1, squad.clock]
 	_add_up()
+
+## The own base, as one place.
+var _own_base: int = -1
+func start_place() -> int:
+	if _own_base < 0:
+		_own_base = map.of(squad.places_at_home(team)[0])
+	return _own_base
 
 func knows(n: int) -> bool:
 	return _clouds.has(n)
@@ -87,6 +97,7 @@ func saw(n: int, where: Vector3) -> void:
 	var was: float = float(_last.get(n, -9.0))
 	_last[n] = squad.clock
 	_back.erase(n)
+	_from[n] = [map.of(where), squad.clock]
 	if squad.clock - was < 0.2 and _clouds.has(n):
 		return
 	_scatter(n, PackedInt32Array([map.of(where)]))
@@ -123,9 +134,34 @@ func heard(where: Vector3, sure: float) -> void:
 			c[2][i] = 0.0
 			c[3][i] = 0.0
 
+## Seconds until the first of them can be at a place, when he has run there by the shortest way since somebody last knew for certain where he was.
+## Below 0: he may be there already, that long. INF: nobody is left who could come.
+func soonest(place: int) -> float:
+	var best: float = INF
+	for n: int in _from:
+		best = minf(best, _needs(n, place))
+	return best
+
+## How many of them can be there by now.
+func due(place: int) -> int:
+	var many: int = 0
+	for n: int in _from:
+		many += 1 if _needs(n, place) <= 0.0 else 0
+	return many
+
+func _needs(n: int, place: int) -> float:
+	var metres: float = 1e9
+	if _from[n][0] >= 0:
+		metres = map.walk(_from[n][0], place)
+	else:
+		for h: int in _home:
+			metres = minf(metres, map.walk(h, place))
+	return metres / QUICK - (squad.clock - float(_from[n][1]))
+
 ## He is down: nobody has to look for him until he comes back.
 func gone(n: int) -> void:
 	_clouds.erase(n)
+	_from.erase(n)
 	_last.erase(n)
 	_back[n] = squad.clock + squad.scene.rules.respawn_after()
 
@@ -133,6 +169,7 @@ func gone(n: int) -> void:
 func home(n: int) -> void:
 	_back.erase(n)
 	_last.erase(n)
+	_from[n] = [-1, squad.clock]
 	_scatter(n, _home)
 
 func tick(delta: float) -> void:

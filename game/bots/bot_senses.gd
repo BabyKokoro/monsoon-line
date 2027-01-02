@@ -76,7 +76,11 @@ func not_seen(n: int) -> void:
 		if squad.alive(n):
 			m["at"] = m["at"] + (squad.speed_of(n) * Vector3(1, 0, 1)).limit_length(4.0) * 0.35
 
+var keen: int = -1               # whom his eyes are on in a moment that is too short to look about, see BotSquad.tick()
+var _drew_at: float = -9.0       # when somebody near his enemy last fired
 func heard(at: Vector3, far: float, by: int, kind: String) -> void:
+	if kind == "shot" and _spot.is_finite() and at.distance_to(_spot) < 6.0 + far * 0.1:
+		_drew_at = _clock
 	# Whoever is loading cannot shoot: the clever ones know what that is worth.
 	if kind == "reload" and rng.randf() < 0.25 + 0.75 * wits():
 		_open_until = _clock + 2.2

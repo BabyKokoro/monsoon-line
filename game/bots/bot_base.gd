@@ -89,6 +89,10 @@ func _far_to(at: Vector3) -> float:
 func wits() -> float:
 	return skill()["wits"]
 
+## How often he does what long practice teaches, see BOTS in data/build_items.py.
+func craft() -> float:
+	return skill()["craft"]
+
 func has_gun() -> bool:
 	return data.has("rpm")
 

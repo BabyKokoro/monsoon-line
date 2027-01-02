@@ -16,6 +16,7 @@ var _rest: float = 0.0
 var _gun: Pickup = null          # the gun on the ground it is on its way to
 var _took: bool = false          # one better gun in a life is enough
 var _load_time: float = 1.0
+var _shells_in: int = 0          # of those that he is putting in one by one
 var _asked_at: Vector3 = Vector3.INF
 var _in_open: bool = false
 
@@ -77,16 +78,34 @@ func _reload() -> void:
 	body.arms.shells = 0
 	if Weapons.HANDLING[body.weapon_id]["kind"] == "shells":
 		body.arms.shells = mini(int(data["magazine"]) - rounds, spare)
-		_load_time = (float(data["reload"]) + 0.6) / float(data["magazine"]) * 0.86 * body.arms.shells + 0.95
+		_shells_in = 0
+		_load_time = _shell_step() * body.arms.shells + 0.95
 	_loading = _load_time
 	squad.scene.ears.bot_loads(body)
 	squad.noise(body.global_position, Items.rule("hear_reload"), body.number, body.team, "reload")
+
+## Seconds for one shell, as for the player.
+func _shell_step() -> float:
+	return (float(data["reload"]) + 0.6) / float(data["magazine"]) * 0.86
+
+## A tube can be fired before it is full: whoever needs the gun now lets go of the next shell.
+var cuts: int = 0                # how often, for the tests
+func _cut_short() -> void:
+	if _loading > 0.0 and body.arms.shells > 0 and rounds > 0:
+		_loading = 0.0
+		body.arms.loading = -1.0
+		cuts += 1
 
 func _load(delta: float) -> void:
 	if _loading <= 0.0:
 		body.arms.loading = -1.0
 		return
 	_loading -= delta
+	if body.arms.shells > 0:
+		while _shells_in < body.arms.shells and _load_time - _loading >= _shell_step() * (_shells_in + 1):
+			_shells_in += 1
+			rounds += 1
+			spare -= 1
 	body.arms.loading = clampf(1.0 - _loading / _load_time, 0.0, 1.0)
 	if _loading <= 0.0:
 		var more: int = mini(int(data["magazine"]) - rounds, spare)
@@ -152,7 +171,7 @@ func _choose_weapon(m: Dictionary, far: float) -> bool:
 			_switch(SECOND)      # the bolt is too slow for this, and so is the scope with somebody who runs
 		elif _is("Sniper") and far < 5.0 and second[0] > 0 and _loading <= 0.0:
 			_switch(SECOND)
-		elif _is("Shotgun") and far > 14.5 and far < 34.0 and second[0] > 0 and _loading <= 0.0 and rng.randf() < 0.25 + 0.65 * wits():
+		elif _is("Shotgun") and far > 14.5 and far < 34.0 and second[0] > 0 and _loading <= 0.0 and _pressed() and rng.randf() < 0.25 + 0.65 * wits():
 			_switch(SECOND)      # too far for shot, not too far for a pistol
 		elif rounds + spare <= 0:
 			_switch(SECOND if second[0] + second[1] > 0 else KNIFE)
@@ -183,6 +202,10 @@ func _choose_weapon(m: Dictionary, far: float) -> bool:
 	if far < 1.15:
 		_way = []   # near enough: not past them
 	return true
+
+## Under fire, and nowhere to go from here: only then is the pistol of a shotgun better than his feet.
+func _pressed() -> bool:
+	return body.frozen or craft() <= 0.0 or (_clock - _hurt_at < 2.0 and _clock - _covered_at > 2.0 and _clock - _covers_asked < 1.5)
 
 func _behind(far: float) -> bool:
 	var to: Vector3 = ((known[_target]["at"] as Vector3) - body.global_position) * Vector3(1, 0, 1)

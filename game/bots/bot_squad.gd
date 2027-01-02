@@ -45,6 +45,9 @@ func ready() -> void:
 		teams[t.number] = t.team
 	if ground == null:
 		ground = BotMap.new(nav)
+		ground.learn()
+		for team: String in ["reef", "ember"]:
+			ground.learn_sides(team, _base(team))
 		plays = BotPlays.new(self)
 	guess = {"reef": BotGuess.new(self, "reef"), "ember": BotGuess.new(self, "ember")}
 	begin()
@@ -54,6 +57,14 @@ func ready() -> void:
 				_pairs.append([b, n])
 	# One after the other, so that nobody is looked at by all in the same frame.
 	_pairs.sort_custom(func(a: Array, b: Array) -> bool: return (a[1] * 7 + (a[0] as Bot).body.number * 3) % 11 < (b[1] * 7 + (b[0] as Bot).body.number * 3) % 11)
+
+## The places of their base, as the map in the head has them.
+func _base(team: String) -> PackedInt32Array:
+	var out: PackedInt32Array = []
+	for at: Vector3 in places_at_home(team):
+		if not out.has(ground.of(at)):
+			out.append(ground.of(at))
+	return out
 
 ## Everybody at home: nobody has moved yet, and both sides know that much.
 func begin() -> void:
@@ -139,7 +150,6 @@ func tick(delta: float) -> void:
 	clock += delta
 	looks = 0
 	thinkers = 0
-	ground.learn()
 	if not awake:
 		return
 	_tell()
@@ -147,6 +157,10 @@ func tick(delta: float) -> void:
 	_side_turn = not _side_turn
 	guess["ember" if _side_turn else "reef"].tick(delta * 2.0)
 	plays.tick()
+	# Whoever is in the air or just out of his corner for a blink keeps his eyes on the one he came out for.
+	for b: Bot in bots:
+		if b.keen >= 0 and looks < LOOKS - 1:
+			_look(b, b.keen)
 	var tried: int = 0
 	while looks < LOOKS and tried < _pairs.size():
 		_next = (_next + 1) % _pairs.size()
@@ -361,7 +375,7 @@ func _avenge(n: int, by: int) -> void:
 		return
 	var near: Array[Bot] = []
 	for b: Bot in bots:
-		if b.body.team == team and b.body.number != n and b.body.fights and not b.body.frozen and b.body.down < 0.0 and b.blind <= 0.0 and not b.sees(b._target) and not b.data["class"] == "Sniper" and b.body.global_position.distance_to(feet(n)) < 15.0 and rng.randf() < 0.2 + 0.75 * b.wits():
+		if b.body.team == team and b.body.number != n and b.body.fights and not b.body.frozen and b.body.down < 0.0 and b.blind <= 0.0 and not b.sees(b._target) and not b.data["class"] == "Sniper" and b.body.global_position.distance_to(feet(n)) < 15.0 + 8.0 * b.craft() and rng.randf() < 0.2 + 0.75 * b.wits():
 			near.append(b)
 	near.sort_custom(func(a: Bot, b: Bot) -> bool: return a.body.global_position.distance_squared_to(feet(n)) < b.body.global_position.distance_squared_to(feet(n)))
 	for b: Bot in near.slice(0, 2):
