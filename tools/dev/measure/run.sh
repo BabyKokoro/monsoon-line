@@ -8,7 +8,9 @@ what=$1; root=$2; out=$3; min=$4; shift 4
 case $what in match) from=$here/../shots/match.gd;; *) from=$here/${what}_measure.gd;; esac
 name=_m_${what}_$$; cp "$from" "$root/game/$name.gd"; : > "$out"
 for l in "$@"; do for s in ${SEEDS:-1 2 3}; do
-	(d=$(mktemp -d); LEVEL=$l SEED=$s MUCH=$min XDG_DATA_HOME=$d timeout ${MOST:-3400} "$GODOT" --headless --path "$root/game" --fixed-fps 60 -s "res://$name.gd" > "$d/log" 2>&1
+	(d=$(mktemp -d); LEVEL=$l SEED=$s MUCH=$min XDG_DATA_HOME=$d timeout ${MOST:-3400} "$GODOT" --headless --path "$root/game" --fixed-fps 60 -s "res://$name.gd" > "$d/log" 2>&1 & run=$!
+	# A script error stops the script but not the engine: then there is nothing to wait for.
+	while kill -0 $run 2> /dev/null; do sleep 2; grep -q "at: go (res" "$d/log" && kill $run 2> /dev/null; done
 	grep -E "SHOT|SCRIPT|Parse|at: res|at: [a-z_]* \(res" "$d/log" | head -80 >> "$out"; rm -rf "$d") &
 	while [ "$(ps -o ppid= -C sh | grep -c "^ *$$\$")" -gt "${JOBS:-2}" ]; do sleep 1; done
 done; done

@@ -121,7 +121,7 @@ func _fight() -> void:
 		_reload()
 	if body.frozen:
 		return
-	if _clock > _storms_until and _one_at_a_time(far):
+	if _clock > _storms_until and (_hit_from_beside() or _one_at_a_time(far)):
 		return
 	if _is("Shotgun") and _close_in(m["at"], far):
 		return
@@ -311,6 +311,10 @@ func _out_of_sight(at: Vector3, from: Vector3) -> bool:
 	var space: PhysicsDirectSpaceState3D = body.get_world_3d().direct_space_state
 	var eye: Vector3 = from + Vector3.UP * 1.62
 	return not space.intersect_ray(Ray.make(eye, at + Vector3.UP * 1.6)).is_empty() and not space.intersect_ray(Ray.make(eye, at + Vector3.UP * 0.9)).is_empty()
+
+## Nobody jumps far from a quiet walk.
+func _gait() -> float:
+	return Player.RUN if not _jump.is_empty() else super()
 
 ## On his way in, or about to jump, he does not stop for a shot.
 func _steady() -> bool:
@@ -503,7 +507,7 @@ func _work_the_pump() -> bool:
 func _step_wide(at: Vector3) -> bool:
 	var to: Vector3 = ((at - body.global_position) * Vector3(1, 0, 1)).normalized()
 	var across: Vector3 = Vector3.UP.cross(to)
-	var long: float = (QUICK if _fast else 60.0 / float(data["rpm"])) * rng.randf_range(2.6, 3.4)
+	var long: float = (QUICK if _fast else 60.0 / minf(100.0, float(data.get("rpm", 100.0)))) * rng.randf_range(2.6, 3.4)   # for the quick guns about two metres
 	_side = -_side if rng.randf() < 0.75 else _side
 	for side: float in [_side, -_side]:
 		for share: float in [1.0, 0.6]:
@@ -601,8 +605,8 @@ func _move_on() -> bool:
 	if rng.randf() > 0.95 * craft():
 		return false
 	var from: Vector3 = _spot if _spot.is_finite() else body.global_position + gaze_way() * 9.0
-	if not (_go_behind(from, 0.0, 9.0) or _go_to_den(9.0)) or _way.is_empty() or _way[-1].distance_to(body.global_position) < 1.5:
-		return false
+	if not (_go_behind(from, 0.0, 4.5) or _go_to_den(5.0)) or _way.is_empty() or _way[-1].distance_to(body.global_position) < 1.5:
+		return _step_wide(from)      # nothing near to get behind: at least not on the same spot
 	_for = minf(_for, BotNav.length_of(_way, body.global_position) / Player.RUN + rng.randf_range(0.3, 0.8))
 	moves_on += 1
 	return true
@@ -610,6 +614,22 @@ func _move_on() -> bool:
 # ---------- more than one
 ## With two in front of him he goes to where only one of them can see him, a step or two away, and then it is one against one, twice. With three, or
 ## with two and little left, he gets out of there. Returns true when that decides about his feet.
+## Busy with one, and another one hits him from the side: out of sight of both. If there is nothing near, he turns to the new one, unless the one in
+## front of him is looking at him as well.
+func _hit_from_beside() -> bool:
+	if _clock - _beside_at > 0.5 or body.frozen:
+		return false
+	_beside_at = -9.0
+	if rng.randf() > craft():
+		return false
+	var his: Vector3 = known[_target]["at"]
+	if _go_behind(his, 0.0, 6.0) and _out_of_sight(_way[-1], _beside):
+		backed += 1
+		return true
+	if doing == Doing.COVER:
+		_do(Doing.FIGHT, 0.0)
+	return _leap_into_cover(_beside) or _step_wide(_beside)
+
 var _alone_asked: float = -9.0
 var singled: int = 0             # how often he has done the one
 var backed: int = 0              # and the other, for the tests
@@ -678,8 +698,8 @@ func _jump_to_cover(at: Vector3, far: float) -> bool:
 
 func _leap_into_cover(at: Vector3) -> bool:
 	var here: Vector3 = body.global_position
-	if not _may_leap(here):
-		return false
+	if not _may_leap(here) or here.distance_to(at) > float(IN_AIR.get(data["class"], 6.0)) + (4.0 if not _is("Sniper") else 12.0):
+		return false         # where he cannot hit anything from up there he would only be a target
 	var start: int = rng.randi() % 16
 	for i: int in 16:
 		var a: float = TAU * (i + start) / 16.0
@@ -808,7 +828,7 @@ func _close_in(at: Vector3, far: float) -> bool:
 ## Who comes running with a shotgun sometimes jumps for the last steps and shoots in the air: hard to follow with the sights. The better he is,
 ## the more often he tries. It costs him what it costs everybody: in the air the shot scatters, and the landing can be heard.
 func _maybe_leap(far: float) -> void:
-	if data["class"] in ["SMG", "Pistol"] and far > 1.8 and far < 6.5 and _clock > _leap_asked and rounds > 0 and _loading <= 0.0 and body.velocity.length() > 2.5 and not body.frozen:
+	if data["class"] in ["SMG", "Pistol"] and far > 1.8 and far < 6.5 and _clock > _leap_asked and rounds > 0 and _loading <= 0.0 and body.velocity.length() > 1.8 and not body.frozen:
 		_leap_asked = _clock + rng.randf_range(2.0, 3.5)   # from near, on his way to the side: hard to follow
 		if rng.randf() < 0.45 * craft() and _may_leap(body.global_position):
 			leaps += 1

@@ -83,6 +83,7 @@ func reborn() -> void:
 	_killed_at = -99.0
 	_fresh_start()
 	_dodged = -99.0
+	_beside_at = -9.0
 	waking = -1
 	_quiet = 0.0
 	_asked_at = Vector3.INF
@@ -217,6 +218,8 @@ func _decide() -> void:
 	if _work_the_pump():
 		return
 	var in_reach: bool = seen and _is("Shotgun") and rounds > 0 and _loading <= 0.0 and _far_to(_spot) < 9.5   # nobody turns his back on somebody he can hit now
+	if seen and doing == Doing.COVER and not in_reach and not _arrived() and rounds > 0 and _loading <= 0.0 and has_gun() and rng.randf() < craft() and BotNav.length_of(_way.slice(_step), body.global_position) > 2.5:
+		in_reach = true       # too far to run with somebody in front of him: he turns and fights
 	if doing == Doing.COVER and _arrived() and not seen and body.health < 45.0 and _spot.is_finite() and rng.randf() < 0.25 * wits() and _smoke_out(_spot):
 		return
 	if not seen and doing in [Doing.COVER, Doing.HOLD] and not _nook.is_finite() and _wonders():
@@ -272,6 +275,10 @@ func _decide() -> void:
 		return
 	if _is("Sniper") and doing != Doing.HOLD and doing != Doing.HUNT and rng.randf() < 0.75:
 		_do(Doing.HOLD, rng.randf_range(1.5, 3.0))   # the long gun up, and let them come
+		_stand_watch()
+		return
+	if _is_weak() and _hurry <= 0.0 and _clock > _storms_until and not _is("Shotgun") and _far_to(_spot) > 5.0 and doing != Doing.HUNT and rng.randf() < craft():
+		_do(Doing.HOLD, rng.randf_range(2.5, 5.0))   # with so little left he lets them come, see _better_corner()
 		_stand_watch()
 		return
 	# After them, unless he is the one who would only lose by it.

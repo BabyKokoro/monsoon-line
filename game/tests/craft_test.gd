@@ -203,7 +203,7 @@ func _jumps() -> void:
 			break
 		var here: int = squad.rng.randi() % g.size()
 		var there: int = squad.rng.randi() % g.size()
-		if g.at[here].y > 1.0 or g.at[there].y > 1.0 or g.seen(here, there) < 0.5 or g.at[here].distance_to(g.at[there]) < 5.0 or g.at[here].distance_to(g.at[there]) > 16.0:
+		if g.at[here].y > 1.0 or g.at[there].y > 1.0 or g.seen(here, there) < 0.5 or g.at[here].distance_to(g.at[there]) < 5.0 or g.at[here].distance_to(g.at[there]) > 12.0:
 			continue
 		_alone([b])
 		b.brain.fixed = "swiftlet"
@@ -212,8 +212,16 @@ func _jumps() -> void:
 		_player(g.at[there])
 		_put(b, g.at[here], g.at[there])
 		b.frozen = false
-		b.brain._target = scene.me
-		b.brain.known[scene.me] = {"at": g.at[there], "sure": 1.0, "since": -1.0, "needs": 0.0, "pure": 0.0, "visible": false, "chest": true, "clear": 1.0, "last": b.brain._clock, "told": -99.0}
+		b.frozen = true
+		for f: int in 50:
+			scene.health = 9000.0
+			b.brain._head = false
+			await physics_frame
+			if b.brain.sees(scene.me):
+				break
+		if not b.brain.sees(scene.me):
+			continue
+		b.frozen = false
 		b.air = 0.0
 		b._rise = 0.0
 		if not b.brain._leap_into_cover(g.at[there]):
@@ -224,6 +232,7 @@ func _jumps() -> void:
 		var watched: bool = false
 		for f: int in 90:
 			scene.health = 9000.0
+			b.brain._head = false
 			await physics_frame
 			up = up or b.air > 0.2
 			if b.air > 0.3 and _clear(b.position, g.at[there], 1.6):

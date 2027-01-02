@@ -105,7 +105,7 @@ func _costs() -> PackedFloat32Array:
 	var out: PackedFloat32Array = []
 	out.resize(ground.size())
 	var fear: float = (0.25 + 1.6 * wits()) * (0.6 + 0.8 * float(temper["care"]))
-	var hides: float = 0.16 if _shy() else 0.03 * wits()
+	var hides: float = 0.16 if _shy() else 0.03 * wits() + 0.10 * craft()   # nobody good crosses the yard when there is a way beside it
 	for i: int in ground.size():
 		out[i] = 1.0 + fear * g.risk[i] + hides * squad.nav.openness(ground.at[i])
 	for b: Bot in squad.bots:
@@ -167,6 +167,9 @@ func _make_plan() -> void:
 		marks.append([ground.of(p["at"]), float(p["worth"]), "place"])
 	if rng.randf() < 0.45 and marks.all(func(m: Array) -> bool: return m[2] == "them") and _go_up(here, marks):
 		return
+	# Badly hurt, nobody good goes looking for more: a corner with few ways to it, and whoever comes round it meets a gun that is up already.
+	if _is_weak() and rng.randf() < craft() and _wait_near(here, marks):
+		return
 	# A moment of patience instead: where he can see the ways they would come, and only few can see him.
 	if rng.randf() < (0.10 + 0.55 * float(temper["patience"])) * (1.25 - bold) and marks.all(func(m: Array) -> bool: return m[2] == "them") and _wait_near(here, marks):
 		return
@@ -201,7 +204,7 @@ func _make_plan() -> void:
 			var far: float = ground.at[v].distance_to(ground.at[mark])
 			if ground.seen(v, mark) < 0.5 and k >= 4 or far > reach * 1.7 + 3.0 or _taken(v):
 				continue
-			var value: float = worth - 0.10 * absf(far - reach) - 0.9 * g.risk[v] * wits() - 0.05 * squad.nav.openness(ground.at[v]) - 0.02 * ground.walk(here, v) + rng.randf() * (1.3 - wits()) - 0.5 * _bareness(v) + (ABOVE if ground.at[v].y > 2.0 else 0.0)
+			var value: float = worth - 0.10 * absf(far - reach) - 0.9 * g.risk[v] * wits() - (0.05 + 0.10 * craft()) * squad.nav.openness(ground.at[v]) - 0.02 * ground.walk(here, v) + rng.randf() * (1.3 - wits()) - 0.5 * _bareness(v) + (ABOVE if ground.at[v].y > 2.0 else 0.0)
 			if value > best:
 				best = value
 				found = {"what": "attack", "at": ground.at[v], "node": v, "after": mark, "much": m[1]}
@@ -218,6 +221,10 @@ func _make_plan() -> void:
 	_sneaks = rng.randf() < 0.05 + 0.55 * float(temper["quiet"]) + 0.25 * wits() * (1.0 - bold)
 	_stands = (rng.randf_range(0.2, 0.6) + 1.2 * float(temper["patience"]) * rng.randf() * (1.3 - bold)) * (0.5 if bare_sides(found["node"]) > WATCHES else 1.0)
 
+const WEAK: float = 55.0         # health below which the good ones let the others come
+func _is_weak() -> bool:
+	return body.health < WEAK and craft() > 0.0
+
 ## How much he dares now: what the match asks for, what he is like, how he feels, and whether they are more here than the others.
 func _bold() -> float:
 	var g: BotGuess = _guess()
@@ -228,7 +235,7 @@ func _bold() -> float:
 	if squad.scene.weapons.team == body.team and squad.scene.away < 0.0 and squad.scene.player.global_position.distance_to(body.global_position) < 12.0:
 		mates += 1
 	var theirs: float = g.near(squad.ground.of(_spot if _spot.is_finite() else body.global_position), 10.0)
-	return clampf(float(squad.scene.rules.orders(body.team)["bold"]) + 0.35 * (0.5 - float(temper["care"])) + 0.12 * (1.0 + mates - maxf(1.0, theirs)) - (0.30 * wits() if body.health < 45.0 else 0.0), 0.05, 1.0)
+	return clampf(float(squad.scene.rules.orders(body.team)["bold"]) + 0.35 * (0.5 - float(temper["care"])) + 0.12 * (1.0 + mates - maxf(1.0, theirs)) - (0.30 * wits() if body.health < 45.0 else 0.0) - (0.25 * craft() if _is_weak() else 0.0), 0.05, 1.0)
 
 ## Is a mate there, or on his way to it?
 func _taken(place: int) -> bool:

@@ -28,7 +28,7 @@ func saw(n: int, chest: bool, far: float, ahead: float, murk: float = 1.0, clear
 		m["pure"] = needs
 		m["needs"] = 9.0
 	if not m["visible"]:   # and once he looks straight at him the edge of the eye no longer counts
-		m["needs"] = minf(float(m["needs"]), float(m["pure"]) * (1.0 + 0.8 * (1.0 - smoothstep(0.6, 0.95, ahead)) + far / 90.0))
+		m["needs"] = minf(float(m["needs"]), float(m["pure"]) * (1.0 + lerpf(0.8, 0.35, maxf(0.0, craft() - 0.5) * 2.0) * (1.0 - smoothstep(0.6, 0.95, ahead)) + far / 90.0))
 	if not m["visible"] and _clock - float(m["since"]) >= float(m["needs"]):
 		m["visible"] = true
 	if not m["visible"]:
@@ -147,8 +147,14 @@ func forget(n: int) -> void:
 	if _target == n:
 		_target = -1
 
+var _beside_at: float = -9.0     # when somebody else has hit him from the side while he was busy with one
+var _beside: Vector3 = Vector3.INF
 func struck(dir: Vector3, _amount: float) -> void:
 	_hurt_at = _clock
+	if sees(_target) and ((squad.feet(_target) - body.global_position) * Vector3(1, 0, 1)).angle_to(-dir * Vector3(1, 0, 1)) > 0.6:
+		_beside_at = _clock
+		_beside = body.global_position - Vector3(dir.x, 0, dir.z).normalized() * rng.randf_range(8.0, 15.0)
+		_suspect(_beside, 0.85)
 	if _target < 0 or not sees(_target):
 		_turn_to(-dir)
 		_suspect(body.global_position - Vector3(dir.x, 0, dir.z).normalized() * rng.randf_range(7.0, 14.0), 0.85)

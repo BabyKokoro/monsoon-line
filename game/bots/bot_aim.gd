@@ -103,7 +103,7 @@ func _look_for_them() -> void:
 	var here: int = ground.of(body.global_position)
 	var moves: bool = not _way.is_empty() and _step < _way.size()
 	var ahead: Vector3 = ((_way[_step] - body.global_position) * Vector3(1, 0, 1)).normalized() if moves else Vector3.ZERO
-	if moves and _clock - _news_at > 2.0 and _clock - _hurt_at > 2.0 and rng.randf() < 0.22:
+	if moves and _clock - _news_at > 2.0 and _clock - _hurt_at > 2.0 and rng.randf() < 0.22 * (1.0 - 0.8 * craft()):   # the better ones look at a side on which somebody can come, see below
 		# A look to the side on his way, and near his own base to the side from which somebody can come.
 		var turn: float = rng.randf_range(0.7, 1.3) * (1.0 if rng.randf() < 0.5 else -1.0)
 		var end: float = -BotSquad.end_of(body.team)
@@ -248,7 +248,7 @@ func _sure_there() -> float:
 func _something_there(at: Vector3, done: float) -> void:
 	if sees(_target) or _clock - _hurt_at < 0.5:
 		return
-	if done > 0.5:
+	if done > lerpf(0.5, 0.1, craft()):
 		_turn_to(at + Vector3.UP * HEAD_AT - eyes())
 	else:
 		if _clock > _stopped_until:
@@ -534,7 +534,7 @@ func _holds_fire(seen: bool, far: float) -> String:
 		return "sight"
 	if body.arms.aim < (0.85 if far > (5.0 if not _is("Shotgun") else 9.0) else 0.35):
 		return "gun"
-	if (_by_sights or _on_target < 0.16) and far > 11.0 and data["class"] in ["Rifle", "SMG", "LMG"] and body.arms.scope < 0.6 and _on_target < 0.26 and _clock - _hurt_at > 0.3:
+	if (_by_sights or _on_target < 0.16) and far > 11.0 + 14.0 * smoothstep(0.85, 1.0, craft()) and data["class"] in ["Rifle", "SMG", "LMG"] and body.arms.scope < 0.6 and _on_target < 0.26 and _clock - _hurt_at > 0.3:
 		return "gun"     # from afar the sights come first, if nobody is shooting at him yet
 	if _pause > 0.0:
 		return "pause"
@@ -543,7 +543,7 @@ func _holds_fire(seen: bool, far: float) -> String:
 	if _is("Sniper") and far > 5.0:
 		if body.arms.scope < 0.95:
 			return "scope"
-		if _on_target < (0.85 - 0.45 * wits()) * (0.45 if _since_seen_from_watch() else 1.0):
+		if _on_target < (0.85 - 0.45 * wits() - 0.18 * smoothstep(0.85, 1.0, craft())) * (0.45 if _since_seen_from_watch() else 1.0):
 			return "calm"
 		if body.velocity.length() > 0.6:
 			return "feet"   # a rifle like this is only true from a still hand
