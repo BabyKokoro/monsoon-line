@@ -78,7 +78,7 @@ Terakhir diperbarui: 2 Januari 2027
 
 - Otak baru bot (PR 34): tidak ada lagi patroli. Setiap tim punya peta dugaan tentang posisi lawan, dan bot memilih menyerang, memutar, atau menunggu dari peta itu. Laras menunjuk ke tepi tempat musuh akan muncul. Bot ingat dari mana ia ditembak, melempar granat bersama dalam lima pola, dan shotgun menyerbu di balik flash, M67, atau smoke. Tujuan tim datang dari aturan mode, siap dipakai Team Deathmatch dan Bomb Mission. Pemain buatan yang selalu bermain sama turun dari 1,99 menjadi 1,27 kill per kematian di Normal, dan dari 0,63 menjadi 0,40 di Legend.
 
-- Mata dan bidikan bot (PR 35): pandangan bot menyempit saat membidik, sama dengan layar player. Pembidik tidak ditahan terus (rifle dan SMG dari hampir 50% menjadi sekitar 12% waktu tanpa musuh yang terlihat). Smoke menutup seperti yang digambar di layar, flash memakai satu rumus untuk player dan bot, dan bot menembak pendek ke dalam smoke di tempat tanda terakhir. Semua jalan keluar musuh dilihat bergantian. Putaran penuh tanpa musuh terlihat turun dari 5,5 menjadi sekitar 1 per menit untuk sembilan bot. Kesulitannya setara PR 34.
+- Mata dan bidikan bot (PR 35): pandangan bot menyempit saat membidik, sama dengan layar player. Pembidik tidak ditahan terus (rifle dan SMG dari hampir 50% menjadi sekitar 12% waktu tanpa musuh yang terlihat). Smoke menutup seperti yang digambar di layar, flash memakai satu rumus untuk player dan bot, dan bot menembak pendek ke dalam smoke di tempat tanda terakhir. Semua jalan keluar musuh dilihat bergantian. Putaran penuh tanpa musuh terlihat turun dari 5,5 menjadi sekitar 1 per menit untuk sembilan bot. Kesulitannya setara PR 34. Sudah di-merge. Hasil uji main pemilik proyek: putaran, scoping, reaksi di tepi smoke, flash, jalan keluar, dan tembakan ke dalam smoke sudah bagus. Legend masih terlalu mudah.
 
 ## Belum ada
 
@@ -87,13 +87,14 @@ Terakhir diperbarui: 2 Januari 2027
 
 ## Berikutnya
 
-Urutannya ada di [Roadmap](Roadmap.md), dan rincian PR 33 sampai 39 di [Bot_Plan](Bot_Plan.md).
+Urutannya ada di [Roadmap](Roadmap.md), dan rincian PR 33 sampai 40 di [Bot_Plan](Bot_Plan.md).
 
-1. PR 35: mata dan bidikan bot (menunggu uji main dan merge).
-2. PR 36: granat dan cara bertarung bot.
-3. PR 37: bot naik ke benda dan terjun, falling damage, dan kotak tambahan.
-4. PR 38: tampilan dan suara.
-5. PR 39: posisi pistol dan penghalusan tangan.
+1. PR 36: bot Unreal dan cara bertarung.
+2. PR 37: granat, strategi utility, dan kerja sama tim.
+3. PR 38: bot naik ke benda dan terjun, falling damage, dan kotak tambahan.
+4. PR 39: tampilan dan suara.
+5. PR 40: posisi pistol dan penghalusan tangan.
+6. PR 41: Team Deathmatch, setelah rencananya dijelaskan dan disetujui.
 
 Graphics check di laptop acuan perlu diulang untuk melihat hasil Bagian A.
 
