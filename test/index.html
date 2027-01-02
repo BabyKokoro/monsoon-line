@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+<title>Monsoon Line Test</title>
+<style>
+@font-face { font-family: Saira; font-weight: 400; src: url(load_text.woff2); }
+@font-face { font-family: Saira; font-weight: 600; src: url(load_strong.woff2); }
+@font-face { font-family: SairaTall; src: url(load_title.woff2); }
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body { background: #0b1518; color: #ece7da; overflow: hidden; touch-action: none; font: 400 16px/1.4 Saira, sans-serif; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+#load { position: fixed; inset: 0; overflow: hidden; transition: opacity .35s; --u: min(1vw, 1.78vh); }
+#bye { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; background: #0b1416; color: #ece7da; font: 600 18px load_strong, sans-serif; }
+#bye[hidden] { display: none; }
+#bye img { width: min(420px, 70vw); }
+#bye button { font: inherit; padding: 13px 30px; border: 0; background: #f2a81d; color: #14100a; cursor: pointer; }
+#load.gone { opacity: 0; pointer-events: none; }
+#picture { position: absolute; inset: -2%; background: #14252b url(load_picture.jpg) center/cover; animation: drift 40s ease-in-out infinite alternate; }
+@keyframes drift { to { transform: scale(1.07) translateX(-1.2%); } }
+@media (prefers-reduced-motion: reduce) { #picture { animation: none; } }
+#shade { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(6,12,14,.95) 0, rgba(6,12,14,.30) 48%, rgba(6,12,14,.42) 100%); }
+#logo { position: absolute; left: 4vw; top: 4.5vh; height: calc(var(--u) * 7.4); min-height: 48px; }
+#full { position: absolute; right: 4vw; top: 5.5vh; display: flex; align-items: center; gap: 10px; padding: 11px 18px; border: 0; background: rgba(9,18,21,.78); color: #ece7da; font: 600 15px Saira, sans-serif; cursor: pointer; }
+#full:hover { background: #294650; }
+#full svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; }
+#credits { position: absolute; right: 4vw; top: calc(5.5vh + 56px); color: #b9b6aa; font-size: 13px; text-decoration: none; }
+#credits:hover { color: #ece7da; }
+#place { position: absolute; left: 4.4vw; bottom: 15.5vh; }
+#place h1 { margin: 0; font: 400 calc(var(--u) * 9.4)/.92 SairaTall, sans-serif; text-transform: uppercase; }
+#trial { display: inline-block; margin-top: 12px; padding: 5px 12px; background: #f2a81d; color: #14100a; font-weight: 600; font-size: 15px; }
+#trial:empty { display: none; }
+#place p { margin: 10px 0 0; font-size: 18px; }
+#tip { position: absolute; right: 4.4vw; bottom: 15.5vh; width: min(360px, 34vw); text-align: right; transition: opacity .4s; }
+#track { position: absolute; left: 4.4vw; right: 4.4vw; bottom: 8.6vh; height: 8px; background: rgba(236,231,218,.18); transform: skewX(-12deg); }
+#bar { height: 8px; width: 0; background: #2fb5a8; transition: width .25s; }
+#note { position: absolute; left: 4.4vw; right: 4.4vw; bottom: 3.6vh; display: flex; justify-content: space-between; font-size: 14px; }
+#place #version { margin-top: 8px; font-size: 13px; color: #b9b6aa; }
+#again { position: absolute; right: 4.4vw; bottom: 10.6vh; }
+#again, #newer { padding: 12px 22px; border: 0; background: #f2a81d; color: #14100a; font: 600 15px Saira, sans-serif; cursor: pointer; }
+#newer { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); }
+#again[hidden], #newer[hidden] { display: none; }
+#enter { position: absolute; left: 4.4vw; right: 4.4vw; bottom: 5.4vh; display: none; justify-content: flex-end; }
+#enter button { border: 0; padding: 12px 44px; background: #f2a81d; color: #14100a; font: 400 34px/1 SairaTall, sans-serif; text-transform: uppercase; transform: skewX(-12deg); cursor: pointer; }
+#enter button:hover, #enter button:focus-visible { background: #ffc14a; outline: none; }
+#enter span { display: inline-block; transform: skewX(12deg); }
+#load.ready #track, #load.ready #note { display: none; }
+#load.ready #enter { display: flex; }
+</style>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+<link rel="manifest" href="index.manifest.json">
+
+</head>
+<body>
+<canvas id="canvas">Your browser cannot show this game.</canvas>
+<div id="load">
+	<div id="picture"></div><div id="shade"></div>
+	<img id="logo" src="load_logo.svg" alt="Monsoon Line">
+	<button id="full" type="button"><svg viewBox="0 0 18 18"><path d="M1 6V1h5M12 1h5v5M17 12v5h-5M6 17H1v-5"/></svg><span>Full screen</span></button>
+	<a id="credits" href="licenses/Credits.txt" target="_blank" rel="noopener">Credits</a>
+	<div id="place"><h1>Spice Depot</h1><p>Practice</p><b id="trial">Trial version</b><p id="version"></p></div>
+	<div id="tip"></div>
+	<div id="track"><div id="bar"></div></div>
+	<button id="again" type="button" onclick="location.reload()" hidden>Try again</button>
+	<div id="note"><span id="what">Loading game files</span><span id="percent">0%</span></div>
+	<div id="enter"><button type="button"><span>Enter game</span></button></div>
+	<noscript>This game needs JavaScript.</noscript>
+</div>
+<button id="newer" type="button" hidden>A new version is ready. <b>Load it now</b></button>
+<div id="bye" hidden><img src="load_logo.svg" alt="Monsoon Line"><p>The game is closed. You can close this tab now.</p><button type="button" onclick="location.reload()">Play again</button></div>
+<script src="index.js"></script>
+<script>
+const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":163483192,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const $ = (id) => document.getElementById(id);
+const TIPS = [
+	'Footsteps carry. Listen before you turn a corner.',
+	'Crouch or walk to keep your steps quiet.',
+	'Wood sounds different from stone. The floor tells you where someone is.',
+	'Reload behind cover. The magazine is only full once the new one is in.',
+	'Let the sight settle for a moment between shots at long range.',
+	'The keyboard button in the menu lets you change every key.',
+	'Hold Tab to see kills, deaths and assists.',
+	'A helmet may stop one round to the head. It never stops the second.',
+	'Hold fire to keep a grenade ready, release to throw. The aim button throws it low and short.',
+	'Press G to drop your gun. Look at a gun on the ground and press E to take it or swap.',
+	'A knife hurts most from behind. A stab in the back ends it, a helmet saves the head.',
+	'Crouch after you jump to clear a crate without losing speed.',
+	'A sniper round goes through. Two enemies in a line can both be hit.',
+	'A knife on a helmet does no harm, but a stab or a second cut takes the helmet off.',
+	'Press T, choose with the arrows, then Enter to confirm. Closing without Enter keeps what you had.',
+	'The small map shows an enemy only while a friend can see them. Use + and - to zoom.',
+	'A red mark around the crosshair shows where a shot came from.',
+	'Windows are open lines. A round breaks the glass and flies on.',
+	'While you wait for your next life, press T to change weapons.',
+	'A shotgun ends it within five metres. Past ten it hardly hurts.',
+];
+// This version, and the pieces of the two big files. A piece is named after what is in it, so it never changes and never gets mixed up.
+const VERSION = '49b4e40547df', BUILT = '2 Jan 2027 20.02 WIB', NAME = 'monsoon-line-test', PIECES = {"index.pck": [["piece-36d78da8c7c310e0.bin", 8000000], ["piece-0a44c0df101d4a0b.bin", 8000000], ["piece-247b7f4fbc0aa700.bin", 8000000], ["piece-c4dca7ff788ba5b8.bin", 8000000], ["piece-da0febfddea39740.bin", 8000000], ["piece-dc937f6dce15bf92.bin", 8000000], ["piece-a8a621c9f1a8cec7.bin", 8000000], ["piece-48c6109ff83b48d5.bin", 8000000], ["piece-719d6e029f056fb1.bin", 8000000], ["piece-a1d31e35de3a8e1d.bin", 8000000], ["piece-298af05c446a2f3d.bin", 8000000], ["piece-9d034a56bcd95bff.bin", 4455059]], "index.wasm": [["piece-01096027e4ad057a.bin", 8000000], ["piece-260122edaa443976.bin", 1550079]]};
+const STORE = NAME + '-files';
+const fetchPlain = window.fetch.bind(window);
+const wait = (ms) => new Promise((go) => setTimeout(go, ms));
+const held = {};   // pieces that could not be saved on the device
+let store = null;
+const piece = async (name) => held[name] || (store && await store.match(name).then((hit) => hit && hit.blob())) || null;
+
+// Brings in what is not on the device yet. Whatever has arrived stays, so a broken download goes on where it stopped.
+async function collect() {
+	try { store = await caches.open(STORE); } catch (e) { store = null; }
+	const all = Object.values(PIECES).flat();
+	const there = new Set(store ? (await store.keys()).map((r) => r.url.split('/').pop()) : []);
+	const todo = all.filter(([name]) => !there.has(name));
+	const total = todo.reduce((sum, [, size]) => sum + size, 0);
+	if (total) {
+		let done = 0;
+		const tell = () => progress(done / total * 0.8, 'Downloading ' + (done / 1e6).toFixed(0) + ' of ' + (total / 1e6).toFixed(0) + ' MB');
+		tell();
+		const one = async ([name, size]) => {
+			for (let turn = 0; ; turn++) {
+				let got = 0, last = Date.now();
+				const stop = new AbortController();
+				const watch = setInterval(() => { if (Date.now() - last > 30000) stop.abort(); }, 2000);   // a line that has gone silent counts as broken
+				try {
+					const answer = await fetchPlain(name, { cache: 'no-store', signal: stop.signal });
+					if (!answer.ok) throw new Error('the server answered ' + answer.status);
+					const parts = [], reader = answer.body.getReader();
+					for (;;) {
+						const { done: end, value } = await reader.read();
+						if (end) break;
+						parts.push(value); last = Date.now(); got += value.length; done += value.length; tell();
+					}
+					if (got !== size) throw new Error('a piece arrived incomplete');
+					const blob = new Blob(parts, { type: 'application/octet-stream' });
+					try { if (!store) throw 0; await store.put(name, new Response(blob)); } catch (e) { held[name] = blob; }
+					return;
+				} catch (e) {
+					done -= got; tell();
+					if (turn >= 4) throw e;
+					await wait(1000 * (turn + 1));
+				} finally { clearInterval(watch); }
+			}
+		};
+		const line = todo.slice();
+		await Promise.all([0, 1, 2].map(async () => { while (line.length) await one(line.shift()); }));
+	}
+	// Pieces of older versions are not needed any more.
+	const wanted = new Set(all.map(([name]) => name));
+	if (store) for (const r of await store.keys()) if (!wanted.has(r.url.split('/').pop())) await store.delete(r);
+}
+
+// The engine asks for its two big files. They are put together from the pieces and unpacked on the way.
+window.fetch = async (what, options) => {
+	const name = String(what && what.url || what).split('?')[0].split('/').pop();
+	const kind = { 'index.pck': 'application/octet-stream', 'index.wasm': 'application/wasm' }[name];
+	if (!kind) return fetchPlain(what, options);
+	const line = PIECES[name].slice();
+	const body = new ReadableStream({
+		async pull(out) {
+			if (!line.length) return out.close();
+			const blob = await piece(line.shift()[0]);
+			if (!blob) return out.error(new Error('a saved piece is gone, please reload'));
+			out.enqueue(new Uint8Array(await blob.arrayBuffer()));
+		},
+	});
+	return new Response(body.pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': kind } });
+};
+let playing = false;
+let entered = false;
+
+// While full screen, the browser lets the game use keys such as Ctrl+W.
+const KEYS = ['Escape', 'ShiftLeft', 'ControlLeft', 'ControlRight', 'AltLeft', 'Tab', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyT', 'KeyF', 'KeyG', 'KeyC', 'KeyN', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Space'];
+async function fullScreen() {
+	try {
+		if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+		if (navigator.keyboard && navigator.keyboard.lock) await navigator.keyboard.lock(KEYS);
+	} catch (e) { /* The player can go on in a window. */ }
+}
+// Full screen is remembered. A browser only allows it after a click or a key, so the first one switches it on.
+const testing = location.search === '?test';
+const wantFull = () => { try { return localStorage.getItem('monsoon-line-full') !== 'no'; } catch (e) { return true; } };
+function wants(yes) { try { localStorage.setItem('monsoon-line-full', yes ? 'yes' : 'no'); } catch (e) { /* not kept */ } }
+for (const kind of ['pointerup', 'keydown']) {
+	addEventListener(kind, (e) => { if (!testing && wantFull() && !document.fullscreenElement && !(e.target.closest && e.target.closest('#full, #credits')) && e.key !== 'Escape') fullScreen(); }, true);
+}
+// In a tab that is not full screen, Ctrl+W closes the game, and no page can stop that. Crouching with Ctrl and walking on is just that.
+// So Ctrl brings the full screen first; it is there before W is down. C crouches as well, for browsers without full screen.
+const inTab = () => !document.fullscreenElement && !matchMedia('(display-mode: standalone)').matches;
+addEventListener('keydown', (e) => {
+	if (!playing) return;
+	if (e.ctrlKey || e.altKey || e.metaKey) e.preventDefault();   // bookmarks, saving, menus: wherever the browser leaves the choice
+	if (e.key === 'Control' && !e.repeat && inTab()) fullScreen();
+}, true);
+let engine = null;
+// How long one picture takes: the processor's work, and the graphics card's work where the browser can tell.
+// The game shows both next to the frame rate and only makes the picture smaller when the graphics card is the slow one.
+const work = { cpu: 0, gpu: -1 };
+const nextFrame = window.requestAnimationFrame.bind(window);
+let gl = null, timer = null, asked = null, turn = 0;
+// A limit for the pictures per second. Each picture has a time when it is due, and the screen's turns before that are passed over.
+// Turns never come exactly on time, so one that is a little early still counts.
+let most = 0, due = 0;
+function skip(now) {
+	if (!most) return false;
+	const step = 1000 / most;
+	if (now < due - 4) return true;
+	due = now - due > step ? now + step : due + step;   // after a slow stretch it starts afresh and does not hurry
+	return false;
+}
+window.requestAnimationFrame = (draw) => nextFrame((now) => {
+	if (skip(now)) { window.requestAnimationFrame(draw); return; }
+	const from = performance.now();
+	let open = null;
+	if (timer && !asked && ++turn % 6 === 0) { open = gl.createQuery(); gl.beginQuery(timer.TIME_ELAPSED_EXT, open); }
+	draw(now);
+	if (open) { gl.endQuery(timer.TIME_ELAPSED_EXT); asked = open; }
+	const ms = performance.now() - from;
+	if (ms < 200) work.cpu += (ms - work.cpu) * 0.08;
+	if (asked && !open && gl.getQueryParameter(asked, gl.QUERY_RESULT_AVAILABLE)) {
+		if (!gl.getParameter(timer.GPU_DISJOINT_EXT)) {
+			const took = gl.getQueryParameter(asked, gl.QUERY_RESULT) / 1e6;
+			if (took < 500) work.gpu = work.gpu < 0 ? took : work.gpu + (took - work.gpu) * 0.3;
+		}
+		gl.deleteQuery(asked);
+		asked = null;
+	}
+});
+function watchCard() {
+	gl = $('canvas').getContext('webgl2');
+	timer = gl && gl.getExtension('EXT_disjoint_timer_query_webgl2');
+}
+
+window.monsoon = {
+	limit(n) { most = n; },
+	fresh() { work.cpu = 0; work.gpu = -1; },
+	leave() {
+		playing = false;
+		if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+		window.close();   // works for the installed game; a browser tab may only be closed by the player
+		setTimeout(() => { if (engine) engine.requestQuit(); $('bye').hidden = false; }, 250);
+	},
+	work: () => work.cpu.toFixed(1) + ',' + work.gpu.toFixed(1),
+	full: () => wantFull() ? 'yes' : 'no',
+	wants(yes) { wants(yes); if (!yes && document.fullscreenElement) document.exitFullscreen(); },
+	version: () => VERSION.slice(0, 6) + ', ' + BUILT,
+	play(full) { playing = true; $('newer').hidden = true; if (full) fullScreen(); },
+	pause() { playing = false; $('newer').hidden = !told; },
+	ready() {
+		if (entered) return;
+		$('load').classList.add('ready');
+		if (testing) enter(false);
+	},
+};
+// Outside full screen Ctrl+W still belongs to the browser, so at least ask first.
+addEventListener('beforeunload', (e) => { if (playing) { e.preventDefault(); e.returnValue = ''; } });
+
+function enter(full) {
+	if (entered) return;
+	entered = true;
+	if (full) fullScreen();
+	$('load').classList.add('gone');
+	setTimeout(() => $('load').remove(), 400);
+	$('canvas').focus();
+}
+$('enter').addEventListener('click', () => enter(wantFull()));
+$('full').addEventListener('click', () => { const on = !document.fullscreenElement; wants(on); if (on) fullScreen(); else document.exitFullscreen(); });
+
+let tip = Math.floor(Math.random() * TIPS.length);
+const show = () => { $('tip').textContent = TIPS[tip++ % TIPS.length]; };
+show();
+setInterval(() => { if (!entered) { $('tip').style.opacity = 0; setTimeout(() => { show(); $('tip').style.opacity = 1; }, 400); } }, 6000);
+
+function progress(part, text) {
+	const p = Math.round(part * 100) + '%';
+	$('bar').style.width = p; $('percent').textContent = p;
+	if (text) $('what').textContent = text;
+}
+function failed(err) { console.error(err); $('what').textContent = 'The game could not start: ' + (err && err.message || err); $('percent').textContent = ''; }
+
+// Which version is on the server? Asked directly, since the browser lets its own check wait behind an unfinished download.
+async function newest() {
+	const stop = new AbortController(), late = setTimeout(() => stop.abort(), 5000);
+	try {
+		const answer = await fetchPlain('version.txt?' + Date.now(), { cache: 'no-store', signal: stop.signal });
+		const text = answer.ok ? (await answer.text()).trim() : '';
+		return /^[0-9a-f]{12}$/.test(text) ? text : VERSION;
+	} catch (e) { return VERSION; }   // no connection: play the saved one
+	finally { clearTimeout(late); }
+}
+
+// A newer version replaces the saved one before the game starts. The start page itself is small, the pieces come after it.
+async function freshen() {
+	if (!('serviceWorker' in navigator)) return false;
+	const sw = navigator.serviceWorker;
+	const coming = sw.register(CONFIG.serviceWorker);
+	coming.catch(() => {});
+	if (await newest() === VERSION) return false;
+	$('what').textContent = 'A new version is ready';
+	$('percent').textContent = '';
+	const changed = new Promise((go) => sw.addEventListener('controllerchange', () => go(true), { once: true }));
+	const push = (worker) => { if (worker) worker.postMessage('update'); };
+	const nothing = coming.then((reg) => {
+		push(reg.waiting);
+		reg.addEventListener('updatefound', () => { const w = reg.installing; w.addEventListener('statechange', () => { if (w.state === 'installed') push(w); }); });
+		return reg.update().then(() => { push(reg.waiting); return reg.installing || reg.waiting ? new Promise(() => {}) : wait(1500).then(() => false); });
+	}).catch(() => false);   // the server has nothing else after all
+	if (!await Promise.race([changed, nothing, wait(20000).then(() => false)])) return false;
+	// Never go round in circles, should the new page not arrive.
+	try { if (sessionStorage.getItem(NAME + '-tried') === VERSION) return false; sessionStorage.setItem(NAME + '-tried', VERSION); } catch (e) { /* not kept */ }
+	location.reload();
+	return true;
+}
+
+// The game may stay open for days, so it also looks while it is open. It only tells: the player decides when to load again.
+let told = false;
+async function lookAgain() {
+	if (told || !navigator.onLine || await newest() === VERSION) return;
+	told = true;
+	$('newer').hidden = playing;
+}
+setInterval(lookAgain, 10 * 60 * 1000);
+addEventListener('visibilitychange', () => { if (!document.hidden) lookAgain(); });
+$('newer').addEventListener('click', () => { playing = false; location.reload(); });
+$('version').textContent = 'Version ' + VERSION.slice(0, 6) + ', ' + BUILT;
+
+(async () => {
+	const missing = Engine.getMissingFeatures({ threads: false });
+	if (!('DecompressionStream' in window)) missing.push('DecompressionStream');
+	if (missing.length) return failed('this browser is missing ' + missing.join(', '));
+	if (await freshen().catch(() => false)) return;
+	try { await collect(); } catch (e) {
+		console.error(e);
+		$('what').textContent = 'The download stopped: ' + (e && e.message || e) + '. What has arrived is kept.';
+		$('percent').textContent = '';
+		$('again').hidden = false;
+		return;
+	}
+	engine = new Engine(CONFIG);
+	engine.startGame({
+		onProgress(now, total) { if (total > 0) progress(0.8 + now / total * 0.12, now < total ? 'Loading game files' : 'Preparing the map'); },
+	}).then(() => { watchCard(); progress(0.95, 'Preparing the map'); }, failed);
+})();
+</script>
+</body>
+</html>
+
